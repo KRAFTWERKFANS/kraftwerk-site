@@ -103,12 +103,15 @@ export function isDomainBlocked(rawUrl: string): boolean {
   return false;
 }
 
+export type SourceTier = 'mainstream' | 'indie';
+
 export interface CandidateArticle {
   url: string;
   title: string;
   author: string;
   sourceName: string;
   domain: string;
+  tier?: SourceTier;
   publishedAt: string;
   text: string;
   linkCount?: number;

@@ -3,6 +3,8 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Sidebar from '../components/Sidebar.astro';
+import HistoryRail from '../components/HistoryRail.astro';
+import EntryCover from '../components/EntryCover.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
 
@@ -11,6 +13,8 @@ interface Props {
   description?: string;
   canonicalPath?: string;
   layoutMode?: 'sidebar' | 'reading' | 'bare';
+  showHistoryRail?: boolean;
+  hasEntryCover?: boolean;
   noindex?: boolean;
 }
 
@@ -19,6 +23,8 @@ const {
   description = SITE.description,
   canonicalPath = Astro.url.pathname,
   layoutMode = 'sidebar',
+  showHistoryRail = false,
+  hasEntryCover = false,
   noindex = false,
 } = Astro.props;
 
@@ -38,9 +44,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     {
       !noindex && (
         <>
-          <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 原创写作 RSS" href="/rss.xml" />
-          <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 每日独立博客精选 RSS" href="/picks/rss.xml" />
-          <link rel="alternate" type="application/feed+json" title="kraftwerk.site — JSON Feed" href="/feed.json" />
           <meta property="og:site_name" content={SITE.name} />
           <meta property="og:title" content={title} />
           <meta property="og:description" content={description} />
@@ -50,15 +53,29 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
       )
     }
     <slot name="head" />
-    <script is:inline>
+    <script is:inline define:vars={{ hasEntryCover }}>
       (function () {
         var root = document.documentElement;
-        var key = 'kw-theme';
-        function apply(t) {
+        var themeKey = 'kw-theme';
+        function applyTheme(t) {
           if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
           else root.removeAttribute('data-theme');
         }
-        try { apply(localStorage.getItem(key)); } catch (e) {}
+        try { applyTheme(localStorage.getItem(themeKey)); } catch (e) {}
+
+        // Synchronously activate full-bleed 4K cover before paint when appropriate
+        if (hasEntryCover) {
+          try {
+            var params = new URLSearchParams(window.location.search);
+            var forceCover = params.get('cover') === '1';
+            var seen = sessionStorage.getItem('kw-cover-seen') === '1';
+            if (forceCover || !seen) {
+              root.classList.add('kw-cover-open');
+            }
+          } catch (e) {
+            root.classList.add('kw-cover-open');
+          }
+        }
 
         document.addEventListener('DOMContentLoaded', function () {
           // 1. Theme toggle
@@ -75,8 +92,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var cur = root.getAttribute('data-theme');
               var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
               var next = dark ? 'light' : 'dark';
-              apply(next);
-              try { localStorage.setItem(key, next); } catch (e) {}
+              applyTheme(next);
+              try { localStorage.setItem(themeKey, next); } catch (e) {}
               syncTheme();
             });
           }
@@ -97,37 +114,203 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             backdrop.addEventListener('click', function () { setDrawer(false); });
           }
 
-          // 3. Homepage Frontpage tabs (all / writing / picks)
-          var feedTabs = document.querySelectorAll('[data-feed-tab]');
-          if (feedTabs.length) {
-            var feedItems = document.querySelectorAll('[data-feed-kind]');
-            feedTabs.forEach(function (tab) {
-              tab.addEventListener('click', function () {
-                var mode = tab.getAttribute('data-feed-tab') || 'all';
-                feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tab)); });
-                feedItems.forEach(function (item) {
-                  var kind = item.getAttribute('data-feed-kind');
-                  item.hidden = mode !== 'all' && kind !== mode;
-                });
+          // 3. Full-bleed 4K Entry Cover controller
+          var coverEl = document.getElementById('kw-entry-cover');
+          if (coverEl) {
+            var covers = [];
+            try { covers = JSON.parse(coverEl.getAttribute('data-covers') || '[]'); } catch (e) {}
+            var coverImg = document.getElementById('kw-cover-img');
+            var coverTag = document.getElementById('kw-cover-tag');
+            var coverTitle = document.getElementById('kw-cover-title');
+            var coverCreator = document.getElementById('kw-cover-creator');
+            var coverYear = document.getElementById('kw-cover-year');
+            var coverRatings = document.getElementById('kw-cover-ratings');
+            var coverNums = coverEl.querySelectorAll('[data-cover-index]');
+            var enterBtn = document.getElementById('kw-cover-enter');
+            var reopenBtn = document.getElementById('reopen-cover-btn');
+
+            function dayOfYearIndex(len) {
+              if (!len) return 0;
+              var now = new Date();
+              var start = new Date(now.getFullYear(), 0, 0);
+              var day = Math.floor((now.getTime() - start.getTime()) / 86400000);
+              return day % len;
+            }
+
+            function renderCover(idx) {
+              var c = covers[idx];
+              if (!c) return;
+              if (coverImg) {
+                coverImg.src = c.image1080;
+                coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
+                coverImg.alt = c.alt || c.title;
+              }
+              if (coverTag) coverTag.textContent = c.categoryTag;
+              if (coverTitle) {
+                coverTitle.textContent = '';
+                coverTitle.appendChild(document.createTextNode(c.title + ' '));
+                var zhSpan = document.createElement('span');
+                zhSpan.className = 'kw-cover-title-zh';
+                zhSpan.textContent = c.titleZh || '';
+                coverTitle.appendChild(zhSpan);
+              }
+              if (coverCreator) coverCreator.textContent = c.creator;
+              if (coverYear) coverYear.textContent = c.year;
+              if (coverRatings) coverRatings.textContent = c.ratings;
+              coverNums.forEach(function (btn) {
+                btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-cover-index')) === idx));
+              });
+              try { localStorage.setItem('kw-cover-idx', String(idx)); } catch (e) {}
+            }
+
+            var initialIdx = dayOfYearIndex(covers.length);
+            try {
+              var savedIdx = localStorage.getItem('kw-cover-idx');
+              if (savedIdx !== null && covers[Number(savedIdx)]) {
+                initialIdx = Number(savedIdx);
+              }
+            } catch (e) {}
+            renderCover(initialIdx);
+
+            coverNums.forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var i = Number(btn.getAttribute('data-cover-index') || '0');
+                renderCover(i);
               });
             });
+
+            function dismissCover() {
+              if (!root.classList.contains('kw-cover-open')) return;
+              root.classList.add('kw-cover-leaving');
+              try { sessionStorage.setItem('kw-cover-seen', '1'); } catch (e) {}
+              if (window.location.search.indexOf('cover=1') !== -1 && window.history && window.history.replaceState) {
+                try {
+                  var u = new URL(window.location.href);
+                  u.searchParams.delete('cover');
+                  window.history.replaceState({}, '', u.pathname + u.search + u.hash);
+                } catch (e) {}
+              }
+              var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              setTimeout(function () {
+                root.classList.remove('kw-cover-open', 'kw-cover-leaving');
+              }, reduced ? 0 : 320);
+            }
+
+            function openCover() {
+              root.classList.remove('kw-cover-leaving');
+              root.classList.add('kw-cover-open');
+            }
+
+            if (enterBtn) enterBtn.addEventListener('click', dismissCover);
+            if (reopenBtn) reopenBtn.addEventListener('click', openCover);
+
+            document.addEventListener('keydown', function (ev) {
+              if (!root.classList.contains('kw-cover-open')) return;
+              if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape' || ev.key === 'ArrowDown') {
+                if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-cover-index')) return;
+                ev.preventDefault();
+                dismissCover();
+              }
+            });
+
+            var wheelAccum = 0;
+            coverEl.addEventListener('wheel', function (ev) {
+              if (!root.classList.contains('kw-cover-open')) return;
+              if (ev.deltaY > 18) {
+                wheelAccum += ev.deltaY;
+                if (wheelAccum > 40) {
+                  wheelAccum = 0;
+                  dismissCover();
+                }
+              }
+            }, { passive: true });
           }
 
-          // 4. Picks domain + score filter (also honors ?domain=...)
+          // 4. Homepage Frontpage Stream tabs (all / writing / 8 domains) + tier filter
+          var feedTabs = document.querySelectorAll('[data-feed-tab]');
+          var feedTierPills = document.querySelectorAll('[data-feed-tier]');
+          if (feedTabs.length) {
+            var activeFeedTab = 'all';
+            var activeFeedTier = 'all';
+            var feedItems = document.querySelectorAll('[data-feed-kind]');
+            var feedCountEl = document.getElementById('frontpage-visible-count');
+
+            function normalizeDomain(d) {
+              return d === 'new-things' ? 'emerging' : d;
+            }
+
+            function applyFrontpageFilter() {
+              var shown = 0;
+              feedItems.forEach(function (item) {
+                var kind = item.getAttribute('data-feed-kind');
+                var dom = item.getAttribute('data-feed-domain') || '';
+                var tier = item.getAttribute('data-pick-tier') || 'original';
+                var tabMatch =
+                  activeFeedTab === 'all' ||
+                  (activeFeedTab === 'writing' && kind === 'writing') ||
+                  (kind === 'library' && dom === activeFeedTab);
+                var tierMatch =
+                  activeFeedTier === 'all' ||
+                  (kind === 'writing' && activeFeedTab === 'writing') ||
+                  tier === activeFeedTier;
+                var visible = tabMatch && tierMatch;
+                item.hidden = !visible;
+                if (visible) shown += 1;
+              });
+              if (feedCountEl) feedCountEl.textContent = String(shown);
+            }
+
+            try {
+              var qd = normalizeDomain(new URLSearchParams(window.location.search).get('domain') || '');
+              if (qd) {
+                var tBtn = document.querySelector('[data-feed-tab="' + qd + '"]');
+                if (tBtn) {
+                  activeFeedTab = qd;
+                  feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tBtn)); });
+                }
+              }
+            } catch (e) {}
+
+            feedTabs.forEach(function (tab) {
+              tab.addEventListener('click', function () {
+                activeFeedTab = tab.getAttribute('data-feed-tab') || 'all';
+                feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tab)); });
+                applyFrontpageFilter();
+              });
+            });
+
+            feedTierPills.forEach(function (pill) {
+              pill.addEventListener('click', function () {
+                activeFeedTier = pill.getAttribute('data-feed-tier') || 'all';
+                feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                applyFrontpageFilter();
+              });
+            });
+
+            applyFrontpageFilter();
+          }
+
+          // 5. Library domain + tier + score filter (honors ?domain=... and new-things alias)
           var domainPills = document.querySelectorAll('[data-domain-filter]');
+          var tierPills = document.querySelectorAll('[data-tier-filter]');
           var scorePills = document.querySelectorAll('[data-score-filter]');
-          if (domainPills.length) {
+          if (domainPills.length || tierPills.length || scorePills.length) {
             var activeDomain = 'all';
+            var activeTier = 'all';
             var minScore = 9.0;
             var pickRows = document.querySelectorAll('[data-pick-domain]');
-            var countEl = document.getElementById('picks-visible-count');
+            var countEl = document.getElementById('library-visible-count');
 
-            function applyPickFilters() {
+            function applyLibraryFilters() {
               var shown = 0;
               pickRows.forEach(function (row) {
                 var d = row.getAttribute('data-pick-domain');
+                var t = row.getAttribute('data-pick-tier') || 'indie';
                 var sc = parseFloat(row.getAttribute('data-pick-score') || '0');
-                var match = (activeDomain === 'all' || d === activeDomain) && sc >= minScore;
+                var match =
+                  (activeDomain === 'all' || d === activeDomain) &&
+                  (activeTier === 'all' || t === activeTier) &&
+                  sc >= minScore;
                 row.hidden = !match;
                 if (match) shown += 1;
               });
@@ -135,8 +318,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
 
             try {
-              var qDomain = new URLSearchParams(window.location.search).get('domain');
-              if (qDomain) {
+              var rawDomain = new URLSearchParams(window.location.search).get('domain');
+              var qDomain = rawDomain === 'new-things' ? 'emerging' : rawDomain;
+              if (qDomain && domainPills.length) {
                 var targetBtn = document.querySelector('[data-domain-filter="' + qDomain + '"]');
                 if (targetBtn) {
                   activeDomain = qDomain;
@@ -149,7 +333,15 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeDomain = pill.getAttribute('data-domain-filter') || 'all';
                 domainPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyPickFilters();
+                applyLibraryFilters();
+              });
+            });
+
+            tierPills.forEach(function (pill) {
+              pill.addEventListener('click', function () {
+                activeTier = pill.getAttribute('data-tier-filter') || 'all';
+                tierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                applyLibraryFilters();
               });
             });
 
@@ -157,14 +349,116 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 minScore = parseFloat(pill.getAttribute('data-score-filter') || '9.0');
                 scorePills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyPickFilters();
+                applyLibraryFilters();
               });
             });
 
-            applyPickFilters();
+            applyLibraryFilters();
           }
 
-          // 5. Longform reading sticky ToC active section + progress bar
+          // 6. Scroll-linked Editorial History Rail (requestAnimationFrame throttled)
+          var historyRail = document.getElementById('kw-history-rail');
+          if (historyRail) {
+            var epochs = Array.from(historyRail.querySelectorAll('.kw-epoch'));
+            var spineLit = document.getElementById('kw-history-spine-lit');
+            var activeLabel = document.getElementById('kw-history-active-label');
+            var pctLabel = document.getElementById('kw-history-pct');
+            var mobileNum = document.getElementById('kw-history-mobile-num');
+            var mobileTitle = document.getElementById('kw-history-mobile-title');
+            var mobileFill = document.getElementById('kw-history-mobile-fill');
+            var mobileNote = document.getElementById('kw-history-mobile-note');
+            var mobileToggle = document.getElementById('kw-history-mobile-toggle');
+            var mobilePanel = document.getElementById('kw-history-mobile-panel');
+            var mobileJumps = document.querySelectorAll('[data-epoch-jump]');
+
+            var manualOverrideUntil = 0;
+            var currentEpochIdx = 0;
+            var ticking = false;
+            var SPINE_LEN = 624;
+
+            function setEpochState(idx, pct) {
+              currentEpochIdx = Math.max(0, Math.min(epochs.length - 1, idx));
+              epochs.forEach(function (el, i) {
+                var isAct = i === currentEpochIdx;
+                el.classList.toggle('is-active', isAct);
+                el.classList.toggle('is-lit', i <= currentEpochIdx);
+                var btn = el.querySelector('[data-epoch-select]');
+                if (btn) btn.setAttribute('aria-expanded', String(isAct));
+              });
+              var cur = epochs[currentEpochIdx];
+              if (cur) {
+                var num = cur.getAttribute('data-epoch-num') || '01';
+                var title = cur.getAttribute('data-epoch-title') || '';
+                var note = cur.getAttribute('data-epoch-note') || '';
+                if (activeLabel) activeLabel.textContent = num + ' · ' + title;
+                if (mobileNum) mobileNum.textContent = num + '/08';
+                if (mobileTitle) mobileTitle.textContent = title;
+                if (mobileNote) mobileNote.textContent = '“' + note + '”';
+                mobileJumps.forEach(function (b) {
+                  b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-epoch-jump')) === currentEpochIdx));
+                });
+              }
+              var clampedPct = Math.max(0, Math.min(1, pct));
+              if (spineLit) {
+                spineLit.style.strokeDashoffset = String(Math.round(SPINE_LEN * (1 - clampedPct)));
+              }
+              if (pctLabel) pctLabel.textContent = Math.round(clampedPct * 100) + '%';
+              if (mobileFill) mobileFill.style.width = Math.round(clampedPct * 100) + '%';
+            }
+
+            function syncFromScroll() {
+              ticking = false;
+              var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+              var ratio = Math.max(0, Math.min(1, window.scrollY / docH));
+              if (Date.now() < manualOverrideUntil) {
+                if (spineLit) spineLit.style.strokeDashoffset = String(Math.round(SPINE_LEN * (1 - ratio)));
+                if (pctLabel) pctLabel.textContent = Math.round(ratio * 100) + '%';
+                if (mobileFill) mobileFill.style.width = Math.round(ratio * 100) + '%';
+                return;
+              }
+              var idx = Math.min(epochs.length - 1, Math.floor(ratio * epochs.length * 0.999));
+              setEpochState(idx, ratio);
+            }
+
+            window.addEventListener('scroll', function () {
+              if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(syncFromScroll);
+              }
+            }, { passive: true });
+
+            epochs.forEach(function (el, i) {
+              var btn = el.querySelector('[data-epoch-select]');
+              if (btn) {
+                btn.addEventListener('click', function () {
+                  manualOverrideUntil = Date.now() + 2600;
+                  var ratio = epochs.length > 1 ? i / (epochs.length - 1) : 0;
+                  setEpochState(i, ratio);
+                });
+              }
+            });
+
+            if (mobileToggle && mobilePanel) {
+              mobileToggle.addEventListener('click', function () {
+                var nextOpen = mobilePanel.hidden;
+                mobilePanel.hidden = !nextOpen;
+                mobileToggle.setAttribute('aria-expanded', String(nextOpen));
+              });
+            }
+
+            mobileJumps.forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var i = Number(btn.getAttribute('data-epoch-jump') || '0');
+                manualOverrideUntil = Date.now() + 2600;
+                var ratio = epochs.length > 1 ? i / (epochs.length - 1) : 0;
+                setEpochState(i, ratio);
+              });
+            });
+
+            syncFromScroll();
+          }
+
+          // 7. Longform reading sticky ToC active section + progress bar
           var tocLinks = document.querySelectorAll('.lw-toc-link[href^="#"]');
           var progressFill = document.getElementById('reading-progress-fill');
           var progressText = document.getElementById('reading-progress-pct');
@@ -201,15 +495,22 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     </script>
   </head>
   <body>
-    {layoutMode !== 'bare' && <Header showDrawerOnDesktop={layoutMode === 'reading'} />}
+    {hasEntryCover && <EntryCover />}
+    {layoutMode !== 'bare' && (
+      <Header
+        showDrawerOnDesktop={layoutMode === 'reading'}
+        hasEntryCover={hasEntryCover}
+      />
+    )}
 
     {
       layoutMode === 'sidebar' && (
-        <div class="lw-workspace">
+        <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
           <Sidebar />
           <main id="main-content" class="lw-main">
             <slot />
           </main>
+          {showHistoryRail && <HistoryRail />}
         </div>
       )
     }

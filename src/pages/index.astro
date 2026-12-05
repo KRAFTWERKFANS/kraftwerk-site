@@ -10,13 +10,19 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sor
   (a, b) => b.data.date.getTime() - a.data.date.getTime()
 );
 const latestIssue = getLatestPickIssue();
-const curatedPicks = latestIssue ? latestIssue.picks : [];
 const allPicks = getAllPicksFlat();
+
+// Top 1 flagship essay from each of the 8 domains for the Curated box
+const curatedHighlights = DOMAINS.map((d) =>
+  allPicks.find((p) => p.domain === d.id)
+).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
 const domainPickCounts = new Map<string, number>();
 for (const p of allPicks) {
   domainPickCounts.set(p.domain, (domainPickCounts.get(p.domain) ?? 0) + 1);
 }
+const mainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
+const indieCount = allPicks.length - mainstreamCount;
 const seedDist: Record<string, number> = seedData.domainDistribution;
 
 function formatShortDate(d: Date): string {
@@ -29,18 +35,19 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout>
+<BaseLayout showHistoryRail={true} hasEntryCover={true}>
   <div class="lw-feed-column">
-    {/* 1. Curated Box — LessWrong signature elevated curated panel */}
+    {/* 1. Curated Box — LessWrong signature elevated curated panel (8 domain flagships) */}
     {
       latestIssue && (
         <section class="lw-section" aria-labelledby="curated-heading">
           <div class="lw-section-head">
             <h1 id="curated-heading" class="lw-section-title">
-              <span>Curated · 每日独立博客 &gt;9.0 精选</span>
+              <span>精选编选 · Curated</span>
+              <span class="lw-section-sub">八大板块各取榜首 · 严格 &gt; 9.0/10</span>
             </h1>
-            <a class="lw-section-more" href="/picks">
-              查看全部与筛选 →
+            <a class="lw-section-more" href="/library/">
+              进入全部 {allPicks.length} 篇文库 →
             </a>
           </div>
 
@@ -49,15 +56,15 @@ function estimateMinutes(body: string | undefined): number {
               <span>
                 <span class="lw-curated-tag">{latestIssue.issueNumber}</span>
                 <span style="margin-left: 0.55rem;">
-                  {latestIssue.date} · 扫描 {latestIssue.scannedSources} 个独立博客 RSS，仅收录严格 &gt; 9.0/10 · 点击任意条目展开中文导读与 5 维评分
+                  {latestIssue.date} · 覆盖 {latestIssue.scannedSources} 个主流深度媒体与独立博客信源 · 点击任意条目展开中文导读与 5 维评分
                 </span>
               </span>
-              <a class="lw-section-more mono" href={`/picks/${latestIssue.date}`}>
-                本期归档 →
+              <a class="lw-section-more mono" href="/library/">
+                全部 {allPicks.length} 篇 →
               </a>
             </div>
 
-            {curatedPicks.map((pick, idx) => (
+            {curatedHighlights.map((pick, idx) => (
               <PickRow pick={pick} defaultOpen={idx === 0} />
             ))}
           </div>
@@ -65,31 +72,54 @@ function estimateMinutes(body: string | undefined): number {
       )
     }
 
-    {/* 2. Latest / Frontpage Stream — High-density single-line rows with lightweight tabs */}
+    {/* 2. Frontpage Stream — High-density single-line rows with instant domain & tier tabs */}
     <section id="latest" class="lw-section" aria-labelledby="latest-heading">
       <div class="lw-section-head">
         <h2 id="latest-heading" class="lw-section-title">
-          <span>Latest / Frontpage</span>
-          <span class="lw-section-sub">单行高密度索引流</span>
+          <span>首页信息流 · Frontpage</span>
+          <span class="lw-section-sub">
+            当前显示 <span id="frontpage-visible-count" class="mono">{allPosts.length + allPicks.length}</span> 篇
+          </span>
         </h2>
 
-        <div class="lw-tabs" role="tablist" aria-label="信息流筛选">
-          <button class="lw-tab" type="button" data-feed-tab="all" aria-pressed="true">
-            全部
+        <div class="lw-tabs" role="group" aria-label="来源层级筛选">
+          <button class="lw-tab" type="button" data-feed-tier="all" aria-pressed="true">
+            全部来源
           </button>
-          <button class="lw-tab" type="button" data-feed-tab="writing" aria-pressed="false">
-            个人写作 ({allPosts.length})
+          <button class="lw-tab" type="button" data-feed-tier="mainstream" aria-pressed="false">
+            深度媒体 ({mainstreamCount})
           </button>
-          <button class="lw-tab" type="button" data-feed-tab="picks" aria-pressed="false">
-            每日精选 ({curatedPicks.length})
+          <button class="lw-tab" type="button" data-feed-tier="indie" aria-pressed="false">
+            独立博客 ({indieCount})
           </button>
         </div>
+      </div>
+
+      <div class="lw-filter-bar" role="tablist" aria-label="按板块快速切换">
+        <button class="lw-pill" type="button" data-feed-tab="all" aria-pressed="true">
+          全部 ({allPosts.length + allPicks.length})
+        </button>
+        <button class="lw-pill" type="button" data-feed-tab="writing" aria-pressed="false">
+          个人写作 ({allPosts.length})
+        </button>
+        {
+          DOMAINS.map((d) => (
+            <button class="lw-pill" type="button" data-feed-tab={d.id} aria-pressed="false">
+              {d.zh} ({domainPickCounts.get(d.id) ?? 0})
+            </button>
+          ))
+        }
       </div>
 
       <div class="lw-list-box">
         {
           allPosts.map((post) => (
-            <a class="lw-row" href={`/writing/${post.id}`} data-feed-kind="writing">
+            <a
+              class="lw-row"
+              href={`/writing/${post.id}/`}
+              data-feed-kind="writing"
+              data-pick-tier="original"
+            >
               <span class="lw-row-score is-original">原创</span>
               <span class="lw-row-title-wrap">
                 <span class="lw-row-title">{post.data.title}</span>
@@ -107,24 +137,26 @@ function estimateMinutes(body: string | undefined): number {
           ))
         }
 
-        {curatedPicks.map((pick) => <PickRow pick={pick} feedItem={true} />)}
+        {allPicks.map((pick) => <PickRow pick={pick} feedItem={true} />)}
       </div>
     </section>
 
-    {/* 3. Topics / Sequences — LessWrong compact domain sequences grid */}
+    {/* 3. Eight Domains Grid — LessWrong compact domain sequences */}
     <section class="lw-section" aria-labelledby="topics-heading">
       <div class="lw-section-head">
         <h2 id="topics-heading" class="lw-section-title">
-          <span>Topics / Sequences</span>
-          <span class="lw-section-sub">8 大领域与 {seedData.totalSources} 个一手验证独立信源</span>
+          <span>八大板块 · Domains</span>
+          <span class="lw-section-sub">
+            {allPicks.length} 篇高分精选 · {seedData.totalSources} 个实测验证信源
+          </span>
         </h2>
-        <a class="lw-section-more" href="/about#rubric">5 维评分标准 →</a>
+        <a class="lw-section-more" href="/about/#rubric">5 维评分标准 →</a>
       </div>
 
       <div class="lw-sequences-grid">
         {
           DOMAINS.map((d) => (
-            <a class="lw-sequence-card" href={`/picks?domain=${d.id}`}>
+            <a class="lw-sequence-card" href={`/library/${d.id}/`}>
               <div class="lw-sequence-head">
                 <span class="lw-sequence-name">
                   <span class="mono muted" style="font-size: 0.76rem; margin-right: 0.4rem;">
@@ -133,7 +165,7 @@ function estimateMinutes(body: string | undefined): number {
                   {d.zh}
                 </span>
                 <span class="lw-sequence-count">
-                  {domainPickCounts.get(d.id) ?? 0} 精选 · {seedDist[d.id] ?? 0} RSS
+                  {domainPickCounts.get(d.id) ?? 0} 篇精选 · {seedDist[d.id] ?? 0} 信源
                 </span>
               </div>
               <p class="lw-sequence-desc">{d.description}</p>

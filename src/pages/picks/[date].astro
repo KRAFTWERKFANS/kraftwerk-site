@@ -15,13 +15,14 @@ const { issue } = Astro.props;
 ---
 
 <BaseLayout
-  title={`${issue.issueNumber} (${issue.date}) — 每日精选 — kraftwerk.site`}
+  title={`${issue.issueNumber} (${issue.date}) — 精选文库 — kraftwerk.site`}
   description={issue.editorialIntro}
+  showHistoryRail={true}
 >
   <div class="lw-feed-column">
     <section class="lw-section">
       <div style="margin-bottom: 0.6rem; font-size: 0.82rem;">
-        <a href="/picks" class="muted" style="text-decoration: none;">← 返回每日精选列表</a>
+        <a href="/library/" class="muted" style="text-decoration: none;">← 返回精选文库</a>
       </div>
 
       <div class="lw-section-head">
@@ -40,13 +41,13 @@ const { issue } = Astro.props;
           <span>
             <span class="lw-curated-tag">{issue.date}</span>
             <span style="margin-left: 0.55rem;">
-              扫描 {issue.scannedSources} 个独立信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇 &gt;9.0
+              扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇 &gt;9.0
             </span>
           </span>
-          <a class="lw-section-more mono" href="/picks/rss.xml">RSS ↗</a>
+          <a class="lw-section-more" href="/about/#rubric">评分标准 →</a>
         </div>
 
-        {issue.picks.map((pick) => <PickRow pick={pick} defaultOpen={true} />)}
+        {issue.picks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx < 3} />)}
       </div>
     </section>
   </div>

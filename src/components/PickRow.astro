@@ -10,13 +10,17 @@ interface Props {
 
 const { pick, defaultOpen = false, feedItem = false } = Astro.props;
 const domain = getDomainMeta(pick.domain);
+const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
+const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
 ---
 
 <details
   class="lw-pick-details"
   data-pick-domain={pick.domain}
   data-pick-score={pick.score.toFixed(2)}
-  data-feed-kind={feedItem ? 'picks' : undefined}
+  data-pick-tier={tier}
+  data-feed-kind={feedItem ? 'library' : undefined}
+  data-feed-domain={feedItem ? pick.domain : undefined}
   open={defaultOpen}
 >
   <summary class="lw-pick-summary">
@@ -28,6 +32,9 @@ const domain = getDomainMeta(pick.domain);
       <span class="lw-pick-chevron" aria-hidden="true">▸</span>
       <span class="lw-row-title">{pick.title}</span>
       <span class="lw-domain-chip">{domain.zh}</span>
+      <span class:list={['lw-tier-chip', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
+        {tierLabel}
+      </span>
     </span>
 
     <span class="lw-row-meta">
@@ -66,7 +73,7 @@ const domain = getDomainMeta(pick.domain);
 
     <div class="lw-pick-actions">
       <span class="muted mono">
-        来源：{pick.sourceName} · {pick.publishedAt}
+        来源：{pick.sourceName}（{tierLabel}）· {pick.publishedAt}
         {pick.readingMinutes ? ` · 约 ${pick.readingMinutes} 分钟` : ''} · 版权安全摘录
       </span>
       <a class="lw-ext-btn" href={pick.url} target="_blank" rel="noopener noreferrer">

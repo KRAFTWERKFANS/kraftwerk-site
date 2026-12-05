@@ -34,7 +34,18 @@ export interface LlmConfig {
 }
 
 export const STRICT_SCORE_THRESHOLD = 9.0;
-export const DAILY_MAX_PICKS = 5;
+export const DAILY_MAX_PICKS = 80;
+export const PICKS_PER_DOMAIN = 10;
+export const EIGHT_DOMAINS = [
+  'art-music',
+  'film',
+  'finance',
+  'emerging',
+  'psychology',
+  'consciousness',
+  'politics',
+  'history',
+] as const;
 
 export function computeWeightedScore(b: ScoreBreakdown): number {
   const raw =
@@ -55,6 +66,34 @@ export function selectTopPicks(
     .filter((item) => item.score > threshold)
     .sort((a, b) => b.score - a.score)
     .slice(0, maxPicks);
+}
+
+/**
+ * Selects top `perDomainMax` (default 10) high-score articles for each of the
+ * 8 domains (total up to 80), strictly preferring articles above `threshold` (> 9.0).
+ */
+export function selectTopPicksByDomain(
+  scored: ScoredCandidate[],
+  threshold = STRICT_SCORE_THRESHOLD,
+  perDomainMax = PICKS_PER_DOMAIN,
+  domains: readonly string[] = EIGHT_DOMAINS
+): ScoredCandidate[] {
+  const byDomain = new Map<string, ScoredCandidate[]>();
+  for (const d of domains) byDomain.set(d, []);
+
+  for (const item of scored) {
+    if (item.score <= threshold) continue;
+    const list = byDomain.get(item.candidate.domain);
+    if (list) list.push(item);
+  }
+
+  const selected: ScoredCandidate[] = [];
+  for (const d of domains) {
+    const list = (byDomain.get(d) || []).sort((a, b) => b.score - a.score);
+    selected.push(...list.slice(0, perDomainMax));
+  }
+
+  return selected.sort((a, b) => b.score - a.score);
 }
 
 function clampScore(v: number): number {

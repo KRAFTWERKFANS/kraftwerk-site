@@ -1,6 +1,8 @@
 import type { DomainId } from './categories';
 import { SITE } from './site';
 
+export type SourceTier = 'mainstream' | 'indie';
+
 export interface ScoreBreakdown {
   originality: number;
   evidence: number;
@@ -15,6 +17,7 @@ export interface CuratedPick {
   author: string;
   sourceName: string;
   sourceDomain: string;
+  tier?: SourceTier;
   url: string;
   publishedAt: string;
   domain: DomainId;
@@ -33,6 +36,9 @@ export interface DailyPickIssue {
   generatedAt: string;
   scannedSources: number;
   evaluatedCandidates: number;
+  adaptiveWindow?: string;
+  tierDistribution?: { mainstream: number; indie: number };
+  domainDistribution?: Record<string, number>;
   picks: CuratedPick[];
 }
 
@@ -67,12 +73,19 @@ export function getAllPicksFlat(): Array<CuratedPick & { issueDate: string; issu
     for (const pick of issue.picks) {
       out.push({
         ...pick,
+        tier: pick.tier ?? 'indie',
         issueDate: issue.date,
         issueNumber: issue.issueNumber,
       });
     }
   }
   return out;
+}
+
+export function getPicksByDomain(
+  domain: DomainId
+): Array<CuratedPick & { issueDate: string; issueNumber: string }> {
+  return getAllPicksFlat().filter((p) => p.domain === domain);
 }
 
 export function computeWeightedScore(b: ScoreBreakdown): number {

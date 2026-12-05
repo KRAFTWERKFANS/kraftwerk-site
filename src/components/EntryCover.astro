@@ -1,0 +1,86 @@
+---
+import coversManifest from '../data/covers.json';
+
+const covers = coversManifest.covers;
+const initial = covers[0];
+---
+
+<section
+  id="kw-entry-cover"
+  class="kw-cover"
+  role="dialog"
+  aria-modal="true"
+  aria-label="kraftwerk.site 4K 艺术静态封面"
+  data-covers={JSON.stringify(covers)}
+>
+  <div class="kw-cover-media" aria-hidden="true">
+    <img
+      id="kw-cover-img"
+      class="kw-cover-img"
+      src={initial.image1080}
+      srcset={`${initial.image1080} 1920w, ${initial.image4k} 3840w`}
+      sizes="100vw"
+      alt={initial.alt}
+      width="3840"
+      height="2160"
+      decoding="async"
+      fetchpriority="high"
+    />
+    <div class="kw-cover-scrim"></div>
+  </div>
+
+  <div class="kw-cover-chrome">
+    <div class="kw-cover-top">
+      <div class="kw-cover-brand">
+        <span class="kw-cover-pip" aria-hidden="true"></span>
+        <span>KRAFTWERK.SITE</span>
+      </div>
+      <span class="kw-cover-edition mono">4K ARCHIVAL STILL · 3840×2160</span>
+    </div>
+
+    <div class="kw-cover-bottom">
+      <div class="kw-cover-archive">
+        <div class="kw-cover-tag mono" id="kw-cover-tag">{initial.categoryTag}</div>
+        <h2 class="kw-cover-title serif" id="kw-cover-title">
+          {initial.title}
+          <span class="kw-cover-title-zh" id="kw-cover-title-zh">{initial.titleZh}</span>
+        </h2>
+        <div class="kw-cover-meta">
+          <span id="kw-cover-creator">{initial.creator}</span>
+          <span class="kw-cover-sep" aria-hidden="true">·</span>
+          <span class="mono" id="kw-cover-year">{initial.year}</span>
+          <span class="kw-cover-sep" aria-hidden="true">·</span>
+          <span class="mono kw-cover-ratings" id="kw-cover-ratings">{initial.ratings}</span>
+        </div>
+      </div>
+
+      <div class="kw-cover-controls">
+        <div class="kw-cover-switcher" role="group" aria-label="切换 4K 封面静帧">
+          {
+            covers.map((c, idx) => (
+              <button
+                type="button"
+                class="kw-cover-num mono"
+                data-cover-index={idx}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+                title={`${c.index} · ${c.title} (${c.creator})`}
+              >
+                {c.index}
+              </button>
+            ))
+          }
+        </div>
+
+        <button
+          type="button"
+          id="kw-cover-enter"
+          class="kw-cover-enter"
+          aria-label="进入主页"
+        >
+          <span>进入主页</span>
+          <span class="mono">Enter ↓</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

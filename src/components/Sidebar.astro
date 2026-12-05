@@ -1,12 +1,25 @@
 ---
 import { DOMAINS } from '../lib/categories';
+import { getAllPicksFlat } from '../lib/picks';
 import { SIDEBAR_PRIMARY_ITEMS, SIDEBAR_SECONDARY_ITEMS } from '../lib/site';
 
 const currentPath = Astro.url.pathname;
+const allPicks = getAllPicksFlat();
+const domainCounts = new Map<string, number>();
+for (const p of allPicks) {
+  domainCounts.set(p.domain, (domainCounts.get(p.domain) ?? 0) + 1);
+}
 
 function isCurrent(href: string): boolean {
   if (href === '/') return currentPath === '/';
-  return currentPath === href || currentPath.startsWith(`${href}/`);
+  const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+  const normHref = href.endsWith('/') ? href : `${href}/`;
+  return normCurrent === normHref || normCurrent.startsWith(normHref);
+}
+
+function isDomainCurrent(domainId: string): boolean {
+  const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+  return normCurrent === `/library/${domainId}/`;
 }
 ---
 
@@ -20,7 +33,15 @@ function isCurrent(href: string): boolean {
             <a
               class="lw-nav-link"
               href={item.href}
-              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              aria-current={
+                item.href === '/library/'
+                  ? currentPath === '/library' || currentPath === '/library/'
+                    ? 'page'
+                    : undefined
+                  : isCurrent(item.href)
+                    ? 'page'
+                    : undefined
+              }
             >
               <span>{item.label}</span>
               <span class="lw-nav-sub">{item.sub}</span>
@@ -34,14 +55,18 @@ function isCurrent(href: string): boolean {
   <hr class="lw-nav-divider" />
 
   <div class="lw-nav-group">
-    <div class="lw-nav-heading">专题系列 · Topics</div>
+    <div class="lw-nav-heading">八大板块 · Domains</div>
     <ul class="lw-nav-list">
       {
         DOMAINS.map((d) => (
           <li>
-            <a class="lw-nav-link" href={`/picks?domain=${d.id}`}>
+            <a
+              class="lw-nav-link"
+              href={`/library/${d.id}/`}
+              aria-current={isDomainCurrent(d.id) ? 'page' : undefined}
+            >
               <span>{d.zh}</span>
-              <span class="lw-nav-sub">{d.index}</span>
+              <span class="lw-nav-sub">{domainCounts.get(d.id) ?? 0}</span>
             </a>
           </li>
         ))

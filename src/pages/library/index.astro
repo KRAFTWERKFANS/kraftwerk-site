@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PickRow from '../../components/PickRow.astro';
+import { DOMAINS } from '../../lib/categories';
+import { getAllPickIssues, getAllPicksFlat } from '../../lib/picks';
+
+const issues = getAllPickIssues();
+const allPicks = getAllPicksFlat();
+
+const domainCounts = new Map<string, number>();
+for (const p of allPicks) {
+  domainCounts.set(p.domain, (domainCounts.get(p.domain) ?? 0) + 1);
+}
+const mainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
+const indieCount = allPicks.length - mainstreamCount;
+---
+
+<BaseLayout
+  title="精选文库 Library — kraftwerk.site"
+  description="kraftwerk.site 八大板块高分精选文库：覆盖主流深度媒体与独立博客，每板块 Top 10 篇严格高于 9.0/10，提供中文导读、5 维评分与原文直链。"
+  showHistoryRail={true}
+>
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span>精选文库 · Library</span>
+          <span class="lw-section-sub">
+            当前显示 <span id="library-visible-count" class="mono">{allPicks.length}</span> 篇 (&gt; 9.0/10)
+          </span>
+        </h1>
+        <a class="lw-section-more" href="/about/#rubric">评分细则 →</a>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
+        每日从主流深度媒体与独立博客信源池中筛选不少于 100 篇候选文章，经去重、反内容农场过滤与 5 维加权评分，按 8 大板块每板块严选 Top 10 篇高分长文（共 {allPicks.length} 篇）。绝不搬运原文全文，点击条目展开中文导读与分项评分，阅读请直达原作者站点。
+      </p>
+
+      <div class="lw-filter-bar" role="toolbar" aria-label="按学科板块筛选">
+        <button class="lw-pill" type="button" data-domain-filter="all" aria-pressed="true">
+          全部板块 ({allPicks.length})
+        </button>
+        {
+          DOMAINS.map((d) => (
+            <button
+              class="lw-pill"
+              type="button"
+              data-domain-filter={d.id}
+              aria-pressed="false"
+            >
+              {d.zh} ({domainCounts.get(d.id) ?? 0})
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="lw-filter-bar" role="toolbar" aria-label="按来源层级与评分筛选" style="margin-bottom: 1rem;">
+        <span class="mono muted" style="font-size: 0.76rem; align-self: center; margin-right: 0.25rem;">
+          来源:
+        </span>
+        <button class="lw-pill" type="button" data-tier-filter="all" aria-pressed="true">
+          全部 ({allPicks.length})
+        </button>
+        <button class="lw-pill" type="button" data-tier-filter="mainstream" aria-pressed="false">
+          深度媒体 ({mainstreamCount})
+        </button>
+        <button class="lw-pill" type="button" data-tier-filter="indie" aria-pressed="false">
+          独立博客 ({indieCount})
+        </button>
+        <span class="mono muted" style="font-size: 0.76rem; align-self: center; margin: 0 0.25rem 0 0.65rem;">
+          门槛:
+        </span>
+        <button class="lw-pill" type="button" data-score-filter="9.0" aria-pressed="true">
+          &gt; 9.0
+        </button>
+        <button class="lw-pill" type="button" data-score-filter="9.4" aria-pressed="false">
+          ≥ 9.4
+        </button>
+      </div>
+
+      <div class="lw-curated-box">
+        <div class="lw-curated-banner">
+          <span class="lw-curated-tag">COPYRIGHT-SAFE CURATION · 8 DOMAINS × TOP 10</span>
+          <span class="mono">点击任意行展开导读与 5 维评分</span>
+        </div>
+
+        {allPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx === 0} />)}
+      </div>
+    </section>
+
+    <section class="lw-section" aria-labelledby="archive-heading">
+      <div class="lw-section-head">
+        <h2 id="archive-heading" class="lw-section-title">
+          <span>按期归档 · Issues</span>
+          <span class="lw-section-sub">共 {issues.length} 期</span>
+        </h2>
+        <a class="lw-section-more" href="/about/#rubric">评分标准细则 →</a>
+      </div>
+
+      <div class="lw-list-box">
+        {
+          issues.map((issue) => (
+            <a class="lw-row" href={`/picks/${issue.date}/`}>
+              <span class="lw-row-score">{issue.picks.length} 篇</span>
+              <span class="lw-row-title-wrap">
+                <span class="lw-row-title">
+                  {issue.issueNumber} · {issue.editionTitle}
+                </span>
+              </span>
+              <span class="lw-row-meta mono">
+                <span>{issue.scannedSources} 信源</span>
+                <time datetime={issue.date}>{issue.date}</time>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

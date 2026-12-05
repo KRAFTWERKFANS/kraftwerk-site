@@ -95,14 +95,14 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
       method: 'POST',
       headers,
       body: JSON.stringify({
-        title: `Daily Radar Picks — ${opts.date} (${opts.pickCount} essays >9.0/10)`,
+        title: `Curated Library Update — ${opts.date} (${opts.pickCount} essays >9.0/10)`,
         head: targetBranch,
         base: opts.baseBranch || 'main',
         body: [
           `Automated daily curation run for **${opts.date}**.`,
           '',
           `- File: \`${filePath}\``,
-          `- Selected picks: **${opts.pickCount}** (strictly > 9.0/10, copyright-safe summaries + direct links only)`,
+          `- Selected essays: **${opts.pickCount}** (8 domains × Top 10, strictly > 9.0/10, copyright-safe summaries + direct links only)`,
           '- Merge this PR to trigger Cloudflare Pages rebuild.',
         ].join('\n'),
       }),

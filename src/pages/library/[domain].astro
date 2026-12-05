@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PickRow from '../../components/PickRow.astro';
+import { DOMAINS, type DomainMeta } from '../../lib/categories';
+import { getPicksByDomain } from '../../lib/picks';
+
+export async function getStaticPaths() {
+  return DOMAINS.map((domain) => ({
+    params: { domain: domain.id },
+    props: { domain },
+  }));
+}
+
+interface Props {
+  domain: DomainMeta;
+}
+
+const { domain } = Astro.props;
+const domainPicks = getPicksByDomain(domain.id);
+const mainstreamCount = domainPicks.filter((p) => p.tier === 'mainstream').length;
+const indieCount = domainPicks.length - mainstreamCount;
+---
+
+<BaseLayout
+  title={`${domain.zh} (${domain.en}) — 精选文库 — kraftwerk.site`}
+  description={`${domain.zh}板块精选 ${domainPicks.length} 篇严格高于 9.0/10 的深度长文：${domain.description}`}
+  showHistoryRail={true}
+>
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div style="margin-bottom: 0.6rem; font-size: 0.82rem;">
+        <a href="/library/" class="muted" style="text-decoration: none;">← 返回全部精选文库</a>
+      </div>
+
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span class="mono muted" style="font-size: 0.95rem;">{domain.index}</span>
+          <span>{domain.zh} · {domain.en}</span>
+          <span class="lw-section-sub">
+            当前显示 <span id="library-visible-count" class="mono">{domainPicks.length}</span> 篇
+          </span>
+        </h1>
+        <span class="mono muted" style="font-size: 0.78rem;">
+          深度媒体 {mainstreamCount} · 独立博客 {indieCount}
+        </span>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
+        {domain.description}
+      </p>
+
+      <div class="lw-filter-bar" role="toolbar" aria-label="按来源层级筛选">
+        <button class="lw-pill" type="button" data-tier-filter="all" aria-pressed="true">
+          全部 ({domainPicks.length})
+        </button>
+        <button class="lw-pill" type="button" data-tier-filter="mainstream" aria-pressed="false">
+          主流深度媒体 ({mainstreamCount})
+        </button>
+        <button class="lw-pill" type="button" data-tier-filter="indie" aria-pressed="false">
+          独立博客 ({indieCount})
+        </button>
+      </div>
+
+      <div class="lw-curated-box">
+        <div class="lw-curated-banner">
+          <span class="lw-curated-tag">DOMAIN {domain.index} · TOP {domainPicks.length}</span>
+          <span class="mono">点击任意行展开中文导读与 5 维评分</span>
+        </div>
+
+        {domainPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx < 2} />)}
+      </div>
+    </section>
+
+    <section class="lw-section" aria-labelledby="other-domains-heading">
+      <div class="lw-section-head">
+        <h2 id="other-domains-heading" class="lw-section-title">
+          <span>切换其他板块 · Other Domains</span>
+        </h2>
+      </div>
+      <div class="lw-filter-bar">
+        {
+          DOMAINS.map((d) => (
+            <a
+              class="lw-pill"
+              href={`/library/${d.id}/`}
+              aria-pressed={d.id === domain.id ? 'true' : 'false'}
+              style="text-decoration: none;"
+            >
+              {d.index} {d.zh}
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

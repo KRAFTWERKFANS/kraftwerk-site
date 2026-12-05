@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0",
+  "description": "kraftwerk.site Full-bleed 4K Entry Cover archive. Replace or append entries to rotate custom 3840x2160 stills.",
+  "covers": [
+    {
+      "id": "paris-texas",
+      "index": "01",
+      "title": "Paris, Texas",
+      "titleZh": "德州巴黎",
+      "subtitle": "Twilight Desert Motel Homage · 35mm Anamorphic Still",
+      "creator": "Wim Wenders",
+      "year": "1984",
+      "categoryTag": "文艺电影致敬 · CINEMA",
+      "ratings": "Letterboxd 4.4 · 豆瓣 8.4 · IMDb 8.1",
+      "image4k": "/covers/cover-01-paris-texas-4k.webp",
+      "image1080": "/covers/cover-01-paris-texas-1080p.webp",
+      "alt": "暮色荒漠汽车旅馆霓虹与地平线，致敬维姆·文德斯《德州巴黎》的 35mm 胶片静帧"
+    },
+    {
+      "id": "stalker",
+      "index": "02",
+      "title": "Stalker",
+      "titleZh": "潜行者",
+      "subtitle": "The Zone in Sepia & Damp Moss · Tarkovsky Homage",
+      "creator": "Andrei Tarkovsky",
+      "year": "1979",
+      "categoryTag": "文艺电影致敬 · CINEMA",
+      "ratings": "Letterboxd 4.4 · 豆瓣 8.4 · IMDb 8.0",
+      "image4k": "/covers/cover-02-stalker-4k.webp",
+      "image1080": "/covers/cover-02-stalker-1080p.webp",
+      "alt": "潮湿荒原、积水与静默之区，致敬安德烈·塔可夫斯基《潜行者》的胶片静帧"
+    },
+    {
+      "id": "electronic-synth",
+      "index": "03",
+      "title": "Selected Ambient Works / Autobahn",
+      "titleZh": "模拟合成器与绿光示波器",
+      "subtitle": "Analog Modular Synthesizer & Oscilloscope Sleeve Study",
+      "creator": "Aphex Twin × Kraftwerk",
+      "year": "1974 / 1992",
+      "categoryTag": "电子音乐意象 · ELECTRONIC",
+      "ratings": "模拟振荡器 · 黑胶封套静帧 · 4K Archival",
+      "image4k": "/covers/cover-03-electronic-4k.webp",
+      "image1080": "/covers/cover-03-electronic-1080p.webp",
+      "alt": "暗调模拟合成器面板与荧光绿示波器波形，致敬 Kraftwerk 与 Aphex Twin 的黑胶封套静帧"
+    },
+    {
+      "id": "folk-rock",
+      "index": "04",
+      "title": "Blue / Is This It",
+      "titleZh": "木吉他与纽约午夜电吉他",
+      "subtitle": "Laurel Canyon Acoustic & Midnight Lower East Side Still",
+      "creator": "Joni Mitchell × The Strokes",
+      "year": "1971 / 2001",
+      "categoryTag": "民谣与摇滚意象 · FOLK & ROCK",
+      "ratings": "胶片暖调 · 午夜唱片封套 · 4K Archival",
+      "image4k": "/covers/cover-04-folk-rock-4k.webp",
+      "image1080": "/covers/cover-04-folk-rock-1080p.webp",
+      "alt": "月桂峡谷木吉他暖光与纽约午夜电吉他剪影，致敬 Joni Mitchell 与 The Strokes 的唱片静帧"
+    }
+  ]
+}

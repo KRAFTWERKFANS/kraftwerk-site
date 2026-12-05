@@ -3,9 +3,10 @@ import { SITE } from '../lib/site';
 
 interface Props {
   showDrawerOnDesktop?: boolean;
+  hasEntryCover?: boolean;
 }
 
-const { showDrawerOnDesktop = false } = Astro.props;
+const { showDrawerOnDesktop = false, hasEntryCover = false } = Astro.props;
 ---
 
 <header class="lw-header">
@@ -27,8 +28,22 @@ const { showDrawerOnDesktop = false } = Astro.props;
   </div>
 
   <div class="lw-header-right">
-    <a class="lw-top-link" href="/picks" title="每日独立博客 >9.0 精选雷达">雷达</a>
-    <a class="lw-top-link" href="/rss.xml" title="订阅 RSS 2.0">RSS</a>
+    {
+      hasEntryCover ? (
+        <button
+          id="reopen-cover-btn"
+          class="lw-cover-trigger"
+          type="button"
+          title="重看 4K 静态艺术封面"
+        >
+          重看封面
+        </button>
+      ) : (
+        <a class="lw-cover-trigger" href="/?cover=1" title="重看 4K 静态艺术封面">
+          重看封面
+        </a>
+      )
+    }
     <button
       id="theme-toggle"
       class="lw-theme-btn"

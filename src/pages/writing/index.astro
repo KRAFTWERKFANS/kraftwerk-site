@@ -17,17 +17,17 @@ function estimateMinutes(body: string | undefined): number {
 ---
 
 <BaseLayout
-  title="全部文章 — kraftwerk.site"
+  title="个人写作 Essays — kraftwerk.site"
   description="kraftwerk.site 个人原创文章归档：学术书籍排版、粘性章节目录与响应式旁注。"
 >
   <div class="lw-feed-column">
     <section class="lw-section">
       <div class="lw-section-head">
         <h1 class="lw-section-title">
-          <span>全部文章 · All Posts</span>
+          <span>个人写作 · Essays</span>
           <span class="lw-section-sub">共 {posts.length} 篇纯文本 Markdown 长文</span>
         </h1>
-        <a class="lw-section-more mono" href="/rss.xml">订阅原创 RSS ↗</a>
+        <a class="lw-section-more" href="/library/">浏览精选文库 →</a>
       </div>
 
       <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
@@ -38,7 +38,7 @@ function estimateMinutes(body: string | undefined): number {
         {
           posts.map((post) => (
             <div style="border-bottom: 1px solid var(--rule);">
-              <a class="lw-row" href={`/writing/${post.id}`} style="border-bottom: 0;">
+              <a class="lw-row" href={`/writing/${post.id}/`} style="border-bottom: 0;">
                 <span class="lw-row-score is-original">原创</span>
                 <span class="lw-row-title-wrap">
                   <span class="lw-row-title">{post.data.title}</span>

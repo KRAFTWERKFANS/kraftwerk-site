@@ -52,7 +52,7 @@ const readingMinutes = Math.max(3, Math.round(chars / 380));
       </nav>
 
       <div style="margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--rule); font-size: 0.78rem;">
-        <a href="/writing" class="muted" style="text-decoration: none;">← 返回全部文章</a>
+        <a href="/writing/" class="muted" style="text-decoration: none;">← 返回个人写作</a>
       </div>
     </aside>
 
@@ -60,7 +60,7 @@ const readingMinutes = Math.max(3, Math.round(chars / 380));
     <article id="article-top" class="lw-article-paper">
       <header class="lw-article-header">
         <div class="lw-article-meta">
-          <a href="/writing" style="text-decoration: none;">全部文章</a>
+          <a href="/writing/" style="text-decoration: none;">个人写作</a>
           <span>/</span>
           <time datetime={dateStr}>{dateStr}</time>
           <span>·</span>
@@ -84,11 +84,11 @@ const readingMinutes = Math.max(3, Math.round(chars / 380));
           {post.data.tags.map((tag) => <span class="badge">#{tag}</span>)}
         </div>
         <div class="mono" style="font-size: 0.78rem;">
-          <a href="/writing">全部文章</a>
+          <a href="/writing/">个人写作</a>
           <span class="muted"> · </span>
-          <a href="/picks">每日精选</a>
+          <a href="/library/">精选文库</a>
           <span class="muted"> · </span>
-          <a href="/rss.xml">RSS</a>
+          <a href="/about/">关于与标准</a>
         </div>
       </footer>
     </article>

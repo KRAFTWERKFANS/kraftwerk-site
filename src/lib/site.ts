@@ -2,24 +2,24 @@ export const SITE = {
   name: 'KRAFTWERK',
   domain: 'kraftwerk.site',
   url: 'https://kraftwerk.site',
-  title: 'kraftwerk.site — 独立写作与每日小网精选',
+  title: 'kraftwerk.site — 独立写作与精选文库',
   description:
-    '安静、克制、高信息密度的个人独立写作站，以及每日扫描全网独立博客、严格仅收录 >9.0/10 思想与一手洞察的精选雷达。',
+    '安静、克制、高信息密度的个人独立写作站与八大板块深度阅读文库：横跨主流深度媒体与独立博客，仅收录 >9.0/10 一手洞察。',
   author: 'Kraftwerk',
   language: 'zh-CN',
   picksThreshold: 9.0,
-  picksDailyLimit: 5,
+  picksDailyLimit: 80,
+  picksPerDomain: 10,
 } as const;
 
 export const SIDEBAR_PRIMARY_ITEMS = [
   { href: '/', label: '首页', sub: 'Frontpage' },
-  { href: '/picks', label: '每日精选', sub: 'Curated' },
-  { href: '/writing', label: '全部文章', sub: 'All Posts' },
+  { href: '/writing/', label: '个人写作', sub: 'Essays' },
+  { href: '/library/', label: '精选文库', sub: 'Library' },
 ] as const;
 
 export const SIDEBAR_SECONDARY_ITEMS = [
-  { href: '/about', label: '关于与标准', sub: 'About' },
-  { href: '/colophon', label: '技术说明', sub: 'Colophon' },
+  { href: '/about/', label: '关于', sub: 'About' },
 ] as const;
 
 export interface RubricDimension {
