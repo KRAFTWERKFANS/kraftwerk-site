@@ -7,7 +7,7 @@ compatibility_date = "2025-05-01"
 crons = ["0 23 * * *"]
 
 [vars]
-GITHUB_REPO = "your-github-username/kraftwerk-site"
+GITHUB_REPO = "KRAFTWERKFANS/kraftwerk-site"
 GITHUB_BRANCH = "main"
 CURATOR_MODE = "pr"
 LLM_PROVIDER = "openai"
