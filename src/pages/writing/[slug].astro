@@ -1,0 +1,60 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('writing', ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const dateStr = post.data.date.toISOString().slice(0, 10);
+---
+
+<BaseLayout
+  title={`${post.data.title} — kraftwerk.site`}
+  description={post.data.summary}
+>
+  <article class="article-stage">
+    <div class="shell">
+      <div class="article-frame has-sidenotes">
+        <header class="article-header">
+          <div class="article-header-meta">
+            <a href="/writing" style="text-decoration: none;">← 返回写作目录</a>
+            <span>·</span>
+            <time datetime={dateStr}>{dateStr}</time>
+            <span>·</span>
+            <span class="badge">{post.data.category}</span>
+            {post.data.sample && <span class="badge badge-accent">示例文章</span>}
+          </div>
+
+          <h1 class="article-title">{post.data.title}</h1>
+          <p class="article-subtitle">{post.data.summary}</p>
+        </header>
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        <footer
+          style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;"
+        >
+          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            {post.data.tags.map((tag) => <span class="badge">#{tag}</span>)}
+          </div>
+          <div class="mono" style="font-size: 0.8rem;">
+            <a href="/writing">全部文章</a>
+            <span class="muted"> / </span>
+            <a href="/picks">每日雷达</a>
+            <span class="muted"> / </span>
+            <a href="/rss.xml">RSS</a>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

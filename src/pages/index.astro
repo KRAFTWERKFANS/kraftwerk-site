@@ -1,0 +1,120 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PickCard from '../components/PickCard.astro';
+import { getLatestPickIssue } from '../lib/picks';
+import { DOMAINS } from '../lib/categories';
+import seedData from '../../data/seed-sources.json';
+
+const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const latestIssue = getLatestPickIssue();
+const topPicks = latestIssue ? latestIssue.picks.slice(0, 4) : [];
+
+function formatDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+---
+
+<BaseLayout>
+  <section class="swiss-hero">
+    <div class="shell swiss-hero-grid">
+      <div>
+        <div class="kicker">INDEX · KRAFTWERK.SITE · INDEPENDENT WRITING &amp; SMALL WEB RADAR</div>
+        <h1>独立写作与每日小网雷达</h1>
+      </div>
+      <p class="swiss-hero-lead">
+        首页与精选雷达遵循瑞士 1px 细线网格秩序，正文页退让给 680px 暖白纸面与桌面端右侧旁注。每日自动巡检全网独立博客，严格仅收录加权评分 &gt; 9.0/10 的一手长文导读与原文直链。
+      </p>
+    </div>
+  </section>
+
+  <section aria-label="站点核心指标">
+    <div class="shell" style="padding-inline: 0;">
+      <div class="swiss-metrics">
+        <div class="swiss-metric">
+          <div class="kicker">01 · 原创归档</div>
+          <div class="swiss-metric-val">{String(allPosts.length).padStart(2, '0')} 篇</div>
+        </div>
+        <div class="swiss-metric">
+          <div class="kicker">02 · 一手验证种子源</div>
+          <div class="swiss-metric-val">{seedData.totalSources} RSS</div>
+        </div>
+        <div class="swiss-metric">
+          <div class="kicker">03 · 覆盖学科领域</div>
+          <div class="swiss-metric-val">{String(DOMAINS.length).padStart(2, '0')} 领域</div>
+        </div>
+        <div class="swiss-metric">
+          <div class="kicker">04 · 入选硬阈值</div>
+          <div class="swiss-metric-val" style="color: var(--accent);">&gt; 9.00 / 10</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="swiss-section" aria-labelledby="writing-heading">
+    <div class="shell">
+      <div class="section-head">
+        <h2 id="writing-heading">
+          <span class="index-num">01</span>
+          <span>最新个人写作</span>
+        </h2>
+        <a class="section-more" href="/writing">全部文章 ({allPosts.length}) →</a>
+      </div>
+
+      <ol class="index-list">
+        {
+          allPosts.map((post, idx) => (
+            <li class="index-row">
+              <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
+              <time class="mono muted index-row-date" datetime={formatDate(post.data.date)}>
+                {formatDate(post.data.date)}
+              </time>
+              <div class="index-row-body">
+                <h3 class="index-row-title">
+                  <a href={`/writing/${post.id}`}>{post.data.title}</a>
+                </h3>
+                <p class="index-row-summary">{post.data.summary}</p>
+              </div>
+              <div class="index-row-meta" style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                {post.data.sample && <span class="badge badge-accent">示例</span>}
+                <span class="badge">{post.data.category}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {
+    latestIssue && (
+      <section class="swiss-section" aria-labelledby="picks-heading">
+        <div class="shell">
+          <div class="section-head">
+            <h2 id="picks-heading">
+              <span class="index-num">02</span>
+              <span>
+                最新每日雷达 · {latestIssue.issueNumber} ({latestIssue.date})
+              </span>
+            </h2>
+            <a class="section-more" href="/picks">
+              查看本期全部 {latestIssue.picks.length} 篇 &amp; 8 领域筛选 →
+            </a>
+          </div>
+
+          <p class="secondary" style="margin: 0 0 1.5rem; max-width: 72ch; font-size: 0.95rem;">
+            {latestIssue.editorialIntro}
+          </p>
+
+          <div class="picks-grid">
+            {topPicks.map((pick, idx) => (
+              <PickCard pick={pick} index={idx} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

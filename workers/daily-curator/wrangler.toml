@@ -1,0 +1,22 @@
+name = "kraftwerk-daily-curator"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+
+# Daily at UTC 23:00 (Beijing Time 07:00)
+[triggers]
+crons = ["0 23 * * *"]
+
+[vars]
+GITHUB_REPO = "your-github-username/kraftwerk-site"
+GITHUB_BRANCH = "main"
+CURATOR_MODE = "pr"
+LLM_PROVIDER = "openai"
+LLM_MODEL = "gpt-4.1-mini"
+LLM_BASE_URL = "https://api.openai.com/v1"
+SCORE_THRESHOLD = "9.0"
+DAILY_MAX_PICKS = "5"
+
+# Configure secrets via `wrangler secret put`:
+# - GITHUB_TOKEN
+# - LLM_API_KEY
+# - CURATOR_TRIGGER_TOKEN (optional, for manual POST /run)

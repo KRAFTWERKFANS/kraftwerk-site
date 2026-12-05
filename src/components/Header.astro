@@ -1,0 +1,42 @@
+---
+import { NAV_ITEMS, SITE } from '../lib/site';
+
+const currentPath = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  if (href === '/') return currentPath === '/';
+  if (href === '/rss.xml') return false;
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+}
+---
+
+<header class="site-header">
+  <div class="shell site-header-inner">
+    <a class="brand" href="/" aria-label="kraftwerk.site 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>{SITE.name}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      {
+        NAV_ITEMS.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <button
+        id="theme-toggle"
+        class="theme-btn"
+        type="button"
+        aria-label="切换亮色或暗色主题"
+        aria-pressed="false"
+      >
+        深墨 DARK
+      </button>
+    </nav>
+  </div>
+</header>

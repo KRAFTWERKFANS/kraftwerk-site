@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 320" width="840" height="320" role="img" aria-labelledby="gridTitle gridDesc">
+  <title id="gridTitle">Swiss Index Grid vs Warm-Paper Reading Column</title>
+  <desc id="gridDesc">Architectural proportion diagram comparing the 1280px Swiss hairline grid, 680px reading measure, and 264px desktop sidenote column.</desc>
+  <rect width="840" height="320" fill="#FAF8F5" stroke="#D6D0C5" stroke-width="1"/>
+  <!-- Outer margin guides -->
+  <line x1="40" y1="24" x2="40" y2="296" stroke="#D6D0C5" stroke-dasharray="3 3"/>
+  <line x1="800" y1="24" x2="800" y2="296" stroke="#D6D0C5" stroke-dasharray="3 3"/>
+  <!-- Top ruler -->
+  <line x1="40" y1="44" x2="800" y2="44" stroke="#141413" stroke-width="1"/>
+  <text x="40" y="34" font-family="monospace" font-size="11" fill="#524F49">GRID CONTAINER · MAX 1280px</text>
+  <text x="690" y="34" font-family="monospace" font-size="11" fill="#B01A12">DESKTOP ≥ 1180px</text>
+  <!-- Reading measure box -->
+  <rect x="76" y="72" width="460" height="196" fill="#F2EEE7" stroke="#141413" stroke-width="1"/>
+  <text x="94" y="102" font-family="monospace" font-size="12" font-weight="700" fill="#141413">01 · PROSE MEASURE (680px)</text>
+  <text x="94" y="126" font-family="serif" font-size="14" fill="#45433E">32–42 汉字 / 65–75 Latin chars per line</text>
+  <text x="94" y="150" font-family="monospace" font-size="11" fill="#524F49">line-height: 1.82 · WCAG AAA contrast ≥ 7:1</text>
+  <line x1="94" y1="176" x2="516" y2="176" stroke="#D6D0C5"/>
+  <line x1="94" y1="196" x2="492" y2="196" stroke="#D6D0C5"/>
+  <line x1="94" y1="216" x2="508" y2="216" stroke="#D6D0C5"/>
+  <line x1="94" y1="236" x2="420" y2="236" stroke="#D6D0C5"/>
+  <rect x="428" y="226" width="18" height="14" fill="#F7E8E6" stroke="#B01A12"/>
+  <text x="432" y="237" font-family="monospace" font-size="10" font-weight="700" fill="#B01A12">[1]</text>
+  <!-- Gap arrow -->
+  <line x1="536" y1="170" x2="574" y2="170" stroke="#B01A12" stroke-width="1.2"/>
+  <text x="539" y="160" font-family="monospace" font-size="10" fill="#B01A12">44px</text>
+  <!-- Sidenote column -->
+  <rect x="574" y="108" width="190" height="160" fill="#FAF8F5" stroke="#B01A12" stroke-width="1"/>
+  <text x="588" y="134" font-family="monospace" font-size="11" font-weight="700" fill="#B01A12">02 · SIDENOTE (264px)</text>
+  <text x="588" y="158" font-family="sans-serif" font-size="12" fill="#45433E">1. 桌面宽屏自动悬停</text>
+  <text x="588" y="178" font-family="sans-serif" font-size="12" fill="#45433E">于正文右侧边栏；</text>
+  <text x="588" y="202" font-family="sans-serif" font-size="12" fill="#45433E">移动端折叠为内联</text>
+  <text x="588" y="222" font-family="sans-serif" font-size="12" fill="#45433E">零 JS 展开注释。</text>
+  <!-- Bottom caption -->
+  <text x="40" y="294" font-family="monospace" font-size="10" fill="#524F49">FIG. 01 — KRAFTWERK.SITE TYPOGRAPHIC ARCHITECTURE (FLEXOKI PAPER #FAF8F5 / INK #141413 / SIGNAL RED #B01A12)</text>
+</svg>

@@ -1,0 +1,207 @@
+/* ==========================================================================
+   /studio — Lightweight Markdown Editor & Upload Workbench
+   ========================================================================== */
+
+.studio-wrap {
+  padding-block: 1.75rem 3rem;
+}
+
+.studio-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.studio-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.studio-field.span-2 {
+  grid-column: span 2;
+}
+
+.studio-field.span-4 {
+  grid-column: span 4;
+}
+
+.studio-field label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.studio-input,
+.studio-select,
+.studio-textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 0.55rem 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+
+.studio-textarea {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  min-height: 520px;
+  resize: vertical;
+}
+
+.studio-input:focus,
+.studio-select:focus,
+.studio-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.studio-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border: 1px solid var(--rule);
+  min-height: 560px;
+}
+
+.studio-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.studio-pane + .studio-pane {
+  border-left: 1px solid var(--rule);
+}
+
+.studio-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.studio-editor-area {
+  flex: 1;
+  border: 0;
+  padding: 1rem;
+  min-height: 520px;
+}
+
+.studio-preview {
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem);
+  overflow-y: auto;
+  max-height: 640px;
+  background: var(--bg);
+}
+
+.studio-dropzone {
+  border: 1px dashed var(--rule);
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  background: var(--bg-elevated);
+}
+
+.studio-dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+
+.btn:hover {
+  border-color: var(--ink);
+}
+
+.btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.studio-status {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--rule);
+  background: var(--bg-elevated);
+  margin-top: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.studio-status.ok {
+  border-color: var(--ink);
+}
+
+.studio-status.err {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  .studio-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio-field.span-4 {
+    grid-column: span 2;
+  }
+  .studio-panes {
+    grid-template-columns: 1fr;
+  }
+  .studio-pane + .studio-pane {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}

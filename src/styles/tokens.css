@@ -1,0 +1,95 @@
+/* ==========================================================================
+   kraftwerk.site Design Tokens
+   Flexoki Paper-Ink System + Swiss / Kraftwerk Signal Red Accent
+   Body & Secondary contrast strictly >= 7:1 (WCAG AAA) in both Light & Dark.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces (Warm Paper) */
+  --bg: #FAF8F5;
+  --bg-elevated: #F2EEE7;
+  --bg-code: #EFECE5;
+
+  /* Ink (Deep Carbon — AAA >= 7:1 on --bg) */
+  --ink: #141413;             /* Contrast vs #FAF8F5: ~17.3:1 */
+  --ink-secondary: #45433E;   /* Contrast vs #FAF8F5: ~9.3:1  */
+  --ink-muted: #524F49;       /* Contrast vs #FAF8F5: ~7.6:1  */
+
+  /* Swiss Hairline Grid Rules */
+  --rule: #D6D0C5;
+  --rule-strong: #141413;
+
+  /* Kraftwerk Signal Red (Index numbers, >9.0 badges, active states) */
+  --accent: #B01A12;          /* Contrast vs #FAF8F5: ~6.4:1 (AA+ small text) */
+  --accent-soft: #F7E8E6;
+  --accent-ink: #FAF8F5;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Layout & Reading Hard Constraints */
+  --measure: 680px;           /* 660px-700px target: 32-42 CJK / 65-75 Latin chars */
+  --line-height-reading: 1.82;
+  --grid-max: 1280px;
+  --sidenote-width: 264px;
+  --sidenote-gap: 44px;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --bg: #121211;
+    --bg-elevated: #1A1917;
+    --bg-code: #1F1E1B;
+
+    /* Warm Off-White Ink — AAA >= 7:1 on --bg */
+    --ink: #EAE6DF;           /* Contrast vs #121211: ~15.0:1 */
+    --ink-secondary: #B9B4A9; /* Contrast vs #121211: ~9.1:1  */
+    --ink-muted: #A6A196;     /* Contrast vs #121211: ~7.3:1  */
+
+    --rule: #2D2B27;
+    --rule-strong: #EAE6DF;
+
+    --accent: #F05446;        /* Contrast vs #121211: ~5.4:1 (AA+ small text) */
+    --accent-soft: #2B1816;
+    --accent-ink: #121211;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #121211;
+  --bg-elevated: #1A1917;
+  --bg-code: #1F1E1B;
+
+  --ink: #EAE6DF;
+  --ink-secondary: #B9B4A9;
+  --ink-muted: #A6A196;
+
+  --rule: #2D2B27;
+  --rule-strong: #EAE6DF;
+
+  --accent: #F05446;
+  --accent-soft: #2B1816;
+  --accent-ink: #121211;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}

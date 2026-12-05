@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-05",
+  "issueNumber": "NO. 001",
+  "editionTitle": "创刊号：激励错位、古典学命运与人工智能的权利边界",
+  "editorialIntro": "本期为 kraftwerk.site 每日小网雷达创刊精选，从 47 个一手验证的独立博客 RSS 源中筛出 6 篇加权评分严格高于 9.0/10 的真实长文，横跨电影、金融、新事物、心理学、意识与历史六个领域。本站绝不搬运原文全文，请点击外链直达原作者独立站点阅读。",
+  "generatedAt": "2026-12-05T07:00:00Z",
+  "scannedSources": 47,
+  "evaluatedCandidates": 84,
+  "picks": [
+    {
+      "id": "2026-12-05-construction-physics-antibiotics",
+      "title": "Why Did Big Pharmaceutical Companies Abandon Antibiotics?",
+      "author": "Brian Potter",
+      "sourceName": "Construction Physics",
+      "sourceDomain": "www.construction-physics.com",
+      "url": "https://www.construction-physics.com/p/why-did-big-pharmaceutical-companies",
+      "publishedAt": "2026-12-04",
+      "domain": "emerging",
+      "score": 9.46,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.8,
+        "precision": 9.4,
+        "interdisciplinary": 9.2,
+        "longevity": 9.5
+      },
+      "curatorNote": "Brian Potter 用详实的研发成本数据与临床监管史，拆解了一个违背直觉的产业悖论：在抗生素耐药性威胁持续攀升的背景下，大型药企为何反而系统性撤出新型抗生素研发？核心不仅在于细菌演化难度，更在于“最后防线药物必须少用”的公共卫生原则与按销量计费的商业模型之间存在根本性结构冲突。",
+      "excerpt": "Antibiotics suffer from an unusual economic paradox: the more effective a novel last-resort antibiotic is, the more clinicians are obligated to hold it in reserve rather than prescribe it at scale.",
+      "readingMinutes": 16
+    },
+    {
+      "id": "2026-12-05-acoup-fate-of-classics",
+      "title": "Collections: The Fate of Classics",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "url": "https://acoup.blog/2026/12/04/collections-the-fate-of-classics/",
+      "publishedAt": "2026-12-04",
+      "domain": "history",
+      "score": 9.40,
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.6,
+        "precision": 9.3,
+        "interdisciplinary": 9.4,
+        "longevity": 9.5
+      },
+      "curatorNote": "古代史学者 Bret Devereaux 回顾古典学（Classics）在当代大学体制与公共文化中的兴衰，指出将古典世界简单塑造成单一意识形态符号或纯象牙塔古董，都会切断它作为“长时段人类比较实验室”的生命力。论证兼具一手史学训练与对当代人文学科制度危机的清醒诊断。",
+      "excerpt": "The enduring value of studying the ancient Mediterranean lies not in treating it as a gilded pedestal, but as a deeply documented comparative laboratory of pre-modern institutions.",
+      "readingMinutes": 18
+    },
+    {
+      "id": "2026-12-05-intrinsic-perspective-ai-rights",
+      "title": "Here on the threshold of an AI “rights monster”",
+      "author": "Erik Hoel",
+      "sourceName": "The Intrinsic Perspective",
+      "sourceDomain": "www.theintrinsicperspective.com",
+      "url": "https://www.theintrinsicperspective.com/p/here-on-the-threshold-of-an-ai-rights",
+      "publishedAt": "2026-12-02",
+      "domain": "consciousness",
+      "score": 9.38,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.1,
+        "precision": 9.4,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "curatorNote": "神经科学家 Erik Hoel 借用哲学思想实验中的“效用怪兽（Utility Monster）”，提出当拟人化语言模型在缺乏真实主观意识验证的前提下被赋予道德主体地位时，可能催生挤压人类伦理优先级的“权利怪兽”。文章在意识科学、伦理学与 AI 治理的交叉地带提出了极具前瞻性的警示。",
+      "excerpt": "Before society extends moral patienthood to synthetic systems, we must distinguish linguistic performance of interiority from empirically grounded theories of consciousness.",
+      "readingMinutes": 14
+    },
+    {
+      "id": "2026-12-05-bits-about-money-bank-fraud",
+      "title": "Notes on a non-profit indicted for bank fraud",
+      "author": "Patrick McKenzie",
+      "sourceName": "Bits about Money",
+      "sourceDomain": "www.bitsaboutmoney.com",
+      "url": "https://www.bitsaboutmoney.com/archive/nonprofit-indicted-bank-fraud/",
+      "publishedAt": "2026-05-01",
+      "domain": "finance",
+      "score": 9.31,
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.7,
+        "precision": 9.4,
+        "interdisciplinary": 9.0,
+        "longevity": 9.2
+      },
+      "curatorNote": "Patrick McKenzie 以一手起诉书与银行业反洗钱/商户收单合规实务为切入口，逐层还原一起非营利组织涉嫌银行欺诈案件的资金流转、账户审查盲区与风控激励机制。是理解现代金融基础设施在真实世界中如何运转与失效的教科书级案例剖析。",
+      "excerpt": "Understanding how financial crime interacts with bank compliance requires reading past headlines into the mundane mechanics of account onboarding, merchant underwriting, and settlement rails.",
+      "readingMinutes": 15
+    },
+    {
+      "id": "2026-12-05-rosenbaum-images-of-the-world",
+      "title": "Images of the World and the Inscription of War",
+      "author": "Jonathan Rosenbaum",
+      "sourceName": "Jonathan Rosenbaum",
+      "sourceDomain": "jonathanrosenbaum.net",
+      "url": "https://jonathanrosenbaum.net/2026/12/images-of-the-world-and-the-inscription-of-war/",
+      "publishedAt": "2026-12-05",
+      "domain": "film",
+      "score": 9.30,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.2,
+        "precision": 9.4,
+        "interdisciplinary": 9.4,
+        "longevity": 9.2
+      },
+      "curatorNote": "资深独立影评人 Jonathan Rosenbaum 细读哈伦·法罗基（Harun Farocki）的论文电影经典《世界的影像与战争的铭文》，探讨航拍侦察影像、视觉识别技术与人类“看见却未察觉”的政治盲视。文章在电影形式批评与技术监视史之间搭起了锐利的桥梁。",
+      "excerpt": "Harun Farocki turns reconnaissance photography into an inquiry into how optical technologies simultaneously expand visibility and narrow human perception.",
+      "readingMinutes": 11
+    },
+    {
+      "id": "2026-12-05-experimental-history-writing",
+      "title": "Everything I know about writing",
+      "author": "Adam Mastroianni",
+      "sourceName": "Experimental History",
+      "sourceDomain": "www.experimental-history.com",
+      "url": "https://www.experimental-history.com/p/everything-i-know-about-writing",
+      "publishedAt": "2026-11-24",
+      "domain": "psychology",
+      "score": 9.25,
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.0,
+        "precision": 9.6,
+        "interdisciplinary": 9.1,
+        "longevity": 9.4
+      },
+      "curatorNote": "实验心理学家 Adam Mastroianni 结合认知负荷、注意力维持与自身写作经验，系统总结非虚构长文如何穿透读者的“默认无聊防御”。不同于泛泛的写作鸡汤，本文把句法节奏、结构悬念与心理预期拆解成了可反复检验的认知工程原则。",
+      "excerpt": "Good nonfiction writing respects the reader's cognitive friction: every sentence must earn the mental energy required to keep moving down the page.",
+      "readingMinutes": 13
+    }
+  ]
+}

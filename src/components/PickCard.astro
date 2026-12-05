@@ -1,0 +1,74 @@
+---
+import { getDomainMeta } from '../lib/categories';
+import type { CuratedPick } from '../lib/picks';
+
+interface Props {
+  pick: CuratedPick;
+  index: number;
+  issueDate?: string;
+}
+
+const { pick, index, issueDate } = Astro.props;
+const domain = getDomainMeta(pick.domain);
+const paddedIdx = String(index + 1).padStart(2, '0');
+---
+
+<article class="pick-card" data-pick-domain={pick.domain}>
+  <div class="pick-card-top">
+    <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+      <span class="index-num">{paddedIdx}</span>
+      <span class="badge">{domain.zh} · {domain.en}</span>
+      {issueDate && <span class="mono muted" style="font-size: 0.74rem;">{issueDate}</span>}
+    </div>
+    <span class="pick-score" title="5 维加权总分（仅展示 > 9.0/10）">
+      {pick.score.toFixed(2)} / 10
+    </span>
+  </div>
+
+  <h3 class="pick-title">
+    <a href={pick.url} target="_blank" rel="noopener noreferrer">
+      {pick.title}
+    </a>
+  </h3>
+
+  <div class="pick-meta">
+    <span>作者：{pick.author}</span>
+    <span>来源：{pick.sourceName} ({pick.sourceDomain})</span>
+    <span>发布：{pick.publishedAt}</span>
+    {pick.readingMinutes && <span>约 {pick.readingMinutes} 分钟</span>}
+  </div>
+
+  <p class="pick-note">{pick.curatorNote}</p>
+
+  <blockquote class="pick-excerpt">“{pick.excerpt}”</blockquote>
+
+  <div class="rubric-mini" aria-label="5 维分项评分">
+    <div class="rubric-mini-item">
+      原创
+      <strong>{pick.breakdown.originality.toFixed(1)}</strong>
+    </div>
+    <div class="rubric-mini-item">
+      论据
+      <strong>{pick.breakdown.evidence.toFixed(1)}</strong>
+    </div>
+    <div class="rubric-mini-item">
+      精确
+      <strong>{pick.breakdown.precision.toFixed(1)}</strong>
+    </div>
+    <div class="rubric-mini-item">
+      跨界
+      <strong>{pick.breakdown.interdisciplinary.toFixed(1)}</strong>
+    </div>
+    <div class="rubric-mini-item">
+      穿透
+      <strong>{pick.breakdown.longevity.toFixed(1)}</strong>
+    </div>
+  </div>
+
+  <div class="pick-footer">
+    <span class="muted">版权安全摘录 · 不搬运全文</span>
+    <a class="external-link" href={pick.url} target="_blank" rel="noopener noreferrer">
+      阅读原文 ↗
+    </a>
+  </div>
+</article>

@@ -1,0 +1,107 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PickCard from '../../components/PickCard.astro';
+import { DOMAINS } from '../../lib/categories';
+import { getAllPickIssues, getAllPicksFlat } from '../../lib/picks';
+
+const issues = getAllPickIssues();
+const allPicks = getAllPicksFlat();
+
+const domainCounts = new Map<string, number>();
+for (const p of allPicks) {
+  domainCounts.set(p.domain, (domainCounts.get(p.domain) ?? 0) + 1);
+}
+---
+
+<BaseLayout
+  title="每日雷达 — kraftwerk.site"
+  description="全网独立博客每日 >9.0/10 精选雷达：覆盖艺术音乐、电影、金融、新事物、心理学、意识、政治、历史八大领域，仅提供策展导读与原文直链。"
+>
+  <section class="swiss-hero">
+    <div class="shell swiss-hero-grid">
+      <div>
+        <div class="kicker">SECTION 02 · DAILY INDEPENDENT BLOG RADAR (&gt; 9.0 / 10)</div>
+        <h1>每日小网精选雷达</h1>
+      </div>
+      <p class="swiss-hero-lead">
+        由 Cloudflare Workers 每日 UTC 23:00（北京时间 07:00）自动扫描独立博客种子源与小网索引，经反 SEO 农场过滤与 5 维加权评分，<strong>严格仅展示 &gt; 9.0/10</strong> 的高密度文章。绝不搬运全文，只提供中文策展导读、短摘与原文直链。
+      </p>
+    </div>
+  </section>
+
+  <section class="swiss-section">
+    <div class="shell">
+      <div class="section-head">
+        <h2>
+          <span class="index-num">FILTER</span>
+          <span>
+            8 大领域筛选 · 当前显示 <span id="picks-visible-count" class="mono">{allPicks.length}</span> 篇
+          </span>
+        </h2>
+        <a class="section-more" href="/picks/rss.xml">订阅每日雷达 RSS ↗</a>
+      </div>
+
+      <div class="domain-filter-bar" role="toolbar" aria-label="按学科领域筛选精选文章">
+        <button class="filter-pill" type="button" data-domain-filter="all" aria-pressed="true">
+          全部领域 ({allPicks.length})
+        </button>
+        {
+          DOMAINS.map((d) => (
+            <button
+              class="filter-pill"
+              type="button"
+              data-domain-filter={d.id}
+              aria-pressed="false"
+            >
+              {d.zh} ({domainCounts.get(d.id) ?? 0})
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="picks-grid">
+        {
+          allPicks.map((pick, idx) => (
+            <PickCard pick={pick} index={idx} issueDate={pick.issueDate} />
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="swiss-section" aria-labelledby="archive-heading">
+    <div class="shell">
+      <div class="section-head">
+        <h2 id="archive-heading">
+          <span class="index-num">ARCHIVE</span>
+          <span>按期归档 ({issues.length} 期)</span>
+        </h2>
+        <a class="section-more" href="/about#rubric">查看 5 维评分标准 →</a>
+      </div>
+
+      <ol class="index-list">
+        {
+          issues.map((issue, idx) => (
+            <li class="index-row">
+              <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
+              <time class="mono muted index-row-date" datetime={issue.date}>
+                {issue.date}
+              </time>
+              <div class="index-row-body">
+                <h3 class="index-row-title">
+                  <a href={`/picks/${issue.date}`}>
+                    {issue.issueNumber} · {issue.editionTitle}
+                  </a>
+                </h3>
+                <p class="index-row-summary">{issue.editorialIntro}</p>
+              </div>
+              <div class="index-row-meta">
+                <span class="badge badge-accent">{issue.picks.length} 篇 &gt;9.0</span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>

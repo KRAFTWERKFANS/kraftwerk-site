@@ -1,0 +1,10 @@
+{
+  "name": "kraftwerk-daily-curator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dry": "node src/cli.ts --dry-run",
+    "check": "tsc --noEmit"
+  }
+}

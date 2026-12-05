@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PickCard from '../../components/PickCard.astro';
+import { getAllPickIssues } from '../../lib/picks';
+
+export async function getStaticPaths() {
+  const issues = getAllPickIssues();
+  return issues.map((issue) => ({
+    params: { date: issue.date },
+    props: { issue },
+  }));
+}
+
+const { issue } = Astro.props;
+---
+
+<BaseLayout
+  title={`${issue.issueNumber} (${issue.date}) — 每日雷达 — kraftwerk.site`}
+  description={issue.editorialIntro}
+>
+  <section class="swiss-hero">
+    <div class="shell swiss-hero-grid">
+      <div>
+        <div class="kicker">
+          <a href="/picks" style="text-decoration: none;">← 返回每日雷达</a> · {issue.issueNumber} · {issue.date}
+        </div>
+        <h1>{issue.editionTitle}</h1>
+      </div>
+      <p class="swiss-hero-lead">{issue.editorialIntro}</p>
+    </div>
+  </section>
+
+  <section class="swiss-section">
+    <div class="shell">
+      <div class="section-head">
+        <h2>
+          <span class="index-num">{issue.date}</span>
+          <span>
+            扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 仅入选 {issue.picks.length} 篇
+          </span>
+        </h2>
+        <a class="section-more" href="/picks/rss.xml">每日雷达 RSS ↗</a>
+      </div>
+
+      <div class="picks-grid">
+        {issue.picks.map((pick, idx) => <PickCard pick={pick} index={idx} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

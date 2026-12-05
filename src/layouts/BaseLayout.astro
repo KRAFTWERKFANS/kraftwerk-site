@@ -1,0 +1,106 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  extraHead?: string;
+}
+
+const {
+  title = SITE.title,
+  description = SITE.description,
+  canonicalPath = Astro.url.pathname,
+} = Astro.props;
+
+const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
+---
+
+<!doctype html>
+<html lang={SITE.language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 原创写作 RSS" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 每日独立博客精选 RSS" href="/picks/rss.xml" />
+    <link rel="alternate" type="application/feed+json" title="kraftwerk.site — JSON Feed" href="/feed.json" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <slot name="head" />
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var key = 'kw-theme';
+        function apply(t) {
+          if (t === 'light' || t === 'dark') {
+            root.setAttribute('data-theme', t);
+          } else {
+            root.removeAttribute('data-theme');
+          }
+        }
+        try {
+          apply(localStorage.getItem(key));
+        } catch (e) {}
+        document.addEventListener('DOMContentLoaded', function () {
+          var btn = document.getElementById('theme-toggle');
+          if (btn) {
+            function syncLabel() {
+              var cur = root.getAttribute('data-theme');
+              var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+              btn.textContent = dark ? '纸白 LIGHT' : '深墨 DARK';
+              btn.setAttribute('aria-pressed', String(dark));
+            }
+            syncLabel();
+            btn.addEventListener('click', function () {
+              var cur = root.getAttribute('data-theme');
+              var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+              var next = dark ? 'light' : 'dark';
+              apply(next);
+              try { localStorage.setItem(key, next); } catch (e) {}
+              syncLabel();
+            });
+          }
+          var pills = document.querySelectorAll('[data-domain-filter]');
+          if (pills.length) {
+            var cards = document.querySelectorAll('[data-pick-domain]');
+            var counter = document.getElementById('picks-visible-count');
+            pills.forEach(function (pill) {
+              pill.addEventListener('click', function () {
+                var target = pill.getAttribute('data-domain-filter') || 'all';
+                pills.forEach(function (p) {
+                  p.setAttribute('aria-pressed', String(p === pill));
+                });
+                var visible = 0;
+                cards.forEach(function (card) {
+                  var match = target === 'all' || card.getAttribute('data-pick-domain') === target;
+                  card.hidden = !match;
+                  if (match) visible += 1;
+                });
+                if (counter) counter.textContent = String(visible);
+              });
+            });
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <Header />
+    <main id="main-content">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

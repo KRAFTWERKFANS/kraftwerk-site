@@ -1,0 +1,878 @@
+/* ==========================================================================
+   kraftwerk.site Global Stylesheet
+   Swiss 1px Hairline Index Grid + Warm-Paper Longform Reading + Sidenotes
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Container & Swiss Hairline Utilities */
+.shell {
+  width: 100%;
+  max-width: var(--grid-max);
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.index-num {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.secondary {
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Site Header — Minimal Swiss Hairline Navigation
+   ========================================================================== */
+
+.site-header {
+  border-bottom: 1px solid var(--rule);
+  background-color: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 58px;
+  flex-wrap: wrap;
+  padding-block: 0.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.brand-mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+}
+
+.site-nav a {
+  text-decoration: none;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.65rem;
+  color: var(--ink-secondary);
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  color: var(--ink);
+}
+
+.site-nav a[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.theme-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 0.32rem 0.6rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.theme-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Swiss Grid Sections (Homepage, Indexes, Radar)
+   ========================================================================== */
+
+.swiss-hero {
+  border-bottom: 1px solid var(--rule);
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.swiss-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: end;
+}
+
+.swiss-hero h1 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.swiss-hero-lead {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 1rem;
+  line-height: 1.72;
+  border-left: 1px solid var(--rule);
+  padding-left: 1.5rem;
+}
+
+.swiss-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule);
+}
+
+.swiss-metric {
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--rule);
+}
+
+.swiss-metric:last-child {
+  border-right: none;
+}
+
+.swiss-metric-val {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-top: 0.2rem;
+}
+
+.swiss-section {
+  border-bottom: 1px solid var(--rule);
+  padding-block: clamp(2rem, 4vw, 3.25rem);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.section-more {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+  color: var(--ink-secondary);
+}
+
+.section-more:hover {
+  color: var(--accent);
+}
+
+/* Writing Index List */
+.index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.index-row {
+  display: grid;
+  grid-template-columns: 3.5rem 7.5rem minmax(0, 1fr) auto;
+  gap: 1rem 1.5rem;
+  align-items: baseline;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.index-row:last-child {
+  border-bottom: none;
+}
+
+.index-row-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.index-row-title a {
+  text-decoration: none;
+}
+
+.index-row-title a:hover {
+  color: var(--accent);
+}
+
+.index-row-summary {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+  line-height: 1.65;
+  max-width: 66ch;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.16rem 0.5rem;
+  border: 1px solid var(--rule);
+  color: var(--ink-secondary);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.badge-accent {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Daily Picks Radar Grid & Cards
+   ========================================================================== */
+
+.domain-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.75rem;
+}
+
+.filter-pill {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  padding: 0.38rem 0.78rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.filter-pill[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+.picks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.5rem;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg);
+}
+
+.pick-card[hidden] {
+  display: none;
+}
+
+.pick-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.pick-score {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.14rem 0.5rem;
+}
+
+.pick-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 650;
+  line-height: 1.38;
+}
+
+.pick-title a {
+  text-decoration: none;
+}
+
+.pick-title a:hover {
+  color: var(--accent);
+}
+
+.pick-meta {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+}
+
+.pick-note {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+
+.pick-excerpt {
+  margin: 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--rule);
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+  line-height: 1.62;
+  font-style: italic;
+}
+
+.rubric-mini {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding-top: 0.75rem;
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.rubric-mini-item {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.rubric-mini-item strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink);
+  margin-top: 0.1rem;
+}
+
+.pick-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.external-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+}
+
+.external-link:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Warm-Paper Longform Reading Page (/writing/[slug]) + Sidenotes
+   Hard targets: measure 660-700px (680px), line-height 1.82, >= 1180px sidenotes
+   ========================================================================== */
+
+.article-stage {
+  padding-block: clamp(2.25rem, 5vw, 4rem);
+}
+
+.article-frame {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+}
+
+@media (min-width: 1180px) {
+  .article-frame.has-sidenotes {
+    max-width: calc(var(--measure) + var(--sidenote-width) + var(--sidenote-gap));
+    padding-right: calc(var(--sidenote-width) + var(--sidenote-gap));
+  }
+}
+
+.article-header {
+  padding-bottom: 1.75rem;
+  margin-bottom: 2.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.article-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-bottom: 1rem;
+}
+
+.article-title {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.article-subtitle {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.68;
+  color: var(--ink-secondary);
+}
+
+/* Longform Prose */
+.prose {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: var(--line-height-reading);
+  color: var(--ink);
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-kerning: normal;
+}
+
+.prose > * {
+  max-width: var(--measure);
+}
+
+.prose p {
+  margin: 0 0 1.38em;
+}
+
+.prose h2 {
+  font-family: var(--font-sans);
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  margin: 2.4em 0 0.8em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--rule);
+}
+
+.prose h3 {
+  font-family: var(--font-sans);
+  font-size: 1.12rem;
+  font-weight: 650;
+  line-height: 1.38;
+  margin: 1.8em 0 0.65em;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 1.4em;
+  padding-left: 1.45em;
+}
+
+.prose li {
+  margin-bottom: 0.45em;
+}
+
+.prose blockquote {
+  margin: 1.75em 0;
+  padding: 0.25rem 0 0.25rem 1.35rem;
+  border-left: 2px solid var(--accent);
+  color: var(--ink-secondary);
+  font-style: normal;
+}
+
+.prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.5em 0;
+}
+
+.prose figure {
+  margin: 2rem 0;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  background: var(--bg-elevated);
+}
+
+.prose figcaption {
+  margin-top: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--bg-code);
+  padding: 0.14em 0.36em;
+  border: 1px solid var(--rule);
+}
+
+.prose pre {
+  margin: 1.75em 0;
+  padding: 1.15rem 1.25rem;
+  overflow-x: auto;
+  background: var(--bg-code);
+  border: 1px solid var(--rule);
+  line-height: 1.55;
+  font-size: 0.86rem;
+}
+
+.prose pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.8em 0;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.prose th {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  border-bottom-color: var(--rule-strong);
+}
+
+/* Sidenotes (Zero-JS responsive Tufte margin notes) */
+.sidenote-toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidenote-number {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--accent);
+  padding: 0 0.18rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sidenote-number::before {
+  content: '[';
+  font-weight: 400;
+}
+
+.sidenote-number::after {
+  content: ']';
+  font-weight: 400;
+}
+
+.sidenote {
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.sidenote-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent);
+  margin-right: 0.35rem;
+}
+
+/* Desktop >= 1180px: margin sidenotes */
+@media (min-width: 1180px) {
+  .sidenote-number {
+    cursor: default;
+  }
+
+  .sidenote {
+    float: right;
+    clear: right;
+    width: var(--sidenote-width);
+    margin-right: calc(-1 * (var(--sidenote-width) + var(--sidenote-gap)));
+    margin-top: 0.2rem;
+    margin-bottom: 1rem;
+    padding-left: 0.85rem;
+    border-left: 1px solid var(--rule);
+    display: block;
+  }
+}
+
+/* Mobile & Tablet < 1180px: collapsible inline note */
+@media (max-width: 1179px) {
+  .sidenote {
+    display: none;
+    margin: 0.65rem 0 0.9rem;
+    padding: 0.7rem 0.9rem;
+    border-left: 2px solid var(--accent);
+    background: var(--bg-elevated);
+  }
+
+  .sidenote-toggle:checked + .sidenote-number + .sidenote {
+    display: block;
+  }
+}
+
+/* About / Colophon Rubric Table */
+.rubric-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  margin: 1.5rem 0;
+}
+
+.rubric-cell {
+  padding: 1.1rem;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.rubric-weight {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Site Footer
+   ========================================================================== */
+
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+  padding-block: 2rem;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.site-footer-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .swiss-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .swiss-hero-lead {
+    border-left: none;
+    border-top: 1px solid var(--rule);
+    padding-left: 0;
+    padding-top: 1rem;
+  }
+
+  .swiss-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .swiss-metric:nth-child(2n) {
+    border-right: none;
+  }
+
+  .swiss-metric:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
+
+  .picks-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rubric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .index-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.35rem 0.75rem;
+  }
+
+  .index-row-date {
+    grid-column: 2;
+  }
+
+  .index-row-body {
+    grid-column: 1 / -1;
+  }
+
+  .index-row-meta {
+    grid-column: 1 / -1;
+  }
+
+  .rubric-grid {
+    grid-template-columns: 1fr;
+  }
+}

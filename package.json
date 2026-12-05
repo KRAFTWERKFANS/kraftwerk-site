@@ -1,0 +1,26 @@
+{
+  "name": "kraftwerk-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "kraftwerk.site — 瑞士网格个人博客与每日全网独立博客 >9.0 精选雷达",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && tsc --noEmit",
+    "verify": "node scripts/verify.mjs",
+    "verify:seeds": "node scripts/verify-seeds.mjs",
+    "calibrate": "node scripts/calibrate-scorer.mjs",
+    "curate:dry": "node workers/daily-curator/src/cli.ts --dry-run"
+  },
+  "dependencies": {
+    "astro": "^5.7.13",
+    "@astrojs/sitemap": "^3.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@cloudflare/workers-types": "^4.20250501.0",
+    "typescript": "^5.8.3"
+  }
+}

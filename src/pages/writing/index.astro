@@ -1,0 +1,64 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+function formatDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+---
+
+<BaseLayout
+  title="写作 — kraftwerk.site"
+  description="kraftwerk.site 个人原创文章归档：暖白纸感长文排版与中英混排笔记。"
+>
+  <section class="swiss-hero">
+    <div class="shell swiss-hero-grid">
+      <div>
+        <div class="kicker">SECTION 01 · ORIGINAL WRITING</div>
+        <h1>个人写作</h1>
+      </div>
+      <p class="swiss-hero-lead">
+        全部文章以纯文本 Markdown 存于 Git 仓库（<code>src/content/writing/</code>）。支持通过 <a href="/studio">/studio</a> 轻量化写作与图片上传，长文页采用 680px 暖白纸面与桌面端右侧旁注。
+      </p>
+    </div>
+  </section>
+
+  <section class="swiss-section">
+    <div class="shell">
+      <div class="section-head">
+        <h2>
+          <span class="index-num">ALL</span>
+          <span>共 {posts.length} 篇文章</span>
+        </h2>
+        <a class="section-more" href="/rss.xml">订阅原创 RSS ↗</a>
+      </div>
+
+      <ol class="index-list">
+        {
+          posts.map((post, idx) => (
+            <li class="index-row">
+              <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
+              <time class="mono muted index-row-date" datetime={formatDate(post.data.date)}>
+                {formatDate(post.data.date)}
+              </time>
+              <div class="index-row-body">
+                <h3 class="index-row-title">
+                  <a href={`/writing/${post.id}`}>{post.data.title}</a>
+                </h3>
+                <p class="index-row-summary">{post.data.summary}</p>
+              </div>
+              <div class="index-row-meta" style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                {post.data.sample && <span class="badge badge-accent">示例</span>}
+                <span class="badge">{post.data.category}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>
