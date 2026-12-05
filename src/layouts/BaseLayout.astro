@@ -114,7 +114,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             backdrop.addEventListener('click', function () { setDrawer(false); });
           }
 
-          // 3. Full-bleed 4K Entry Cover controller
+          // 3. Full-bleed 4K Entry Cover controller (01–07 archival real stills + shuffle)
           var coverEl = document.getElementById('kw-entry-cover');
           if (coverEl) {
             var covers = [];
@@ -125,9 +125,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var coverCreator = document.getElementById('kw-cover-creator');
             var coverYear = document.getElementById('kw-cover-year');
             var coverRatings = document.getElementById('kw-cover-ratings');
+            var coverCredit = document.getElementById('kw-cover-credit');
             var coverNums = coverEl.querySelectorAll('[data-cover-index]');
+            var randomBtn = document.getElementById('kw-cover-random');
             var enterBtn = document.getElementById('kw-cover-enter');
             var reopenBtn = document.getElementById('reopen-cover-btn');
+            var currentCoverIdx = 0;
 
             function dayOfYearIndex(len) {
               if (!len) return 0;
@@ -137,13 +140,31 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               return day % len;
             }
 
-            function renderCover(idx) {
+            function renderCover(idx, animate) {
               var c = covers[idx];
               if (!c) return;
+              currentCoverIdx = idx;
               if (coverImg) {
-                coverImg.src = c.image1080;
-                coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
-                coverImg.alt = c.alt || c.title;
+                var applySrc = function () {
+                  coverImg.src = c.image1080;
+                  coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
+                  coverImg.alt = c.alt || c.title;
+                };
+                if (animate) {
+                  coverImg.classList.add('is-swapping');
+                  setTimeout(function () {
+                    applySrc();
+                    if (coverImg.decode) {
+                      coverImg.decode().catch(function () {}).finally(function () {
+                        coverImg.classList.remove('is-swapping');
+                      });
+                    } else {
+                      coverImg.classList.remove('is-swapping');
+                    }
+                  }, 120);
+                } else {
+                  applySrc();
+                }
               }
               if (coverTag) coverTag.textContent = c.categoryTag;
               if (coverTitle) {
@@ -157,6 +178,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverCreator) coverCreator.textContent = c.creator;
               if (coverYear) coverYear.textContent = c.year;
               if (coverRatings) coverRatings.textContent = c.ratings;
+              if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
               coverNums.forEach(function (btn) {
                 btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-cover-index')) === idx));
               });
@@ -170,14 +192,25 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 initialIdx = Number(savedIdx);
               }
             } catch (e) {}
-            renderCover(initialIdx);
+            renderCover(initialIdx, false);
 
             coverNums.forEach(function (btn) {
               btn.addEventListener('click', function () {
                 var i = Number(btn.getAttribute('data-cover-index') || '0');
-                renderCover(i);
+                if (i !== currentCoverIdx) renderCover(i, true);
               });
             });
+
+            if (randomBtn) {
+              randomBtn.addEventListener('click', function () {
+                if (covers.length <= 1) return;
+                var next = currentCoverIdx;
+                while (next === currentCoverIdx) {
+                  next = Math.floor(Math.random() * covers.length);
+                }
+                renderCover(next, true);
+              });
+            }
 
             function dismissCover() {
               if (!root.classList.contains('kw-cover-open')) return;
@@ -206,8 +239,22 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             document.addEventListener('keydown', function (ev) {
               if (!root.classList.contains('kw-cover-open')) return;
+              if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                renderCover((currentCoverIdx + 1) % covers.length, true);
+                return;
+              }
+              if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                renderCover((currentCoverIdx - 1 + covers.length) % covers.length, true);
+                return;
+              }
+              if (ev.key === 'r' || ev.key === 'R') {
+                if (randomBtn) randomBtn.click();
+                return;
+              }
               if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape' || ev.key === 'ArrowDown') {
-                if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-cover-index')) return;
+                if (ev.target && ev.target.hasAttribute && (ev.target.hasAttribute('data-cover-index') || ev.target.id === 'kw-cover-random')) return;
                 ev.preventDefault();
                 dismissCover();
               }
@@ -356,106 +403,115 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             applyLibraryFilters();
           }
 
-          // 6. Scroll-linked Editorial History Rail (requestAnimationFrame throttled)
-          var historyRail = document.getElementById('kw-history-rail');
-          if (historyRail) {
-            var epochs = Array.from(historyRail.querySelectorAll('.kw-epoch'));
-            var spineLit = document.getElementById('kw-history-spine-lit');
-            var activeLabel = document.getElementById('kw-history-active-label');
-            var pctLabel = document.getElementById('kw-history-pct');
-            var mobileNum = document.getElementById('kw-history-mobile-num');
-            var mobileTitle = document.getElementById('kw-history-mobile-title');
-            var mobileFill = document.getElementById('kw-history-mobile-fill');
-            var mobileNote = document.getElementById('kw-history-mobile-note');
-            var mobileToggle = document.getElementById('kw-history-mobile-toggle');
-            var mobilePanel = document.getElementById('kw-history-mobile-panel');
-            var mobileJumps = document.querySelectorAll('[data-epoch-jump]');
+          // 6. Paper-Embedded Full-Page Continuous Vertical Mural (IntersectionObserver + rAF)
+          var muralRail = document.getElementById('kw-mural-rail');
+          if (muralRail) {
+            var chapters = Array.from(muralRail.querySelectorAll('.kw-mural-chapter'));
+            var eraNotes = Array.from(muralRail.querySelectorAll('.kw-mural-note'));
+            var rulerDots = Array.from(muralRail.querySelectorAll('.kw-mural-ruler-dot'));
+            var rulerYear = document.getElementById('kw-mural-ruler-year');
+            var rulerFill = document.getElementById('kw-mural-ruler-fill');
+            var rulerPct = document.getElementById('kw-mural-ruler-pct');
+            var mobileYear = document.getElementById('kw-mural-mobile-year');
+            var mobileTitle = document.getElementById('kw-mural-mobile-title');
+            var mobileFill = document.getElementById('kw-mural-mobile-fill');
+            var mobileToggle = document.getElementById('kw-mural-mobile-toggle');
+            var mobileClose = document.getElementById('kw-mural-mobile-close');
+            var mobileDrawer = document.getElementById('kw-mural-mobile-drawer');
 
-            var manualOverrideUntil = 0;
-            var currentEpochIdx = 0;
-            var ticking = false;
-            var SPINE_LEN = 624;
-
-            function setEpochState(idx, pct) {
-              currentEpochIdx = Math.max(0, Math.min(epochs.length - 1, idx));
-              epochs.forEach(function (el, i) {
-                var isAct = i === currentEpochIdx;
-                el.classList.toggle('is-active', isAct);
-                el.classList.toggle('is-lit', i <= currentEpochIdx);
-                var btn = el.querySelector('[data-epoch-select]');
-                if (btn) btn.setAttribute('aria-expanded', String(isAct));
-              });
-              var cur = epochs[currentEpochIdx];
-              if (cur) {
-                var num = cur.getAttribute('data-epoch-num') || '01';
-                var title = cur.getAttribute('data-epoch-title') || '';
-                var note = cur.getAttribute('data-epoch-note') || '';
-                if (activeLabel) activeLabel.textContent = num + ' · ' + title;
-                if (mobileNum) mobileNum.textContent = num + '/08';
-                if (mobileTitle) mobileTitle.textContent = title;
-                if (mobileNote) mobileNote.textContent = '“' + note + '”';
-                mobileJumps.forEach(function (b) {
-                  b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-epoch-jump')) === currentEpochIdx));
+            if ('IntersectionObserver' in window) {
+              var chapterObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                  entry.target.classList.toggle('is-visible', entry.isIntersecting);
                 });
-              }
-              var clampedPct = Math.max(0, Math.min(1, pct));
-              if (spineLit) {
-                spineLit.style.strokeDashoffset = String(Math.round(SPINE_LEN * (1 - clampedPct)));
-              }
-              if (pctLabel) pctLabel.textContent = Math.round(clampedPct * 100) + '%';
-              if (mobileFill) mobileFill.style.width = Math.round(clampedPct * 100) + '%';
+              }, { rootMargin: '-8% 0px -12% 0px', threshold: 0.06 });
+              chapters.forEach(function (ch) { chapterObserver.observe(ch); });
+
+              var noteObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                  if (entry.isIntersecting) {
+                    entry.target.classList.add('is-active');
+                  } else {
+                    entry.target.classList.remove('is-active');
+                  }
+                });
+              }, { rootMargin: '-14% 0px -24% 0px', threshold: 0.1 });
+              eraNotes.forEach(function (note) { noteObserver.observe(note); });
+            } else {
+              chapters.forEach(function (ch) { ch.classList.add('is-visible'); });
+              eraNotes.forEach(function (note) { note.classList.add('is-active'); });
             }
 
-            function syncFromScroll() {
-              ticking = false;
+            var muralTicking = false;
+            function syncMuralProgress() {
+              muralTicking = false;
               var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
               var ratio = Math.max(0, Math.min(1, window.scrollY / docH));
-              if (Date.now() < manualOverrideUntil) {
-                if (spineLit) spineLit.style.strokeDashoffset = String(Math.round(SPINE_LEN * (1 - ratio)));
-                if (pctLabel) pctLabel.textContent = Math.round(ratio * 100) + '%';
-                if (mobileFill) mobileFill.style.width = Math.round(ratio * 100) + '%';
-                return;
+              var pct = Math.round(ratio * 100);
+              if (rulerFill) rulerFill.style.height = pct + '%';
+              if (rulerPct) rulerPct.textContent = pct + '%';
+              if (mobileFill) mobileFill.style.width = pct + '%';
+
+              var activeIdx = Math.min(eraNotes.length - 1, Math.floor(ratio * eraNotes.length * 0.999));
+              // On desktop where eraNotes have layout geometry, pick the note closest to viewport reading line
+              if (window.innerWidth >= 1180 && eraNotes.length) {
+                var focusY = window.innerHeight * 0.36;
+                var bestDist = Infinity;
+                for (var i = 0; i < eraNotes.length; i++) {
+                  var r = eraNotes[i].getBoundingClientRect();
+                  var dist = Math.abs((r.top + r.height * 0.5) - focusY);
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    activeIdx = i;
+                  }
+                }
               }
-              var idx = Math.min(epochs.length - 1, Math.floor(ratio * epochs.length * 0.999));
-              setEpochState(idx, ratio);
+
+              var activeNote = eraNotes[activeIdx];
+              if (activeNote) {
+                var yr = activeNote.getAttribute('data-era-year') || '';
+                var tt = activeNote.getAttribute('data-era-title') || '';
+                if (rulerYear) rulerYear.textContent = yr;
+                if (mobileYear) mobileYear.textContent = yr;
+                if (mobileTitle) mobileTitle.textContent = tt;
+              }
+              rulerDots.forEach(function (dot, i) {
+                dot.classList.toggle('is-active', i === activeIdx);
+                dot.classList.toggle('is-passed', i < activeIdx);
+              });
             }
 
             window.addEventListener('scroll', function () {
-              if (!ticking) {
-                ticking = true;
-                window.requestAnimationFrame(syncFromScroll);
+              if (!muralTicking) {
+                muralTicking = true;
+                window.requestAnimationFrame(syncMuralProgress);
               }
             }, { passive: true });
+            window.addEventListener('resize', syncMuralProgress, { passive: true });
 
-            epochs.forEach(function (el, i) {
-              var btn = el.querySelector('[data-epoch-select]');
-              if (btn) {
-                btn.addEventListener('click', function () {
-                  manualOverrideUntil = Date.now() + 2600;
-                  var ratio = epochs.length > 1 ? i / (epochs.length - 1) : 0;
-                  setEpochState(i, ratio);
-                });
-              }
+            rulerDots.forEach(function (dot) {
+              dot.addEventListener('click', function () {
+                var targetId = dot.getAttribute('data-ruler-target');
+                var el = targetId && document.getElementById(targetId);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              });
             });
 
-            if (mobileToggle && mobilePanel) {
+            function setMobileDrawer(open) {
+              if (!mobileDrawer || !mobileToggle) return;
+              mobileDrawer.hidden = !open;
+              mobileToggle.setAttribute('aria-expanded', String(open));
+            }
+            if (mobileToggle) {
               mobileToggle.addEventListener('click', function () {
-                var nextOpen = mobilePanel.hidden;
-                mobilePanel.hidden = !nextOpen;
-                mobileToggle.setAttribute('aria-expanded', String(nextOpen));
+                setMobileDrawer(Boolean(mobileDrawer && mobileDrawer.hidden));
               });
             }
+            if (mobileClose) {
+              mobileClose.addEventListener('click', function () { setMobileDrawer(false); });
+            }
 
-            mobileJumps.forEach(function (btn) {
-              btn.addEventListener('click', function () {
-                var i = Number(btn.getAttribute('data-epoch-jump') || '0');
-                manualOverrideUntil = Date.now() + 2600;
-                var ratio = epochs.length > 1 ? i / (epochs.length - 1) : 0;
-                setEpochState(i, ratio);
-              });
-            });
-
-            syncFromScroll();
+            syncMuralProgress();
           }
 
           // 7. Longform reading sticky ToC active section + progress bar

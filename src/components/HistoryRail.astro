@@ -1,405 +1,360 @@
 ---
 /**
- * HistoryRail.astro — Scroll-linked Editorial History Rail
- * Homage to Saul Bass's "The Edifice" (Why Man Creates, 1968),
+ * HistoryRail.astro (V3) — Paper-Embedded Full-Page Continuous Vertical Mural
+ * Inspired by LessWrong's right-margin embedded book illustrations,
+ * Saul Bass's "The Edifice" (Why Man Creates, 1968),
  * Randall Munroe's What If? marginalia, and Monty Python dry absurdity.
- * Pure hand-crafted inline vector SVG using CSS variables for seamless Light/Dark theming.
+ *
+ * Completely decoupled from blog domains: an independent, 4,000px+ continuous
+ * watercolor-and-ink scroll embedded directly into the page paper (zero box/border/card).
  */
 
-interface Epoch {
+interface EraNode {
   id: string;
   num: string;
+  year: string;
   title: string;
-  era: string;
   note: string;
-  tag: string;
-  domainId: string;
+  slot: 'top' | 'mid' | 'bot';
 }
 
-const EPOCHS: readonly Epoch[] = [
+interface MuralChapter {
+  id: string;
+  panelNum: string;
+  image: string;
+  alt: string;
+  spanLabel: string;
+  connectorGlyph: string;
+  connectorCaption: string;
+  nodes: readonly EraNode[];
+}
+
+const CHAPTERS: readonly MuralChapter[] = [
   {
-    id: 'epoch-01',
-    num: '01',
-    title: '敲石取火',
-    era: 'PALEOLITHIC',
-    note: '最初只打算把石头敲圆，结果发明了烧烤与文明',
-    tag: '← 火星!',
-    domainId: 'history',
+    id: 'mural-chapter-01',
+    panelNum: 'I',
+    image: '/mural/edifice-01.webp',
+    alt: '水彩钢笔长卷第一幕：原始人敲石取火烤长毛象尾巴、苏美尔泥板神塔与雅典哲学家及礼帽猫',
+    spanLabel: '40,000 BC — 400 BC',
+    connectorGlyph: '↓',
+    connectorCaption: '石器 → 泥板 → 辩论',
+    nodes: [
+      {
+        id: 'era-01',
+        num: '01',
+        year: '40,000 BC',
+        title: '敲石取火',
+        note: '最初只打算把石头敲圆，结果顺手烤焦了长毛象尾巴，并发明了晚饭与文明。',
+        slot: 'top',
+      },
+      {
+        id: 'era-02',
+        num: '02',
+        year: '3000 BC',
+        title: '泥板堆塔',
+        note: '人类第一座本地硬盘：每块楔形文字泥板重两公斤，砸脚很疼，但五千年后依旧可读。',
+        slot: 'mid',
+      },
+      {
+        id: 'era-03',
+        num: '03',
+        year: '400 BC',
+        title: '雅典礼帽猫',
+        note: '如果苏格拉底在雅典广场开评论区，一只戴礼帽的猫会用三段论把他礼貌折叠。',
+        slot: 'bot',
+      },
+    ],
   },
   {
-    id: 'epoch-02',
-    num: '02',
-    title: '雅典广场',
-    era: 'AGORA · 400 BC',
-    note: '如果苏格拉底有评论区，他大概会被折叠',
-    tag: '∃ 礼帽猫',
-    domainId: 'consciousness',
+    id: 'mural-chapter-02',
+    panelNum: 'II',
+    image: '/mural/edifice-02.webp',
+    alt: '水彩钢笔长卷第二幕：倒茶的罗马引水渠、中世纪学者高塔与云端压下的巨脚、喷涌书页的古腾堡印刷机与鹅毛笔鸽子',
+    spanLabel: '100 AD — 1450 AD',
+    connectorGlyph: '↓',
+    connectorCaption: '水渠 → 巨脚 → 活字',
+    nodes: [
+      {
+        id: 'era-04',
+        num: '04',
+        year: '100 AD',
+        title: '罗马倒茶渠',
+        note: '耗费十年修通八十公里拱桥引水渠，最庄严的日常用途是给下午茶续杯，一滴不洒。',
+        slot: 'top',
+      },
+      {
+        id: 'era-05',
+        num: '05',
+        year: '1250 AD',
+        title: '巨脚降临',
+        note: '每当高塔里的经院大部头过于一本正经，云端就会按惯例降下一只荒诞巨脚。',
+        slot: 'mid',
+      },
+      {
+        id: 'era-06',
+        num: '06',
+        year: '1450 AD',
+        title: '鸽子校稿',
+        note: '古腾堡印刷机把带宽升至 40 页/小时；一只叼着鹅毛笔的鸽子冷漠地划掉了废话。',
+        slot: 'bot',
+      },
+    ],
   },
   {
-    id: 'epoch-03',
-    num: '03',
-    title: '经院与巨脚',
-    era: 'SCHOLASTICISM',
-    note: '警告：本页禁止一本正经地胡说八道',
-    tag: '↓ 荒诞巨脚',
-    domainId: 'politics',
+    id: 'mural-chapter-03',
+    panelNum: 'III',
+    image: '/mural/edifice-03.webp',
+    alt: '水彩钢笔长卷第三幕：瞄准月球自行车的望远镜、脚踩黑胶唱片的牛顿与郁金香曲线、维多利亚齿轮飞艇与化为 35mm 胶片的包豪斯三角',
+    spanLabel: '1609 AD — 1927 AD',
+    connectorGlyph: '↓',
+    connectorCaption: '光学 → 黑胶 → 24fps',
+    nodes: [
+      {
+        id: 'era-07',
+        num: '07',
+        year: '1609 AD',
+        title: '月球自行车',
+        note: '把望远镜抬高三度之后，天文学家谨慎记录：月球环形山边停着一辆无人认领的自行车。',
+        slot: 'top',
+      },
+      {
+        id: 'era-08',
+        num: '08',
+        year: '1687 AD',
+        title: '黑胶牛顿',
+        note: 'What if 苹果掉得比郁金香泡沫还快？牛顿脚踩 33 转黑胶唱片冷静地推导完了引力。',
+        slot: 'mid',
+      },
+      {
+        id: 'era-09',
+        num: '09',
+        year: '1927 AD',
+        title: '胶片与包豪斯',
+        note: '齿轮、飞艇与包豪斯三角最终融进每秒 24 格的 35mm 胶片里，足够留住一个午后。',
+        slot: 'bot',
+      },
+    ],
   },
   {
-    id: 'epoch-04',
-    num: '04',
-    title: '古腾堡印刷',
-    era: 'MAINZ · 1450',
-    note: '史上第一次带宽升级：从羊皮纸到 40 页/小时',
-    tag: '红笔 9.4',
-    domainId: 'emerging',
-  },
-  {
-    id: 'epoch-05',
-    num: '05',
-    title: '苹果与咖啡馆',
-    era: 'ENLIGHTENMENT',
-    note: 'What if 苹果掉得比郁金香价格还快？',
-    tag: 'g ≈ 泡沫',
-    domainId: 'finance',
-  },
-  {
-    id: 'epoch-06',
-    num: '06',
-    title: '胶片与包豪斯',
-    era: '24 FPS · 1920s–80s',
-    note: '每秒 24 格，足够把一个午后拍成永恒',
-    tag: '35mm',
-    domainId: 'film',
-  },
-  {
-    id: 'epoch-07',
-    num: '07',
-    title: '合成器与意识',
-    era: 'ANALOG · 1974',
-    note: '当电子振荡器开始追问：我此刻正在感受绿光吗？',
-    tag: 'f(t)=感质',
-    domainId: 'art-music',
-  },
-  {
-    id: 'epoch-08',
-    num: '08',
-    title: '独立纸页塔',
-    era: 'KRAFTWERK.SITE',
-    note: '今天又从 100 篇喧嚣里捞出了 80 篇值得慢读的纸页',
-    tag: '80/100 ↑',
-    domainId: 'psychology',
+    id: 'mural-chapter-04',
+    panelNum: 'IV',
+    image: '/mural/edifice-04.webp',
+    alt: '水彩钢笔长卷第四幕：飞出纸蝴蝶的模拟合成器示波器、戴耳机与飞鱼共处的思想者、由书本黑胶与胶片叠成的独立纸页巴别塔',
+    spanLabel: '1974 AD — 2026 AD',
+    connectorGlyph: '✦',
+    connectorCaption: '正弦波 → 飞鱼 → 纸页塔',
+    nodes: [
+      {
+        id: 'era-10',
+        num: '10',
+        year: '1974 AD',
+        title: '振荡器蝴蝶',
+        note: '旋开模拟合成器并调准绿色示波器，三只折纸蝴蝶顺着正弦波从杜塞尔多夫飞了出来。',
+        slot: 'top',
+      },
+      {
+        id: 'era-11',
+        num: '11',
+        year: '1999 AD',
+        title: '耳机与飞鱼',
+        note: '戴着厚重监听耳机的人正在思考感质与意识；一条毫无波澜的飞鱼恰好从他眼前游过。',
+        slot: 'mid',
+      },
+      {
+        id: 'era-12',
+        num: '12',
+        year: '2026 AD',
+        title: '独立纸页塔',
+        note: '由旧书、黑胶与胶片叠成的摇晃巴别塔——依然在喧嚣之外，安静地立在纸面上。',
+        slot: 'bot',
+      },
+    ],
   },
 ];
+
+const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
 ---
 
-{/* Compact sticky horizontal progress bar for < 1260px viewports */}
-<div class="kw-history-mobile" id="kw-history-mobile" aria-label="文明与思想史滚动进度">
+{/* Mobile / Compact viewport (< 1180px): unobtrusive bottom bar + expandable mural gallery */}
+<div class="kw-mural-mobile" id="kw-mural-mobile" aria-label="人类文明与思想史手绘长卷">
   <button
     type="button"
-    id="kw-history-mobile-toggle"
-    class="kw-history-mobile-bar"
+    id="kw-mural-mobile-toggle"
+    class="kw-mural-mobile-bar"
     aria-expanded="false"
-    aria-controls="kw-history-mobile-panel"
+    aria-controls="kw-mural-mobile-drawer"
   >
-    <span class="kw-history-mobile-left">
-      <span class="kw-history-dot is-lit" aria-hidden="true"></span>
-      <span class="mono" id="kw-history-mobile-num">01/08</span>
-      <strong id="kw-history-mobile-title">敲石取火</strong>
+    <span class="kw-mural-mobile-left">
+      <span class="kw-mural-mobile-dot" aria-hidden="true"></span>
+      <span class="mono" id="kw-mural-mobile-year">{ALL_NODES[0].year}</span>
+      <strong id="kw-mural-mobile-title">{ALL_NODES[0].title}</strong>
     </span>
-    <span class="kw-history-mobile-track" aria-hidden="true">
-      <span class="kw-history-mobile-fill" id="kw-history-mobile-fill"></span>
+    <span class="kw-mural-mobile-track" aria-hidden="true">
+      <span class="kw-mural-mobile-fill" id="kw-mural-mobile-fill"></span>
     </span>
-    <span class="mono kw-history-mobile-hint">展开手绘 ▾</span>
+    <span class="mono kw-mural-mobile-hint">长卷画廊 ▾</span>
   </button>
 
-  <div id="kw-history-mobile-panel" class="kw-history-mobile-panel" hidden>
-    <div class="kw-history-mobile-head">
-      <span class="mono muted">THE EDIFICE · 人类文明与思想史插画轨</span>
-      <div class="kw-history-mobile-dots">
-        {
-          EPOCHS.map((ep, idx) => (
-            <button
-              type="button"
-              class="kw-history-pill mono"
-              data-epoch-jump={idx}
-              aria-pressed={idx === 0 ? 'true' : 'false'}
-            >
-              {ep.num}
-            </button>
-          ))
-        }
-      </div>
+  <div id="kw-mural-mobile-drawer" class="kw-mural-mobile-drawer" hidden>
+    <div class="kw-mural-mobile-drawer-head">
+      <span class="mono muted">THE EDIFICE · 纸面内嵌水彩钢笔长卷 (40,000 BC — 2026 AD)</span>
+      <button type="button" id="kw-mural-mobile-close" class="kw-mural-mobile-close mono">收起 ✕</button>
     </div>
-    <p id="kw-history-mobile-note" class="kw-history-note">“{EPOCHS[0].note}”</p>
+    <div class="kw-mural-mobile-strip">
+      {
+        CHAPTERS.map((ch) => (
+          <figure class="kw-mural-mobile-card">
+            <img
+              class="kw-mural-img kw-mural-img-mobile"
+              src={ch.image}
+              alt={ch.alt}
+              width="900"
+              height="1600"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption class="kw-mural-mobile-cap">
+              <div class="mono kw-mural-mobile-span">{ch.panelNum} · {ch.spanLabel}</div>
+              {ch.nodes.map((n) => (
+                <p class="kw-mural-mobile-note">
+                  <span class="mono">{n.year}</span> <strong>{n.title}</strong> — {n.note}
+                </p>
+              ))}
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
   </div>
 </div>
 
-{/* Desktop >= 1260px Sticky Right Editorial History Rail (~240px) */}
-<aside class="kw-history-rail" id="kw-history-rail" aria-label="人类文明与思想史手绘时间长卷">
-  <div class="kw-history-head">
-    <div class="kw-history-kicker mono">THE EDIFICE · 1968</div>
-    <div class="kw-history-subtitle">随滚轮点亮的文明与思想史</div>
-    <div class="kw-history-progress-meta mono">
-      <span id="kw-history-active-label">01 · 敲石取火</span>
-      <span id="kw-history-pct">0%</span>
-    </div>
-  </div>
+{/* Desktop (>= 1180px): True LessWrong-style Paper-Embedded Full-Page Continuous Vertical Mural */}
+<aside
+  class="kw-mural-rail"
+  id="kw-mural-rail"
+  aria-label="人类文明与思想史纸面内嵌长卷绘画"
+>
+  <header class="kw-mural-intro">
+    <div class="kw-mural-kicker mono">THE EDIFICE · MARGINALIA</div>
+    <div class="kw-mural-sub serif">纸面长卷 · 40,000 BC — 2026 AD</div>
+  </header>
 
-  <div class="kw-history-track-wrap">
-    {/* Vertical spine SVG driven smoothly via stroke-dashoffset */}
-    <svg
-      class="kw-history-spine"
-      viewBox="0 0 16 640"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <line
-        x1="8"
-        y1="8"
-        x2="8"
-        y2="632"
-        stroke="var(--rule-strong)"
-        stroke-width="1.25"
-        stroke-dasharray="3 4"
-      />
-      <line
-        id="kw-history-spine-lit"
-        x1="8"
-        y1="8"
-        x2="8"
-        y2="632"
-        stroke="var(--accent)"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-dasharray="624"
-        stroke-dashoffset="624"
-      />
-    </svg>
-
-    <ol class="kw-history-list">
+  <div class="kw-mural-body">
+    <div class="kw-mural-stream">
       {
-        EPOCHS.map((ep, idx) => (
-          <li
-            class:list={['kw-epoch', { 'is-active': idx === 0, 'is-lit': idx === 0 }]}
-            data-epoch-index={idx}
-            data-epoch-num={ep.num}
-            data-epoch-title={ep.title}
-            data-epoch-note={ep.note}
-            data-epoch-domain={ep.domainId}
+        CHAPTERS.map((ch, chIdx) => (
+          <section
+            class:list={['kw-mural-chapter', { 'is-visible': chIdx === 0 }]}
+            id={ch.id}
+            data-mural-chapter={chIdx}
           >
-            <button
-              type="button"
-              class="kw-epoch-btn"
-              data-epoch-select={idx}
-              aria-expanded={idx === 0 ? 'true' : 'false'}
-            >
-              <span class="kw-epoch-marker" aria-hidden="true" />
-              <span class="kw-epoch-meta">
-                <span class="kw-epoch-num mono">{ep.num}</span>
-                <span class="kw-epoch-name">{ep.title}</span>
-              </span>
-              <span class="kw-epoch-tag mono">{ep.tag}</span>
-            </button>
+            {/* Top era marginalia leading directly into the upper scene */}
+            {(() => {
+              const topNode = ch.nodes[0];
+              const globalIdx = chIdx * 3;
+              return (
+                <div class="kw-mural-notes is-top" aria-label={`${ch.spanLabel} 开篇批注`}>
+                  <article
+                    id={topNode.id}
+                    class:list={['kw-mural-note', 'is-slot-top', { 'is-active': globalIdx === 0 }]}
+                    data-era-index={globalIdx}
+                    data-era-year={topNode.year}
+                    data-era-title={topNode.title}
+                  >
+                    <div class="kw-mural-note-head">
+                      <span class="kw-mural-note-year mono">{topNode.year}</span>
+                      <span class="kw-mural-note-title serif">{topNode.title}</span>
+                    </div>
+                    <p class="kw-mural-note-text serif">{topNode.note}</p>
+                    <span class="kw-mural-note-tick" aria-hidden="true" />
+                  </article>
+                </div>
+              );
+            })()}
 
-            <div class="kw-epoch-card">
-              <div class="kw-epoch-svg-wrap" aria-hidden="true">
-                {idx === 0 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Ground line */}
-                    <path d="M12 78 Q92 74 182 79" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
-                    {/* Sage spark glow */}
-                    <circle cx="96" cy="54" r="14" fill="var(--accent-soft)" />
-                    {/* Squatting hominid stick figure */}
-                    <circle cx="56" cy="34" r="8" stroke="currentColor" stroke-width="1.5" />
-                    <path d="M52 28 L49 23 M56 26 L57 21 M60 28 L64 24" stroke="currentColor" stroke-width="1.1" />
-                    <path d="M56 42 Q52 56 58 66 L46 76 M58 66 L70 76" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    <path d="M56 49 L76 54 L86 58 M56 51 L74 60 L85 62" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    {/* Two flint stones */}
-                    <path d="M84 55 L92 52 L94 60 L86 62 Z" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    <path d="M97 57 L106 54 L109 62 L99 64 Z" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    {/* Crisp sage-green sparks */}
-                    <path d="M96 52 L96 41 M101 53 L110 44 M91 51 L84 43 M103 58 L113 56" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" />
-                    {/* Absurd tiny BBQ skewer waiting */}
-                    <path d="M122 76 L154 46" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-                    <rect x="135" y="54" width="7" height="6" rx="1" transform="rotate(-43 135 54)" stroke="var(--accent)" stroke-width="1.2" fill="var(--accent-soft)" />
-                    <rect x="143" y="47" width="7" height="6" rx="1" transform="rotate(-43 143 47)" stroke="currentColor" stroke-width="1.2" />
-                    {/* What-if callout arrow */}
-                    <path d="M126 24 Q112 24 104 37" stroke="var(--accent)" stroke-width="1.1" stroke-dasharray="2 2" />
-                    <path d="M104 37 L109 34 M104 37 L104 31" stroke="var(--accent)" stroke-width="1.1" />
-                    <text x="129" y="27" font-size="8.5" font-style="italic" fill="var(--accent)" font-family="var(--font-serif)">sparks!</text>
-                  </svg>
-                )}
+            {/* Embedded pure-white-calibrated watercolor & ink scroll art (zero frame/border/box) */}
+            <figure class="kw-mural-art">
+              <img
+                class="kw-mural-img"
+                src={ch.image}
+                alt={ch.alt}
+                width="900"
+                height="1600"
+                loading={chIdx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </figure>
 
-                {idx === 1 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Agora column */}
-                    <path d="M18 78 L18 22 M27 78 L27 22 M14 22 L31 22 M13 78 L32 78" stroke="currentColor" stroke-width="1.25" opacity="0.65" />
-                    <circle cx="15" cy="24" r="2.5" stroke="currentColor" stroke-width="1.1" />
-                    <circle cx="30" cy="24" r="2.5" stroke="currentColor" stroke-width="1.1" />
-                    {/* Socrates stick philosopher */}
-                    <circle cx="64" cy="30" r="7.5" stroke="currentColor" stroke-width="1.45" />
-                    <path d="M61 36 Q64 42 67 36" stroke="currentColor" stroke-width="1.15" />
-                    <path d="M64 38 L64 62 L55 78 M64 62 L73 78" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-                    <path d="M64 46 L86 44 M64 48 L52 57" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-                    {/* Tiny oscilloscope in Socrates' hand */}
-                    <rect x="86" y="34" width="26" height="18" rx="2" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.35" />
-                    <path d="M89 43 Q93 36 97 43 T105 43 T109 43" stroke="var(--accent)" stroke-width="1.35" />
-                    {/* Top-hat cat debating */}
-                    <ellipse cx="148" cy="64" rx="11" ry="12" stroke="currentColor" stroke-width="1.4" />
-                    <circle cx="148" cy="48" r="7" stroke="currentColor" stroke-width="1.4" />
-                    <path d="M142 43 L144 37 L147 42 M154 43 L152 37 L149 42" stroke="currentColor" stroke-width="1.2" />
-                    {/* Monty Python Top Hat on cat */}
-                    <path d="M138 39 L158 39 M142 39 L143 26 L153 26 L154 39" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    <path d="M159 68 Q174 66 172 52" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
-                    {/* Speech bubble */}
-                    <path d="M118 21 L136 21 L136 31 L126 31 L122 35 L122 31 L118 31 Z" stroke="var(--accent)" stroke-width="1.1" fill="var(--accent-soft)" />
-                    <text x="122" y="29" font-size="8" fill="var(--accent)" font-family="var(--font-mono)">?</text>
-                  </svg>
-                )}
-
-                {idx === 2 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Giant Monty Python foot descending from top */}
-                    <path d="M72 2 L72 26 Q72 34 86 35 L118 35 Q126 35 126 29 Q126 24 116 24 L106 23 L103 2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" />
-                    <path d="M118 35 Q121 31 118 28 M122 34 Q124 31 122 28" stroke="currentColor" stroke-width="1.1" />
-                    {/* Motion lines */}
-                    <path d="M84 40 L84 47 M98 40 L98 49 M112 40 L112 46" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2 2" />
-                    {/* Heavy stack of scholastic dogma tomes */}
-                    <rect x="66" y="54" width="54" height="8" rx="1" stroke="currentColor" stroke-width="1.3" fill="var(--bg)" />
-                    <rect x="62" y="62" width="60" height="8" rx="1" stroke="currentColor" stroke-width="1.3" fill="var(--bg)" />
-                    <rect x="68" y="70" width="52" height="8" rx="1" stroke="currentColor" stroke-width="1.3" fill="var(--bg)" />
-                    <text x="77" y="68" font-size="6.5" fill="var(--ink-muted)" font-family="var(--font-mono)">DOGMA VOL.IX</text>
-                    {/* Calm stick stenographer taking notes on the right */}
-                    <circle cx="152" cy="48" r="6.5" stroke="currentColor" stroke-width="1.4" />
-                    <path d="M152 55 L152 69 L146 79 M152 69 L159 79" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-                    <path d="M152 60 L141 63 L145 66" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
-                    <rect x="135" y="61" width="9" height="11" stroke="var(--accent)" stroke-width="1.2" fill="var(--accent-soft)" />
-                    <path d="M16 79 L180 79" stroke="currentColor" stroke-width="1.1" opacity="0.5" />
-                  </svg>
-                )}
-
-                {idx === 3 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Gutenberg wooden press frame */}
-                    <path d="M26 78 L26 22 L76 22 L76 78 M20 78 L84 78" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    <path d="M51 12 L51 44 M38 16 L64 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                    <rect x="34" y="44" width="34" height="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.35" />
-                    <rect x="30" y="56" width="42" height="6" stroke="currentColor" stroke-width="1.3" />
-                    {/* Flying printed broadsheets */}
-                    <rect x="86" y="36" width="22" height="28" transform="rotate(-10 86 36)" fill="var(--bg)" stroke="currentColor" stroke-width="1.25" />
-                    <path d="M90 43 L103 41 M91 49 L104 47 M92 55 L101 53" stroke="currentColor" stroke-width="1" opacity="0.7" />
-                    {/* Deadpan pigeon with red/accent pen grading 9.4 */}
-                    <ellipse cx="144" cy="59" rx="14" ry="9" stroke="currentColor" stroke-width="1.4" />
-                    <circle cx="134" cy="49" r="5.5" stroke="currentColor" stroke-width="1.4" />
-                    <path d="M128 49 L123 51 L129 52" stroke="currentColor" stroke-width="1.2" />
-                    <circle cx="133" cy="48" r="1" fill="currentColor" />
-                    <path d="M156 58 L168 53 L165 62 Z" stroke="currentColor" stroke-width="1.2" />
-                    <path d="M141 68 L141 78 M148 68 L148 78" stroke="currentColor" stroke-width="1.25" />
-                    {/* Pen & 9.4 score stamp */}
-                    <path d="M123 51 L113 43" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" />
-                    <rect x="114" y="18" width="32" height="17" rx="2" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.25" />
-                    <text x="120" y="30" font-size="10" font-weight="700" fill="var(--accent)" font-family="var(--font-mono)">9.4</text>
-                  </svg>
-                )}
-
-                {idx === 4 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Falling apple trajectory */}
-                    <path d="M36 10 L36 30" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2 2" />
-                    <circle cx="36" cy="36" r="5.5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.35" />
-                    <path d="M36 30 Q39 26 42 28" stroke="var(--accent)" stroke-width="1.2" />
-                    {/* Newton riding a spinning vinyl record */}
-                    <circle cx="62" cy="38" r="6.5" stroke="currentColor" stroke-width="1.4" />
-                    <path d="M56 36 Q53 42 56 46 M68 36 Q71 42 68 46" stroke="currentColor" stroke-width="1.15" />
-                    <path d="M62 45 L62 60 L54 68 M62 60 L72 68 M62 50 L77 52" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-                    <ellipse cx="64" cy="72" rx="26" ry="6.5" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.4" />
-                    <ellipse cx="64" cy="72" rx="8" ry="2.2" stroke="var(--accent)" stroke-width="1.2" />
-                    {/* Coffee cup */}
-                    <path d="M108 58 L126 58 L124 75 L110 75 Z" stroke="currentColor" stroke-width="1.35" />
-                    <path d="M126 62 Q132 62 132 67 Q132 71 125 71" stroke="currentColor" stroke-width="1.25" />
-                    <path d="M113 53 Q115 48 113 44 M120 53 Q122 48 120 44" stroke="var(--accent)" stroke-width="1.1" />
-                    {/* Tulip bubble crash chart */}
-                    <path d="M142 74 L142 28 L184 28" stroke="currentColor" stroke-width="1.1" opacity="0.5" transform="scale(1,-1) translate(0,-102)" />
-                    <path d="M144 68 L153 62 L162 32 L168 20 L174 71 L182 69" stroke="var(--accent)" stroke-width="1.65" stroke-linejoin="round" />
-                    <text x="145" y="19" font-size="7.5" fill="var(--accent)" font-family="var(--font-mono)">TULIP!</text>
-                  </svg>
-                )}
-
-                {idx === 5 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* 35mm film strip top & bottom sprocket rails */}
-                    <rect x="12" y="18" width="172" height="58" rx="2" stroke="currentColor" stroke-width="1.3" />
-                    <path d="M12 27 L184 27 M12 67 L184 67" stroke="currentColor" stroke-width="1" opacity="0.65" />
-                    <path d="M22 21 h6 M38 21 h6 M54 21 h6 M70 21 h6 M86 21 h6 M102 21 h6 M118 21 h6 M134 21 h6 M150 21 h6 M166 21 h6" stroke="currentColor" stroke-width="2" />
-                    <path d="M22 71 h6 M38 71 h6 M54 71 h6 M70 71 h6 M86 71 h6 M102 71 h6 M118 71 h6 M134 71 h6 M150 71 h6 M166 71 h6" stroke="currentColor" stroke-width="2" />
-                    {/* Desert horizon & Paris Texas motel lamp */}
-                    <path d="M18 57 Q74 53 178 57" stroke="currentColor" stroke-width="1.15" />
-                    <path d="M44 56 L44 36 L60 36" stroke="currentColor" stroke-width="1.4" />
-                    <circle cx="60" cy="40" r="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
-                    <path d="M55 46 L65 46 M53 50 L67 50" stroke="var(--accent)" stroke-width="1" opacity="0.7" />
-                    {/* Bauhaus triangle & circle */}
-                    <polygon points="118,56 144,32 144,56" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
-                    <circle cx="160" cy="44" r="9" stroke="currentColor" stroke-width="1.35" />
-                    <text x="18" y="13" font-size="7.5" fill="var(--ink-muted)" font-family="var(--font-mono)">24 FPS · KODAK 35MM</text>
-                  </svg>
-                )}
-
-                {idx === 6 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Vintage oscilloscope chassis */}
-                    <rect x="16" y="20" width="84" height="56" rx="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.45" />
-                    <rect x="23" y="27" width="50" height="42" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3" />
-                    {/* Knobs */}
-                    <circle cx="86" cy="36" r="4.5" stroke="currentColor" stroke-width="1.2" />
-                    <circle cx="86" cy="51" r="4.5" stroke="currentColor" stroke-width="1.2" />
-                    <path d="M82 63 L90 63" stroke="var(--accent)" stroke-width="1.4" />
-                    {/* Lissajous butterfly wings emerging from screen */}
-                    <path d="M48 48 C34 32 28 54 48 48 C68 54 62 32 48 48 Z" stroke="var(--accent)" stroke-width="1.5" />
-                    <path d="M48 48 C38 62 28 52 48 48 C68 52 58 62 48 48 Z" stroke="var(--accent)" stroke-width="1.3" />
-                    <path d="M48 39 L44 33 M48 39 L52 33" stroke="var(--accent)" stroke-width="1.1" />
-                    {/* Stick figure wearing chunky headphones listening */}
-                    <circle cx="146" cy="40" r="8.5" stroke="currentColor" stroke-width="1.45" />
-                    <path d="M135 40 A11 11 0 0 1 157 40" stroke="var(--accent)" stroke-width="1.8" />
-                    <rect x="133" y="37" width="4" height="9" rx="1.5" fill="var(--accent)" />
-                    <rect x="155" y="37" width="4" height="9" rx="1.5" fill="var(--accent)" />
-                    <path d="M146 49 L146 72 L137 82 M146 72 L155 82 M146 57 L133 63 M146 57 L160 62" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-                    {/* Patch cable connecting synth to listener */}
-                    <path d="M100 58 Q118 76 135 46" stroke="var(--accent)" stroke-width="1.15" stroke-dasharray="3 2" />
-                  </svg>
-                )}
-
-                {idx === 7 && (
-                  <svg viewBox="0 0 196 92" class="kw-sketch" fill="none">
-                    {/* Precarious Babel tower of loose paper sheets */}
-                    <rect x="64" y="72" width="66" height="8" rx="1" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    <rect x="69" y="63" width="58" height="8" rx="1" transform="rotate(-1.5 69 63)" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    <rect x="72" y="54" width="52" height="8" rx="1" transform="rotate(2 72 54)" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    <rect x="76" y="45" width="44" height="8" rx="1" transform="rotate(-2.5 76 45)" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.35" />
-                    <rect x="81" y="36" width="34" height="8" rx="1" transform="rotate(1.8 81 36)" fill="var(--bg)" stroke="currentColor" stroke-width="1.35" />
-                    {/* Flagpole & kraftwerk.site pennant */}
-                    <path d="M98 36 L98 11" stroke="var(--accent)" stroke-width="1.5" />
-                    <path d="M98 12 L158 12 L152 21 L158 28 L98 28 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3" />
-                    <text x="103" y="23" font-size="7.2" font-weight="700" fill="var(--accent)" font-family="var(--font-mono)">kraftwerk.site</text>
-                    {/* Floating stray pages & absurd tiny flying fish */}
-                    <path d="M22 46 Q34 40 44 48 Q34 54 22 46 Z M22 46 L15 41 L16 51 Z" stroke="currentColor" stroke-width="1.2" />
-                    <circle cx="37" cy="46" r="1" fill="currentColor" />
-                    <rect x="148" y="46" width="16" height="12" transform="rotate(16 148 46)" stroke="currentColor" stroke-width="1.15" />
-                    <rect x="30" y="22" width="14" height="10" transform="rotate(-18 30 22)" stroke="var(--accent)" stroke-width="1.15" />
-                  </svg>
-                )}
-              </div>
-
-              <p class="kw-epoch-note">“{ep.note}”</p>
-              <div class="kw-epoch-foot mono">
-                <span>{ep.era}</span>
-                <a class="kw-epoch-link" href={`/library/${ep.domainId}/`}>
-                  对应板块 →
-                </a>
-              </div>
+            {/* Mid & Bottom era marginalia continuing along the left paper margin */}
+            <div class="kw-mural-notes is-after" aria-label={`${ch.spanLabel} 延续批注`}>
+              {ch.nodes.slice(1).map((node, relIdx) => {
+                const globalIdx = chIdx * 3 + relIdx + 1;
+                return (
+                  <article
+                    id={node.id}
+                    class:list={['kw-mural-note', `is-slot-${node.slot}`]}
+                    data-era-index={globalIdx}
+                    data-era-year={node.year}
+                    data-era-title={node.title}
+                  >
+                    <div class="kw-mural-note-head">
+                      <span class="kw-mural-note-year mono">{node.year}</span>
+                      <span class="kw-mural-note-title serif">{node.title}</span>
+                    </div>
+                    <p class="kw-mural-note-text serif">{node.note}</p>
+                    <span class="kw-mural-note-tick" aria-hidden="true" />
+                  </article>
+                );
+              })}
             </div>
-          </li>
+
+            {/* Delicate ink-pen vertical connecting bridge between scroll chapters */}
+            {chIdx < CHAPTERS.length - 1 ? (
+              <div class="kw-mural-bridge" aria-hidden="true">
+                <svg class="kw-mural-thread" viewBox="0 0 60 110" fill="none">
+                  <path
+                    d="M30 4 C24 28, 37 50, 29 76 C26 88, 31 98, 30 106"
+                    stroke="currentColor"
+                    stroke-width="1.15"
+                    stroke-dasharray="3 4"
+                    stroke-linecap="round"
+                  />
+                  <circle cx="30" cy="56" r="2.2" fill="var(--accent)" />
+                </svg>
+                <span class="kw-mural-bridge-label mono">{ch.connectorCaption}</span>
+              </div>
+            ) : (
+              <div class="kw-mural-fin" aria-hidden="true">
+                <span class="kw-mural-fin-line" />
+                <span class="mono">FIN · KRAFTWERK.SITE PAPER SCROLL</span>
+              </div>
+            )}
+          </section>
         ))
       }
-    </ol>
+    </div>
+
+    {/* Whisper-thin sticky civilization year progress ruler on the outer right edge */}
+    <nav class="kw-mural-ruler" aria-label="文明年份滚动标尺">
+      <div class="kw-mural-ruler-inner">
+        <div class="kw-mural-ruler-year mono" id="kw-mural-ruler-year">{ALL_NODES[0].year}</div>
+        <div class="kw-mural-ruler-track">
+          <div class="kw-mural-ruler-fill" id="kw-mural-ruler-fill"></div>
+          {
+            ALL_NODES.map((node, idx) => (
+              <button
+                type="button"
+                class:list={['kw-mural-ruler-dot', { 'is-active': idx === 0 }]}
+                data-ruler-target={node.id}
+                data-ruler-index={idx}
+                title={`${node.year} · ${node.title}`}
+                aria-label={`定位到 ${node.year} ${node.title}`}
+              />
+            ))
+          }
+        </div>
+        <div class="kw-mural-ruler-pct mono" id="kw-mural-ruler-pct">0%</div>
+      </div>
+    </nav>
   </div>
 </aside>

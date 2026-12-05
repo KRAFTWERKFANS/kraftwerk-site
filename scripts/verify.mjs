@@ -316,17 +316,26 @@ function verifyDistBuild() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. 4K Entry Cover Asset Verification (3840x2160 WebP + 1920x1080 srcset)
+// 3. 4K Real Archival Entry Cover & Embedded Mural Verification
 // ---------------------------------------------------------------------------
 async function verify4kCovers() {
-  console.log('\n[3/6] 4K Entry Cover Asset Verification (public/covers & dist/covers)');
+  console.log('\n[3/6] 4K Real Entry Covers & Paper-Embedded Mural Verification');
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'covers.json'), 'utf8')
   );
   const covers = manifest.covers || [];
-  if (covers.length < 4) {
-    fail('Cover manifest count', `expected >= 4, got ${covers.length}`);
+  if (covers.length < 6) {
+    fail('Real archival cover manifest count', `expected >= 6, got ${covers.length}`);
     return;
+  }
+
+  // Ensure legacy AI covers were completely deleted
+  const pubCoverFiles = fs.readdirSync(path.join(ROOT, 'public', 'covers'));
+  const legacyAi = pubCoverFiles.filter((f) => /electronic|folk-rock/i.test(f));
+  if (legacyAi.length === 0) {
+    pass('Legacy AI covers removed from public/covers/', `${pubCoverFiles.length} real WebP files`);
+  } else {
+    fail('Legacy AI covers removed', `Still present: ${legacyAi.join(', ')}`);
   }
 
   for (const c of covers) {
@@ -341,20 +350,68 @@ async function verify4kCovers() {
       continue;
     }
 
+    if (!c.sourceName || !c.sourceUrl || !c.credit) {
+      fail(`Cover ${c.id} archival provenance`, 'missing sourceName/sourceUrl/credit');
+    }
+
     const m4k = await sharp(pub4k).metadata();
     const m1080 = await sharp(pub1080).metadata();
     const bytes4k = fs.statSync(pub4k).size;
     const bytes1080 = fs.statSync(pub1080).size;
 
-    if (m4k.width === 3840 && m4k.height === 2160 && m4k.format === 'webp' && m1080.width === 1920 && m1080.height === 1080) {
+    if (
+      m4k.width === 3840 &&
+      m4k.height === 2160 &&
+      m4k.format === 'webp' &&
+      m1080.width === 1920 &&
+      m1080.height === 1080
+    ) {
       pass(
-        `Cover ${c.index} (${c.title})`,
-        `4K=${m4k.width}x${m4k.height} (${(bytes4k / 1024).toFixed(1)} KB) | 1080p=${m1080.width}x${m1080.height} (${(bytes1080 / 1024).toFixed(1)} KB)`
+        `Cover ${c.index} (${c.title} · ${c.sourceName})`,
+        `orig=${c.originalDimensions || '?'} -> 4K=${m4k.width}x${m4k.height} (${(bytes4k / 1024).toFixed(1)} KB) | 1080p=${m1080.width}x${m1080.height} (${(bytes1080 / 1024).toFixed(1)} KB)`
       );
     } else {
       fail(
         `Cover ${c.index} dimensions`,
         `4K=${m4k.width}x${m4k.height} (${m4k.format}), 1080p=${m1080.width}x${m1080.height}`
+      );
+    }
+  }
+
+  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + embedding on / and /library/
+  const muralPanels = ['edifice-01.webp', 'edifice-02.webp', 'edifice-03.webp', 'edifice-04.webp'];
+  for (const name of muralPanels) {
+    const pubM = path.join(ROOT, 'public', 'mural', name);
+    const distM = path.join(DIST, 'mural', name);
+    if (!fs.existsSync(pubM) || !fs.existsSync(distM)) {
+      fail(`Mural panel ${name}`, 'missing in public/mural or dist/mural');
+      continue;
+    }
+    const meta = await sharp(pubM).metadata();
+    const kb = (fs.statSync(pubM).size / 1024).toFixed(1);
+    if (meta.format === 'webp' && meta.width >= 850 && meta.height >= 1500) {
+      pass(`Mural panel ${name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
+    } else {
+      fail(`Mural panel ${name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
+    }
+  }
+
+  for (const pageRel of ['index.html', path.join('library', 'index.html')]) {
+    const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
+    const hasAll4 = muralPanels.every((n) => html.includes(`/mural/${n}`));
+    const has12Eras =
+      html.includes('40,000 BC') &&
+      html.includes('1250 AD') &&
+      html.includes('1687 AD') &&
+      html.includes('2026 AD') &&
+      (html.match(/data-era-index="\d+"/g) || []).length === 12;
+    const decoupled = !html.includes('data-epoch-domain') && !html.includes('对应板块');
+    if (hasAll4 && has12Eras && decoupled) {
+      pass(`Embedded 4-panel / 12-era decoupled mural present in ${pageRel.replace(/\\/g, '/')}`);
+    } else {
+      fail(
+        `Embedded mural audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasAll4=${hasAll4} has12Eras=${has12Eras} decoupled=${decoupled}`
       );
     }
   }

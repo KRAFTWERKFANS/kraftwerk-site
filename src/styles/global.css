@@ -1255,242 +1255,366 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 }
 
 /* ==========================================================================
-   7. Scroll-linked Editorial History Rail ("The Edifice" x What If? x Python)
+   7. V3 LessWrong-Style Paper-Embedded Full-Page Continuous Vertical Mural
+      Zero card/border/box-shadow/background — fused directly into page paper
    ========================================================================== */
 
 .lw-workspace.has-history-rail {
-  max-width: 1380px;
+  max-width: 1420px;
+  align-items: stretch;
 }
 
-.kw-history-rail {
+.lw-workspace.has-history-rail .lw-main {
+  padding-inline: clamp(1rem, 2.2vw, 1.8rem);
+}
+
+.kw-mural-rail {
   width: var(--history-rail-width);
   flex: 0 0 var(--history-rail-width);
-  position: sticky;
-  top: var(--header-height);
-  height: calc(100vh - var(--header-height));
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 1.25rem 0.95rem 2rem 0.85rem;
-  border-left: 1px solid var(--rule);
-  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: 1.7rem 0.35rem 4rem 0.65rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
-.kw-history-head {
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.75rem;
-  border-bottom: 1px solid var(--rule);
+@media (min-width: 1180px) and (max-width: 1319px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 184px;
+    --history-rail-width: 280px;
+  }
 }
 
-.kw-history-kicker {
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
+@media (min-width: 1320px) and (max-width: 1439px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 196px;
+    --history-rail-width: 312px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 200px;
+    --history-rail-width: 340px;
+  }
+}
+
+.kw-mural-intro {
+  padding: 0 1.8rem 1rem 0.25rem;
+}
+
+.kw-mural-kicker {
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
   font-weight: 700;
 }
 
-.kw-history-subtitle {
-  font-family: var(--font-serif);
+.kw-mural-sub {
   font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--ink);
-  margin-top: 0.16rem;
-}
-
-.kw-history-progress-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-top: 0.38rem;
-  font-size: 0.7rem;
+  font-style: italic;
   color: var(--ink-muted);
+  margin-top: 0.2rem;
 }
 
-.kw-history-track-wrap {
-  position: relative;
-  padding-left: 18px;
+.kw-mural-body {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  gap: 0.3rem;
+  align-items: stretch;
 }
 
-.kw-history-spine {
-  position: absolute;
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 16px;
-  height: calc(100% - 8px);
-  pointer-events: none;
-}
-
-#kw-history-spine-lit {
-  transition: stroke-dashoffset 140ms linear;
-}
-
-.kw-history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.kw-mural-stream {
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
-}
-
-.kw-epoch {
-  position: relative;
-}
-
-.kw-epoch-btn {
-  appearance: none;
-  width: 100%;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  padding: 0.34rem 0.45rem;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.3rem;
-  text-align: left;
-  cursor: pointer;
-  color: var(--ink-muted);
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-
-.kw-epoch-btn:hover {
-  background: var(--bg-elevated);
-  color: var(--ink);
-}
-
-.kw-epoch-marker {
-  position: absolute;
-  left: -14px;
-  top: 0.62rem;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1.5px solid var(--rule-strong);
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
-}
-
-.kw-epoch.is-lit .kw-epoch-marker {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.kw-epoch.is-active .kw-epoch-marker {
-  background: var(--accent);
-  border-color: var(--accent);
-  transform: scale(1.22);
-}
-
-.kw-epoch-meta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.32rem;
   min-width: 0;
 }
 
-.kw-epoch-num {
-  font-size: 0.68rem;
-  color: var(--ink-muted);
+.kw-mural-chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 1060px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
-.kw-epoch.is-active .kw-epoch-num,
-.kw-epoch.is-lit .kw-epoch-num {
+/* Frameless handwritten era marginalia */
+.kw-mural-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.35rem 0.45rem 0.95rem 0.2rem;
+}
+
+.kw-mural-note {
+  position: relative;
+  padding-left: 0.72rem;
+  opacity: 0.68;
+  transition: opacity 360ms ease, transform 360ms ease;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.kw-mural-note.is-slot-mid {
+  margin-left: 0.45rem;
+}
+
+.kw-mural-note.is-slot-bot {
+  margin-left: 0.15rem;
+}
+
+.kw-mural-note.is-active {
+  opacity: 1;
+}
+
+.kw-mural-note-tick {
+  position: absolute;
+  left: 0;
+  top: 0.34rem;
+  bottom: 0.2rem;
+  width: 1px;
+  background: var(--rule-strong);
+  opacity: 0.65;
+  transition: background-color 280ms ease, opacity 280ms ease;
+}
+
+.kw-mural-note.is-active .kw-mural-note-tick {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.kw-mural-note-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.48rem;
+  flex-wrap: wrap;
+}
+
+.kw-mural-note-year {
+  font-size: 0.67rem;
+  letter-spacing: 0.06em;
   color: var(--accent);
   font-weight: 700;
 }
 
-.kw-epoch-name {
-  font-size: 0.79rem;
-  font-weight: 500;
-  color: inherit;
-}
-
-.kw-epoch.is-active .kw-epoch-btn {
-  background: var(--bg-surface);
-  border-color: var(--rule);
-  color: var(--ink);
-}
-
-.kw-epoch.is-active .kw-epoch-name {
+.kw-mural-note-title {
+  font-size: 0.88rem;
   font-weight: 600;
-}
-
-.kw-epoch-tag {
-  font-size: 0.63rem;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-
-.kw-epoch-card {
-  display: none;
-  margin-top: 0.3rem;
-  margin-bottom: 0.45rem;
-  padding: 0.55rem 0.6rem 0.62rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--rule);
-  border-left: 2px solid var(--accent);
-  border-radius: 3px;
-  box-shadow: var(--shadow-card);
-}
-
-.kw-epoch.is-active .kw-epoch-card {
-  display: block;
-}
-
-.kw-epoch-svg-wrap {
   color: var(--ink);
-  margin-bottom: 0.42rem;
 }
 
-.kw-sketch {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.kw-epoch-note {
-  margin: 0;
-  font-family: var(--font-serif);
+.kw-mural-note-text {
+  margin: 0.16rem 0 0;
   font-style: italic;
-  font-size: 0.78rem;
-  line-height: 1.52;
+  font-size: 0.79rem;
+  line-height: 1.54;
   color: var(--ink-secondary);
 }
 
-.kw-epoch-foot {
-  margin-top: 0.45rem;
-  padding-top: 0.35rem;
-  border-top: 1px dashed var(--rule);
+/* Paper-fused artwork figure (ZERO frame, border, shadow, or box) */
+.kw-mural-art {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.kw-mural-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+  filter: contrast(1.04) saturate(1.06);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+  mask-composite: intersect;
+  user-select: none;
+  pointer-events: none;
+}
+
+.kw-mural-chapter.is-visible .kw-mural-img {
+  opacity: 1;
+}
+
+/* Dark mode: luminous silverpoint ink & preserved sage watercolor on dark paper, ZERO white box */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-mural-img {
+    mix-blend-mode: screen;
+    filter: invert(1) hue-rotate(180deg) contrast(1.06) brightness(0.92);
+    opacity: 0.56;
+  }
+
+  :root:not([data-theme='light']) .kw-mural-chapter.is-visible .kw-mural-img {
+    opacity: 0.86;
+  }
+}
+
+:root[data-theme='dark'] .kw-mural-img {
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(180deg) contrast(1.06) brightness(0.92);
+  opacity: 0.56;
+}
+
+:root[data-theme='dark'] .kw-mural-chapter.is-visible .kw-mural-img {
+  opacity: 0.86;
+}
+
+/* Delicate vertical ink-pen connecting trail between chapters */
+.kw-mural-bridge {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  font-size: 0.64rem;
+  justify-content: center;
+  padding: 0.6rem 0 0.85rem;
   color: var(--ink-muted);
 }
 
-.kw-epoch-link {
+.kw-mural-thread {
+  width: 52px;
+  height: 102px;
+  display: block;
+  opacity: 0.72;
+}
+
+.kw-mural-bridge-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-top: 0.15rem;
+}
+
+.kw-mural-fin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.5rem 0 0.5rem;
+  font-size: 0.63rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+.kw-mural-fin-line {
+  width: 44px;
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+/* Whisper-thin sticky civilization year progress ruler on the outer right edge */
+.kw-mural-ruler {
+  position: relative;
+}
+
+.kw-mural-ruler-inner {
+  position: sticky;
+  top: calc(var(--header-height) + 1.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kw-mural-ruler-year {
+  writing-mode: vertical-rl;
+  font-size: 0.62rem;
+  letter-spacing: 0.09em;
   color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
+  min-height: 4.8rem;
+  text-align: center;
 }
 
-.kw-epoch-link:hover {
-  text-decoration: underline;
+.kw-mural-ruler-track {
+  position: relative;
+  width: 14px;
+  height: 224px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
 }
 
-/* Mobile / Medium viewport compact history progress strip (< 1260px) */
-.kw-history-mobile {
+.kw-mural-ruler-track::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--rule-strong);
+  opacity: 0.7;
+}
+
+.kw-mural-ruler-fill {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 1.5px;
+  height: 0%;
+  max-height: calc(100% - 8px);
+  transform: translateX(-50%);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.kw-mural-ruler-dot {
+  position: relative;
+  z-index: 2;
+  appearance: none;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg);
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.kw-mural-ruler-dot:hover,
+.kw-mural-ruler-dot.is-passed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.kw-mural-ruler-dot.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  transform: scale(1.45);
+}
+
+.kw-mural-ruler-pct {
+  font-size: 0.62rem;
+  color: var(--ink-muted);
+}
+
+/* Mobile / Medium viewport (< 1180px): collapsible mural gallery bar */
+.kw-mural-mobile {
   display: none;
 }
 
-@media (max-width: 1259px) {
-  .kw-history-rail {
+@media (max-width: 1179px) {
+  .kw-mural-rail {
     display: none;
   }
 
-  .kw-history-mobile {
+  .kw-mural-mobile {
     display: block;
     position: fixed;
     left: 0;
@@ -1506,7 +1630,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     padding-bottom: 2.75rem;
   }
 
-  .kw-history-mobile-bar {
+  .kw-mural-mobile-bar {
     appearance: none;
     width: 100%;
     background: transparent;
@@ -1514,27 +1638,27 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     padding: 0.5rem 0.95rem;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.7rem;
     color: var(--ink);
     cursor: pointer;
     font-size: 0.78rem;
   }
 
-  .kw-history-mobile-left {
+  .kw-mural-mobile-left {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.42rem;
     white-space: nowrap;
   }
 
-  .kw-history-dot {
+  .kw-mural-mobile-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--accent);
   }
 
-  .kw-history-mobile-track {
+  .kw-mural-mobile-track {
     flex: 1 1 auto;
     height: 3px;
     background: var(--rule);
@@ -1542,7 +1666,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     overflow: hidden;
   }
 
-  .kw-history-mobile-fill {
+  .kw-mural-mobile-fill {
     display: block;
     height: 100%;
     width: 0%;
@@ -1550,57 +1674,71 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     transition: width 120ms linear;
   }
 
-  .kw-history-mobile-hint {
+  .kw-mural-mobile-hint {
     font-size: 0.7rem;
     color: var(--accent);
     white-space: nowrap;
   }
 
-  .kw-history-mobile-panel {
-    padding: 0.7rem 0.95rem 0.9rem;
+  .kw-mural-mobile-drawer {
+    max-height: 68vh;
+    overflow-y: auto;
+    padding: 0.85rem 0.95rem 1.1rem;
     border-top: 1px solid var(--rule);
     background: var(--bg);
   }
 
-  .kw-history-mobile-head {
+  .kw-mural-mobile-drawer-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
     font-size: 0.7rem;
   }
 
-  .kw-history-mobile-dots {
-    display: flex;
-    gap: 0.25rem;
-    flex-wrap: wrap;
-  }
-
-  .kw-history-pill {
+  .kw-mural-mobile-close {
     appearance: none;
-    background: var(--bg-surface);
+    background: transparent;
     border: 1px solid var(--rule);
     color: var(--ink-secondary);
     font-size: 0.68rem;
-    padding: 0.14rem 0.36rem;
+    padding: 0.16rem 0.45rem;
     border-radius: 2px;
     cursor: pointer;
   }
 
-  .kw-history-pill[aria-pressed='true'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
+  .kw-mural-mobile-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
   }
 
-  .kw-history-note {
+  .kw-mural-mobile-card {
     margin: 0;
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: 0.85rem;
-    line-height: 1.55;
+  }
+
+  .kw-mural-img-mobile {
+    opacity: 1;
+    max-height: 320px;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+
+  .kw-mural-mobile-cap {
+    margin-top: 0.45rem;
+  }
+
+  .kw-mural-mobile-span {
+    font-size: 0.68rem;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .kw-mural-mobile-note {
+    margin: 0.25rem 0;
+    font-size: 0.78rem;
+    line-height: 1.48;
     color: var(--ink-secondary);
   }
 }
@@ -1647,6 +1785,12 @@ html.kw-cover-leaving .kw-cover {
   object-fit: cover;
   object-position: center;
   display: block;
+  opacity: 1;
+  transition: opacity 240ms ease;
+}
+
+.kw-cover-img.is-swapping {
+  opacity: 0.32;
 }
 
 .kw-cover-scrim {
@@ -1756,6 +1900,13 @@ html.kw-cover-leaving .kw-cover {
   color: rgba(244, 242, 236, 0.82);
 }
 
+.kw-cover-credit {
+  margin-top: 0.38rem;
+  font-size: 0.69rem;
+  letter-spacing: 0.04em;
+  color: rgba(244, 242, 236, 0.64);
+}
+
 .kw-cover-controls {
   display: flex;
   align-items: center;
@@ -1822,8 +1973,10 @@ html.kw-cover-leaving .kw-cover {
 
 @media (prefers-reduced-motion: reduce) {
   .kw-cover,
-  #kw-history-spine-lit,
-  .kw-history-mobile-fill {
+  .kw-cover-img,
+  .kw-mural-img,
+  .kw-mural-note,
+  .kw-mural-mobile-fill {
     transition: none !important;
   }
 }

@@ -10,7 +10,7 @@ const initial = covers[0];
   class="kw-cover"
   role="dialog"
   aria-modal="true"
-  aria-label="kraftwerk.site 4K 艺术静态封面"
+  aria-label="kraftwerk.site 4K 实拍艺术静态封面"
   data-covers={JSON.stringify(covers)}
 >
   <div class="kw-cover-media" aria-hidden="true">
@@ -52,6 +52,9 @@ const initial = covers[0];
           <span class="kw-cover-sep" aria-hidden="true">·</span>
           <span class="mono kw-cover-ratings" id="kw-cover-ratings">{initial.ratings}</span>
         </div>
+        <div class="kw-cover-credit mono" id="kw-cover-credit">
+          {initial.credit || initial.sourceName || ''}
+        </div>
       </div>
 
       <div class="kw-cover-controls">
@@ -63,12 +66,21 @@ const initial = covers[0];
                 class="kw-cover-num mono"
                 data-cover-index={idx}
                 aria-pressed={idx === 0 ? 'true' : 'false'}
-                title={`${c.index} · ${c.title} (${c.creator})`}
+                title={`${c.index} · ${c.title} (${c.creator}, ${c.year})`}
               >
                 {c.index}
               </button>
             ))
           }
+          <button
+            type="button"
+            id="kw-cover-random"
+            class="kw-cover-num kw-cover-shuffle mono"
+            title="随机切换一帧 (R)"
+            aria-label="随机切换一帧"
+          >
+            ↻
+          </button>
         </div>
 
         <button

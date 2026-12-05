@@ -36,9 +36,9 @@
 
   /* Layout Geometry */
   --header-height: 56px;
-  --sidebar-width: 205px;
-  --history-rail-width: 244px;
-  --feed-max: 740px;
+  --sidebar-width: 200px;
+  --history-rail-width: 320px;
+  --feed-max: 720px;
   --measure: 700px;
   --line-height-reading: 1.82;
   --sidenote-width: 236px;
