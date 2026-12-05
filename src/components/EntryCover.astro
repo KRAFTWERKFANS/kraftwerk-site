@@ -1,8 +1,11 @@
 ---
 import coversManifest from '../data/covers.json';
+import dailyEdition from '../data/daily-edition.json';
 
-const covers = coversManifest.covers;
-const initial = covers[0];
+const pool = coversManifest.covers;
+const editionCover =
+  pool.find((c) => c.id === dailyEdition.cover?.id) || dailyEdition.cover || pool[0];
+const editionDate = dailyEdition.date;
 ---
 
 <section
@@ -10,17 +13,19 @@ const initial = covers[0];
   class="kw-cover"
   role="dialog"
   aria-modal="true"
-  aria-label="kraftwerk.site 4K 实拍艺术静态封面"
-  data-covers={JSON.stringify(covers)}
+  aria-label={`kraftwerk.site 今日 4K 艺术静态封面 (${editionDate})`}
+  data-edition-date={editionDate}
+  data-edition-cover-id={editionCover.id}
+  data-cover-pool={JSON.stringify(pool)}
 >
   <div class="kw-cover-media" aria-hidden="true">
     <img
       id="kw-cover-img"
       class="kw-cover-img"
-      src={initial.image1080}
-      srcset={`${initial.image1080} 1920w, ${initial.image4k} 3840w`}
+      src={editionCover.image1080}
+      srcset={`${editionCover.image1080} 1920w, ${editionCover.image4k} 3840w`}
       sizes="100vw"
-      alt={initial.alt}
+      alt={editionCover.alt}
       width="3840"
       height="2160"
       decoding="async"
@@ -33,56 +38,35 @@ const initial = covers[0];
     <div class="kw-cover-top">
       <div class="kw-cover-brand">
         <span class="kw-cover-pip" aria-hidden="true"></span>
-        <span>KRAFTWERK.SITE</span>
+        <span>
+          KRAFTWERK.SITE
+          <span class="kw-cover-brand-sep" aria-hidden="true">·</span>
+          <span class="kw-cover-today">今日封面 <time id="kw-cover-date" class="mono" datetime={editionDate}>{editionDate}</time></span>
+        </span>
       </div>
-      <span class="kw-cover-edition mono">4K ARCHIVAL STILL · 3840×2160</span>
+      <span class="kw-cover-edition mono">DAILY 4K ARCHIVAL STILL · 3840×2160</span>
     </div>
 
     <div class="kw-cover-bottom">
       <div class="kw-cover-archive">
-        <div class="kw-cover-tag mono" id="kw-cover-tag">{initial.categoryTag}</div>
+        <div class="kw-cover-tag mono" id="kw-cover-tag">{editionCover.categoryTag}</div>
         <h2 class="kw-cover-title serif" id="kw-cover-title">
-          {initial.title}
-          <span class="kw-cover-title-zh" id="kw-cover-title-zh">{initial.titleZh}</span>
+          {editionCover.title}
+          <span class="kw-cover-title-zh" id="kw-cover-title-zh">{editionCover.titleZh}</span>
         </h2>
         <div class="kw-cover-meta">
-          <span id="kw-cover-creator">{initial.creator}</span>
+          <span id="kw-cover-creator">{editionCover.creator}</span>
           <span class="kw-cover-sep" aria-hidden="true">·</span>
-          <span class="mono" id="kw-cover-year">{initial.year}</span>
+          <span class="mono" id="kw-cover-year">{editionCover.year}</span>
           <span class="kw-cover-sep" aria-hidden="true">·</span>
-          <span class="mono kw-cover-ratings" id="kw-cover-ratings">{initial.ratings}</span>
+          <span class="mono kw-cover-ratings" id="kw-cover-ratings">{editionCover.ratings}</span>
         </div>
         <div class="kw-cover-credit mono" id="kw-cover-credit">
-          {initial.credit || initial.sourceName || ''}
+          {editionCover.credit || editionCover.sourceName || ''}
         </div>
       </div>
 
       <div class="kw-cover-controls">
-        <div class="kw-cover-switcher" role="group" aria-label="切换 4K 封面静帧">
-          {
-            covers.map((c, idx) => (
-              <button
-                type="button"
-                class="kw-cover-num mono"
-                data-cover-index={idx}
-                aria-pressed={idx === 0 ? 'true' : 'false'}
-                title={`${c.index} · ${c.title} (${c.creator}, ${c.year})`}
-              >
-                {c.index}
-              </button>
-            ))
-          }
-          <button
-            type="button"
-            id="kw-cover-random"
-            class="kw-cover-num kw-cover-shuffle mono"
-            title="随机切换一帧 (R)"
-            aria-label="随机切换一帧"
-          >
-            ↻
-          </button>
-        </div>
-
         <button
           type="button"
           id="kw-cover-enter"

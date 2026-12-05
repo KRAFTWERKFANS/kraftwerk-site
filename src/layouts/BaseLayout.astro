@@ -114,57 +114,58 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             backdrop.addEventListener('click', function () { setDrawer(false); });
           }
 
-          // 3. Full-bleed 4K Entry Cover controller (01–07 archival real stills + shuffle)
+          // 3. Full-bleed Daily Single 4K Entry Cover controller (zero manual switcher)
           var coverEl = document.getElementById('kw-entry-cover');
           if (coverEl) {
-            var covers = [];
-            try { covers = JSON.parse(coverEl.getAttribute('data-covers') || '[]'); } catch (e) {}
+            var coverPool = [];
+            try { coverPool = JSON.parse(coverEl.getAttribute('data-cover-pool') || '[]'); } catch (e) {}
+            var editionDate = coverEl.getAttribute('data-edition-date') || '';
             var coverImg = document.getElementById('kw-cover-img');
+            var coverDateEl = document.getElementById('kw-cover-date');
             var coverTag = document.getElementById('kw-cover-tag');
             var coverTitle = document.getElementById('kw-cover-title');
             var coverCreator = document.getElementById('kw-cover-creator');
             var coverYear = document.getElementById('kw-cover-year');
             var coverRatings = document.getElementById('kw-cover-ratings');
             var coverCredit = document.getElementById('kw-cover-credit');
-            var coverNums = coverEl.querySelectorAll('[data-cover-index]');
-            var randomBtn = document.getElementById('kw-cover-random');
             var enterBtn = document.getElementById('kw-cover-enter');
             var reopenBtn = document.getElementById('reopen-cover-btn');
-            var currentCoverIdx = 0;
 
-            function dayOfYearIndex(len) {
-              if (!len) return 0;
+            function getLocalIsoDate() {
               var now = new Date();
-              var start = new Date(now.getFullYear(), 0, 0);
-              var day = Math.floor((now.getTime() - start.getTime()) / 86400000);
-              return day % len;
+              var y = now.getFullYear();
+              var m = String(now.getMonth() + 1).padStart(2, '0');
+              var d = String(now.getDate()).padStart(2, '0');
+              return y + '-' + m + '-' + d;
             }
 
-            function renderCover(idx, animate) {
-              var c = covers[idx];
+            function pickDeterministicCoverForDate(isoDate, pool) {
+              if (!pool.length) return null;
+              var parts = isoDate.split('-');
+              var daySerial = Math.floor(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) / 86400000);
+              var kinds = ['film', 'music', 'history'];
+              var targetKind = kinds[((daySerial % kinds.length) + kinds.length) % kinds.length];
+              var bucket = pool.filter(function (c) { return c.kind === targetKind; });
+              if (!bucket.length) bucket = pool;
+              var hash = 2166136261;
+              for (var i = 0; i < isoDate.length; i++) {
+                hash ^= isoDate.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+              }
+              var idx = (hash >>> 0) % bucket.length;
+              return bucket[idx];
+            }
+
+            function applyCoverData(c, displayDate) {
               if (!c) return;
-              currentCoverIdx = idx;
               if (coverImg) {
-                var applySrc = function () {
-                  coverImg.src = c.image1080;
-                  coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
-                  coverImg.alt = c.alt || c.title;
-                };
-                if (animate) {
-                  coverImg.classList.add('is-swapping');
-                  setTimeout(function () {
-                    applySrc();
-                    if (coverImg.decode) {
-                      coverImg.decode().catch(function () {}).finally(function () {
-                        coverImg.classList.remove('is-swapping');
-                      });
-                    } else {
-                      coverImg.classList.remove('is-swapping');
-                    }
-                  }, 120);
-                } else {
-                  applySrc();
-                }
+                coverImg.src = c.image1080;
+                coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
+                coverImg.alt = c.alt || c.title;
+              }
+              if (coverDateEl && displayDate) {
+                coverDateEl.textContent = displayDate;
+                coverDateEl.setAttribute('datetime', displayDate);
               }
               if (coverTag) coverTag.textContent = c.categoryTag;
               if (coverTitle) {
@@ -179,37 +180,13 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverYear) coverYear.textContent = c.year;
               if (coverRatings) coverRatings.textContent = c.ratings;
               if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
-              coverNums.forEach(function (btn) {
-                btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-cover-index')) === idx));
-              });
-              try { localStorage.setItem('kw-cover-idx', String(idx)); } catch (e) {}
             }
 
-            var initialIdx = dayOfYearIndex(covers.length);
-            try {
-              var savedIdx = localStorage.getItem('kw-cover-idx');
-              if (savedIdx !== null && covers[Number(savedIdx)]) {
-                initialIdx = Number(savedIdx);
-              }
-            } catch (e) {}
-            renderCover(initialIdx, false);
-
-            coverNums.forEach(function (btn) {
-              btn.addEventListener('click', function () {
-                var i = Number(btn.getAttribute('data-cover-index') || '0');
-                if (i !== currentCoverIdx) renderCover(i, true);
-              });
-            });
-
-            if (randomBtn) {
-              randomBtn.addEventListener('click', function () {
-                if (covers.length <= 1) return;
-                var next = currentCoverIdx;
-                while (next === currentCoverIdx) {
-                  next = Math.floor(Math.random() * covers.length);
-                }
-                renderCover(next, true);
-              });
+            // Use daily-edition.json cover when built today; deterministically rotate by YYYY-MM-DD if unbuilt on a new day
+            var todayIso = getLocalIsoDate();
+            if (editionDate && todayIso !== editionDate && coverPool.length > 0) {
+              var fallbackCover = pickDeterministicCoverForDate(todayIso, coverPool);
+              if (fallbackCover) applyCoverData(fallbackCover, todayIso);
             }
 
             function dismissCover() {
@@ -239,22 +216,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             document.addEventListener('keydown', function (ev) {
               if (!root.classList.contains('kw-cover-open')) return;
-              if (ev.key === 'ArrowRight') {
-                ev.preventDefault();
-                renderCover((currentCoverIdx + 1) % covers.length, true);
-                return;
-              }
-              if (ev.key === 'ArrowLeft') {
-                ev.preventDefault();
-                renderCover((currentCoverIdx - 1 + covers.length) % covers.length, true);
-                return;
-              }
-              if (ev.key === 'r' || ev.key === 'R') {
-                if (randomBtn) randomBtn.click();
-                return;
-              }
               if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape' || ev.key === 'ArrowDown') {
-                if (ev.target && ev.target.hasAttribute && (ev.target.hasAttribute('data-cover-index') || ev.target.id === 'kw-cover-random')) return;
                 ev.preventDefault();
                 dismissCover();
               }
@@ -510,6 +472,37 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             if (mobileClose) {
               mobileClose.addEventListener('click', function () { setMobileDrawer(false); });
             }
+
+            // Clicking a frameless mural echo smoothly locates & highlights today's referenced essay
+            var echoButtons = document.querySelectorAll('[data-echo-article]');
+            echoButtons.forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var articleId = btn.getAttribute('data-echo-article') || '';
+                var domain = btn.getAttribute('data-echo-domain') || '';
+                if (!articleId) return;
+                var candidates = Array.from(document.querySelectorAll('details[data-pick-id="' + articleId + '"]'));
+                var target = candidates.find(function (el) { return !el.hidden; }) || candidates[0];
+                if (!target) {
+                  if (domain) window.location.href = '/library/' + encodeURIComponent(domain) + '/';
+                  return;
+                }
+                if (target.hidden) {
+                  var allTab = document.querySelector('[data-feed-tab="all"], [data-domain-filter="all"]');
+                  if (allTab && allTab.click) allTab.click();
+                  var allTier = document.querySelector('[data-feed-tier="all"], [data-tier-filter="all"]');
+                  if (allTier && allTier.click) allTier.click();
+                }
+                setMobileDrawer(false);
+                target.open = true;
+                target.classList.remove('is-mural-flash');
+                void target.offsetWidth;
+                target.classList.add('is-mural-flash');
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(function () {
+                  target.classList.remove('is-mural-flash');
+                }, 2400);
+              });
+            });
 
             syncMuralProgress();
           }

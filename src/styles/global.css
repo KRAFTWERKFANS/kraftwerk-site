@@ -1417,6 +1417,47 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   color: var(--ink-secondary);
 }
 
+.kw-mural-echo {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-top: 0.28rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.kw-mural-echo:hover,
+.kw-mural-echo:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.kw-mural-echo-arrow {
+  color: var(--accent);
+  font-size: 0.66rem;
+}
+
+.kw-mural-echo-inline {
+  margin-left: 0.45rem;
+  margin-top: 0;
+}
+
+.lw-pick-details.is-mural-flash {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  transition: background-color 480ms ease, box-shadow 480ms ease;
+}
+
 /* Paper-fused artwork figure (ZERO frame, border, shadow, or box) */
 .kw-mural-art {
   margin: 0;
@@ -1837,6 +1878,19 @@ html.kw-cover-leaving .kw-cover {
   background: #7bc482;
 }
 
+.kw-cover-brand-sep {
+  opacity: 0.5;
+  margin: 0 0.35rem;
+}
+
+.kw-cover-today {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: rgba(244, 242, 236, 0.86);
+}
+
 .kw-cover-edition {
   font-size: 0.72rem;
   letter-spacing: 0.12em;
@@ -1912,40 +1966,6 @@ html.kw-cover-leaving .kw-cover {
   align-items: center;
   gap: 0.85rem;
   flex-wrap: wrap;
-}
-
-.kw-cover-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.22rem;
-  background: rgba(16, 16, 15, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 3px;
-  backdrop-filter: blur(8px);
-}
-
-.kw-cover-num {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  color: rgba(244, 242, 236, 0.72);
-  font-size: 0.76rem;
-  padding: 0.34rem 0.58rem;
-  border-radius: 2px;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.kw-cover-num:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.kw-cover-num[aria-pressed='true'] {
-  background: #f4f2ec;
-  color: #141413;
-  font-weight: 700;
 }
 
 .kw-cover-enter {

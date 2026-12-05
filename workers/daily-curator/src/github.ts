@@ -1,7 +1,15 @@
 /**
- * github.ts — Commit copyright-safe daily picks JSON to GitHub repo
- * via Pull Request (CURATOR_MODE=pr, default) or direct commit (CURATOR_MODE=direct).
+ * github.ts (V4) — Atomically commit copyright-safe daily picks JSON,
+ * daily-edition.json (daily single cover + content-synced mural), and any
+ * optional generated daily mural assets to GitHub in ONE commit via Git Data API.
+ * Supports Pull Request mode (CURATOR_MODE=pr, default) or direct commit (direct).
  */
+
+export interface ExtraCommitFile {
+  path: string;
+  content: string;
+  encoding?: 'utf-8' | 'base64';
+}
 
 export interface CommitPicksOptions {
   repo: string;
@@ -11,51 +19,111 @@ export interface CommitPicksOptions {
   date: string;
   jsonContent: string;
   pickCount: number;
+  dailyEditionJsonContent?: string;
+  coverTitle?: string;
+  muralThemeTitle?: string;
+  extraFiles?: ExtraCommitFile[];
 }
 
-function encodeBase64Utf8(input: string): string {
-  const bytes = new TextEncoder().encode(input);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
+function decodeBase64Utf8(base64: string): string {
+  const clean = base64.replace(/\s+/g, '');
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
   }
-  return btoa(binary);
+  return new TextDecoder().decode(bytes);
+}
+
+function githubHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'kraftwerk-daily-curator/4.0',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+/**
+ * Fetches and parses a JSON file from the target GitHub repo branch
+ * (e.g. `src/data/daily-edition.json` to read recentCoverIds, or `src/data/covers.json`).
+ * Returns null gracefully if missing or inaccessible.
+ */
+export async function fetchRepoJsonFile<T>(opts: {
+  repo: string;
+  branch: string;
+  path: string;
+  token: string;
+}): Promise<T | null> {
+  try {
+    const apiBase = `https://api.github.com/repos/${opts.repo}`;
+    const res = await fetch(
+      `${apiBase}/contents/${opts.path}?ref=${encodeURIComponent(opts.branch || 'main')}`,
+      { headers: githubHeaders(opts.token) }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { content?: string; encoding?: string };
+    if (!data.content) return null;
+    const text = data.encoding === 'base64' ? decodeBase64Utf8(data.content) : data.content;
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
 }
 
 export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promise<{
   mode: 'pr' | 'direct';
   branch: string;
   path: string;
+  updatedPaths: string[];
   commitUrl?: string;
   prUrl?: string;
 }> {
   const apiBase = `https://api.github.com/repos/${opts.repo}`;
-  const filePath = `src/data/picks/${opts.date}.json`;
-  const headers = {
-    Authorization: `Bearer ${opts.token}`,
-    Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-    'User-Agent': 'kraftwerk-daily-curator/1.0',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
+  const picksPath = `src/data/picks/${opts.date}.json`;
+  const headers = githubHeaders(opts.token);
 
-  let targetBranch = opts.baseBranch || 'main';
-
-  if (opts.mode === 'pr') {
-    const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(targetBranch)}`, {
-      headers,
+  const filesToCommit: ExtraCommitFile[] = [
+    { path: picksPath, content: opts.jsonContent, encoding: 'utf-8' },
+  ];
+  if (opts.dailyEditionJsonContent) {
+    filesToCommit.push({
+      path: 'src/data/daily-edition.json',
+      content: opts.dailyEditionJsonContent,
+      encoding: 'utf-8',
     });
-    if (!refRes.ok) {
-      throw new Error(`GitHub ref lookup failed (${refRes.status}): ${await refRes.text()}`);
-    }
-    const refJson = (await refRes.json()) as { object: { sha: string } };
+  }
+  if (opts.extraFiles?.length) {
+    filesToCommit.push(...opts.extraFiles);
+  }
+
+  const baseBranch = opts.baseBranch || 'main';
+  const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(baseBranch)}`, {
+    headers,
+  });
+  if (!refRes.ok) {
+    throw new Error(`GitHub ref lookup failed (${refRes.status}): ${await refRes.text()}`);
+  }
+  const refJson = (await refRes.json()) as { object: { sha: string } };
+  const baseCommitSha = refJson.object.sha;
+
+  // Read base commit to obtain its tree SHA
+  const commitInfoRes = await fetch(`${apiBase}/git/commits/${baseCommitSha}`, { headers });
+  if (!commitInfoRes.ok) {
+    throw new Error(`GitHub commit lookup failed (${commitInfoRes.status}): ${await commitInfoRes.text()}`);
+  }
+  const commitInfo = (await commitInfoRes.json()) as { tree: { sha: string } };
+
+  let targetBranch = baseBranch;
+  if (opts.mode === 'pr') {
     const newBranch = `curator/${opts.date}-${Date.now().toString(36)}`;
     const createRes = await fetch(`${apiBase}/git/refs`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         ref: `refs/heads/${newBranch}`,
-        sha: refJson.object.sha,
+        sha: baseCommitSha,
       }),
     });
     if (!createRes.ok) {
@@ -64,47 +132,94 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     targetBranch = newBranch;
   }
 
-  let existingSha: string | undefined;
-  const checkRes = await fetch(
-    `${apiBase}/contents/${filePath}?ref=${encodeURIComponent(targetBranch)}`,
-    { headers }
-  );
-  if (checkRes.ok) {
-    const existing = (await checkRes.json()) as { sha?: string };
-    existingSha = existing.sha;
+  // Create Git blobs for each file so all files land in ONE atomic commit
+  const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; sha: string }> = [];
+  for (const file of filesToCommit) {
+    const blobRes = await fetch(`${apiBase}/git/blobs`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        content: file.content,
+        encoding: file.encoding || 'utf-8',
+      }),
+    });
+    if (!blobRes.ok) {
+      throw new Error(`GitHub blob create failed for ${file.path} (${blobRes.status}): ${await blobRes.text()}`);
+    }
+    const blobJson = (await blobRes.json()) as { sha: string };
+    treeEntries.push({
+      path: file.path,
+      mode: '100644',
+      type: 'blob',
+      sha: blobJson.sha,
+    });
   }
 
-  const putRes = await fetch(`${apiBase}/contents/${filePath}`, {
-    method: 'PUT',
+  const treeRes = await fetch(`${apiBase}/git/trees`, {
+    method: 'POST',
     headers,
     body: JSON.stringify({
-      message: `curate(picks): ${opts.date} (${opts.pickCount} picks >9.0)`,
-      content: encodeBase64Utf8(opts.jsonContent),
-      branch: targetBranch,
-      ...(existingSha ? { sha: existingSha } : {}),
+      base_tree: commitInfo.tree.sha,
+      tree: treeEntries,
     }),
   });
-  if (!putRes.ok) {
-    throw new Error(`GitHub Contents PUT failed (${putRes.status}): ${await putRes.text()}`);
+  if (!treeRes.ok) {
+    throw new Error(`GitHub tree create failed (${treeRes.status}): ${await treeRes.text()}`);
   }
-  const putJson = (await putRes.json()) as { commit?: { html_url?: string } };
+  const treeJson = (await treeRes.json()) as { sha: string };
+
+  const commitMessage = opts.dailyEditionJsonContent
+    ? `curate(edition): ${opts.date} (${opts.pickCount} picks >9.0 + daily cover & mural)`
+    : `curate(picks): ${opts.date} (${opts.pickCount} picks >9.0)`;
+
+  const newCommitRes = await fetch(`${apiBase}/git/commits`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      message: commitMessage,
+      tree: treeJson.sha,
+      parents: [baseCommitSha],
+    }),
+  });
+  if (!newCommitRes.ok) {
+    throw new Error(`GitHub commit create failed (${newCommitRes.status}): ${await newCommitRes.text()}`);
+  }
+  const newCommitJson = (await newCommitRes.json()) as { sha: string; html_url?: string };
+
+  const updateRefRes = await fetch(`${apiBase}/git/refs/heads/${encodeURIComponent(targetBranch)}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({
+      sha: newCommitJson.sha,
+      force: false,
+    }),
+  });
+  if (!updateRefRes.ok) {
+    throw new Error(`GitHub ref update failed (${updateRefRes.status}): ${await updateRefRes.text()}`);
+  }
+
+  const updatedPaths = filesToCommit.map((f) => f.path);
 
   let prUrl: string | undefined;
   if (opts.mode === 'pr') {
+    const prLines = [
+      `Automated daily edition run for **${opts.date}**.`,
+      '',
+      `- Updated files: ${updatedPaths.map((p) => `\`${p}\``).join(', ')}`,
+      `- Selected essays: **${opts.pickCount}** (8 domains × Top 10, strictly > 9.0/10, copyright-safe summaries + direct links only)`,
+    ];
+    if (opts.coverTitle) prLines.push(`- Daily 4K Cover: **${opts.coverTitle}**`);
+    if (opts.muralThemeTitle) prLines.push(`- Daily Mural Theme: **${opts.muralThemeTitle}**`);
+    prLines.push('- Merge this PR to trigger Cloudflare Pages rebuild.');
+
     const prRes = await fetch(`${apiBase}/pulls`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        title: `Curated Library Update — ${opts.date} (${opts.pickCount} essays >9.0/10)`,
+        title: `Daily Edition Update — ${opts.date} (${opts.pickCount} essays + cover & mural)`,
         head: targetBranch,
-        base: opts.baseBranch || 'main',
-        body: [
-          `Automated daily curation run for **${opts.date}**.`,
-          '',
-          `- File: \`${filePath}\``,
-          `- Selected essays: **${opts.pickCount}** (8 domains × Top 10, strictly > 9.0/10, copyright-safe summaries + direct links only)`,
-          '- Merge this PR to trigger Cloudflare Pages rebuild.',
-        ].join('\n'),
+        base: baseBranch,
+        body: prLines.join('\n'),
       }),
     });
     if (!prRes.ok) {
@@ -117,8 +232,9 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   return {
     mode: opts.mode,
     branch: targetBranch,
-    path: filePath,
-    commitUrl: putJson.commit?.html_url,
+    path: picksPath,
+    updatedPaths,
+    commitUrl: newCommitJson.html_url,
     prUrl,
   };
 }

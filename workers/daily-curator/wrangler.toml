@@ -17,6 +17,9 @@ SCORE_THRESHOLD = "9.0"
 DAILY_MAX_PICKS = "80"
 PICKS_PER_DOMAIN = "10"
 MIN_CANDIDATES = "100"
+ENABLE_DAILY_MURAL_IMAGE_GEN = "false"
+MURAL_IMAGE_MODEL = "gemini-2.0-flash-preview-image-generation"
+ENABLE_WIKIMEDIA_DISCOVERY = "false"
 
 # Configure secrets via `wrangler secret put`:
 # - GITHUB_TOKEN

@@ -1,182 +1,63 @@
 ---
 /**
- * HistoryRail.astro (V3) — Paper-Embedded Full-Page Continuous Vertical Mural
+ * HistoryRail.astro (V4) — Data-Driven Daily Content-Synced Paper-Embedded Vertical Mural
  * Inspired by LessWrong's right-margin embedded book illustrations,
  * Saul Bass's "The Edifice" (Why Man Creates, 1968),
  * Randall Munroe's What If? marginalia, and Monty Python dry absurdity.
  *
- * Completely decoupled from blog domains: an independent, 4,000px+ continuous
- * watercolor-and-ink scroll embedded directly into the page paper (zero box/border/card).
+ * Driven completely by `src/data/daily-edition.json` so the 12 frameless handwritten
+ * marginalia annotations update daily alongside today's 8-domain curated essays,
+ * while preserving the 4,240px+ zero-box paper-fused watercolor-and-ink scroll aesthetic.
  */
 
-interface EraNode {
+import dailyEdition from '../data/daily-edition.json';
+
+interface MuralAnnotation {
   id: string;
   num: string;
-  year: string;
-  title: string;
-  note: string;
+  panelIndex: number;
   slot: 'top' | 'mid' | 'bot';
+  era: string;
+  headline: string;
+  quip: string;
+  relatedDomain: string;
+  relatedDomainZh: string;
+  relatedArticleId: string;
+  relatedArticleTitle: string;
+  relatedArticleAuthor: string;
 }
 
-interface MuralChapter {
+interface MuralPanel {
   id: string;
   panelNum: string;
   image: string;
   alt: string;
   spanLabel: string;
-  connectorGlyph: string;
   connectorCaption: string;
-  nodes: readonly EraNode[];
 }
 
-const CHAPTERS: readonly MuralChapter[] = [
-  {
-    id: 'mural-chapter-01',
-    panelNum: 'I',
-    image: '/mural/edifice-01.webp',
-    alt: '水彩钢笔长卷第一幕：原始人敲石取火烤长毛象尾巴、苏美尔泥板神塔与雅典哲学家及礼帽猫',
-    spanLabel: '40,000 BC — 400 BC',
-    connectorGlyph: '↓',
-    connectorCaption: '石器 → 泥板 → 辩论',
-    nodes: [
-      {
-        id: 'era-01',
-        num: '01',
-        year: '40,000 BC',
-        title: '敲石取火',
-        note: '最初只打算把石头敲圆，结果顺手烤焦了长毛象尾巴，并发明了晚饭与文明。',
-        slot: 'top',
-      },
-      {
-        id: 'era-02',
-        num: '02',
-        year: '3000 BC',
-        title: '泥板堆塔',
-        note: '人类第一座本地硬盘：每块楔形文字泥板重两公斤，砸脚很疼，但五千年后依旧可读。',
-        slot: 'mid',
-      },
-      {
-        id: 'era-03',
-        num: '03',
-        year: '400 BC',
-        title: '雅典礼帽猫',
-        note: '如果苏格拉底在雅典广场开评论区，一只戴礼帽的猫会用三段论把他礼貌折叠。',
-        slot: 'bot',
-      },
-    ],
-  },
-  {
-    id: 'mural-chapter-02',
-    panelNum: 'II',
-    image: '/mural/edifice-02.webp',
-    alt: '水彩钢笔长卷第二幕：倒茶的罗马引水渠、中世纪学者高塔与云端压下的巨脚、喷涌书页的古腾堡印刷机与鹅毛笔鸽子',
-    spanLabel: '100 AD — 1450 AD',
-    connectorGlyph: '↓',
-    connectorCaption: '水渠 → 巨脚 → 活字',
-    nodes: [
-      {
-        id: 'era-04',
-        num: '04',
-        year: '100 AD',
-        title: '罗马倒茶渠',
-        note: '耗费十年修通八十公里拱桥引水渠，最庄严的日常用途是给下午茶续杯，一滴不洒。',
-        slot: 'top',
-      },
-      {
-        id: 'era-05',
-        num: '05',
-        year: '1250 AD',
-        title: '巨脚降临',
-        note: '每当高塔里的经院大部头过于一本正经，云端就会按惯例降下一只荒诞巨脚。',
-        slot: 'mid',
-      },
-      {
-        id: 'era-06',
-        num: '06',
-        year: '1450 AD',
-        title: '鸽子校稿',
-        note: '古腾堡印刷机把带宽升至 40 页/小时；一只叼着鹅毛笔的鸽子冷漠地划掉了废话。',
-        slot: 'bot',
-      },
-    ],
-  },
-  {
-    id: 'mural-chapter-03',
-    panelNum: 'III',
-    image: '/mural/edifice-03.webp',
-    alt: '水彩钢笔长卷第三幕：瞄准月球自行车的望远镜、脚踩黑胶唱片的牛顿与郁金香曲线、维多利亚齿轮飞艇与化为 35mm 胶片的包豪斯三角',
-    spanLabel: '1609 AD — 1927 AD',
-    connectorGlyph: '↓',
-    connectorCaption: '光学 → 黑胶 → 24fps',
-    nodes: [
-      {
-        id: 'era-07',
-        num: '07',
-        year: '1609 AD',
-        title: '月球自行车',
-        note: '把望远镜抬高三度之后，天文学家谨慎记录：月球环形山边停着一辆无人认领的自行车。',
-        slot: 'top',
-      },
-      {
-        id: 'era-08',
-        num: '08',
-        year: '1687 AD',
-        title: '黑胶牛顿',
-        note: 'What if 苹果掉得比郁金香泡沫还快？牛顿脚踩 33 转黑胶唱片冷静地推导完了引力。',
-        slot: 'mid',
-      },
-      {
-        id: 'era-09',
-        num: '09',
-        year: '1927 AD',
-        title: '胶片与包豪斯',
-        note: '齿轮、飞艇与包豪斯三角最终融进每秒 24 格的 35mm 胶片里，足够留住一个午后。',
-        slot: 'bot',
-      },
-    ],
-  },
-  {
-    id: 'mural-chapter-04',
-    panelNum: 'IV',
-    image: '/mural/edifice-04.webp',
-    alt: '水彩钢笔长卷第四幕：飞出纸蝴蝶的模拟合成器示波器、戴耳机与飞鱼共处的思想者、由书本黑胶与胶片叠成的独立纸页巴别塔',
-    spanLabel: '1974 AD — 2026 AD',
-    connectorGlyph: '✦',
-    connectorCaption: '正弦波 → 飞鱼 → 纸页塔',
-    nodes: [
-      {
-        id: 'era-10',
-        num: '10',
-        year: '1974 AD',
-        title: '振荡器蝴蝶',
-        note: '旋开模拟合成器并调准绿色示波器，三只折纸蝴蝶顺着正弦波从杜塞尔多夫飞了出来。',
-        slot: 'top',
-      },
-      {
-        id: 'era-11',
-        num: '11',
-        year: '1999 AD',
-        title: '耳机与飞鱼',
-        note: '戴着厚重监听耳机的人正在思考感质与意识；一条毫无波澜的飞鱼恰好从他眼前游过。',
-        slot: 'mid',
-      },
-      {
-        id: 'era-12',
-        num: '12',
-        year: '2026 AD',
-        title: '独立纸页塔',
-        note: '由旧书、黑胶与胶片叠成的摇晃巴别塔——依然在喧嚣之外，安静地立在纸面上。',
-        slot: 'bot',
-      },
-    ],
-  },
-];
+const editionDate = dailyEdition.date;
+const editionNumber = dailyEdition.editionNumber || `EDITION ${editionDate}`;
+const mural = dailyEdition.mural;
+const annotations = mural.annotations as MuralAnnotation[];
+const panels = mural.panels as MuralPanel[];
 
-const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
+const CHAPTERS = panels.map((panel, panelIdx) => {
+  const nodes = annotations.filter((a) => a.panelIndex === panelIdx);
+  return {
+    ...panel,
+    nodes,
+  };
+});
+
+function truncateTitle(title: string, maxLen = 34): string {
+  if (title.length <= maxLen) return title;
+  return `${title.slice(0, maxLen - 1)}…`;
+}
 ---
 
 {/* Mobile / Compact viewport (< 1180px): unobtrusive bottom bar + expandable mural gallery */}
-<div class="kw-mural-mobile" id="kw-mural-mobile" aria-label="人类文明与思想史手绘长卷">
+<div class="kw-mural-mobile" id="kw-mural-mobile" aria-label="今日内容联动纸面手绘长卷">
   <button
     type="button"
     id="kw-mural-mobile-toggle"
@@ -186,18 +67,18 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
   >
     <span class="kw-mural-mobile-left">
       <span class="kw-mural-mobile-dot" aria-hidden="true"></span>
-      <span class="mono" id="kw-mural-mobile-year">{ALL_NODES[0].year}</span>
-      <strong id="kw-mural-mobile-title">{ALL_NODES[0].title}</strong>
+      <span class="mono" id="kw-mural-mobile-year">{annotations[0]?.era || '40,000 BC'}</span>
+      <strong id="kw-mural-mobile-title">{annotations[0]?.headline || mural.themeTitle}</strong>
     </span>
     <span class="kw-mural-mobile-track" aria-hidden="true">
       <span class="kw-mural-mobile-fill" id="kw-mural-mobile-fill"></span>
     </span>
-    <span class="mono kw-mural-mobile-hint">长卷画廊 ▾</span>
+    <span class="mono kw-mural-mobile-hint">今日长卷 ▾</span>
   </button>
 
   <div id="kw-mural-mobile-drawer" class="kw-mural-mobile-drawer" hidden>
     <div class="kw-mural-mobile-drawer-head">
-      <span class="mono muted">THE EDIFICE · 纸面内嵌水彩钢笔长卷 (40,000 BC — 2026 AD)</span>
+      <span class="mono muted">{editionNumber} · 随今日内容更新 · {mural.themeTitle}</span>
       <button type="button" id="kw-mural-mobile-close" class="kw-mural-mobile-close mono">收起 ✕</button>
     </div>
     <div class="kw-mural-mobile-strip">
@@ -217,7 +98,15 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
               <div class="mono kw-mural-mobile-span">{ch.panelNum} · {ch.spanLabel}</div>
               {ch.nodes.map((n) => (
                 <p class="kw-mural-mobile-note">
-                  <span class="mono">{n.year}</span> <strong>{n.title}</strong> — {n.note}
+                  <span class="mono">{n.era}</span> <strong>{n.headline}</strong> — {n.quip}
+                  <button
+                    type="button"
+                    class="kw-mural-echo kw-mural-echo-inline"
+                    data-echo-article={n.relatedArticleId}
+                    data-echo-domain={n.relatedDomain}
+                  >
+                    ↗ {n.relatedDomainZh} · {truncateTitle(n.relatedArticleTitle, 28)}
+                  </button>
                 </p>
               ))}
             </figcaption>
@@ -228,15 +117,16 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
   </div>
 </div>
 
-{/* Desktop (>= 1180px): True LessWrong-style Paper-Embedded Full-Page Continuous Vertical Mural */}
+{/* Desktop (>= 1180px): LessWrong-style Paper-Embedded Daily Content-Synced Vertical Mural */}
 <aside
   class="kw-mural-rail"
   id="kw-mural-rail"
-  aria-label="人类文明与思想史纸面内嵌长卷绘画"
+  data-edition-date={editionDate}
+  aria-label={`今日纸面内嵌长卷 (${editionNumber})`}
 >
   <header class="kw-mural-intro">
-    <div class="kw-mural-kicker mono">THE EDIFICE · MARGINALIA</div>
-    <div class="kw-mural-sub serif">纸面长卷 · 40,000 BC — 2026 AD</div>
+    <div class="kw-mural-kicker mono">{editionNumber} · 随今日内容更新</div>
+    <div class="kw-mural-sub serif">{mural.themeTitle}</div>
   </header>
 
   <div class="kw-mural-body">
@@ -251,6 +141,7 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
             {/* Top era marginalia leading directly into the upper scene */}
             {(() => {
               const topNode = ch.nodes[0];
+              if (!topNode) return null;
               const globalIdx = chIdx * 3;
               return (
                 <div class="kw-mural-notes is-top" aria-label={`${ch.spanLabel} 开篇批注`}>
@@ -258,14 +149,28 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
                     id={topNode.id}
                     class:list={['kw-mural-note', 'is-slot-top', { 'is-active': globalIdx === 0 }]}
                     data-era-index={globalIdx}
-                    data-era-year={topNode.year}
-                    data-era-title={topNode.title}
+                    data-era-year={topNode.era}
+                    data-era-title={topNode.headline}
+                    data-related-article={topNode.relatedArticleId}
+                    data-related-domain={topNode.relatedDomain}
                   >
                     <div class="kw-mural-note-head">
-                      <span class="kw-mural-note-year mono">{topNode.year}</span>
-                      <span class="kw-mural-note-title serif">{topNode.title}</span>
+                      <span class="kw-mural-note-year mono">{topNode.era}</span>
+                      <span class="kw-mural-note-title serif">{topNode.headline}</span>
                     </div>
-                    <p class="kw-mural-note-text serif">{topNode.note}</p>
+                    <p class="kw-mural-note-text serif">{topNode.quip}</p>
+                    <button
+                      type="button"
+                      class="kw-mural-echo"
+                      data-echo-article={topNode.relatedArticleId}
+                      data-echo-domain={topNode.relatedDomain}
+                      title={`定位今日精选：${topNode.relatedArticleTitle} (${topNode.relatedArticleAuthor})`}
+                    >
+                      <span class="kw-mural-echo-arrow" aria-hidden="true">↗</span>
+                      <span class="mono">{topNode.relatedDomainZh}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{truncateTitle(topNode.relatedArticleTitle)}</span>
+                    </button>
                     <span class="kw-mural-note-tick" aria-hidden="true" />
                   </article>
                 </div>
@@ -294,14 +199,28 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
                     id={node.id}
                     class:list={['kw-mural-note', `is-slot-${node.slot}`]}
                     data-era-index={globalIdx}
-                    data-era-year={node.year}
-                    data-era-title={node.title}
+                    data-era-year={node.era}
+                    data-era-title={node.headline}
+                    data-related-article={node.relatedArticleId}
+                    data-related-domain={node.relatedDomain}
                   >
                     <div class="kw-mural-note-head">
-                      <span class="kw-mural-note-year mono">{node.year}</span>
-                      <span class="kw-mural-note-title serif">{node.title}</span>
+                      <span class="kw-mural-note-year mono">{node.era}</span>
+                      <span class="kw-mural-note-title serif">{node.headline}</span>
                     </div>
-                    <p class="kw-mural-note-text serif">{node.note}</p>
+                    <p class="kw-mural-note-text serif">{node.quip}</p>
+                    <button
+                      type="button"
+                      class="kw-mural-echo"
+                      data-echo-article={node.relatedArticleId}
+                      data-echo-domain={node.relatedDomain}
+                      title={`定位今日精选：${node.relatedArticleTitle} (${node.relatedArticleAuthor})`}
+                    >
+                      <span class="kw-mural-echo-arrow" aria-hidden="true">↗</span>
+                      <span class="mono">{node.relatedDomainZh}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{truncateTitle(node.relatedArticleTitle)}</span>
+                    </button>
                     <span class="kw-mural-note-tick" aria-hidden="true" />
                   </article>
                 );
@@ -326,7 +245,7 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
             ) : (
               <div class="kw-mural-fin" aria-hidden="true">
                 <span class="kw-mural-fin-line" />
-                <span class="mono">FIN · KRAFTWERK.SITE PAPER SCROLL</span>
+                <span class="mono">FIN · {editionNumber} · PAPER SCROLL</span>
               </div>
             )}
           </section>
@@ -337,18 +256,18 @@ const ALL_NODES = CHAPTERS.flatMap((ch) => ch.nodes);
     {/* Whisper-thin sticky civilization year progress ruler on the outer right edge */}
     <nav class="kw-mural-ruler" aria-label="文明年份滚动标尺">
       <div class="kw-mural-ruler-inner">
-        <div class="kw-mural-ruler-year mono" id="kw-mural-ruler-year">{ALL_NODES[0].year}</div>
+        <div class="kw-mural-ruler-year mono" id="kw-mural-ruler-year">{annotations[0]?.era || '40,000 BC'}</div>
         <div class="kw-mural-ruler-track">
           <div class="kw-mural-ruler-fill" id="kw-mural-ruler-fill"></div>
           {
-            ALL_NODES.map((node, idx) => (
+            annotations.map((node, idx) => (
               <button
                 type="button"
                 class:list={['kw-mural-ruler-dot', { 'is-active': idx === 0 }]}
                 data-ruler-target={node.id}
                 data-ruler-index={idx}
-                title={`${node.year} · ${node.title}`}
-                aria-label={`定位到 ${node.year} ${node.title}`}
+                title={`${node.era} · ${node.headline}`}
+                aria-label={`定位到 ${node.era} ${node.headline}`}
               />
             ))
           }

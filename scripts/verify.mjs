@@ -42,6 +42,10 @@ import {
   selectTopPicksByDomain,
   STRICT_SCORE_THRESHOLD,
 } from '../workers/daily-curator/src/scorer.ts';
+import {
+  generateDailyMuralEdition,
+  selectDailyCover,
+} from '../workers/daily-curator/src/edition.ts';
 import { runCalibration } from './calibrate-scorer.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -316,26 +320,42 @@ function verifyDistBuild() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. 4K Real Archival Entry Cover & Embedded Mural Verification
+// 3. V4 11-Cover 4K Archival Pool, Daily Single Cover & Content-Synced Mural
 // ---------------------------------------------------------------------------
 async function verify4kCovers() {
-  console.log('\n[3/6] 4K Real Entry Covers & Paper-Embedded Mural Verification');
+  console.log('\n[3/6] V4 11-Cover 4K Pool, Daily Single Cover & Content-Synced Paper Mural');
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'covers.json'), 'utf8')
   );
   const covers = manifest.covers || [];
-  if (covers.length < 6) {
-    fail('Real archival cover manifest count', `expected >= 6, got ${covers.length}`);
+  if (covers.length !== 11) {
+    fail('Real archival cover manifest count', `expected exact 11, got ${covers.length}`);
     return;
+  }
+
+  const kindCounts = { film: 0, music: 0, history: 0 };
+  for (const c of covers) {
+    if (c.kind && c.kind in kindCounts) kindCounts[c.kind] += 1;
+  }
+  if (kindCounts.film === 3 && kindCounts.music === 4 && kindCounts.history === 4) {
+    pass(
+      '11-cover pool category breakdown',
+      `film=${kindCounts.film}, music=${kindCounts.music}, history=${kindCounts.history}`
+    );
+  } else {
+    fail(
+      '11-cover pool category breakdown',
+      `expected 3/4/4, got film=${kindCounts.film}, music=${kindCounts.music}, history=${kindCounts.history}`
+    );
   }
 
   // Ensure legacy AI covers were completely deleted
   const pubCoverFiles = fs.readdirSync(path.join(ROOT, 'public', 'covers'));
   const legacyAi = pubCoverFiles.filter((f) => /electronic|folk-rock/i.test(f));
-  if (legacyAi.length === 0) {
-    pass('Legacy AI covers removed from public/covers/', `${pubCoverFiles.length} real WebP files`);
+  if (legacyAi.length === 0 && pubCoverFiles.length === 22) {
+    pass('Legacy AI covers absent from public/covers/', `${pubCoverFiles.length} real WebP files (11×4K + 11×1080p)`);
   } else {
-    fail('Legacy AI covers removed', `Still present: ${legacyAi.join(', ')}`);
+    fail('public/covers/ hygiene', `files=${pubCoverFiles.length}, legacy=${legacyAi.join(', ')}`);
   }
 
   for (const c of covers) {
@@ -350,8 +370,8 @@ async function verify4kCovers() {
       continue;
     }
 
-    if (!c.sourceName || !c.sourceUrl || !c.credit) {
-      fail(`Cover ${c.id} archival provenance`, 'missing sourceName/sourceUrl/credit');
+    if (!c.kind || !c.sourceName || !c.sourceUrl || !c.credit) {
+      fail(`Cover ${c.id} archival provenance`, 'missing kind/sourceName/sourceUrl/credit');
     }
 
     const m4k = await sharp(pub4k).metadata();
@@ -367,7 +387,7 @@ async function verify4kCovers() {
       m1080.height === 1080
     ) {
       pass(
-        `Cover ${c.index} (${c.title} · ${c.sourceName})`,
+        `Cover ${c.index} [${c.kind}] (${c.title} · ${c.sourceName})`,
         `orig=${c.originalDimensions || '?'} -> 4K=${m4k.width}x${m4k.height} (${(bytes4k / 1024).toFixed(1)} KB) | 1080p=${m1080.width}x${m1080.height} (${(bytes1080 / 1024).toFixed(1)} KB)`
       );
     } else {
@@ -378,7 +398,71 @@ async function verify4kCovers() {
     }
   }
 
-  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + embedding on / and /library/
+  // Verify daily-edition.json schema, cover validity, and 12 annotations referencing real picks
+  const editionPath = path.join(ROOT, 'src', 'data', 'daily-edition.json');
+  if (!fs.existsSync(editionPath)) {
+    fail('src/data/daily-edition.json exists', 'missing');
+    return;
+  }
+  const edition = JSON.parse(fs.readFileSync(editionPath, 'utf8'));
+  const issuePath = path.join(ROOT, 'src', 'data', 'picks', `${edition.date}.json`);
+  if (!fs.existsSync(issuePath)) {
+    fail('Matching picks JSON for daily-edition.json', `missing ${issuePath}`);
+    return;
+  }
+  const issue = JSON.parse(fs.readFileSync(issuePath, 'utf8'));
+  const pickMap = new Map((issue.picks || []).map((p) => [p.id, p]));
+
+  const coverInPool = covers.some((c) => c.id === edition.cover?.id);
+  if (coverInPool && Array.isArray(edition.recentCoverIds) && edition.recentCoverIds.includes(edition.cover.id)) {
+    pass(`Daily edition (${edition.date}) cover`, `${edition.cover.id} [${edition.cover.kind}]`);
+  } else {
+    fail('Daily edition cover validity', `id=${edition.cover?.id}`);
+  }
+
+  const anns = edition.mural?.annotations || [];
+  const annDomains = new Set(anns.map((a) => a.relatedDomain));
+  const missingRefs = anns.filter((a) => {
+    const p = pickMap.get(a.relatedArticleId);
+    return !p || p.title !== a.relatedArticleTitle || p.domain !== a.relatedDomain;
+  });
+  if (anns.length === 12 && missingRefs.length === 0 && annDomains.size === 8) {
+    pass(
+      'daily-edition.json 12 mural annotations verified against real daily picks',
+      `12/12 real article refs covering all ${annDomains.size}/8 domains`
+    );
+  } else {
+    fail(
+      'daily-edition.json mural annotations integrity',
+      `count=${anns.length}, missingRefs=${missingRefs.length}, domains=${annDomains.size}`
+    );
+  }
+
+  // Verify homepage displays ONLY the single daily cover with ZERO multi-cover manual switcher
+  const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const noManualSwitcher =
+    !indexHtml.includes('kw-cover-switcher') &&
+    !indexHtml.includes('data-cover-index') &&
+    !indexHtml.includes('kw-cover-random');
+  const hasDailyMasthead =
+    indexHtml.includes('今日封面') &&
+    indexHtml.includes(edition.date) &&
+    indexHtml.includes(edition.cover.title) &&
+    indexHtml.includes(edition.cover.image4k) &&
+    indexHtml.includes('重看今日封面');
+  if (noManualSwitcher && hasDailyMasthead) {
+    pass(
+      'Homepage renders single daily 4K cover with zero manual switcher buttons',
+      `${edition.date} · ${edition.cover.title}`
+    );
+  } else {
+    fail(
+      'Homepage daily single cover audit',
+      `noManualSwitcher=${noManualSwitcher}, hasDailyMasthead=${hasDailyMasthead}`
+    );
+  }
+
+  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + 4,240px+ frameless paper embedding
   const muralPanels = ['edifice-01.webp', 'edifice-02.webp', 'edifice-03.webp', 'edifice-04.webp'];
   for (const name of muralPanels) {
     const pubM = path.join(ROOT, 'public', 'mural', name);
@@ -396,22 +480,36 @@ async function verify4kCovers() {
     }
   }
 
+  const globalCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
+  const hasPaperBlendCss =
+    globalCss.includes('min-height: 1060px') &&
+    globalCss.includes('mix-blend-mode: multiply') &&
+    globalCss.includes('mix-blend-mode: screen') &&
+    globalCss.includes('border: 0') &&
+    globalCss.includes('box-shadow: none');
+  if (hasPaperBlendCss) {
+    pass('Frameless 4,240px+ (4×1060px) LessWrong paper-blend CSS preserved');
+  } else {
+    fail('Frameless paper-blend mural CSS', 'missing min-height/mix-blend-mode rules');
+  }
+
   for (const pageRel of ['index.html', path.join('library', 'index.html')]) {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
     const hasAll4 = muralPanels.every((n) => html.includes(`/mural/${n}`));
-    const has12Eras =
-      html.includes('40,000 BC') &&
-      html.includes('1250 AD') &&
-      html.includes('1687 AD') &&
-      html.includes('2026 AD') &&
-      (html.match(/data-era-index="\d+"/g) || []).length === 12;
-    const decoupled = !html.includes('data-epoch-domain') && !html.includes('对应板块');
-    if (hasAll4 && has12Eras && decoupled) {
-      pass(`Embedded 4-panel / 12-era decoupled mural present in ${pageRel.replace(/\\/g, '/')}`);
+    const has12Eras = (html.match(/data-era-index="\d+"/g) || []).length === 12;
+    const hasEditionHeader =
+      html.includes(`${edition.editionNumber} · 随今日内容更新`) &&
+      html.includes(edition.mural.themeTitle);
+    const hasArticleEchoes = anns.every((a) => html.includes(`data-related-article="${a.relatedArticleId}"`));
+    if (hasAll4 && has12Eras && hasEditionHeader && hasArticleEchoes) {
+      pass(
+        `Content-synced 4-panel / 12-annotation mural present in ${pageRel.replace(/\\/g, '/')}`,
+        edition.editionNumber
+      );
     } else {
       fail(
         `Embedded mural audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasAll4=${hasAll4} has12Eras=${has12Eras} decoupled=${decoupled}`
+        `hasAll4=${hasAll4} has12Eras=${has12Eras} hasEditionHeader=${hasEditionHeader} hasArticleEchoes=${hasArticleEchoes}`
       );
     }
   }
@@ -828,10 +926,114 @@ async function runUnitTests() {
     'Calibration benchmark (20+20)',
     `Recall=${(cal.rubricStage.recall * 100).toFixed(1)}%, FPR=${(cal.rubricStage.fpr * 100).toFixed(1)}%, Precision=${(cal.rubricStage.precision * 100).toFixed(1)}%`
   );
+
+  // 6e. V4 Worker unit tests: selectDailyCover 7-day deduplication & category rotation
+  const coverManifest = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'data', 'covers.json'), 'utf8')
+  );
+  const allCovers = coverManifest.covers;
+  let rollingRecent = [];
+  let rollingKind = undefined;
+  const picked7Days = [];
+  const pickedKinds = [];
+  for (let day = 1; day <= 7; day++) {
+    const res = selectDailyCover({
+      covers: allCovers,
+      date: `2026-12-${String(day + 5).padStart(2, '0')}`,
+      recentCoverIds: rollingRecent,
+      lastCoverKind: rollingKind,
+      randomFn: () => (day * 0.37) % 1,
+    });
+    assert.ok(!picked7Days.includes(res.cover.id), `Cover repeated within 7-day window: ${res.cover.id}`);
+    picked7Days.push(res.cover.id);
+    pickedKinds.push(res.cover.kind);
+    rollingRecent = res.recentCoverIds;
+    rollingKind = res.cover.kind;
+  }
+  assert.equal(new Set(picked7Days).size, 7);
+  assert.equal(rollingRecent.length, 7);
+  // Category rotation must alternate film -> music -> history without consecutive repeats
+  for (let i = 1; i < pickedKinds.length; i++) {
+    assert.notEqual(pickedKinds[i], pickedKinds[i - 1], 'Consecutive days should rotate cover category');
+  }
+  // Edge case: when recentCoverIds already covers entire pool, relax oldest gracefully
+  const exhausted = selectDailyCover({
+    covers: allCovers.slice(0, 3),
+    date: '2026-12-20',
+    recentCoverIds: allCovers.slice(0, 3).map((c) => c.id),
+    randomFn: () => 0.5,
+  });
+  assert.ok(Boolean(exhausted.cover.id));
+  pass(
+    'Worker V4 selectDailyCover 7-day deduplication & film/music/history category rotation',
+    `7 unique picks: [${pickedKinds.join(' -> ')}]`
+  );
+
+  // 6f. V4 Worker unit tests: generateDailyMuralEdition LLM success + graceful fallback
+  const todayIssue = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-05.json'), 'utf8')
+  );
+  const samplePicks = todayIssue.picks;
+
+  // Fallback on heuristic mode (no API key)
+  const heuristicMural = await generateDailyMuralEdition({
+    date: '2026-12-06',
+    picks: samplePicks,
+    llm: { provider: 'heuristic' },
+  });
+  assert.equal(heuristicMural.mural.annotations.length, 12);
+  assert.equal(heuristicMural.mural.panels.length, 4);
+  assert.equal(heuristicMural.mural.generatedBy, 'fallback-heuristic');
+  assert.ok(heuristicMural.mural.annotations.every((a) => samplePicks.some((p) => p.id === a.relatedArticleId)));
+
+  // Fallback when live LLM fails (HTTP 500) + image gen enabled fails gracefully
+  const failingFetch = async () => new Response('Upstream error', { status: 500 });
+  const degradedMural = await generateDailyMuralEdition({
+    date: '2026-12-06',
+    picks: samplePicks,
+    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    enableImageGen: true,
+    fetchImpl: failingFetch,
+  });
+  assert.equal(degradedMural.mural.annotations.length, 12);
+  assert.equal(degradedMural.mural.generatedBy, 'fallback-llm-error');
+  assert.equal(degradedMural.generatedAssets.length, 0);
+  assert.equal(degradedMural.mural.panels[0].image, '/mural/edifice-01.webp');
+
+  // Mock Gemini LLM success path
+  const mockLlmPayload = {
+    themeTitle: '从雅典吵架教堂到 AI 权利怪兽的纸面漫游',
+    subtitle: '模拟 Gemini 2.5 Flash 每日长卷测试',
+    connectorCaptions: ['测试一 → 桥', '测试二 → 桥', '测试三 → 桥'],
+    annotations: Array.from({ length: 12 }, (_, idx) => ({
+      id: `era-${String(idx + 1).padStart(2, '0')}`,
+      headline: `测试批注 ${idx + 1}`,
+      quip: `这是一条紧扣当日第 ${idx + 1} 篇精选文章的冷幽默长卷批注。`,
+      relatedArticleId: samplePicks[idx].id,
+    })),
+  };
+  const okGeminiFetch = async () =>
+    new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify(mockLlmPayload) }] } }],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  const liveMural = await generateDailyMuralEdition({
+    date: '2026-12-06',
+    picks: samplePicks,
+    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    fetchImpl: okGeminiFetch,
+  });
+  assert.equal(liveMural.mural.annotations.length, 12);
+  assert.equal(liveMural.mural.generatedBy, 'gemini:gemini-2.5-flash');
+  assert.equal(liveMural.mural.themeTitle, mockLlmPayload.themeTitle);
+  assert.equal(liveMural.mural.annotations[0].relatedArticleId, samplePicks[0].id);
+  pass('Worker V4 generateDailyMuralEdition Gemini parsing & graceful fallback verified');
 }
 
 async function main() {
-  console.log('=== kraftwerk.site V2 Automated Verification Suite ===');
+  console.log('=== kraftwerk.site V4 Automated Verification Suite ===');
   verifyTokensContrast();
   verifyDistBuild();
   await verify4kCovers();
