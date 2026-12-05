@@ -33,7 +33,18 @@ function readRawBody(req) {
 function sendJson(res, status, data) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.end(JSON.stringify(data));
+}
+
+function isLocalhostRequest(req) {
+  const host = String(req.headers.host || '').toLowerCase();
+  const remote = String(req.socket?.remoteAddress || '').toLowerCase();
+  const hostOk = host.startsWith('127.0.0.1') || host.startsWith('localhost') || host.startsWith('[::1]');
+  const remoteOk =
+    !remote || remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  return hostOk && remoteOk && !process.env.GITHUB_TOKEN;
 }
 
 function safeResolveInside(baseDir, relPath) {
@@ -51,13 +62,32 @@ function localStudioDevPlugin() {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = (req.url || '').split('?')[0];
+        if (!url.startsWith('/api/')) {
+          return next();
+        }
+
+        if (!isLocalhostRequest(req)) {
+          return sendJson(res, 403, {
+            ok: false,
+            error: 'Local direct-write mode is restricted to localhost without GITHUB_TOKEN.',
+          });
+        }
 
         if (req.method === 'GET' && url === '/api/studio-mode') {
           return sendJson(res, 200, {
             mode: 'local-dev',
             authRequired: false,
+            localOnly: true,
             writeTarget: 'src/content/writing/',
             uploadTarget: 'public/uploads/',
+          });
+        }
+
+        if (url === '/api/auth') {
+          return sendJson(res, 200, {
+            ok: true,
+            authenticated: true,
+            mode: 'local-dev',
           });
         }
 

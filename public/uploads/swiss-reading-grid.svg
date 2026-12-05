@@ -1,35 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 320" width="840" height="320" role="img" aria-labelledby="gridTitle gridDesc">
-  <title id="gridTitle">Swiss Index Grid vs Warm-Paper Reading Column</title>
-  <desc id="gridDesc">Architectural proportion diagram comparing the 1280px Swiss hairline grid, 680px reading measure, and 264px desktop sidenote column.</desc>
-  <rect width="840" height="320" fill="#FAF8F5" stroke="#D6D0C5" stroke-width="1"/>
-  <!-- Outer margin guides -->
-  <line x1="40" y1="24" x2="40" y2="296" stroke="#D6D0C5" stroke-dasharray="3 3"/>
-  <line x1="800" y1="24" x2="800" y2="296" stroke="#D6D0C5" stroke-dasharray="3 3"/>
-  <!-- Top ruler -->
-  <line x1="40" y1="44" x2="800" y2="44" stroke="#141413" stroke-width="1"/>
-  <text x="40" y="34" font-family="monospace" font-size="11" fill="#524F49">GRID CONTAINER · MAX 1280px</text>
-  <text x="690" y="34" font-family="monospace" font-size="11" fill="#B01A12">DESKTOP ≥ 1180px</text>
-  <!-- Reading measure box -->
-  <rect x="76" y="72" width="460" height="196" fill="#F2EEE7" stroke="#141413" stroke-width="1"/>
-  <text x="94" y="102" font-family="monospace" font-size="12" font-weight="700" fill="#141413">01 · PROSE MEASURE (680px)</text>
-  <text x="94" y="126" font-family="serif" font-size="14" fill="#45433E">32–42 汉字 / 65–75 Latin chars per line</text>
-  <text x="94" y="150" font-family="monospace" font-size="11" fill="#524F49">line-height: 1.82 · WCAG AAA contrast ≥ 7:1</text>
-  <line x1="94" y1="176" x2="516" y2="176" stroke="#D6D0C5"/>
-  <line x1="94" y1="196" x2="492" y2="196" stroke="#D6D0C5"/>
-  <line x1="94" y1="216" x2="508" y2="216" stroke="#D6D0C5"/>
-  <line x1="94" y1="236" x2="420" y2="236" stroke="#D6D0C5"/>
-  <rect x="428" y="226" width="18" height="14" fill="#F7E8E6" stroke="#B01A12"/>
-  <text x="432" y="237" font-family="monospace" font-size="10" font-weight="700" fill="#B01A12">[1]</text>
-  <!-- Gap arrow -->
-  <line x1="536" y1="170" x2="574" y2="170" stroke="#B01A12" stroke-width="1.2"/>
-  <text x="539" y="160" font-family="monospace" font-size="10" fill="#B01A12">44px</text>
-  <!-- Sidenote column -->
-  <rect x="574" y="108" width="190" height="160" fill="#FAF8F5" stroke="#B01A12" stroke-width="1"/>
-  <text x="588" y="134" font-family="monospace" font-size="11" font-weight="700" fill="#B01A12">02 · SIDENOTE (264px)</text>
-  <text x="588" y="158" font-family="sans-serif" font-size="12" fill="#45433E">1. 桌面宽屏自动悬停</text>
-  <text x="588" y="178" font-family="sans-serif" font-size="12" fill="#45433E">于正文右侧边栏；</text>
-  <text x="588" y="202" font-family="sans-serif" font-size="12" fill="#45433E">移动端折叠为内联</text>
-  <text x="588" y="222" font-family="sans-serif" font-size="12" fill="#45433E">零 JS 展开注释。</text>
-  <!-- Bottom caption -->
-  <text x="40" y="294" font-family="monospace" font-size="10" fill="#524F49">FIG. 01 — KRAFTWERK.SITE TYPOGRAPHIC ARCHITECTURE (FLEXOKI PAPER #FAF8F5 / INK #141413 / SIGNAL RED #B01A12)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" width="880" height="320" role="img" aria-labelledby="gridTitle gridDesc">
+  <title id="gridTitle">Three-Column Academic Reading Spread</title>
+  <desc id="gridDesc">Proportion diagram showing the 210px sticky Table of Contents rail, 700px book-serif reading column, and 236px desktop right-margin sidenote column.</desc>
+  <rect width="880" height="320" fill="#F8F8F8" stroke="#E6E6E6" stroke-width="1"/>
+  <line x1="28" y1="42" x2="852" y2="42" stroke="#1F1F1F" stroke-width="1"/>
+  <text x="28" y="31" font-family="monospace" font-size="11" fill="#535350">READING SPREAD · MAX 1360px</text>
+  <text x="708" y="31" font-family="monospace" font-size="11" fill="#426C46">SIDENOTES ≥ 1320px</text>
+  <!-- Left ToC Rail -->
+  <rect x="28" y="68" width="156" height="202" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+  <rect x="28" y="68" width="156" height="3" fill="#426C46"/>
+  <text x="42" y="96" font-family="monospace" font-size="11" font-weight="700" fill="#426C46">01 · STICKY TOC</text>
+  <text x="42" y="116" font-family="monospace" font-size="10" fill="#535350">210px Rail</text>
+  <rect x="42" y="128" width="126" height="3" fill="#E6E6E6"/>
+  <rect x="42" y="128" width="64" height="3" fill="#426C46"/>
+  <text x="42" y="156" font-family="sans-serif" font-size="11" fill="#426C46">▸ 一、版心与行距</text>
+  <text x="42" y="180" font-family="sans-serif" font-size="11" fill="#535350">二、零 JS 旁注</text>
+  <text x="42" y="204" font-family="sans-serif" font-size="11" fill="#535350">三、纯文本资产</text>
+  <!-- Center Prose Column -->
+  <rect x="208" y="68" width="440" height="202" fill="#FFFFFF" stroke="#C9C9C6" stroke-width="1"/>
+  <text x="228" y="98" font-family="monospace" font-size="12" font-weight="700" fill="#1F1F1F">02 · BOOK PROSE COLUMN (700px)</text>
+  <text x="228" y="124" font-family="Georgia, serif" font-size="14" fill="#484846">ETBook / Serif · 34–40 汉字 / 65–75 Latin chars</text>
+  <text x="228" y="148" font-family="monospace" font-size="11" fill="#535350">line-height: 1.82 · WCAG AAA contrast &gt; 15:1</text>
+  <line x1="228" y1="176" x2="626" y2="176" stroke="#E6E6E6"/>
+  <line x1="228" y1="196" x2="604" y2="196" stroke="#E6E6E6"/>
+  <line x1="228" y1="216" x2="618" y2="216" stroke="#E6E6E6"/>
+  <line x1="228" y1="236" x2="530" y2="236" stroke="#E6E6E6"/>
+  <rect x="538" y="226" width="20" height="14" fill="#EDF3EE" stroke="#426C46"/>
+  <text x="542" y="237" font-family="monospace" font-size="10" font-weight="700" fill="#426C46">[1]</text>
+  <!-- Right Sidenote Column -->
+  <rect x="672" y="102" width="180" height="168" fill="#FFFFFF" stroke="#426C46" stroke-width="1"/>
+  <text x="686" y="128" font-family="monospace" font-size="11" font-weight="700" fill="#426C46">03 · SIDENOTE (236px)</text>
+  <text x="686" y="154" font-family="sans-serif" font-size="12" fill="#484846">1. 宽屏 ≥ 1320px 自动</text>
+  <text x="686" y="174" font-family="sans-serif" font-size="12" fill="#484846">展开于正文右侧留白；</text>
+  <text x="686" y="198" font-family="sans-serif" font-size="12" fill="#484846">中窄屏折叠为内联注释，</text>
+  <text x="686" y="218" font-family="sans-serif" font-size="12" fill="#484846">不与左侧目录冲突。</text>
+  <!-- Caption -->
+  <text x="28" y="298" font-family="monospace" font-size="10" fill="#535350">FIG. 01 — KRAFTWERK.SITE ACADEMIC READING ARCHITECTURE (#F8F8F8 / #FFFFFF / INK #1F1F1F / SAGE #426C46)</text>
 </svg>

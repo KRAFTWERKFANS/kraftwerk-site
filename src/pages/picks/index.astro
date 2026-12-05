@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PickCard from '../../components/PickCard.astro';
+import PickRow from '../../components/PickRow.astro';
 import { DOMAINS } from '../../lib/categories';
 import { getAllPickIssues, getAllPicksFlat } from '../../lib/picks';
 
@@ -14,41 +14,33 @@ for (const p of allPicks) {
 ---
 
 <BaseLayout
-  title="每日雷达 — kraftwerk.site"
-  description="全网独立博客每日 >9.0/10 精选雷达：覆盖艺术音乐、电影、金融、新事物、心理学、意识、政治、历史八大领域，仅提供策展导读与原文直链。"
+  title="每日精选 Curated — kraftwerk.site"
+  description="全网独立博客每日 >9.0/10 精选雷达：覆盖 8 大领域，采用高密度单行与可展开中文策展导读、5 维评分及原文直链。"
 >
-  <section class="swiss-hero">
-    <div class="shell swiss-hero-grid">
-      <div>
-        <div class="kicker">SECTION 02 · DAILY INDEPENDENT BLOG RADAR (&gt; 9.0 / 10)</div>
-        <h1>每日小网精选雷达</h1>
-      </div>
-      <p class="swiss-hero-lead">
-        由 Cloudflare Workers 每日 UTC 23:00（北京时间 07:00）自动扫描独立博客种子源与小网索引，经反 SEO 农场过滤与 5 维加权评分，<strong>严格仅展示 &gt; 9.0/10</strong> 的高密度文章。绝不搬运全文，只提供中文策展导读、短摘与原文直链。
-      </p>
-    </div>
-  </section>
-
-  <section class="swiss-section">
-    <div class="shell">
-      <div class="section-head">
-        <h2>
-          <span class="index-num">FILTER</span>
-          <span>
-            8 大领域筛选 · 当前显示 <span id="picks-visible-count" class="mono">{allPicks.length}</span> 篇
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span>每日精选 · Curated Radar</span>
+          <span class="lw-section-sub">
+            当前显示 <span id="picks-visible-count" class="mono">{allPicks.length}</span> 篇 (&gt; 9.0/10)
           </span>
-        </h2>
-        <a class="section-more" href="/picks/rss.xml">订阅每日雷达 RSS ↗</a>
+        </h1>
+        <a class="lw-section-more mono" href="/picks/rss.xml">订阅精选 RSS ↗</a>
       </div>
 
-      <div class="domain-filter-bar" role="toolbar" aria-label="按学科领域筛选精选文章">
-        <button class="filter-pill" type="button" data-domain-filter="all" aria-pressed="true">
+      <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
+        每日由 Cloudflare Workers 自动扫描一手验证的独立博客 RSS 种子库，经去重、反 SEO 农场过滤与 5 维加权打分，仅收录严格高于 <strong>9.0/10</strong> 的高密度长文。绝不搬运全文，点击行首展开中文策展导读与 5 维分项得分，阅读请点击原文外链。
+      </p>
+
+      <div class="lw-filter-bar" role="toolbar" aria-label="按学科领域筛选">
+        <button class="lw-pill" type="button" data-domain-filter="all" aria-pressed="true">
           全部领域 ({allPicks.length})
         </button>
         {
           DOMAINS.map((d) => (
             <button
-              class="filter-pill"
+              class="lw-pill"
               type="button"
               data-domain-filter={d.id}
               aria-pressed="false"
@@ -59,49 +51,55 @@ for (const p of allPicks) {
         }
       </div>
 
-      <div class="picks-grid">
-        {
-          allPicks.map((pick, idx) => (
-            <PickCard pick={pick} index={idx} issueDate={pick.issueDate} />
-          ))
-        }
+      <div class="lw-filter-bar" role="toolbar" aria-label="按评分阈值筛选" style="margin-bottom: 1rem;">
+        <span class="mono muted" style="font-size: 0.76rem; align-self: center; margin-right: 0.25rem;">
+          评分门槛:
+        </span>
+        <button class="lw-pill" type="button" data-score-filter="9.0" aria-pressed="true">
+          全部 &gt; 9.0
+        </button>
+        <button class="lw-pill" type="button" data-score-filter="9.3" aria-pressed="false">
+          严选 ≥ 9.3
+        </button>
       </div>
-    </div>
-  </section>
 
-  <section class="swiss-section" aria-labelledby="archive-heading">
-    <div class="shell">
-      <div class="section-head">
-        <h2 id="archive-heading">
-          <span class="index-num">ARCHIVE</span>
-          <span>按期归档 ({issues.length} 期)</span>
+      <div class="lw-curated-box">
+        <div class="lw-curated-banner">
+          <span class="lw-curated-tag">COPYRIGHT-SAFE CURATION · NO FULL-TEXT REPUBLISHING</span>
+          <span class="mono">点击任意行展开导读与 5 维评分</span>
+        </div>
+
+        {allPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx === 0} />)}
+      </div>
+    </section>
+
+    <section class="lw-section" aria-labelledby="archive-heading">
+      <div class="lw-section-head">
+        <h2 id="archive-heading" class="lw-section-title">
+          <span>按期归档 · Issues</span>
+          <span class="lw-section-sub">共 {issues.length} 期</span>
         </h2>
-        <a class="section-more" href="/about#rubric">查看 5 维评分标准 →</a>
+        <a class="lw-section-more" href="/about#rubric">评分标准细则 →</a>
       </div>
 
-      <ol class="index-list">
+      <div class="lw-list-box">
         {
-          issues.map((issue, idx) => (
-            <li class="index-row">
-              <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
-              <time class="mono muted index-row-date" datetime={issue.date}>
-                {issue.date}
-              </time>
-              <div class="index-row-body">
-                <h3 class="index-row-title">
-                  <a href={`/picks/${issue.date}`}>
-                    {issue.issueNumber} · {issue.editionTitle}
-                  </a>
-                </h3>
-                <p class="index-row-summary">{issue.editorialIntro}</p>
-              </div>
-              <div class="index-row-meta">
-                <span class="badge badge-accent">{issue.picks.length} 篇 &gt;9.0</span>
-              </div>
-            </li>
+          issues.map((issue) => (
+            <a class="lw-row" href={`/picks/${issue.date}`}>
+              <span class="lw-row-score">{issue.picks.length} 篇</span>
+              <span class="lw-row-title-wrap">
+                <span class="lw-row-title">
+                  {issue.issueNumber} · {issue.editionTitle}
+                </span>
+              </span>
+              <span class="lw-row-meta mono">
+                <span>{issue.scannedSources} RSS</span>
+                <time datetime={issue.date}>{issue.date}</time>
+              </span>
+            </a>
           ))
         }
-      </ol>
-    </div>
-  </section>
+      </div>
+    </section>
+  </div>
 </BaseLayout>

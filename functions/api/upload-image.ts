@@ -2,8 +2,8 @@ import {
   commitFileToGitHub,
   encodeBase64Bytes,
   validateImageUpload,
-  verifyPublishAuth,
-} from '../../src/lib/publish-core';
+  verifyRequestAuth,
+} from '../../src/lib/publish-core.ts';
 
 interface Env {
   PUBLISH_TOKEN?: string;
@@ -19,6 +19,7 @@ function json(data: unknown, status = 200): Response {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
     },
   });
 }
@@ -54,11 +55,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       byteLength = Math.floor((contentBase64.replace(/=+$/, '').length * 3) / 4);
     }
 
-    const auth = verifyPublishAuth(
-      context.request.headers.get('Authorization'),
-      bodyToken,
-      context.env.PUBLISH_TOKEN
-    );
+    const auth = await verifyRequestAuth(context.request, bodyToken, context.env.PUBLISH_TOKEN);
     if (!auth.authorized) {
       return json({ ok: false, error: auth.reason || 'Unauthorized' }, 401);
     }
@@ -88,7 +85,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       contentBase64,
       commitMessage: `upload(image): ${validated.safeFilename}`,
       prTitle: `Upload image: ${validated.safeFilename}`,
-      branchPrefix: 'studio-img',
+      branchPrefix: 'writing-img',
     });
 
     return json({

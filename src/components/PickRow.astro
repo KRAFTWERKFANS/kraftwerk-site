@@ -1,0 +1,77 @@
+---
+import { getDomainMeta } from '../lib/categories';
+import type { CuratedPick } from '../lib/picks';
+
+interface Props {
+  pick: CuratedPick;
+  defaultOpen?: boolean;
+  feedItem?: boolean;
+}
+
+const { pick, defaultOpen = false, feedItem = false } = Astro.props;
+const domain = getDomainMeta(pick.domain);
+---
+
+<details
+  class="lw-pick-details"
+  data-pick-domain={pick.domain}
+  data-pick-score={pick.score.toFixed(2)}
+  data-feed-kind={feedItem ? 'picks' : undefined}
+  open={defaultOpen}
+>
+  <summary class="lw-pick-summary">
+    <span class="lw-row-score" title="5 维加权总分（仅收录 > 9.0/10）">
+      {pick.score.toFixed(2)}
+    </span>
+
+    <span class="lw-row-title-wrap">
+      <span class="lw-pick-chevron" aria-hidden="true">▸</span>
+      <span class="lw-row-title">{pick.title}</span>
+      <span class="lw-domain-chip">{domain.zh}</span>
+    </span>
+
+    <span class="lw-row-meta">
+      <span>{pick.author}</span>
+      <span class="mono" title={pick.sourceName}>{pick.sourceDomain}</span>
+      <time class="mono" datetime={pick.publishedAt}>{pick.publishedAt.slice(5)}</time>
+    </span>
+  </summary>
+
+  <div class="lw-pick-body">
+    <p class="lw-pick-note">{pick.curatorNote}</p>
+    <blockquote class="lw-pick-quote">“{pick.excerpt}”</blockquote>
+
+    <div class="lw-rubric-strip" aria-label="5 维分项评分">
+      <div class="lw-rubric-cell">
+        原创 25%
+        <strong>{pick.breakdown.originality.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        论据 25%
+        <strong>{pick.breakdown.evidence.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        精确 20%
+        <strong>{pick.breakdown.precision.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        跨界 15%
+        <strong>{pick.breakdown.interdisciplinary.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        穿透 15%
+        <strong>{pick.breakdown.longevity.toFixed(1)}</strong>
+      </div>
+    </div>
+
+    <div class="lw-pick-actions">
+      <span class="muted mono">
+        来源：{pick.sourceName} · {pick.publishedAt}
+        {pick.readingMinutes ? ` · 约 ${pick.readingMinutes} 分钟` : ''} · 版权安全摘录
+      </span>
+      <a class="lw-ext-btn" href={pick.url} target="_blank" rel="noopener noreferrer">
+        阅读原文 ↗
+      </a>
+    </div>
+  </div>
+</details>

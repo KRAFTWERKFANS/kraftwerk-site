@@ -2,9 +2,9 @@ import {
   buildMarkdownDocument,
   commitFileToGitHub,
   encodeBase64Utf8,
-  verifyPublishAuth,
+  verifyRequestAuth,
   type PublishPayload,
-} from '../../src/lib/publish-core';
+} from '../../src/lib/publish-core.ts';
 
 interface Env {
   PUBLISH_TOKEN?: string;
@@ -20,6 +20,7 @@ function json(data: unknown, status = 200): Response {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
     },
   });
 }
@@ -27,8 +28,8 @@ function json(data: unknown, status = 200): Response {
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
     const payload = (await context.request.json()) as PublishPayload;
-    const auth = verifyPublishAuth(
-      context.request.headers.get('Authorization'),
+    const auth = await verifyRequestAuth(
+      context.request,
       payload?.token,
       context.env.PUBLISH_TOKEN
     );
@@ -61,8 +62,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       contentBase64: encodeBase64Utf8(doc.markdown),
       commitMessage: `publish(writing): ${doc.slug}`,
       prTitle: `Publish article: ${payload.title}`,
-      prBody: `Published via kraftwerk.site Studio.\n\n- Slug: \`${doc.slug}\`\n- Path: \`${doc.repoPath}\``,
-      branchPrefix: `studio/${doc.slug}`,
+      prBody: `Published via private writing workbench.\n\n- Slug: \`${doc.slug}\`\n- Path: \`${doc.repoPath}\``,
+      branchPrefix: `writing/${doc.slug}`,
     });
 
     return json({

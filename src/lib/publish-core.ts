@@ -1,7 +1,8 @@
 /**
- * Shared publish & upload security/serialization core.
+ * Shared publish, upload & private studio authentication core.
  * Used by:
- *  - Cloudflare Pages Functions (functions/api/publish.ts, functions/api/upload-image.ts)
+ *  - Cloudflare Pages Functions (functions/api/auth.ts, publish.ts, upload-image.ts)
+ *  - Cloudflare Pages Middleware (functions/studio/_middleware.ts, functions/api/_middleware.ts)
  *  - Astro local dev middleware (astro.config.mjs)
  *  - Unit tests (scripts/verify.mjs)
  */
@@ -32,6 +33,9 @@ export interface ValidationError {
   error: string;
 }
 
+export const SESSION_COOKIE_NAME = 'kw_studio_session';
+export const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ALLOWED_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'svg']);
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
@@ -43,6 +47,84 @@ export function constantTimeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function signHmacSha256(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return toBase64Url(new Uint8Array(sig));
+}
+
+export async function createSessionToken(
+  secret: string,
+  nowMs: number = Date.now(),
+  ttlSeconds: number = SESSION_TTL_SECONDS
+): Promise<string> {
+  const exp = Math.floor(nowMs / 1000) + ttlSeconds;
+  const sig = await signHmacSha256(secret.trim(), `kw-studio:${exp}`);
+  return `${exp}.${sig}`;
+}
+
+export async function verifySessionToken(
+  token: string | null | undefined,
+  secret: string | undefined,
+  nowMs: number = Date.now()
+): Promise<boolean> {
+  if (!token || !secret || secret.trim().length < 8) return false;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return false;
+  const expStr = token.slice(0, dot);
+  const providedSig = token.slice(dot + 1);
+  if (!/^\d+$/.test(expStr) || !providedSig) return false;
+  const exp = Number(expStr);
+  const nowSec = Math.floor(nowMs / 1000);
+  if (!Number.isFinite(exp) || exp <= nowSec) return false;
+  const expectedSig = await signHmacSha256(secret.trim(), `kw-studio:${exp}`);
+  return constantTimeEqual(providedSig, expectedSig);
+}
+
+export function parseCookieHeader(cookieHeader: string | null | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+export function buildSessionSetCookie(
+  sessionValue: string,
+  maxAgeSeconds: number = SESSION_TTL_SECONDS,
+  secure = true
+): string {
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(sessionValue)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (secure) attrs.push('Secure');
+  return attrs.join('; ');
 }
 
 export function verifyPublishAuth(
@@ -68,7 +150,34 @@ export function verifyPublishAuth(
   return { authorized: true };
 }
 
-export function validateSlugAndPath(rawSlug: string): { ok: true; slug: string; repoPath: string } | ValidationError {
+export async function verifyRequestAuth(
+  request: Pick<Request, 'headers'>,
+  bodyToken: string | null | undefined,
+  expectedToken: string | undefined
+): Promise<{ authorized: boolean; method?: 'cookie' | 'bearer' | 'token'; reason?: string }> {
+  if (!expectedToken || expectedToken.trim().length < 8) {
+    return { authorized: false, reason: 'Server PUBLISH_TOKEN is not configured.' };
+  }
+
+  const cookies = parseCookieHeader(request.headers.get('Cookie'));
+  const sessionCookie = cookies[SESSION_COOKIE_NAME];
+  if (sessionCookie && (await verifySessionToken(sessionCookie, expectedToken))) {
+    return { authorized: true, method: 'cookie' };
+  }
+
+  const direct = verifyPublishAuth(request.headers.get('Authorization'), bodyToken, expectedToken);
+  if (direct.authorized) {
+    return {
+      authorized: true,
+      method: request.headers.get('Authorization') ? 'bearer' : 'token',
+    };
+  }
+  return { authorized: false, reason: direct.reason || 'Unauthorized' };
+}
+
+export function validateSlugAndPath(
+  rawSlug: string
+): { ok: true; slug: string; repoPath: string } | ValidationError {
   if (typeof rawSlug !== 'string') {
     return { ok: false, status: 400, error: 'Slug must be a string.' };
   }
@@ -146,7 +255,9 @@ function yamlEscape(val: string): string {
   return JSON.stringify(String(val ?? '').trim());
 }
 
-export function buildMarkdownDocument(payload: PublishPayload): { ok: true; slug: string; repoPath: string; markdown: string } | ValidationError {
+export function buildMarkdownDocument(
+  payload: PublishPayload
+): { ok: true; slug: string; repoPath: string; markdown: string } | ValidationError {
   const slugCheck = validateSlugAndPath(payload.slug);
   if (!slugCheck.ok) return slugCheck;
 
@@ -266,7 +377,6 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
     targetBranch = newBranch;
   }
 
-  // Check if file already exists on target branch to pass SHA on update
   let existingSha: string | undefined;
   const checkRes = await fetch(
     `${apiBase}/contents/${opts.filePath}?ref=${encodeURIComponent(targetBranch)}`,
@@ -301,7 +411,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
         title: opts.prTitle || opts.commitMessage,
         head: targetBranch,
         base: opts.baseBranch || 'main',
-        body: opts.prBody || 'Published via kraftwerk.site Studio.',
+        body: opts.prBody || 'Published via private writer workbench.',
       }),
     });
     if (!prRes.ok) {

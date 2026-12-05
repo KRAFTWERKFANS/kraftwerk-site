@@ -11,6 +11,7 @@
     "workers"
   ],
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "types": [
       "@cloudflare/workers-types"
     ]

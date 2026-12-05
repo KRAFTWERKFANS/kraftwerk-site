@@ -1,93 +1,93 @@
 /* ==========================================================================
-   kraftwerk.site Design Tokens
-   Flexoki Paper-Ink System + Swiss / Kraftwerk Signal Red Accent
+   kraftwerk.site Design Tokens — LessWrong-Inspired Academic Paper System
+   ETBook Classic Book Serif + Crisp UI Sans + Tabular Mono
+   Surface: #F8F8F8 / #FFFFFF + #E6E6E6 Hairlines + Sage Academic Green (#426C46 / #5F9B65)
    Body & Secondary contrast strictly >= 7:1 (WCAG AAA) in both Light & Dark.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* Surfaces (Warm Paper) */
-  --bg: #FAF8F5;
-  --bg-elevated: #F2EEE7;
-  --bg-code: #EFECE5;
+  /* Paper Surfaces */
+  --bg: #F8F8F8;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F2F2F0;
+  --bg-code: #F4F4F2;
 
-  /* Ink (Deep Carbon — AAA >= 7:1 on --bg) */
-  --ink: #141413;             /* Contrast vs #FAF8F5: ~17.3:1 */
-  --ink-secondary: #45433E;   /* Contrast vs #FAF8F5: ~9.3:1  */
-  --ink-muted: #524F49;       /* Contrast vs #FAF8F5: ~7.6:1  */
+  /* Book Ink (WCAG AAA >= 7:1 on both --bg and --bg-surface) */
+  --ink: #1F1F1F;             /* ~15.4:1 on #F8F8F8, ~16.4:1 on #FFFFFF */
+  --ink-secondary: #484846;   /* ~8.7:1  on #F8F8F8, ~9.2:1  on #FFFFFF */
+  --ink-muted: #535350;       /* ~7.3:1  on #F8F8F8, ~7.8:1  on #FFFFFF */
 
-  /* Swiss Hairline Grid Rules */
-  --rule: #D6D0C5;
-  --rule-strong: #141413;
+  /* Hairline Dividers */
+  --rule: #E6E6E6;
+  --rule-strong: #C9C9C6;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.045);
 
-  /* Kraftwerk Signal Red (Index numbers, >9.0 badges, active states) */
-  --accent: #B01A12;          /* Contrast vs #FAF8F5: ~6.4:1 (AA+ small text) */
-  --accent-soft: #F7E8E6;
-  --accent-ink: #FAF8F5;
+  /* Calm Sage Academic Green (LessWrong Signature Accent) */
+  --accent: #426C46;          /* ~5.70:1 on #F8F8F8, ~6.06:1 on #FFFFFF (AA+ small text) */
+  --accent-soft: #EDF3EE;
+  --accent-ink: #FFFFFF;
 
   /* Typography */
-  --font-sans: 'Inter', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
+  --font-serif: 'ETBook', 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Layout & Reading Hard Constraints */
-  --measure: 680px;           /* 660px-700px target: 32-42 CJK / 65-75 Latin chars */
+  /* Layout Geometry */
+  --header-height: 56px;
+  --sidebar-width: 210px;
+  --feed-max: 740px;
+  --measure: 700px;
   --line-height-reading: 1.82;
-  --grid-max: 1280px;
-  --sidenote-width: 264px;
-  --sidenote-gap: 44px;
-
-  /* Spacing Scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4.5rem;
+  --sidenote-width: 236px;
+  --sidenote-gap: 36px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --bg: #121211;
-    --bg-elevated: #1A1917;
-    --bg-code: #1F1E1B;
+    --bg: #141413;
+    --bg-surface: #1B1B19;
+    --bg-elevated: #232320;
+    --bg-code: #20201D;
 
-    /* Warm Off-White Ink — AAA >= 7:1 on --bg */
-    --ink: #EAE6DF;           /* Contrast vs #121211: ~15.0:1 */
-    --ink-secondary: #B9B4A9; /* Contrast vs #121211: ~9.1:1  */
-    --ink-muted: #A6A196;     /* Contrast vs #121211: ~7.3:1  */
+    /* Warm Off-White Ink — WCAG AAA >= 7:1 on both --bg and --bg-surface */
+    --ink: #EBEAE4;           /* ~14.5:1 on #141413, ~13.4:1 on #1B1B19 */
+    --ink-secondary: #BDBBB3; /* ~9.5:1  on #141413, ~8.8:1  on #1B1B19 */
+    --ink-muted: #A9A79F;     /* ~7.7:1  on #141413, ~7.2:1  on #1B1B19 */
 
-    --rule: #2D2B27;
-    --rule-strong: #EAE6DF;
+    --rule: #2C2C29;
+    --rule-strong: #43433E;
+    --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.28);
 
-    --accent: #F05446;        /* Contrast vs #121211: ~5.4:1 (AA+ small text) */
-    --accent-soft: #2B1816;
-    --accent-ink: #121211;
+    /* Luminous Sage Academic Green */
+    --accent: #5F9B65;        /* ~5.55:1 on #141413, ~5.17:1 on #1B1B19 (AA+ small text) */
+    --accent-soft: #1E2B20;
+    --accent-ink: #141413;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #121211;
-  --bg-elevated: #1A1917;
-  --bg-code: #1F1E1B;
+  --bg: #141413;
+  --bg-surface: #1B1B19;
+  --bg-elevated: #232320;
+  --bg-code: #20201D;
 
-  --ink: #EAE6DF;
-  --ink-secondary: #B9B4A9;
-  --ink-muted: #A6A196;
+  --ink: #EBEAE4;
+  --ink-secondary: #BDBBB3;
+  --ink-muted: #A9A79F;
 
-  --rule: #2D2B27;
-  --rule-strong: #EAE6DF;
+  --rule: #2C2C29;
+  --rule-strong: #43433E;
+  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.28);
 
-  --accent: #F05446;
-  --accent-soft: #2B1816;
-  --accent-ink: #121211;
+  --accent: #5F9B65;
+  --accent-soft: #1E2B20;
+  --accent-ink: #141413;
 }
 
 :root[data-theme='light'] {

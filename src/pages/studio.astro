@@ -6,147 +6,170 @@ const today = new Date().toISOString().slice(0, 10);
 ---
 
 <BaseLayout
-  title="Studio 发布工作台 — kraftwerk.site"
-  description="kraftwerk.site 轻量 Markdown 双栏编辑器：支持图片拖拽上传、纸感实时预览、本地直写与 Cloudflare Pages Functions GitHub 自动提交。"
+  title="Private Workbench"
+  description="Restricted private markdown workbench."
+  layoutMode="bare"
+  noindex={true}
 >
-  <section class="studio-wrap">
-    <div class="shell">
-      <div class="studio-topbar">
-        <div>
-          <div class="kicker">STUDIO · GIT-BACKED MARKDOWN PUBLISHER</div>
-          <h1 style="margin: 0.25rem 0 0; font-size: 1.55rem;">轻量写作与发布工作台</h1>
+  {/* Defense-in-depth client gate (in production, functions/studio/_middleware.ts also blocks unauthenticated HTML) */}
+  <section id="private-gate" class="studio-gate-box">
+    <form id="gate-form" autocomplete="off" style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <label for="gate-pass" class="mono muted" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+        PRIVATE ACCESS
+      </label>
+      <input
+        id="gate-pass"
+        class="studio-input mono"
+        type="password"
+        required
+        placeholder="Passphrase"
+        aria-label="Passphrase"
+      />
+      <button type="submit" class="btn btn-primary">UNLOCK</button>
+      <div id="gate-err" class="mono" style="font-size: 0.78rem; color: #B01A12;" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="private-workbench" class="studio-wrap" hidden>
+    <div class="studio-topbar">
+      <div>
+        <div class="mono muted" style="font-size: 0.74rem; letter-spacing: 0.06em;">
+          PRIVATE WRITER WORKBENCH · NOINDEX
         </div>
-        <div id="studio-mode-badge" class="badge">正在检测运行模式...</div>
+        <h1 class="serif" style="margin: 0.2rem 0 0; font-size: 1.45rem;">私密写作工作台</h1>
       </div>
+      <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+        <div id="studio-mode-badge" class="badge badge-accent">检测中...</div>
+        <button id="lock-btn" type="button" class="btn" hidden>锁定退出</button>
+      </div>
+    </div>
 
-      <form id="studio-form" autocomplete="off">
-        <div class="studio-meta-grid">
-          <div class="studio-field span-2">
-            <label for="f-title">文章标题 *</label>
-            <input
-              id="f-title"
-              class="studio-input"
-              type="text"
-              required
-              placeholder="例如：在瑞士网格里安放长文"
-            />
-          </div>
-
-          <div class="studio-field">
-            <label for="f-slug">URL Slug * (小写字母/数字/连字符)</label>
-            <input
-              id="f-slug"
-              class="studio-input mono"
-              type="text"
-              required
-              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              placeholder="swiss-grid-notes"
-            />
-          </div>
-
-          <div class="studio-field">
-            <label for="f-date">发布日期</label>
-            <input id="f-date" class="studio-input mono" type="date" value={today} />
-          </div>
-
-          <div class="studio-field">
-            <label for="f-category">分类</label>
-            <input id="f-category" class="studio-input" type="text" value="随笔" />
-          </div>
-
-          <div class="studio-field">
-            <label for="f-tags">标签 (逗号分隔)</label>
-            <input id="f-tags" class="studio-input" type="text" placeholder="排版, 独立博客, 随笔" />
-          </div>
-
-          <div class="studio-field">
-            <label for="f-token">生产口令 (PUBLISH_TOKEN)</label>
-            <input
-              id="f-token"
-              class="studio-input mono"
-              type="password"
-              placeholder="本地开发模式可留空"
-            />
-          </div>
-
-          <div class="studio-field" style="justify-content: flex-end;">
-            <label for="f-draft" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-transform: none;">
-              <input id="f-draft" type="checkbox" />
-              <span>保存为草稿 (draft: true)</span>
-            </label>
-          </div>
-
-          <div class="studio-field span-4">
-            <label for="f-summary">文章摘要 *</label>
-            <input
-              id="f-summary"
-              class="studio-input"
-              type="text"
-              required
-              placeholder="一两句话概括文章核心问题与结论（将显示在首页索引与 RSS 订阅中）"
-            />
-          </div>
+    <form id="studio-form" autocomplete="off">
+      <div class="studio-meta-grid">
+        <div class="studio-field span-2">
+          <label for="f-title">文章标题 *</label>
+          <input
+            id="f-title"
+            class="studio-input"
+            type="text"
+            required
+            placeholder="例如：关于独立写作与慢思考的笔记"
+          />
         </div>
 
-        <div id="dropzone" class="studio-dropzone">
-          <span>拖拽图片到此处上传（支持 PNG/JPG/WebP/AVIF/SVG，≤ 8MB），自动插入 Markdown 图片语法</span>
-          <label class="btn" style="cursor: pointer;">
-            选择图片上传
-            <input id="f-image" type="file" accept="image/*" hidden />
+        <div class="studio-field">
+          <label for="f-slug">URL Slug * (小写字母/数字/连字符)</label>
+          <input
+            id="f-slug"
+            class="studio-input mono"
+            type="text"
+            required
+            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+            placeholder="slow-thinking-notes"
+          />
+        </div>
+
+        <div class="studio-field">
+          <label for="f-date">发布日期</label>
+          <input id="f-date" class="studio-input mono" type="date" value={today} />
+        </div>
+
+        <div class="studio-field">
+          <label for="f-category">分类</label>
+          <input id="f-category" class="studio-input" type="text" value="随笔" />
+        </div>
+
+        <div class="studio-field span-2">
+          <label for="f-tags">标签 (逗号分隔)</label>
+          <input id="f-tags" class="studio-input" type="text" placeholder="思考, 独立博客, 随笔" />
+        </div>
+
+        <div class="studio-field" style="justify-content: flex-end;">
+          <label
+            for="f-draft"
+            style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-transform: none;"
+          >
+            <input id="f-draft" type="checkbox" />
+            <span>保存为草稿 (draft: true)</span>
           </label>
         </div>
 
-        <div class="studio-panes">
-          <div class="studio-pane">
-            <div class="studio-pane-head">
-              <span>MARKDOWN 源码 · 支持旁注语法 ^[注释内容]</span>
-              <span id="word-count" class="mono">0 字</span>
-            </div>
-            <textarea
-              id="f-body"
-              class="studio-textarea studio-editor-area"
-              required
-              placeholder="# 开始写作...&#10;&#10;你可以随时在正文里使用旁注语法^[像这样写一条桌面端右侧旁注]。"
-            ></textarea>
-          </div>
+        <div class="studio-field span-4">
+          <label for="f-summary">文章摘要 *</label>
+          <input
+            id="f-summary"
+            class="studio-input"
+            type="text"
+            required
+            placeholder="一两句话概括核心命题与结论（显示在文章列表与 RSS 中）"
+          />
+        </div>
+      </div>
 
-          <div class="studio-pane">
-            <div class="studio-pane-head">
-              <span>暖白纸感实时预览 (680px / 1.82)</span>
-              <span class="mono">LIVE PREVIEW</span>
-            </div>
-            <div class="studio-preview">
-              <div id="preview-content" class="prose"></div>
-            </div>
+      <div id="dropzone" class="studio-dropzone">
+        <span>拖拽图片到此处上传（PNG/JPG/WebP/AVIF/SVG，≤ 8MB），自动插入 Markdown 语法</span>
+        <label class="btn" style="cursor: pointer;">
+          选择图片上传
+          <input id="f-image" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="studio-panes">
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>MARKDOWN 源码 · 支持旁注语法 ^[注释内容]</span>
+            <span id="word-count" class="mono">0 字</span>
           </div>
+          <textarea
+            id="f-body"
+            class="studio-textarea studio-editor-area"
+            required
+            placeholder="## 第一节&#10;&#10;正文支持桌面宽屏右侧旁注^[像这样插入一条旁注]。"
+          ></textarea>
         </div>
 
-        <div class="studio-actions">
-          <button type="submit" class="btn btn-primary" id="publish-btn">
-            提交并发布文章
-          </button>
-          <button type="button" class="btn" id="download-md-btn">
-            导出 .md 文件备份
-          </button>
-          <button type="button" class="btn" id="clear-draft-btn">
-            清空本地草稿缓存
-          </button>
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>书籍排版实时预览 (700px / 1.82)</span>
+            <span class="mono">LIVE PREVIEW</span>
+          </div>
+          <div class="studio-preview">
+            <div id="preview-content" class="prose"></div>
+          </div>
         </div>
+      </div>
 
-        <div id="studio-status" class="studio-status" hidden role="status" aria-live="polite"></div>
-      </form>
-    </div>
+      <div class="studio-actions">
+        <button type="submit" class="btn btn-primary" id="publish-btn">
+          提交文章
+        </button>
+        <button type="button" class="btn" id="download-md-btn">
+          导出 .md 备份
+        </button>
+        <button type="button" class="btn" id="clear-draft-btn">
+          清空本地草稿
+        </button>
+      </div>
+
+      <div id="studio-status" class="studio-status" hidden role="status" aria-live="polite"></div>
+    </form>
   </section>
 
   <script is:inline>
     (function () {
+      var gateEl = document.getElementById('private-gate');
+      var gateForm = document.getElementById('gate-form');
+      var gatePass = document.getElementById('gate-pass');
+      var gateErr = document.getElementById('gate-err');
+      var wbEl = document.getElementById('private-workbench');
+      var lockBtn = document.getElementById('lock-btn');
+
       var form = document.getElementById('studio-form');
       var titleEl = document.getElementById('f-title');
       var slugEl = document.getElementById('f-slug');
       var dateEl = document.getElementById('f-date');
       var categoryEl = document.getElementById('f-category');
       var tagsEl = document.getElementById('f-tags');
-      var tokenEl = document.getElementById('f-token');
       var draftEl = document.getElementById('f-draft');
       var summaryEl = document.getElementById('f-summary');
       var bodyEl = document.getElementById('f-body');
@@ -159,6 +182,64 @@ const today = new Date().toISOString().slice(0, 10);
       var publishBtn = document.getElementById('publish-btn');
 
       var DRAFT_KEY = 'kw-studio-draft-v1';
+      var isLocalDev = false;
+
+      function unlockUI(localMode) {
+        isLocalDev = Boolean(localMode);
+        gateEl.hidden = true;
+        wbEl.hidden = false;
+        if (isLocalDev) {
+          modeBadge.textContent = '仅本机私密模式（localhost），公开站已隐藏';
+          lockBtn.hidden = true;
+        } else {
+          modeBadge.textContent = '生产私密会话（HttpOnly Cookie 已验证 · GitHub API）';
+          lockBtn.hidden = false;
+        }
+      }
+
+      // Check local dev mode first, then production session cookie via /api/auth
+      fetch('/api/studio-mode', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (info) {
+          if (info && info.mode === 'local-dev') {
+            unlockUI(true);
+            return;
+          }
+          return fetch('/api/auth', { credentials: 'same-origin' }).then(function (ar) {
+            if (ar.ok) unlockUI(false);
+          });
+        })
+        .catch(function () {
+          // Stay locked on failure
+        });
+
+      gateForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        gateErr.textContent = '';
+        try {
+          var res = await fetch('/api/auth', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: gatePass.value.trim() }),
+          });
+          if (res.ok) {
+            gatePass.value = '';
+            unlockUI(false);
+          } else {
+            gateErr.textContent = '口令校验失败。';
+            gatePass.value = '';
+            gatePass.focus();
+          }
+        } catch (err) {
+          gateErr.textContent = '网络异常，请重试。';
+        }
+      });
+
+      lockBtn.addEventListener('click', async function () {
+        await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' }).catch(function () {});
+        window.location.reload();
+      });
 
       function setStatus(msg, kind) {
         statusEl.hidden = false;
@@ -186,7 +267,7 @@ const today = new Date().toISOString().slice(0, 10);
           s = s.replace(/\^\[([^\]]+)\]/g, function (_, note) {
             sn += 1;
             return '<sup style="color:var(--accent);font-family:var(--font-mono);">[' + sn + ']</sup>' +
-              '<span style="display:inline-block;margin-left:0.35rem;padding:0.05rem 0.45rem;border-left:2px solid var(--accent);background:var(--bg-elevated);font-family:var(--font-sans);font-size:0.78rem;color:var(--ink-secondary);">旁注 ' + sn + ': ' + note + '</span>';
+              '<span style="display:inline-block;margin-left:0.35rem;padding:0.05rem 0.45rem;border-left:2px solid var(--accent);background:var(--bg);font-family:var(--font-sans);font-size:0.78rem;color:var(--ink-secondary);">旁注 ' + sn + ': ' + note + '</span>';
           });
           s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<figure><img src="$2" alt="$1" /><figcaption>$1</figcaption></figure>');
           s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -208,25 +289,14 @@ const today = new Date().toISOString().slice(0, 10);
             }
             continue;
           }
-          if (inCode) {
-            codeBuf.push(line);
-            continue;
-          }
-          if (/^###\s+/.test(line)) {
-            out.push('<h3>' + inlineFmt(line.replace(/^###\s+/, '')) + '</h3>');
-          } else if (/^##\s+/.test(line)) {
-            out.push('<h2>' + inlineFmt(line.replace(/^##\s+/, '')) + '</h2>');
-          } else if (/^#\s+/.test(line)) {
-            out.push('<h1>' + inlineFmt(line.replace(/^#\s+/, '')) + '</h1>');
-          } else if (/^>\s?/.test(line)) {
-            out.push('<blockquote><p>' + inlineFmt(line.replace(/^>\s?/, '')) + '</p></blockquote>');
-          } else if (/^---+$/.test(line.trim())) {
-            out.push('<hr />');
-          } else if (line.trim() === '') {
-            continue;
-          } else {
-            out.push('<p>' + inlineFmt(line) + '</p>');
-          }
+          if (inCode) { codeBuf.push(line); continue; }
+          if (/^###\s+/.test(line)) out.push('<h3>' + inlineFmt(line.replace(/^###\s+/, '')) + '</h3>');
+          else if (/^##\s+/.test(line)) out.push('<h2>' + inlineFmt(line.replace(/^##\s+/, '')) + '</h2>');
+          else if (/^#\s+/.test(line)) out.push('<h1>' + inlineFmt(line.replace(/^#\s+/, '')) + '</h1>');
+          else if (/^>\s?/.test(line)) out.push('<blockquote><p>' + inlineFmt(line.replace(/^>\s?/, '')) + '</p></blockquote>');
+          else if (/^---+$/.test(line.trim())) out.push('<hr />');
+          else if (line.trim() === '') continue;
+          else out.push('<p>' + inlineFmt(line) + '</p>');
         }
         return out.join('\n');
       }
@@ -235,8 +305,8 @@ const today = new Date().toISOString().slice(0, 10);
         var text = bodyEl.value || '';
         countEl.textContent = text.replace(/\s+/g, '').length + ' 字';
         var headerHtml = titleEl.value
-          ? '<h1 class="article-title" style="font-size:1.75rem;margin-bottom:0.5rem;">' + escapeHtml(titleEl.value) + '</h1>' +
-            (summaryEl.value ? '<p class="article-subtitle" style="margin-bottom:1.5rem;">' + escapeHtml(summaryEl.value) + '</p>' : '')
+          ? '<h1 class="lw-article-title" style="font-size:1.7rem;margin-bottom:0.45rem;">' + escapeHtml(titleEl.value) + '</h1>' +
+            (summaryEl.value ? '<p class="lw-article-summary" style="margin-bottom:1.4rem;">' + escapeHtml(summaryEl.value) + '</p>' : '')
           : '';
         previewEl.innerHTML = headerHtml + renderMarkdownPreview(text);
         try {
@@ -253,7 +323,6 @@ const today = new Date().toISOString().slice(0, 10);
         } catch (e) {}
       }
 
-      // Restore cached draft
       try {
         var saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
         if (saved) {
@@ -267,21 +336,6 @@ const today = new Date().toISOString().slice(0, 10);
           draftEl.checked = Boolean(saved.draft);
         }
       } catch (e) {}
-
-      // Detect local dev vs production Pages Functions
-      fetch('/api/studio-mode')
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (info) {
-          if (info && info.mode === 'local-dev') {
-            modeBadge.textContent = '模式：本地开发直写 (src/content/writing/)';
-            modeBadge.className = 'badge badge-accent';
-          } else {
-            modeBadge.textContent = '模式：Cloudflare Pages + GitHub API (需口令)';
-          }
-        })
-        .catch(function () {
-          modeBadge.textContent = '模式：Cloudflare Pages + GitHub API (需口令)';
-        });
 
       [titleEl, slugEl, dateEl, categoryEl, tagsEl, summaryEl, bodyEl, draftEl].forEach(function (el) {
         el.addEventListener('input', updatePreview);
@@ -297,17 +351,13 @@ const today = new Date().toISOString().slice(0, 10);
         for (var i = 0; i < bytes.length; i += 0x8000) {
           bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
         }
-        var headers = { 'Content-Type': 'application/json' };
-        if (tokenEl.value.trim()) {
-          headers['Authorization'] = 'Bearer ' + tokenEl.value.trim();
-        }
         var res = await fetch('/api/upload-image', {
           method: 'POST',
-          headers: headers,
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             filename: file.name,
             contentBase64: btoa(bin),
-            token: tokenEl.value.trim() || undefined,
           }),
         });
         var data = await res.json().catch(function () { return {}; });
@@ -348,13 +398,10 @@ const today = new Date().toISOString().slice(0, 10);
         publishBtn.disabled = true;
         setStatus('正在提交文章...');
         try {
-          var headers = { 'Content-Type': 'application/json' };
-          if (tokenEl.value.trim()) {
-            headers['Authorization'] = 'Bearer ' + tokenEl.value.trim();
-          }
           var res = await fetch('/api/publish', {
             method: 'POST',
-            headers: headers,
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               title: titleEl.value.trim(),
               slug: slugEl.value.trim(),
@@ -364,15 +411,14 @@ const today = new Date().toISOString().slice(0, 10);
               summary: summaryEl.value.trim(),
               body: bodyEl.value,
               draft: draftEl.checked,
-              token: tokenEl.value.trim() || undefined,
             }),
           });
           var data = await res.json().catch(function () { return {}; });
           if (!res.ok || !data.ok) {
-            setStatus('发布失败：' + (data.error || ('HTTP ' + res.status)), 'err');
+            setStatus('提交失败：' + (data.error || ('HTTP ' + res.status)), 'err');
           } else {
             var extra = data.prUrl ? ('\nPR: ' + data.prUrl) : (data.commitUrl ? ('\nCommit: ' + data.commitUrl) : '');
-            setStatus('发布成功！\n模式：' + data.mode + '\n文件：' + data.path + (data.url ? ('\n预览路由：' + data.url) : '') + extra, 'ok');
+            setStatus('提交成功！\n模式：' + data.mode + '\n文件：' + data.path + (data.url ? ('\n预览路由：' + data.url) : '') + extra, 'ok');
           }
         } catch (err) {
           setStatus('请求异常：' + String(err), 'err');
@@ -404,7 +450,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       document.getElementById('clear-draft-btn').addEventListener('click', function () {
         try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-        setStatus('已清空本地浏览器草稿缓存。', 'ok');
+        setStatus('已清空本地草稿缓存。', 'ok');
       });
     })();
   </script>

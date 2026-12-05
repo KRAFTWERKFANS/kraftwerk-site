@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PickCard from '../../components/PickCard.astro';
+import PickRow from '../../components/PickRow.astro';
 import { getAllPickIssues } from '../../lib/picks';
 
 export async function getStaticPaths() {
@@ -15,36 +15,39 @@ const { issue } = Astro.props;
 ---
 
 <BaseLayout
-  title={`${issue.issueNumber} (${issue.date}) — 每日雷达 — kraftwerk.site`}
+  title={`${issue.issueNumber} (${issue.date}) — 每日精选 — kraftwerk.site`}
   description={issue.editorialIntro}
 >
-  <section class="swiss-hero">
-    <div class="shell swiss-hero-grid">
-      <div>
-        <div class="kicker">
-          <a href="/picks" style="text-decoration: none;">← 返回每日雷达</a> · {issue.issueNumber} · {issue.date}
-        </div>
-        <h1>{issue.editionTitle}</h1>
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div style="margin-bottom: 0.6rem; font-size: 0.82rem;">
+        <a href="/picks" class="muted" style="text-decoration: none;">← 返回每日精选列表</a>
       </div>
-      <p class="swiss-hero-lead">{issue.editorialIntro}</p>
-    </div>
-  </section>
 
-  <section class="swiss-section">
-    <div class="shell">
-      <div class="section-head">
-        <h2>
-          <span class="index-num">{issue.date}</span>
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span>{issue.issueNumber} · {issue.editionTitle}</span>
+        </h1>
+        <span class="mono muted" style="font-size: 0.8rem;">{issue.date}</span>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
+        {issue.editorialIntro}
+      </p>
+
+      <div class="lw-curated-box">
+        <div class="lw-curated-banner">
           <span>
-            扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 仅入选 {issue.picks.length} 篇
+            <span class="lw-curated-tag">{issue.date}</span>
+            <span style="margin-left: 0.55rem;">
+              扫描 {issue.scannedSources} 个独立信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇 &gt;9.0
+            </span>
           </span>
-        </h2>
-        <a class="section-more" href="/picks/rss.xml">每日雷达 RSS ↗</a>
-      </div>
+          <a class="lw-section-more mono" href="/picks/rss.xml">RSS ↗</a>
+        </div>
 
-      <div class="picks-grid">
-        {issue.picks.map((pick, idx) => <PickCard pick={pick} index={idx} />)}
+        {issue.picks.map((pick) => <PickRow pick={pick} defaultOpen={true} />)}
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </BaseLayout>

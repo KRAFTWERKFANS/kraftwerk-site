@@ -3,91 +3,86 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Colophon — kraftwerk.site"
-  description="kraftwerk.site 技术架构、字体栈、Flexoki 纸墨 WCAG AAA 色板与静态性能约束说明。"
+  title="技术说明 Colophon — kraftwerk.site"
+  description="kraftwerk.site 视觉排版体系、LessWrong 启发式布局、WCAG AAA 对比度色板与静态工程架构。"
 >
-  <section class="swiss-hero">
-    <div class="shell swiss-hero-grid">
-      <div>
-        <div class="kicker">COLOPHON · TYPOGRAPHY, COLOR &amp; ARCHITECTURE</div>
-        <h1>制作说明 (Colophon)</h1>
-      </div>
-      <p class="swiss-hero-lead">
-        一份公开的工程与排版规格说明书：记录本站如何以零多余前端框架 JS 实现 100% 静态预渲染、WCAG AAA 对比度与可持续维护的 Git 出版流。
-      </p>
-    </div>
-  </section>
-
-  <section class="swiss-section">
-    <div class="shell">
-      <div class="article-frame">
-        <div class="prose">
-          <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">1. 视觉与排版硬指标</h2>
-          <ul>
-            <li><strong>双态融合</strong>：首页与每日雷达采用瑞士国际主义 <code>1px</code> 细线网格；文章阅读页采用暖白纸面与桌面端宽屏（<code>≥ 1180px</code>）右侧 <code>264px</code> 旁注。</li>
-            <li><strong>中英混排度量</strong>：正文栏宽锁定 <code>680px</code>（约 34–38 汉字 / 65–75 拉丁字符），行高 <code>1.82</code>。</li>
-            <li><strong>字体栈</strong>：UI 与标题采用无衬线瑞士几何/现代黑体栈（Inter / Helvetica Neue / PingFang SC / Noto Sans SC）；长文正文采用暖衬线体栈（Iowan Old Style / Georgia / Songti SC / Noto Serif SC）；数字序号、日期、评分与代码使用等宽体（JetBrains Mono / IBM Plex Mono），并开启 <code>tabular-nums</code>。</li>
-          </ul>
-
-          <h2>2. Flexoki 纸墨色板与 WCAG AAA 对比度</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>令牌</th>
-                <th>亮色（暖纸）</th>
-                <th>亮色对比度</th>
-                <th>暗色（深墨）</th>
-                <th>暗色对比度</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>--bg</code></td>
-                <td class="mono">#FAF8F5</td>
-                <td class="mono">基色</td>
-                <td class="mono">#121211</td>
-                <td class="mono">基色</td>
-              </tr>
-              <tr>
-                <td><code>--ink</code> (正文)</td>
-                <td class="mono">#141413</td>
-                <td class="mono">17.3 : 1 (AAA)</td>
-                <td class="mono">#EAE6DF</td>
-                <td class="mono">15.0 : 1 (AAA)</td>
-              </tr>
-              <tr>
-                <td><code>--ink-secondary</code></td>
-                <td class="mono">#45433E</td>
-                <td class="mono">9.3 : 1 (AAA)</td>
-                <td class="mono">#B9B4A9</td>
-                <td class="mono">9.1 : 1 (AAA)</td>
-              </tr>
-              <tr>
-                <td><code>--ink-muted</code></td>
-                <td class="mono">#524F49</td>
-                <td class="mono">7.6 : 1 (AAA)</td>
-                <td class="mono">#A6A196</td>
-                <td class="mono">7.3 : 1 (AAA)</td>
-              </tr>
-              <tr>
-                <td><code>--accent</code> (信号红)</td>
-                <td class="mono">#B01A12</td>
-                <td class="mono">6.4 : 1 (AA+)</td>
-                <td class="mono">#F05446</td>
-                <td class="mono">5.4 : 1 (AA+)</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h2>3. 技术与部署栈</h2>
-          <ul>
-            <li><strong>静态引擎</strong>：Astro 5 静态输出模式，公开页面零 React/Vue/Svelte 运行时，仅内联一段轻量脚本负责主题切换与领域筛选。</li>
-            <li><strong>轻量化写作</strong>：<code>/studio</code> 编辑器配合 Cloudflare Pages Functions（<code>/api/publish</code>、<code>/api/upload-image</code>）与 GitHub Contents API；本地 <code>astro dev</code> 自动切换为安全本地文件系统直写。</li>
-            <li><strong>每日拉取 Worker</strong>：<code>workers/daily-curator/</code> 部署于 Cloudflare Workers，通过 Cron Trigger（<code>0 23 * * *</code> UTC）执行抓取、反 SEO 过滤、5 维评分与自动 PR 提交。</li>
-            <li><strong>开放订阅协议</strong>：提供 <a href="/rss.xml">/rss.xml</a>（原创 RSS 2.0）、<a href="/picks/rss.xml">/picks/rss.xml</a>（每日雷达 RSS 2.0）与 <a href="/feed.json">/feed.json</a>（JSON Feed 1.1）。</li>
-          </ul>
+  <div class="lw-feed-column">
+    <article class="lw-article-paper">
+      <header class="lw-article-header">
+        <div class="lw-article-meta">
+          <span>COLOPHON · TYPOGRAPHY &amp; ARCHITECTURE</span>
         </div>
+        <h1 class="lw-article-title">技术说明 (Colophon)</h1>
+        <p class="lw-article-summary">
+          记录 kraftwerk.site 的信息架构、书籍衬线排版规格、鼠尾草绿纸墨色板与 100% 静态预渲染工程约束。
+        </p>
+      </header>
+
+      <div class="prose">
+        <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">1. 信息架构与排版规划</h2>
+        <ul>
+          <li><strong>高密度学术索引</strong>：参照 LessWrong 的经典结构，采用 56px 极简顶栏、左侧常驻 210px 导航轨与 740px 主栏单行条目流，一眼即可扫描评分、标题、作者与来源域名。</li>
+          <li><strong>三栏长文阅读</strong>：文章页采用左侧 210px 粘性章节目录轨（含当前章节高亮与阅读进度）、居中 700px 书籍正文栏（<code>line-height: 1.82</code>）以及宽屏（<code>≥ 1320px</code>）右侧零 JS 旁注，中窄屏旁注自动折叠为内联注释。</li>
+          <li><strong>字体栈</strong>：站标、主标题与长文正文采用经典书籍衬线栈（ETBook / Newsreader / Georgia / Songti SC / Noto Serif SC）；界面导航与条目元数据使用无衬线栈；评分、日期与代码使用等宽体并开启 <code>tabular-nums</code>。</li>
+        </ul>
+
+        <h2>2. 纸墨色板与 WCAG AAA 对比度</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>设计令牌</th>
+              <th>亮色模式</th>
+              <th>亮色对比度</th>
+              <th>暗色模式</th>
+              <th>暗色对比度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>--bg</code> / <code>--bg-surface</code></td>
+              <td class="mono">#F8F8F8 / #FFFFFF</td>
+              <td class="mono">纸面底色</td>
+              <td class="mono">#141413 / #1B1B19</td>
+              <td class="mono">深墨底色</td>
+            </tr>
+            <tr>
+              <td><code>--ink</code> (正文)</td>
+              <td class="mono">#1F1F1F</td>
+              <td class="mono">&gt; 15.4 : 1 (AAA)</td>
+              <td class="mono">#EBEAE4</td>
+              <td class="mono">&gt; 13.4 : 1 (AAA)</td>
+            </tr>
+            <tr>
+              <td><code>--ink-secondary</code></td>
+              <td class="mono">#484846</td>
+              <td class="mono">&gt; 8.7 : 1 (AAA)</td>
+              <td class="mono">#BDBBB3</td>
+              <td class="mono">&gt; 8.8 : 1 (AAA)</td>
+            </tr>
+            <tr>
+              <td><code>--ink-muted</code></td>
+              <td class="mono">#535350</td>
+              <td class="mono">&gt; 7.3 : 1 (AAA)</td>
+              <td class="mono">#A9A79F</td>
+              <td class="mono">&gt; 7.2 : 1 (AAA)</td>
+            </tr>
+            <tr>
+              <td><code>--accent</code> (鼠尾草绿)</td>
+              <td class="mono">#426C46</td>
+              <td class="mono">&gt; 5.7 : 1 (AA+)</td>
+              <td class="mono">#5F9B65</td>
+              <td class="mono">&gt; 5.1 : 1 (AA+)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>3. 工程栈与开放订阅</h2>
+        <ul>
+          <li><strong>静态预渲染</strong>：Astro 5 纯静态输出，全部公开页零前端框架依赖、零外部 JS 包，保持极低 HTML 体积与瞬时首屏。</li>
+          <li><strong>自动化精选流水线</strong>：由 Cloudflare Workers 每日 UTC 23:00（北京时间 07:00）Cron 巡检独立博客 RSS 种子库，经反 SEO 过滤与 5 维 Rubric 校准后仅输出 <code>&gt; 9.0/10</code> 条目。</li>
+          <li><strong>开放订阅协议</strong>：<a href="/rss.xml">/rss.xml</a>（原创写作 RSS 2.0）、<a href="/picks/rss.xml">/picks/rss.xml</a>（每日精选 RSS 2.0）与 <a href="/feed.json">/feed.json</a>（JSON Feed 1.1）。</li>
+        </ul>
       </div>
-    </div>
-  </section>
+    </article>
+  </div>
 </BaseLayout>

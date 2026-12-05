@@ -11,50 +11,89 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const dateStr = post.data.date.toISOString().slice(0, 10);
+const chars = (post.body || '').replace(/\s+/g, '').length;
+const readingMinutes = Math.max(3, Math.round(chars / 380));
 ---
 
 <BaseLayout
   title={`${post.data.title} — kraftwerk.site`}
   description={post.data.summary}
+  layoutMode="reading"
 >
-  <article class="article-stage">
-    <div class="shell">
-      <div class="article-frame has-sidenotes">
-        <header class="article-header">
-          <div class="article-header-meta">
-            <a href="/writing" style="text-decoration: none;">← 返回写作目录</a>
-            <span>·</span>
-            <time datetime={dateStr}>{dateStr}</time>
-            <span>·</span>
-            <span class="badge">{post.data.category}</span>
-            {post.data.sample && <span class="badge badge-accent">示例文章</span>}
-          </div>
+  <div class="lw-reading-shell">
+    {/* Column 1: Left Sticky Table of Contents Rail (~210px) */}
+    <aside class="lw-toc-rail" aria-label="文章章节目录">
+      <div class="lw-toc-label">
+        <span>Contents · 目录</span>
+        <span id="reading-progress-pct" class="mono">0%</span>
+      </div>
+      <div class="lw-progress-track" aria-hidden="true">
+        <div id="reading-progress-fill" class="lw-progress-fill"></div>
+      </div>
 
-          <h1 class="article-title">{post.data.title}</h1>
-          <p class="article-subtitle">{post.data.summary}</p>
-        </header>
+      <nav>
+        <ul class="lw-toc-list">
+          <li>
+            <a class="lw-toc-link" href="#article-top">文首 · Top</a>
+          </li>
+          {
+            tocHeadings.map((h) => (
+              <li>
+                <a class:list={['lw-toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>
+                  {h.text}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
 
-        <div class="prose">
-          <Content />
+      <div style="margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--rule); font-size: 0.78rem;">
+        <a href="/writing" class="muted" style="text-decoration: none;">← 返回全部文章</a>
+      </div>
+    </aside>
+
+    {/* Column 2: Center Book Prose Column (max-width: 700px) + Column 3 Right Sidenotes (>= 1320px) */}
+    <article id="article-top" class="lw-article-paper">
+      <header class="lw-article-header">
+        <div class="lw-article-meta">
+          <a href="/writing" style="text-decoration: none;">全部文章</a>
+          <span>/</span>
+          <time datetime={dateStr}>{dateStr}</time>
+          <span>·</span>
+          <span>约 {readingMinutes} 分钟</span>
+          <span class="badge">{post.data.category}</span>
+          {post.data.sample && <span class="badge badge-accent">示例文章</span>}
         </div>
 
-        <footer
-          style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;"
-        >
-          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
-            {post.data.tags.map((tag) => <span class="badge">#{tag}</span>)}
-          </div>
-          <div class="mono" style="font-size: 0.8rem;">
-            <a href="/writing">全部文章</a>
-            <span class="muted"> / </span>
-            <a href="/picks">每日雷达</a>
-            <span class="muted"> / </span>
-            <a href="/rss.xml">RSS</a>
-          </div>
-        </footer>
+        <h1 class="lw-article-title">{post.data.title}</h1>
+        <p class="lw-article-summary">{post.data.summary}</p>
+      </header>
+
+      <div id="article-prose" class="prose">
+        <Content />
       </div>
-    </div>
-  </article>
+
+      <footer
+        style="margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; gap: 0.9rem; flex-wrap: wrap;"
+      >
+        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+          {post.data.tags.map((tag) => <span class="badge">#{tag}</span>)}
+        </div>
+        <div class="mono" style="font-size: 0.78rem;">
+          <a href="/writing">全部文章</a>
+          <span class="muted"> · </span>
+          <a href="/picks">每日精选</a>
+          <span class="muted"> · </span>
+          <a href="/rss.xml">RSS</a>
+        </div>
+      </footer>
+    </article>
+
+    {/* Column 3 spacer for wide-screen right sidenotes (>= 1320px) */}
+    <div aria-hidden="true"></div>
+  </div>
 </BaseLayout>

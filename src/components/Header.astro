@@ -1,42 +1,42 @@
 ---
-import { NAV_ITEMS, SITE } from '../lib/site';
+import { SITE } from '../lib/site';
 
-const currentPath = Astro.url.pathname;
-
-function isActive(href: string): boolean {
-  if (href === '/') return currentPath === '/';
-  if (href === '/rss.xml') return false;
-  return currentPath === href || currentPath.startsWith(`${href}/`);
+interface Props {
+  showDrawerOnDesktop?: boolean;
 }
+
+const { showDrawerOnDesktop = false } = Astro.props;
 ---
 
-<header class="site-header">
-  <div class="shell site-header-inner">
-    <a class="brand" href="/" aria-label="kraftwerk.site 首页">
-      <span class="brand-mark" aria-hidden="true"></span>
+<header class="lw-header">
+  <div class="lw-header-left">
+    <button
+      id="drawer-toggle"
+      class:list={['lw-drawer-btn', { 'hide-desktop': !showDrawerOnDesktop }]}
+      type="button"
+      aria-label="打开导航侧边栏"
+      aria-expanded="false"
+      aria-controls="lw-sidebar"
+    >
+      ☰
+    </button>
+    <a class="lw-wordmark" href="/" aria-label="kraftwerk.site 首页">
+      <span class="lw-wordmark-pip" aria-hidden="true"></span>
       <span>{SITE.name}</span>
     </a>
+  </div>
 
-    <nav class="site-nav" aria-label="主导航">
-      {
-        NAV_ITEMS.map((item) => (
-          <a
-            href={item.href}
-            aria-current={isActive(item.href) ? 'page' : undefined}
-          >
-            {item.label}
-          </a>
-        ))
-      }
-      <button
-        id="theme-toggle"
-        class="theme-btn"
-        type="button"
-        aria-label="切换亮色或暗色主题"
-        aria-pressed="false"
-      >
-        深墨 DARK
-      </button>
-    </nav>
+  <div class="lw-header-right">
+    <a class="lw-top-link" href="/picks" title="每日独立博客 >9.0 精选雷达">雷达</a>
+    <a class="lw-top-link" href="/rss.xml" title="订阅 RSS 2.0">RSS</a>
+    <button
+      id="theme-toggle"
+      class="lw-theme-btn"
+      type="button"
+      aria-label="切换亮色或暗色主题"
+      aria-pressed="false"
+    >
+      DARK
+    </button>
   </div>
 </header>

@@ -2,6 +2,7 @@
 import '../styles/tokens.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
 
@@ -9,13 +10,16 @@ interface Props {
   title?: string;
   description?: string;
   canonicalPath?: string;
-  extraHead?: string;
+  layoutMode?: 'sidebar' | 'reading' | 'bare';
+  noindex?: boolean;
 }
 
 const {
   title = SITE.title,
   description = SITE.description,
   canonicalPath = Astro.url.pathname,
+  layoutMode = 'sidebar',
+  noindex = false,
 } = Astro.props;
 
 const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
@@ -28,79 +32,211 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 原创写作 RSS" href="/rss.xml" />
-    <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 每日独立博客精选 RSS" href="/picks/rss.xml" />
-    <link rel="alternate" type="application/feed+json" title="kraftwerk.site — JSON Feed" href="/feed.json" />
-    <meta property="og:site_name" content={SITE.name} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:type" content="website" />
+    {
+      !noindex && (
+        <>
+          <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 原创写作 RSS" href="/rss.xml" />
+          <link rel="alternate" type="application/rss+xml" title="kraftwerk.site — 每日独立博客精选 RSS" href="/picks/rss.xml" />
+          <link rel="alternate" type="application/feed+json" title="kraftwerk.site — JSON Feed" href="/feed.json" />
+          <meta property="og:site_name" content={SITE.name} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={canonicalUrl} />
+          <meta property="og:type" content="website" />
+        </>
+      )
+    }
     <slot name="head" />
     <script is:inline>
       (function () {
         var root = document.documentElement;
         var key = 'kw-theme';
         function apply(t) {
-          if (t === 'light' || t === 'dark') {
-            root.setAttribute('data-theme', t);
-          } else {
-            root.removeAttribute('data-theme');
-          }
+          if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+          else root.removeAttribute('data-theme');
         }
-        try {
-          apply(localStorage.getItem(key));
-        } catch (e) {}
+        try { apply(localStorage.getItem(key)); } catch (e) {}
+
         document.addEventListener('DOMContentLoaded', function () {
-          var btn = document.getElementById('theme-toggle');
-          if (btn) {
-            function syncLabel() {
+          // 1. Theme toggle
+          var themeBtn = document.getElementById('theme-toggle');
+          if (themeBtn) {
+            function syncTheme() {
               var cur = root.getAttribute('data-theme');
               var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
-              btn.textContent = dark ? '纸白 LIGHT' : '深墨 DARK';
-              btn.setAttribute('aria-pressed', String(dark));
+              themeBtn.textContent = dark ? 'LIGHT' : 'DARK';
+              themeBtn.setAttribute('aria-pressed', String(dark));
             }
-            syncLabel();
-            btn.addEventListener('click', function () {
+            syncTheme();
+            themeBtn.addEventListener('click', function () {
               var cur = root.getAttribute('data-theme');
               var dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
               var next = dark ? 'light' : 'dark';
               apply(next);
               try { localStorage.setItem(key, next); } catch (e) {}
-              syncLabel();
+              syncTheme();
             });
           }
-          var pills = document.querySelectorAll('[data-domain-filter]');
-          if (pills.length) {
-            var cards = document.querySelectorAll('[data-pick-domain]');
-            var counter = document.getElementById('picks-visible-count');
-            pills.forEach(function (pill) {
-              pill.addEventListener('click', function () {
-                var target = pill.getAttribute('data-domain-filter') || 'all';
-                pills.forEach(function (p) {
-                  p.setAttribute('aria-pressed', String(p === pill));
+
+          // 2. Mobile/reading drawer sidebar toggle
+          var drawerBtn = document.getElementById('drawer-toggle');
+          var backdrop = document.getElementById('drawer-backdrop');
+          function setDrawer(open) {
+            root.classList.toggle('drawer-open', open);
+            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', String(open));
+          }
+          if (drawerBtn) {
+            drawerBtn.addEventListener('click', function () {
+              setDrawer(!root.classList.contains('drawer-open'));
+            });
+          }
+          if (backdrop) {
+            backdrop.addEventListener('click', function () { setDrawer(false); });
+          }
+
+          // 3. Homepage Frontpage tabs (all / writing / picks)
+          var feedTabs = document.querySelectorAll('[data-feed-tab]');
+          if (feedTabs.length) {
+            var feedItems = document.querySelectorAll('[data-feed-kind]');
+            feedTabs.forEach(function (tab) {
+              tab.addEventListener('click', function () {
+                var mode = tab.getAttribute('data-feed-tab') || 'all';
+                feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tab)); });
+                feedItems.forEach(function (item) {
+                  var kind = item.getAttribute('data-feed-kind');
+                  item.hidden = mode !== 'all' && kind !== mode;
                 });
-                var visible = 0;
-                cards.forEach(function (card) {
-                  var match = target === 'all' || card.getAttribute('data-pick-domain') === target;
-                  card.hidden = !match;
-                  if (match) visible += 1;
-                });
-                if (counter) counter.textContent = String(visible);
               });
             });
+          }
+
+          // 4. Picks domain + score filter (also honors ?domain=...)
+          var domainPills = document.querySelectorAll('[data-domain-filter]');
+          var scorePills = document.querySelectorAll('[data-score-filter]');
+          if (domainPills.length) {
+            var activeDomain = 'all';
+            var minScore = 9.0;
+            var pickRows = document.querySelectorAll('[data-pick-domain]');
+            var countEl = document.getElementById('picks-visible-count');
+
+            function applyPickFilters() {
+              var shown = 0;
+              pickRows.forEach(function (row) {
+                var d = row.getAttribute('data-pick-domain');
+                var sc = parseFloat(row.getAttribute('data-pick-score') || '0');
+                var match = (activeDomain === 'all' || d === activeDomain) && sc >= minScore;
+                row.hidden = !match;
+                if (match) shown += 1;
+              });
+              if (countEl) countEl.textContent = String(shown);
+            }
+
+            try {
+              var qDomain = new URLSearchParams(window.location.search).get('domain');
+              if (qDomain) {
+                var targetBtn = document.querySelector('[data-domain-filter="' + qDomain + '"]');
+                if (targetBtn) {
+                  activeDomain = qDomain;
+                  domainPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === targetBtn)); });
+                }
+              }
+            } catch (e) {}
+
+            domainPills.forEach(function (pill) {
+              pill.addEventListener('click', function () {
+                activeDomain = pill.getAttribute('data-domain-filter') || 'all';
+                domainPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                applyPickFilters();
+              });
+            });
+
+            scorePills.forEach(function (pill) {
+              pill.addEventListener('click', function () {
+                minScore = parseFloat(pill.getAttribute('data-score-filter') || '9.0');
+                scorePills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                applyPickFilters();
+              });
+            });
+
+            applyPickFilters();
+          }
+
+          // 5. Longform reading sticky ToC active section + progress bar
+          var tocLinks = document.querySelectorAll('.lw-toc-link[href^="#"]');
+          var progressFill = document.getElementById('reading-progress-fill');
+          var progressText = document.getElementById('reading-progress-pct');
+          var articleEl = document.getElementById('article-prose');
+          if (tocLinks.length && articleEl) {
+            var headings = Array.from(articleEl.querySelectorAll('h2[id], h3[id]'));
+            function setActive(id) {
+              tocLinks.forEach(function (link) {
+                link.classList.toggle('is-active', link.getAttribute('href') === '#' + id);
+              });
+            }
+            if ('IntersectionObserver' in window && headings.length) {
+              var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                  if (entry.isIntersecting) setActive(entry.target.id);
+                });
+              }, { rootMargin: '-12% 0px -72% 0px', threshold: 0 });
+              headings.forEach(function (h) { io.observe(h); });
+            }
+            if (headings[0]) setActive(headings[0].id);
+
+            function updateProgress() {
+              var rect = articleEl.getBoundingClientRect();
+              var total = Math.max(1, articleEl.scrollHeight - window.innerHeight * 0.65);
+              var pct = Math.max(0, Math.min(100, Math.round((-rect.top / total) * 100)));
+              if (progressFill) progressFill.style.width = pct + '%';
+              if (progressText) progressText.textContent = pct + '%';
+            }
+            updateProgress();
+            window.addEventListener('scroll', updateProgress, { passive: true });
           }
         });
       })();
     </script>
   </head>
   <body>
-    <Header />
-    <main id="main-content">
-      <slot />
-    </main>
-    <Footer />
+    {layoutMode !== 'bare' && <Header showDrawerOnDesktop={layoutMode === 'reading'} />}
+
+    {
+      layoutMode === 'sidebar' && (
+        <div class="lw-workspace">
+          <Sidebar />
+          <main id="main-content" class="lw-main">
+            <slot />
+          </main>
+        </div>
+      )
+    }
+
+    {
+      layoutMode === 'reading' && (
+        <>
+          <div style="display: contents;">
+            <div class="lw-reading-drawer-host">
+              <Sidebar />
+            </div>
+          </div>
+          <main id="main-content" style="flex: 1 0 auto;">
+            <slot />
+          </main>
+        </>
+      )
+    }
+
+    {
+      layoutMode === 'bare' && (
+        <main id="main-content" style="flex: 1 0 auto;">
+          <slot />
+        </main>
+      )
+    }
+
+    {layoutMode !== 'bare' && <Footer />}
   </body>
 </html>

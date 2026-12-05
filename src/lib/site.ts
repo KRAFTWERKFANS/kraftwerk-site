@@ -1,22 +1,25 @@
 export const SITE = {
-  name: 'KRAFTWERK.SITE',
+  name: 'KRAFTWERK',
   domain: 'kraftwerk.site',
   url: 'https://kraftwerk.site',
-  title: 'kraftwerk.site — 独立写作与每日小网雷达',
+  title: 'kraftwerk.site — 独立写作与每日小网精选',
   description:
-    '瑞士网格索引与暖白纸感长文阅读的个人博客，以及每日自动扫描全网独立博客、仅收录 >9.0/10 思想与一手洞察的精选雷达。',
+    '安静、克制、高信息密度的个人独立写作站，以及每日扫描全网独立博客、严格仅收录 >9.0/10 思想与一手洞察的精选雷达。',
   author: 'Kraftwerk',
   language: 'zh-CN',
   picksThreshold: 9.0,
   picksDailyLimit: 5,
 } as const;
 
-export const NAV_ITEMS = [
-  { href: '/writing', label: '写作', en: 'Writing' },
-  { href: '/picks', label: '每日雷达', en: 'Daily Radar' },
-  { href: '/studio', label: '发布', en: 'Studio' },
-  { href: '/about', label: '关于', en: 'About' },
-  { href: '/rss.xml', label: 'RSS', en: 'RSS' },
+export const SIDEBAR_PRIMARY_ITEMS = [
+  { href: '/', label: '首页', sub: 'Frontpage' },
+  { href: '/picks', label: '每日精选', sub: 'Curated' },
+  { href: '/writing', label: '全部文章', sub: 'All Posts' },
+] as const;
+
+export const SIDEBAR_SECONDARY_ITEMS = [
+  { href: '/about', label: '关于与标准', sub: 'About' },
+  { href: '/colophon', label: '技术说明', sub: 'Colophon' },
 ] as const;
 
 export interface RubricDimension {

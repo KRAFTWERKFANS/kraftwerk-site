@@ -1,0 +1,74 @@
+---
+import { DOMAINS } from '../lib/categories';
+import { SIDEBAR_PRIMARY_ITEMS, SIDEBAR_SECONDARY_ITEMS } from '../lib/site';
+
+const currentPath = Astro.url.pathname;
+
+function isCurrent(href: string): boolean {
+  if (href === '/') return currentPath === '/';
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+}
+---
+
+<aside id="lw-sidebar" class="lw-sidebar" aria-label="站点侧边导航">
+  <div class="lw-nav-group">
+    <div class="lw-nav-heading">Navigate</div>
+    <ul class="lw-nav-list">
+      {
+        SIDEBAR_PRIMARY_ITEMS.map((item) => (
+          <li>
+            <a
+              class="lw-nav-link"
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+            >
+              <span>{item.label}</span>
+              <span class="lw-nav-sub">{item.sub}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <hr class="lw-nav-divider" />
+
+  <div class="lw-nav-group">
+    <div class="lw-nav-heading">专题系列 · Topics</div>
+    <ul class="lw-nav-list">
+      {
+        DOMAINS.map((d) => (
+          <li>
+            <a class="lw-nav-link" href={`/picks?domain=${d.id}`}>
+              <span>{d.zh}</span>
+              <span class="lw-nav-sub">{d.index}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <hr class="lw-nav-divider" />
+
+  <div class="lw-nav-group">
+    <div class="lw-nav-heading">Meta</div>
+    <ul class="lw-nav-list">
+      {
+        SIDEBAR_SECONDARY_ITEMS.map((item) => (
+          <li>
+            <a
+              class="lw-nav-link"
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+            >
+              <span>{item.label}</span>
+              <span class="lw-nav-sub">{item.sub}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</aside>
+<div id="drawer-backdrop" class="lw-backdrop" aria-hidden="true"></div>

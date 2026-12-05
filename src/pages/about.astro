@@ -9,95 +9,93 @@ const domainDist: Record<string, number> = seedData.domainDistribution;
 
 <BaseLayout
   title="关于与评分标准 — kraftwerk.site"
-  description="kraftwerk.site 站点宣言、5 维 10 分制独立博客评分标准与一手验证种子信源目录。"
+  description="kraftwerk.site 站点宣言、10 分制 5 维加权独立博客评分标准与一手验证种子信源目录。"
 >
-  <section class="swiss-hero">
-    <div class="shell swiss-hero-grid">
-      <div>
-        <div class="kicker">SECTION 03 · MANIFESTO &amp; SCORING RUBRIC</div>
-        <h1>关于 kraftwerk.site</h1>
+  <div class="lw-feed-column">
+    <article class="lw-article-paper">
+      <header class="lw-article-header">
+        <div class="lw-article-meta">
+          <span>ABOUT &amp; SCORING RUBRIC</span>
+          <span>·</span>
+          <span>KRAFTWERK.SITE</span>
+        </div>
+        <h1 class="lw-article-title">关于与评分标准</h1>
+        <p class="lw-article-summary">
+          一个拒绝信息流噪音、回归经典书籍排版与开放 RSS 协议的个人写作空间，以及一台每日在全网独立博客里淘洗 &gt;9.0/10 思想密度的自动雷达。
+        </p>
+      </header>
+
+      <div class="prose">
+        <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">站点宣言</h2>
+        <p>
+          开放网络（Open Web）最有价值的思考往往并不存在于算法驱动的超级平台，而散落在由研究者、批评家、工程师与作家独立维护的个人域名与原生 RSS 源之中。<code>kraftwerk.site</code> 只做两件克制的事：
+        </p>
+        <ul>
+          <li><strong>个人长文写作</strong>：以纯文本 Markdown 存档，专注书籍感长文阅读体验、粘性章节目录与宽屏旁注。</li>
+          <li><strong>每日独立博客雷达</strong>：每日巡检一手验证的独立博客 RSS 与小网发现入口，宁缺毋滥，严格仅推荐加权分 &gt; 9.0/10 的作品。</li>
+        </ul>
+
+        <h2 id="rubric">10 分制 5 维加权评分标准（仅 &gt; 9.0 入选）</h2>
+        <p>
+          每日拉取流水线先完成 URL 规范化、历史去重、域名黑名单与反 SEO 农场规则筛除，再按以下 5 个正交维度独立打分。加权总分严格高于 <code>9.00 / 10</code> 方可进入当日精选，且每日硬上限为 5 篇。
+        </p>
       </div>
-      <p class="swiss-hero-lead">
-        一个拒绝信息流焦虑、回到纯文本与开放 RSS 协议的个人写作空间，以及一台每天在全网独立博客里淘洗 &gt;9.0/10 思想密度的自动雷达。
-      </p>
-    </div>
-  </section>
 
-  <section class="swiss-section">
-    <div class="shell">
-      <div class="article-frame">
-        <div class="prose">
-          <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">站点宣言</h2>
-          <p>
-            我们相信开放网络（Open Web）最有价值的内容并不存在于算法驱动的超级平台，而散落在成千上万个由研究者、创作者、工程师与批评家独立维护的个人域名之中。<code>kraftwerk.site</code> 同时承担两个克制的角色：
-          </p>
-          <ul>
-            <li><strong>个人长文归档</strong>：Git 与 Markdown 原生驱动，零外部前端框架，用瑞士 1px 网格管理索引，用 680px 暖白纸面与桌面端右侧旁注服务专注阅读。</li>
-            <li><strong>每日独立博客雷达</strong>：每日自动巡检经一手验证的独立博客 RSS 与小网发现入口，宁缺毋滥，严格仅推荐加权分 &gt; 9.0/10 的作品。</li>
-          </ul>
-
-          <h2 id="rubric">10 分制 5 维加权评分标准（仅 &gt; 9.0 入选）</h2>
-          <p>
-            每日拉取流水线在完成 URL 规范化、历史去重、黑名单与反 SEO 农场规则筛除后，会按照以下 5 个正交维度对候选长文进行独立评分。加权总分严格高于 <code>9.00 / 10</code> 方可进入当日精选，且每日硬上限为 5 篇。
-          </p>
-        </div>
-
-        <div class="rubric-grid">
-          {
-            RUBRIC_DIMENSIONS.map((dim, idx) => (
-              <div class="rubric-cell">
-                <div class="kicker">0{idx + 1} · {dim.en}</div>
-                <div class="rubric-weight">{dim.weightLabel}</div>
-                <h3 style="margin: 0.45rem 0 0.4rem; font-size: 1rem;">{dim.zh}</h3>
-                <p class="secondary" style="margin: 0; font-size: 0.85rem; line-height: 1.6;">
-                  {dim.criteria}
-                </p>
-              </div>
-            ))
-          }
-        </div>
-
-        <div class="prose">
-          <h2>版权与 SEO 隔离原则</h2>
-          <p>
-            本站绝不抓取展示任何第三方文章的正文全文，也不做全文镜像或翻译搬运。每条精选仅包含标题、作者、来源独立域名、发布日期、分项得分、不超过 200 字的中文策展导读、一句短摘录以及带 <code>rel="noopener noreferrer"</code> 的原文直链，把全部阅读流量归还给独立博客作者。
-          </p>
-
-          <h2>一手验证的种子信源库（{seedData.totalSources} 个存活源）</h2>
-          <p>
-            站点种子库 <code>data/seed-sources.json</code> 与 <code>data/seed-sources.opml</code> 均匀覆盖 8 大领域，全部经过实时 HTTP 200 与有效 RSS/Atom XML 校验，并整合 5 个小网发现入口（Marginalia Search、Kagi Small Web、ooh.directory、feedle、Bear Blog）。
-          </p>
-
-          <table>
-            <thead>
-              <tr>
-                <th>序号</th>
-                <th>学科领域</th>
-                <th>已验证 RSS 数</th>
-                <th>聚焦方向</th>
-              </tr>
-            </thead>
-            <tbody>
-              {
-                DOMAINS.map((d) => (
-                  <tr>
-                    <td class="mono" style="color: var(--accent);">{d.index}</td>
-                    <td><strong>{d.zh}</strong> ({d.en})</td>
-                    <td class="mono">
-                      {domainDist[d.id] ?? 0}
-                    </td>
-                    <td>{d.description}</td>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-
-          <p>
-            想了解字体、Flexoki 纸墨色板对比度与构建架构，请查阅 <a href="/colophon">Colophon</a>。
-          </p>
-        </div>
+      <div class="rubric-grid">
+        {
+          RUBRIC_DIMENSIONS.map((dim, idx) => (
+            <div class="rubric-cell">
+              <div class="mono muted" style="font-size: 0.68rem;">0{idx + 1} · {dim.en}</div>
+              <div class="rubric-weight">{dim.weightLabel}</div>
+              <h3 style="margin: 0.4rem 0 0.35rem; font-size: 0.94rem;">{dim.zh}</h3>
+              <p class="secondary" style="margin: 0; font-size: 0.8rem; line-height: 1.58;">
+                {dim.criteria}
+              </p>
+            </div>
+          ))
+        }
       </div>
-    </div>
-  </section>
+
+      <div class="prose">
+        <h2>版权与 SEO 隔离原则</h2>
+        <p>
+          本站绝不抓取展示任何第三方文章的正文全文，也不做全文镜像或翻译搬运。每条精选仅保留标题、作者、来源独立域名、发布日期、分项评分、简短中文策展导读、一句短摘录以及带 <code>rel="noopener noreferrer"</code> 的原文直链，把全部阅读流量归还给原作者。
+        </p>
+
+        <h2>一手验证的种子信源库（{seedData.totalSources} 个存活源）</h2>
+        <p>
+          种子信源库 <code>data/seed-sources.json</code> 与 <code>data/seed-sources.opml</code> 均匀覆盖 8 大领域，全部经过实时 HTTP 200 与有效 RSS/Atom XML 验证，并整合 5 个小网发现入口（Marginalia Search、Kagi Small Web、ooh.directory、feedle、Bear Blog）。
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>学科领域</th>
+              <th>已验证 RSS</th>
+              <th>聚焦方向</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              DOMAINS.map((d) => (
+                <tr>
+                  <td class="mono" style="color: var(--accent);">{d.index}</td>
+                  <td>
+                    <a href={`/picks?domain=${d.id}`}><strong>{d.zh}</strong></a> ({d.en})
+                  </td>
+                  <td class="mono">{domainDist[d.id] ?? 0}</td>
+                  <td>{d.description}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+
+        <p>
+          更多关于视觉排版、色彩对比度与静态技术栈的细节，请参阅 <a href="/colophon">技术说明 (Colophon)</a>。
+        </p>
+      </div>
+    </article>
+  </div>
 </BaseLayout>
