@@ -65,10 +65,10 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 8 DOMAINS · &gt; 9.0</span>
-          <span class="mono">点击任意行展开导读与 5 维评分</span>
+          <span class="mono">悬停预览导读与 5 维评分图 · 点击直达阅读全文</span>
         </div>
 
-        {allPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx === 0} />)}
+        {allPicks.map((pick) => <PickRow pick={pick} />)}
       </div>
     </section>
   </div>

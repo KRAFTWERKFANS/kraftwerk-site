@@ -668,7 +668,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             window.addEventListener('scroll', updateProgress, { passive: true });
           }
 
-          // 8. Non-Intercepting Hover Visual Preview Card (Bug 2 Fix: pointer-events: none + zero click/expand conflict)
+          // 8. Non-Intercepting Hover Visual Preview Card (Sole Preview UX: pointer-events: none + zero click conflict)
           var previewCard = document.getElementById('kw-hover-preview');
           var previewTriggers = document.querySelectorAll('[data-hover-preview]');
           if (previewCard && previewTriggers.length) {
@@ -678,16 +678,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var lastPointerX = 0;
             var usedKeyboard = false;
             var fineHoverMq = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
-
-            function isTriggerExpanded(triggerEl) {
-              if (!triggerEl) return false;
-              var detailsEl = triggerEl.closest ? triggerEl.closest('details') : null;
-              if (detailsEl && detailsEl.open) return true;
-              if (triggerEl.classList.contains('is-expanded')) return true;
-              if (detailsEl && detailsEl.classList.contains('is-expanded')) return true;
-              if (triggerEl.getAttribute('aria-expanded') === 'true') return true;
-              return false;
-            }
 
             function esc(str) {
               return String(str == null ? '' : str)
@@ -1004,7 +994,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
                   '<div class="kw-preview-foot">' +
                   '<span class="kw-preview-tags">' + tagsHtml + '</span>' +
-                  '<span class="mono muted">点击阅读 · Esc 关闭</span>' +
+                  '<span class="mono muted">点击阅读全文 → · Esc 关闭</span>' +
                   '</div>'
                 );
               }
@@ -1034,7 +1024,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 ' · <strong>' + esc(data.sourceName) + '</strong>' +
                 (data.readingMinutes ? ' · ' + esc(data.readingMinutes) + ' min' : '') +
                 '</span>' +
-                '<span class="mono muted">Esc 关闭</span>' +
+                '<span class="mono muted">点击阅读全文 ↗ · Esc 关闭</span>' +
                 '</div>'
               );
             }
@@ -1088,10 +1078,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function showPreviewFor(triggerEl, pointerX) {
               if (root.classList.contains('kw-cover-open')) return;
-              if (isTriggerExpanded(triggerEl)) {
-                hidePreviewImmediate();
-                return;
-              }
               var raw = triggerEl.getAttribute('data-hover-preview');
               if (!raw) return;
               var data;
@@ -1120,15 +1106,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             function scheduleShow(triggerEl, pointerX, delayMs) {
               clearTimeout(showTimer);
               showTimer = null;
-              if (isTriggerExpanded(triggerEl)) {
-                hidePreviewImmediate();
-                return;
-              }
               showTimer = setTimeout(function () {
-                if (isTriggerExpanded(triggerEl)) {
-                  hidePreviewImmediate();
-                  return;
-                }
                 showPreviewFor(triggerEl, pointerX);
               }, delayMs);
             }
@@ -1147,37 +1125,24 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true, capture: true });
 
             document.addEventListener('touchstart', hidePreviewImmediate, { passive: true });
+            window.addEventListener('wheel', hidePreviewImmediate, { passive: true });
             window.addEventListener('scroll', function () {
               if (previewCard.classList.contains('is-visible')) hidePreviewImmediate();
             }, { passive: true });
             window.addEventListener('resize', hidePreviewImmediate, { passive: true });
-
-            // Immediately hide preview when ANY <details> expands/toggles
-            document.querySelectorAll('details.lw-pick-details').forEach(function (det) {
-              det.addEventListener('toggle', function () {
-                hidePreviewImmediate();
-                det.classList.toggle('is-expanded', det.open);
-              });
-            });
+            window.addEventListener('blur', hidePreviewImmediate);
+            window.addEventListener('pagehide', hidePreviewImmediate);
 
             previewTriggers.forEach(function (trigger) {
               trigger.addEventListener('pointerenter', function (ev) {
                 if (ev.pointerType === 'touch') return;
                 if (fineHoverMq && !fineHoverMq.matches) return;
-                if (isTriggerExpanded(trigger)) {
-                  hidePreviewImmediate();
-                  return;
-                }
                 lastPointerX = ev.clientX || 0;
                 scheduleShow(trigger, lastPointerX, SHOW_DELAY);
               });
 
               trigger.addEventListener('mouseenter', function (ev) {
                 if (fineHoverMq && !fineHoverMq.matches) return;
-                if (isTriggerExpanded(trigger)) {
-                  hidePreviewImmediate();
-                  return;
-                }
                 if (activeTrigger === trigger && previewCard.classList.contains('is-visible')) {
                   return;
                 }
@@ -1192,10 +1157,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               });
 
               trigger.addEventListener('focusin', function () {
-                if (isTriggerExpanded(trigger)) {
-                  hidePreviewImmediate();
-                  return;
-                }
                 if (!usedKeyboard && !(trigger.matches && trigger.matches(':focus-visible'))) return;
                 scheduleShow(trigger, 0, SHOW_DELAY);
               });

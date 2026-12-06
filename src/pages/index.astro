@@ -142,9 +142,8 @@ const writingPalette = getDomainPalette('writing');
               .join(' ')
               .toLowerCase();
             return (
-              <a
+              <article
                 class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-media-right': idx % 2 === 1 }]}
-                href={`/writing/${post.id}/`}
                 data-feed-kind="writing"
                 data-pick-tier="original"
                 data-search-text={searchBlob}
@@ -187,10 +186,16 @@ const writingPalette = getDomainPalette('writing');
                       <span aria-hidden="true">·</span>
                       <span class="mono">约 {estimateMinutes(post.body)} min</span>
                     </span>
-                    <span class="kw-card-expand-cue">阅读全文 →</span>
+                    <a
+                      class="kw-card-read-link is-internal"
+                      href={`/writing/${post.id}/`}
+                      aria-label={`阅读全文：${post.data.title}`}
+                    >
+                      阅读全文 →
+                    </a>
                   </div>
                 </div>
-              </a>
+              </article>
             );
           })
         }

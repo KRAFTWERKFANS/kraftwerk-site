@@ -34,7 +34,7 @@ const indieCount = allPicks.length - mainstreamCount;
       </div>
 
       <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
-        不设死板日更配额，后台全时段自动扫描主流深度媒体与独立博客信源池；经跨轮去重、反内容农场过滤与 5 维加权评分，仅当发现严格高于 9.0/10 且优于该板块当前门槛的更佳文章时自动收录（当前累计 {allPicks.length} 篇）。绝不搬运原文全文，点击条目展开中文导读与分项评分，阅读请直达原作者站点。
+        不设死板日更配额，后台全时段自动扫描主流深度媒体与独立博客信源池；经跨轮去重、反内容农场过滤与 5 维加权评分，仅当发现严格高于 9.0/10 且优于该板块当前门槛的更佳文章时自动收录（当前累计 {allPicks.length} 篇）。绝不搬运原文全文，鼠标悬停即览完整中文导读与 5 维评分图谱，点击条目直达原作者站点阅读全文。
       </p>
 
       <div class="lw-filter-bar" role="toolbar" aria-label="按学科板块筛选">
@@ -82,10 +82,10 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 8 DOMAINS · &gt; 9.0</span>
-          <span class="mono">点击任意行展开导读与 5 维评分</span>
+          <span class="mono">悬停预览导读与 5 维评分图 · 点击直达阅读全文</span>
         </div>
 
-        {allPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx === 0} />)}
+        {allPicks.map((pick) => <PickRow pick={pick} />)}
       </div>
     </section>
 

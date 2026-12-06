@@ -65,10 +65,10 @@ const indieCount = domainPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">DOMAIN {domain.index} · TOP {domainPicks.length}</span>
-          <span class="mono">点击任意行展开中文导读与 5 维评分</span>
+          <span class="mono">悬停预览中文导读与 5 维评分图 · 点击直达阅读全文</span>
         </div>
 
-        {domainPicks.map((pick, idx) => <PickRow pick={pick} defaultOpen={idx < 2} />)}
+        {domainPicks.map((pick) => <PickRow pick={pick} />)}
       </div>
     </section>
 

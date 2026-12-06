@@ -39,33 +39,42 @@ function estimateMinutes(body: string | undefined): number {
       <div class="lw-list-box">
         {
           posts.map((post) => (
-            <div style="border-bottom: 1px solid var(--rule);">
-              <a
-                class="lw-row"
-                href={`/writing/${post.id}/`}
-                style="border-bottom: 0;"
-                data-hover-preview={JSON.stringify(buildWritingPreview(post))}
-              >
-                <span class="lw-row-score is-original">原创</span>
-                <span class="lw-row-title-wrap">
+            <article
+              class="lw-pick-item lw-writing-item"
+              data-hover-preview={JSON.stringify(buildWritingPreview(post))}
+            >
+              <span class="lw-row-score is-original">原创</span>
+
+              <div class="lw-pick-main">
+                <div class="lw-row-title-wrap">
                   <span class="lw-row-title">{post.data.title}</span>
                   <span class="lw-domain-chip">{post.data.category}</span>
                   {post.data.sample && <span class="lw-domain-chip">示例</span>}
-                </span>
-                <span class="lw-row-meta">
-                  <span class="mono">{estimateMinutes(post.body)} min</span>
-                  <time class="mono" datetime={formatDate(post.data.date)}>
-                    {formatDate(post.data.date)}
-                  </time>
-                </span>
-              </a>
-              <p
-                class="muted"
-                style="margin: 0; padding: 0 1rem 0.78rem 4.35rem; font-size: 0.85rem; line-height: 1.6;"
-              >
-                {post.data.summary}
-              </p>
-            </div>
+                </div>
+
+                <p class="lw-pick-summary-line">{post.data.summary}</p>
+
+                <div class="lw-pick-item-foot">
+                  <span class="lw-row-meta">
+                    <span>{SITE.brandZh}</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="mono">约 {estimateMinutes(post.body)} min</span>
+                    <span aria-hidden="true">·</span>
+                    <time class="mono" datetime={formatDate(post.data.date)}>
+                      {formatDate(post.data.date)}
+                    </time>
+                  </span>
+
+                  <a
+                    class="lw-read-link is-internal"
+                    href={`/writing/${post.id}/`}
+                    aria-label={`阅读全文：${post.data.title}`}
+                  >
+                    阅读全文 →
+                  </a>
+                </div>
+              </div>
+            </article>
           ))
         }
       </div>

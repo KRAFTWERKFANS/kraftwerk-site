@@ -448,6 +448,80 @@ function verifyDistBuild() {
     fail('V6 Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
   }
 
+  // Zero-conflict direct "阅读全文" links & ZERO <details> drawers across all public article listings
+  const pickFiles = fs
+    .readdirSync(path.join(ROOT, 'src', 'data', 'picks'))
+    .filter((f) => f.endsWith('.json'));
+  const validPickUrls = new Set();
+  for (const pf of pickFiles) {
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', pf), 'utf8'));
+    for (const p of raw.picks || []) {
+      if (p?.url) validPickUrls.add(p.url);
+    }
+  }
+
+  const listingPages = [
+    'index.html',
+    'library/index.html',
+    ...EIGHT_DOMAINS.map((d) => `library/${d}/index.html`),
+    'picks/index.html',
+    'writing/index.html',
+  ];
+  const detailsLeaks = [];
+  const expandLabelLeaks = [];
+  const badReadLinks = [];
+  for (const lp of listingPages) {
+    const fullPath = path.join(DIST, lp);
+    if (!fs.existsSync(fullPath)) continue;
+    const h = fs.readFileSync(fullPath, 'utf8');
+    const noScripts = h.replace(/<script[\s\S]*?<\/script>/gi, '');
+    if (/<details\b/i.test(noScripts)) detailsLeaks.push(lp);
+    if (/展开详情|收起详情|查看详情|阅读原文/.test(noScripts)) expandLabelLeaks.push(lp);
+    if (lp === 'index.html' || lp === 'library/index.html') {
+      const readLinkRe = /<a\b[^>]*class="[^"]*(?:kw-card-read-link|lw-read-link)[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      let lm;
+      let pickLinkCount = 0;
+      let writingLinkCount = 0;
+      while ((lm = readLinkRe.exec(noScripts)) !== null) {
+        const href = lm[1].replace(/&amp;/g, '&');
+        const label = lm[2].replace(/<[^>]+>/g, '').trim();
+        if (href.startsWith('http://') || href.startsWith('https://')) {
+          pickLinkCount += 1;
+          if (!label.includes('阅读全文') || !validPickUrls.has(href)) {
+            badReadLinks.push(`${lp}:pick(${label} -> ${href})`);
+          }
+        } else if (href.startsWith('/writing/')) {
+          writingLinkCount += 1;
+          if (!label.includes('阅读全文')) {
+            badReadLinks.push(`${lp}:writing(${label} -> ${href})`);
+          }
+        } else {
+          badReadLinks.push(`${lp}:unexpected(${label} -> ${href})`);
+        }
+      }
+      if (pickLinkCount < validPickUrls.size) {
+        badReadLinks.push(`${lp}:pickLinkCount=${pickLinkCount} < ${validPickUrls.size}`);
+      }
+      if (lp === 'index.html' && writingLinkCount < 1) {
+        badReadLinks.push(`${lp}:missing writing 阅读全文 links`);
+      }
+    }
+    if (lp === 'writing/index.html' && !noScripts.includes('阅读全文 →')) {
+      badReadLinks.push('writing/index.html:missing 阅读全文 →');
+    }
+  }
+  if (detailsLeaks.length === 0 && expandLabelLeaks.length === 0 && badReadLinks.length === 0) {
+    pass(
+      'Zero <details> drawers & 100% direct "阅读全文" links verified across /, /library/, 8 domains, /picks/, /writing/',
+      `${validPickUrls.size} real pick URLs verified`
+    );
+  } else {
+    fail(
+      'Zero <details> & direct 阅读全文 audit',
+      `detailsLeaks=[${detailsLeaks.join(', ')}], expandLeaks=[${expandLabelLeaks.join(', ')}], badLinks=[${badReadLinks.slice(0, 6).join('; ')}]`
+    );
+  }
+
   // V7 Homepage Bento layout, Search bar, 4K Twin Peaks Angel Cinema Frame & Bottom Sticky-Note Guestbook Wall
   const hasV7Homepage =
     indexHtml.includes('id="kw-site-search"') &&
@@ -2121,11 +2195,35 @@ async function verifyHeadlessBrowser() {
     assert.equal(v6Dom.hasLegacyReopen, false);
     pass('Headless Chrome V6 sidebar (信息流+8板块 / 个人写作) & header 反馈 link verified');
 
-    // Hover a collapsed Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none -> CLICK to expand -> preview IMMEDIATELY hides & stays hidden while expanded!
+    // Hover a Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none + unobstructed direct "阅读全文" link -> wheel & click immediately hide preview
     const pickHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('details.lw-pick-details:not([hidden]) > .lw-pick-summary[data-hover-preview]');
-      if (!target) return { ok: false, reason: 'no visible pick trigger' };
-      const details = target.closest('details');
+      const detailsCount = document.querySelectorAll('details').length;
+      const streamText = document.getElementById('kw-bento-stream')?.textContent || '';
+      const hasExpandLabel = /展开详情|收起详情|查看详情|阅读原文/.test(streamText);
+      const visiblePicks = Array.from(document.querySelectorAll('.kw-bento-pick:not([hidden])'));
+      const allPickLinksValid = visiblePicks.length > 0 && visiblePicks.every((card) => {
+        const a = card.querySelector('a.kw-card-read-link');
+        return Boolean(
+          a &&
+          a.textContent.trim() === '阅读全文 ↗' &&
+          /^https?:\\/\\//.test(a.getAttribute('href') || '') &&
+          a.getAttribute('target') === '_blank' &&
+          (a.getAttribute('rel') || '').includes('noopener')
+        );
+      });
+      const visibleWritings = Array.from(document.querySelectorAll('.kw-bento-writing:not([hidden])'));
+      const allWritingLinksValid = visibleWritings.length > 0 && visibleWritings.every((card) => {
+        const a = card.querySelector('a.kw-card-read-link');
+        return Boolean(
+          a &&
+          a.textContent.trim() === '阅读全文 →' &&
+          (a.getAttribute('href') || '').startsWith('/writing/')
+        );
+      });
+
+      const target = document.querySelector('.kw-bento-pick[data-hover-preview]:not([hidden])');
+      if (!target) return { ok: false, reason: 'no visible pick card' };
+      const readLink = target.querySelector('a.kw-card-read-link');
       target.scrollIntoView({ behavior: 'instant', block: 'center' });
       await new Promise((res) => setTimeout(res, 80));
       const r = target.getBoundingClientRect();
@@ -2138,7 +2236,7 @@ async function verifyHeadlessBrowser() {
       const radarLabels = card ? card.querySelectorAll('.kw-radar-svg .kw-radar-label').length : 0;
       const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
       const scoreBadge = card ? (card.querySelector('.kw-preview-score')?.textContent || '').trim() : '';
-      const visibleBeforeClick = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
+      const visibleOnHover = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
       const pointerEvents = cardCs ? cardCs.pointerEvents : '';
       const withinViewport = Boolean(
         cardRect &&
@@ -2150,27 +2248,39 @@ async function verifyHeadlessBrowser() {
       );
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
 
-      // Click to expand article: hover card MUST immediately disappear and details MUST open
-      target.click();
-      await new Promise((res) => setTimeout(res, 60));
-      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
-      const detailsOpenAfterClick = Boolean(details && details.open);
+      // Verify hover preview does NOT intercept pointer hit-testing on the "阅读全文" link
+      const lr = readLink ? readLink.getBoundingClientRect() : null;
+      const hitEl = lr ? document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2) : null;
+      const linkUnobstructed = Boolean(hitEl && readLink && (hitEl === readLink || readLink.contains(hitEl) || target.contains(hitEl)) && hitEl.id !== 'kw-hover-preview' && !hitEl.closest('#kw-hover-preview'));
 
-      // Re-hover while expanded: hover card MUST NOT reappear
+      // Verify wheel scroll immediately hides preview
+      window.dispatchEvent(new WheelEvent('wheel', { deltaY: 60, bubbles: true }));
+      await new Promise((res) => setTimeout(res, 40));
+      const hiddenAfterWheel = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
+
+      // Re-hover then click "阅读全文" (intercepted cleanly to avoid opening external tab) -> click fires & preview hides immediately
       target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 250));
-      const stillHiddenWhileOpen = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
-
-      // Close details back cleanly
-      if (details && details.open) target.click();
+      await new Promise((res) => setTimeout(res, 270));
+      let clickFired = false;
+      const preventNav = (ev) => { clickFired = true; ev.preventDefault(); };
+      readLink.addEventListener('click', preventNav, { once: true });
+      readLink.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+      readLink.click();
+      await new Promise((res) => setTimeout(res, 40));
+      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
 
       return {
         ok: true,
-        visibleBeforeClick,
+        detailsCount,
+        hasExpandLabel,
+        allPickLinksValid,
+        allWritingLinksValid,
+        visibleOnHover,
         pointerEvents,
+        linkUnobstructed,
+        hiddenAfterWheel,
+        clickFired,
         hiddenAfterClick,
-        detailsOpenAfterClick,
-        stillHiddenWhileOpen,
         hasRadar: Boolean(radarPoly && (radarPoly.getAttribute('points') || '').split(' ').length === 5),
         radarLabels,
         hasThumb,
@@ -2180,11 +2290,16 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
     assert.equal(pickHoverRes.ok, true);
-    assert.equal(pickHoverRes.visibleBeforeClick, true, 'Pick hover card must appear after >180ms');
+    assert.equal(pickHoverRes.detailsCount, 0, 'Homepage must have 0 <details> drawers');
+    assert.equal(pickHoverRes.hasExpandLabel, false, 'Homepage must not display 展开详情/收起详情/查看详情/阅读原文');
+    assert.equal(pickHoverRes.allPickLinksValid, true, 'All visible homepage pick cards must have valid external 阅读全文 ↗ links');
+    assert.equal(pickHoverRes.allWritingLinksValid, true, 'All visible homepage writing cards must have valid internal 阅读全文 → links');
+    assert.equal(pickHoverRes.visibleOnHover, true, 'Pick hover card must appear after >180ms');
     assert.equal(pickHoverRes.pointerEvents, 'none', 'Hover preview MUST have pointer-events: none');
-    assert.equal(pickHoverRes.hiddenAfterClick, true, 'Clicking article MUST immediately hide hover preview (aria-hidden=true)');
-    assert.equal(pickHoverRes.detailsOpenAfterClick, true, 'Clicking article summary MUST expand details cleanly');
-    assert.equal(pickHoverRes.stillHiddenWhileOpen, true, 'Hovering an already-expanded article MUST NOT reopen preview card');
+    assert.equal(pickHoverRes.linkUnobstructed, true, 'Hover preview MUST NOT obstruct hit-testing on 阅读全文 link');
+    assert.equal(pickHoverRes.hiddenAfterWheel, true, 'Wheel scroll MUST immediately hide hover preview');
+    assert.equal(pickHoverRes.clickFired, true, '阅读全文 link must be legally clickable');
+    assert.equal(pickHoverRes.hiddenAfterClick, true, 'Clicking 阅读全文 MUST immediately hide hover preview');
     assert.equal(pickHoverRes.hasRadar, true, 'Pick hover card must render 5-vertex SVG radar polygon');
     assert.equal(pickHoverRes.radarLabels, 5, 'Radar chart must show all 5 dimension labels');
     assert.equal(pickHoverRes.hasThumb, true, 'Pick hover card must render visual thumbnail or domain artwork');
@@ -2194,7 +2309,7 @@ async function verifyHeadlessBrowser() {
 
     // Hover a personal writing Bento card -> verify section structure bar + reading depth visualization
     const writingHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('.lw-row[data-feed-kind="writing"][data-hover-preview]:not([hidden])');
+      const target = document.querySelector('.kw-bento-writing[data-feed-kind="writing"][data-hover-preview]:not([hidden])');
       if (!target) return { ok: false, reason: 'no writing trigger' };
       target.scrollIntoView({ behavior: 'instant', block: 'center' });
       await new Promise((res) => setTimeout(res, 80));
@@ -2224,7 +2339,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(writingHoverRes.hasThumb, true, 'Writing hover card must render cover or editorial SVG visual');
     assert.equal(writingHoverRes.withinViewport, true, 'Writing hover card must stay within viewport');
     pass(
-      'Headless Chrome V7 Zero-Conflict Hover Preview (pointer-events:none, click-expand instant hide, skip when open)',
+      'Headless Chrome Zero-Conflict Hover Preview & Direct "阅读全文" Links on / (0 <details>, pointer-events:none, wheel/click hide)',
       `score=${pickHoverRes.scoreBadge}, radarLabels=${pickHoverRes.radarLabels}, writingSections=${writingHoverRes.sectionsCount}`
     );
 
@@ -2276,6 +2391,68 @@ async function verifyHeadlessBrowser() {
     pass(
       'Headless Chrome V7 Bento widgets, Twin Peaks frame, live search & bottom sticky-note 留言墙 verified',
       `search ${v7DomRes.beforeCount}->${v7DomRes.filteredCount}->${v7DomRes.restoredCount}, stickyNotes=${v7DomRes.stickyCount}`
+    );
+
+    // Check /library/ page: 0 <details> drawers, all "阅读全文 ↗" links valid, hover preview works with pointer-events:none, 0 overflow
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
+    await new Promise((r) => setTimeout(r, 550));
+    const libraryCheck = await cdp.evaluate(`(async () => {
+      const detailsCount = document.querySelectorAll('details').length;
+      const items = Array.from(document.querySelectorAll('.lw-pick-item:not([hidden])'));
+      const allValid = items.length >= 80 && items.every((item) => {
+        const a = item.querySelector('a.lw-read-link');
+        return Boolean(
+          a &&
+          a.textContent.trim() === '阅读全文 ↗' &&
+          /^https?:\\/\\//.test(a.getAttribute('href') || '') &&
+          a.getAttribute('target') === '_blank' &&
+          (a.getAttribute('rel') || '').includes('noopener')
+        );
+      });
+      const firstItem = items[0];
+      const firstLink = firstItem ? firstItem.querySelector('a.lw-read-link') : null;
+      firstItem.scrollIntoView({ behavior: 'instant', block: 'center' });
+      await new Promise((res) => setTimeout(res, 60));
+      const r = firstItem.getBoundingClientRect();
+      firstItem.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
+      await new Promise((res) => setTimeout(res, 270));
+      const card = document.getElementById('kw-hover-preview');
+      const cardCs = card ? getComputedStyle(card) : null;
+      const hoverVisible = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
+      const hasRadar = Boolean(card && card.querySelector('.kw-radar-svg polygon.kw-radar-area'));
+      const lr = firstLink.getBoundingClientRect();
+      const hitEl = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2);
+      const linkUnobstructed = Boolean(hitEl && !hitEl.closest('#kw-hover-preview'));
+      let clickFired = false;
+      firstLink.addEventListener('click', (ev) => { clickFired = true; ev.preventDefault(); }, { once: true });
+      firstLink.click();
+      await new Promise((res) => setTimeout(res, 40));
+      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
+      return {
+        detailsCount,
+        itemCount: items.length,
+        allValid,
+        hoverVisible,
+        pointerEvents: cardCs ? cardCs.pointerEvents : '',
+        hasRadar,
+        linkUnobstructed,
+        clickFired,
+        hiddenAfterClick,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    })()`);
+    assert.equal(libraryCheck.detailsCount, 0, '/library/ must have 0 <details> drawers');
+    assert.equal(libraryCheck.allValid, true, 'All /library/ pick rows must have valid external 阅读全文 ↗ links');
+    assert.equal(libraryCheck.hoverVisible, true, '/library/ hover preview must appear on row hover');
+    assert.equal(libraryCheck.pointerEvents, 'none', '/library/ hover preview must have pointer-events: none');
+    assert.equal(libraryCheck.hasRadar, true, '/library/ hover preview must render 5D radar chart');
+    assert.equal(libraryCheck.linkUnobstructed, true, '/library/ 阅读全文 link must not be blocked by hover preview');
+    assert.equal(libraryCheck.clickFired, true, '/library/ 阅读全文 link must be clickable');
+    assert.equal(libraryCheck.hiddenAfterClick, true, '/library/ hover preview must hide immediately on click');
+    assert.ok(libraryCheck.overflowX <= 0, `/library/ horizontal overflow: ${libraryCheck.overflowX}px`);
+    pass(
+      'Headless Chrome /library/ audit: 0 <details>, direct "阅读全文 ↗" links, zero-conflict hover preview & 0 overflow',
+      `${libraryCheck.itemCount} rows verified`
     );
 
     // Check /feedback/ page renders cleanly with 0 overflow
