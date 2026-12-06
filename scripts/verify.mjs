@@ -524,36 +524,106 @@ async function verify4kCovers() {
     globalCss.includes('mix-blend-mode: multiply') &&
     globalCss.includes('mix-blend-mode: screen') &&
     globalCss.includes('mask-image:') &&
+    globalCss.includes('.kw-mural-era') &&
     globalCss.includes('border: 0') &&
     globalCss.includes('box-shadow: none');
   if (hasPaperBlendCss) {
-    pass('Pure frameless LessWrong paper-blend mural CSS verified (light multiply + dark screen + mask)');
+    pass('Frameless LessWrong paper-blend mural & chronicle CSS verified (light multiply + dark screen + mask + border:0)');
   } else {
-    fail('Frameless paper-blend mural CSS', 'missing mix-blend-mode/mask-image rules');
+    fail('Frameless paper-blend mural CSS', 'missing mix-blend-mode/mask-image/.kw-mural-era frameless rules');
   }
+
+  const EXPECTED_CHRONICLE_ERAS = [
+    {
+      year: '40,000 BC',
+      title: '火与工具',
+      desc: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
+    },
+    {
+      year: '3200 BC',
+      title: '泥板与书写',
+      desc: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
+    },
+    {
+      year: '400 BC',
+      title: '广场与辩证法',
+      desc: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
+    },
+    {
+      year: '100 AD',
+      title: '工程与法权',
+      desc: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
+    },
+    {
+      year: '1250',
+      title: '经院与手抄本',
+      desc: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
+    },
+    {
+      year: '1450',
+      title: '活字印刷',
+      desc: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
+    },
+    {
+      year: '1609',
+      title: '望远镜与观测',
+      desc: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
+    },
+    {
+      year: '1687',
+      title: '定律与现代金融',
+      desc: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
+    },
+    {
+      year: '1927',
+      title: '电影与现代主义',
+      desc: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
+    },
+    {
+      year: '1974',
+      title: '电子合成与信息论',
+      desc: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
+    },
+    {
+      year: '1990s',
+      title: '意识与认知前沿',
+      desc: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
+    },
+    {
+      year: 'NOW',
+      title: '独立纸页与长久思考',
+      desc: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
+    },
+  ];
 
   for (const pageRel of ['index.html', path.join('library', 'index.html')]) {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
     const railMatch = html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
     const railHtml = railMatch ? railMatch[1] : '';
-    const railVisibleText = railHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, '').trim();
     const hasAll4 = muralPanels.every((n) => railHtml.includes(`/mural/${n}`));
-    const zeroAnnotations =
+    const hasHeader = railHtml.includes('THE EDIFICE') && railHtml.includes('人类思想进程');
+    const eraMatches = railHtml.match(/data-mural-era="/g) || [];
+    const missingEras = EXPECTED_CHRONICLE_ERAS.filter(
+      (e) => !railHtml.includes(e.year) || !railHtml.includes(e.title) || !railHtml.includes(e.desc)
+    );
+    const noLegacyQuipResidue =
       !html.includes('kw-mural-note') &&
       !html.includes('data-era-index') &&
       !html.includes('kw-mural-ruler') &&
       !html.includes('kw-mural-mobile') &&
       !html.includes('kw-mural-echo') &&
-      railVisibleText.length === 0;
-    if (hasAll4 && zeroAnnotations) {
+      !railHtml.includes('data-related-article') &&
+      !railHtml.includes('EDITION ') &&
+      !railHtml.includes('随今日内容更新');
+    if (hasAll4 && hasHeader && eraMatches.length === 12 && missingEras.length === 0 && noLegacyQuipResidue) {
       pass(
-        `Pure 4-panel paper mural with ZERO text annotations verified in ${pageRel.replace(/\\/g, '/')}`,
-        '0 text chars in #kw-mural-rail'
+        `4-panel paper mural + 12 museum historical eras verified in ${pageRel.replace(/\\/g, '/')}`,
+        '12/12 eras, museum header, 0 quip/card residue'
       );
     } else {
       fail(
-        `Pure mural audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasAll4=${hasAll4} zeroAnnotations=${zeroAnnotations} textLen=${railVisibleText.length}`
+        `Paper mural & 12-era chronicle audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasAll4=${hasAll4} hasHeader=${hasHeader} eraCount=${eraMatches.length} missing=${missingEras.map((e) => e.year).join(',')} noLegacy=${noLegacyQuipResidue}`
       );
     }
   }
@@ -1327,6 +1397,23 @@ async function verifyHeadlessBrowser() {
       const enCs = en ? getComputedStyle(en) : null;
       const rail = document.getElementById('kw-mural-rail');
       const imgs = rail ? Array.from(rail.querySelectorAll('img')) : [];
+      const eras = rail ? Array.from(rail.querySelectorAll('.kw-mural-era')) : [];
+      const allErasFrameless =
+        eras.length === 12 &&
+        eras.every((el) => {
+          const cs = getComputedStyle(el);
+          const desc = el.querySelector('.kw-mural-era-desc');
+          const descCs = desc ? getComputedStyle(desc) : null;
+          return (
+            cs.borderTopWidth === '0px' &&
+            cs.borderRightWidth === '0px' &&
+            cs.borderBottomWidth === '0px' &&
+            cs.borderLeftWidth === '0px' &&
+            cs.boxShadow === 'none' &&
+            (!descCs || descCs.fontStyle === 'normal')
+          );
+        });
+      const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
       const main = document.getElementById('main-content');
       const feed = document.querySelector('.lw-feed-column');
@@ -1336,7 +1423,17 @@ async function verifyHeadlessBrowser() {
         zhWeight: zhCs ? zhCs.fontWeight : '',
         enFont: enCs ? enCs.fontFamily : '',
         enStyle: enCs ? enCs.fontStyle : '',
-        muralTextLen: rail ? rail.innerText.trim().length : -1,
+        muralEraCount: eras.length,
+        allErasFrameless,
+        hasMuralHeader: railText.includes('THE EDIFICE') && railText.includes('人类思想进程'),
+        hasFirstAndLastEra:
+          railText.includes('40,000 BC') &&
+          railText.includes('火与工具') &&
+          railText.includes('NOW') &&
+          railText.includes('独立纸页与长久思考'),
+        legacyResidueCount: rail
+          ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
+          : -1,
         muralImgCount: imgs.length,
         muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -1350,7 +1447,11 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.title, '智站-Be wise up');
     assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
     assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
-    assert.equal(expanded.muralTextLen, 0, 'Right mural rail must have 0 visible text chars');
+    assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
+    assert.equal(expanded.allErasFrameless, true, 'All 12 mural era captions must have zero border/shadow and upright prose');
+    assert.equal(expanded.hasMuralHeader, true, 'Museum header THE EDIFICE · 人类思想进程 must be visible');
+    assert.equal(expanded.hasFirstAndLastEra, true, 'First and last historical eras must render cleanly');
+    assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
     assert.equal(expanded.muralImgCount, 4);
     assert.ok(expanded.muralImgsLoaded >= 1, 'At least eager panel 1 must load immediately');
     assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
@@ -1358,7 +1459,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.collapsedClass, false);
     pass(
       'Headless Chrome desktop expanded state',
-      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralText=0`
+      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralEras=12 (frameless)`
     );
 
     // Click #sidebar-toggle and verify collapsed state frees main/feed reading width

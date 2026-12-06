@@ -1,10 +1,10 @@
 ---
 /**
- * HistoryRail.astro (V5) — Pure LessWrong-Style Paper-Fused Vertical Mural Scroll
- * Zero borders, zero cards, zero shadows, zero handwritten text annotations or captions.
- * Seamlessly stitches the 4 white-calibrated watercolor-and-ink panels
- * (`public/mural/edifice-01..04.webp`) directly into the page paper via
- * `mix-blend-mode: multiply` (light) / `mix-blend-mode: screen` (dark) and soft CSS edge masks.
+ * HistoryRail.astro — LessWrong-Style Paper-Fused Vertical Mural + Serious Historical Chronicle
+ * Preserves the 4 white-calibrated absurdist watercolor-and-ink panels (`public/mural/edifice-01..04.webp`)
+ * fused directly into page paper via `mix-blend-mode: multiply` (light) / `screen` (dark) with feathered masks.
+ * Pairs the playful visual scroll with 12 austere, museum-plate historical captions (zero borders, zero cards,
+ * zero shadows, zero jokes, zero blog-section bindings) for deliberate intellectual contrast.
  */
 
 import dailyEdition from '../data/daily-edition.json';
@@ -14,6 +14,14 @@ interface MuralPanel {
   panelNum?: string;
   image: string;
   alt: string;
+}
+
+interface ChronicleEra {
+  id: string;
+  panelIndex: number;
+  year: string;
+  title: string;
+  description: string;
 }
 
 const DEFAULT_PANELS: MuralPanel[] = [
@@ -43,34 +51,174 @@ const DEFAULT_PANELS: MuralPanel[] = [
   },
 ];
 
+const CHRONICLE_ERAS: ChronicleEra[] = [
+  {
+    id: 'era-01',
+    panelIndex: 0,
+    year: '40,000 BC',
+    title: '火与工具',
+    description: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
+  },
+  {
+    id: 'era-02',
+    panelIndex: 0,
+    year: '3200 BC',
+    title: '泥板与书写',
+    description: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
+  },
+  {
+    id: 'era-03',
+    panelIndex: 0,
+    year: '400 BC',
+    title: '广场与辩证法',
+    description: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
+  },
+  {
+    id: 'era-04',
+    panelIndex: 1,
+    year: '100 AD',
+    title: '工程与法权',
+    description: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
+  },
+  {
+    id: 'era-05',
+    panelIndex: 1,
+    year: '1250',
+    title: '经院与手抄本',
+    description: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
+  },
+  {
+    id: 'era-06',
+    panelIndex: 1,
+    year: '1450',
+    title: '活字印刷',
+    description: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
+  },
+  {
+    id: 'era-07',
+    panelIndex: 2,
+    year: '1609',
+    title: '望远镜与观测',
+    description: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
+  },
+  {
+    id: 'era-08',
+    panelIndex: 2,
+    year: '1687',
+    title: '定律与现代金融',
+    description: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
+  },
+  {
+    id: 'era-09',
+    panelIndex: 2,
+    year: '1927',
+    title: '电影与现代主义',
+    description: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
+  },
+  {
+    id: 'era-10',
+    panelIndex: 3,
+    year: '1974',
+    title: '电子合成与信息论',
+    description: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
+  },
+  {
+    id: 'era-11',
+    panelIndex: 3,
+    year: '1990s',
+    title: '意识与认知前沿',
+    description: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
+  },
+  {
+    id: 'era-12',
+    panelIndex: 3,
+    year: 'NOW',
+    title: '独立纸页与长久思考',
+    description: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
+  },
+];
+
 const rawPanels = (dailyEdition as { mural?: { panels?: MuralPanel[] } }).mural?.panels;
 const panels: MuralPanel[] = Array.isArray(rawPanels) && rawPanels.length === 4 ? rawPanels : DEFAULT_PANELS;
+
+const chapters = panels.map((panel, panelIdx) => {
+  const eras = CHRONICLE_ERAS.filter((era) => era.panelIndex === panelIdx);
+  return {
+    ...panel,
+    leadEra: eras[0],
+    followEras: eras.slice(1),
+  };
+});
 ---
 
-{/* Desktop (>= 1180px): Pure Paper-Fused Vertical Watercolor & Ink Scroll (zero text interference) */}
+{/* Desktop (>= 1180px): Paper-Fused Watercolor & Ink Scroll with 12 Austere Historical Captions */}
 <aside
   class="kw-mural-rail"
   id="kw-mural-rail"
-  aria-label="纸面融合内嵌插画长卷"
+  aria-label="THE EDIFICE · 人类思想进程纸面长卷"
 >
+  <header class="kw-mural-header">
+    <span class="kw-mural-header-en mono">THE EDIFICE</span>
+    <span class="kw-mural-header-sep" aria-hidden="true">·</span>
+    <span class="kw-mural-header-zh">人类思想进程</span>
+  </header>
+
   <div class="kw-mural-stream">
     {
-      panels.map((panel, idx) => (
-        <figure
-          class:list={['kw-mural-chapter', { 'is-visible': idx === 0 }]}
-          id={panel.id}
-          data-mural-chapter={idx}
+      chapters.map((chapter, chIdx) => (
+        <section
+          class:list={['kw-mural-chapter', { 'is-visible': chIdx === 0 }]}
+          id={chapter.id}
+          data-mural-chapter={chIdx}
         >
-          <img
-            class="kw-mural-img"
-            src={panel.image}
-            alt={panel.alt}
-            width="900"
-            height="1600"
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-          />
-        </figure>
+          {chapter.leadEra && (
+            <div class="kw-mural-eras is-lead">
+              <div
+                class:list={['kw-mural-era', { 'is-active': chIdx === 0 }]}
+                id={chapter.leadEra.id}
+                data-mural-era={chIdx * 3}
+                data-mural-year={chapter.leadEra.year}
+              >
+                <div class="kw-mural-era-head">
+                  <span class="kw-mural-era-year mono">{chapter.leadEra.year}</span>
+                  <span class="kw-mural-era-title">{chapter.leadEra.title}</span>
+                </div>
+                <p class="kw-mural-era-desc">{chapter.leadEra.description}</p>
+              </div>
+            </div>
+          )}
+
+          <figure class="kw-mural-art">
+            <img
+              class="kw-mural-img"
+              src={chapter.image}
+              alt={chapter.alt}
+              width="900"
+              height="1600"
+              loading={chIdx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+            />
+          </figure>
+
+          {chapter.followEras.length > 0 && (
+            <div class="kw-mural-eras is-follow">
+              {chapter.followEras.map((era, relIdx) => (
+                <div
+                  class="kw-mural-era"
+                  id={era.id}
+                  data-mural-era={chIdx * 3 + relIdx + 1}
+                  data-mural-year={era.year}
+                >
+                  <div class="kw-mural-era-head">
+                    <span class="kw-mural-era-year mono">{era.year}</span>
+                    <span class="kw-mural-era-title">{era.title}</span>
+                  </div>
+                  <p class="kw-mural-era-desc">{era.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       ))
     }
   </div>

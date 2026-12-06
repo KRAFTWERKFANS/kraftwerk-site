@@ -1356,8 +1356,9 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 }
 
 /* ==========================================================================
-   7. V5 Pure LessWrong-Style Paper-Fused Continuous Vertical Mural Scroll
-      Zero card/border/box-shadow/background/text — seamlessly fused into paper
+   7. LessWrong-Style Paper-Fused Vertical Mural + Austere Historical Chronicle
+      Zero card/border/box-shadow — artwork blended directly into paper,
+      paired with 12 serious museum-plate era captions along the paper margin
    ========================================================================== */
 
 .lw-workspace.has-history-rail {
@@ -1374,7 +1375,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   flex: 0 0 var(--history-rail-width);
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 0.55rem 3.5rem 0.55rem;
+  padding: 1.55rem 0.5rem 3.5rem 0.6rem;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -1401,6 +1402,39 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   }
 }
 
+/* Single ultra-light museum plate header (no dates, no edition stamps, no quips) */
+.kw-mural-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.42rem;
+  margin: 0 0 1.05rem;
+  padding: 0 0.25rem 0 0.74rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.kw-mural-header-en {
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.kw-mural-header-sep {
+  color: var(--rule-strong);
+  font-size: 0.72rem;
+}
+
+.kw-mural-header-zh {
+  font-family: var(--font-brand-zh);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
 .kw-mural-stream {
   display: flex;
   flex-direction: column;
@@ -1408,8 +1442,10 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   min-width: 0;
 }
 
-/* Paper-fused artwork figure (ZERO frame, border, shadow, box, or text overlay) */
+/* Paper-fused chapter (ZERO frame, border, shadow, or card box) */
 .kw-mural-chapter {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -1418,7 +1454,105 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 }
 
 .kw-mural-chapter + .kw-mural-chapter {
-  margin-top: -0.65rem;
+  margin-top: 0.95rem;
+}
+
+/* Gentle paper-margin transition zones for the 12 serious historical captions */
+.kw-mural-eras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  border: 0;
+  box-shadow: none;
+}
+
+.kw-mural-eras.is-lead {
+  padding: 0.08rem 0.35rem 0.5rem 0;
+  background: linear-gradient(to bottom, var(--bg) 0%, var(--bg) 82%, transparent 100%);
+}
+
+.kw-mural-eras.is-follow {
+  padding: 0.45rem 0.35rem 0.6rem 0;
+  background: linear-gradient(to bottom, transparent 0%, var(--bg) 14%, var(--bg) 100%);
+}
+
+.kw-mural-era {
+  position: relative;
+  margin: 0;
+  padding: 0.08rem 0.25rem 0.08rem 0.74rem;
+  max-width: 19.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 0.64;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kw-mural-era::before {
+  content: '';
+  position: absolute;
+  left: 0.04rem;
+  top: 0.28rem;
+  bottom: 0.2rem;
+  width: 1px;
+  background: var(--rule-strong);
+  opacity: 0.65;
+  transition: background-color 320ms ease, opacity 320ms ease;
+}
+
+.kw-mural-era.is-active,
+.kw-mural-era:hover {
+  opacity: 1;
+}
+
+.kw-mural-era.is-active::before,
+.kw-mural-era:hover::before {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.kw-mural-era-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.46rem;
+  flex-wrap: wrap;
+}
+
+.kw-mural-era-year {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.kw-mural-era-title {
+  font-family: var(--font-brand-zh);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.kw-mural-era-desc {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 0.755rem;
+  line-height: 1.56;
+  color: var(--ink-secondary);
+  letter-spacing: 0.01em;
+}
+
+.kw-mural-art {
+  margin: 0;
+  padding: 0 0 0 0.2rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .kw-mural-img {
@@ -1687,6 +1821,7 @@ html.kw-cover-leaving .kw-cover {
   .kw-cover,
   .kw-cover-img,
   .kw-mural-img,
+  .kw-mural-era,
   .lw-workspace .lw-sidebar,
   .lw-workspace .lw-feed-column {
     transition: none !important;
