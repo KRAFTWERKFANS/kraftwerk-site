@@ -1,0 +1,52 @@
+import type { APIRoute } from 'astro';
+import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
+
+export const prerender = true;
+
+export const GET: APIRoute = () => {
+  const latestIssue = getLatestPickIssue();
+  const allPicks = getAllPicksFlat();
+  const todayPicks = latestIssue ? latestIssue.picks.slice(0, 10) : [];
+  const todayUrlSet = new Set(todayPicks.map((p) => p.url));
+  const referenceDate = latestIssue?.date || new Date().toISOString().slice(0, 10);
+
+  const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
+
+  const payload = {
+    schemaVersion: '8.1',
+    generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
+    referenceDate,
+    totalArchive: archivePicks.length,
+    ssrCount: 12,
+    items: archivePicks.map((p) => ({
+      id: p.id,
+      title: p.title,
+      author: p.author,
+      sourceName: p.sourceName,
+      sourceDomain: p.sourceDomain,
+      tier: p.tier === 'mainstream' ? 'mainstream' : 'indie',
+      url: p.url,
+      publishedAt: p.publishedAt,
+      domain: p.domain,
+      score: Number(p.score.toFixed(2)),
+      breakdown: {
+        originality: Number((p.breakdown?.originality ?? p.score).toFixed(1)),
+        evidence: Number((p.breakdown?.evidence ?? p.score).toFixed(1)),
+        precision: Number((p.breakdown?.precision ?? p.score).toFixed(1)),
+        interdisciplinary: Number((p.breakdown?.interdisciplinary ?? p.score).toFixed(1)),
+        longevity: Number((p.breakdown?.longevity ?? p.score).toFixed(1)),
+      },
+      curatorNote: p.curatorNote,
+      readingMinutes: p.readingMinutes,
+      coverImage: p.coverImage,
+      isClassic: isClassicReread(p.publishedAt, referenceDate),
+    })),
+  };
+
+  return new Response(JSON.stringify(payload), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+    },
+  });
+};

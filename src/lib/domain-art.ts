@@ -1,17 +1,8 @@
 /**
- * Deterministic editorial domain SVG art generator for alternating Bento cards.
- * Produces warm-toned archival illustrations matched to each of the 8 knowledge domains
- * plus personal writing essays, zero external requests, light/dark adaptive via CSS variables.
+ * Editorial domain SVG motif sprite & lightweight <use> references for Bento cards.
+ * Emits ONE shared <svg class="sr-only"><defs><symbol>...</symbol></defs></svg> per page
+ * and lets every card reference it via <svg><use href="#motif-..." /></svg>, saving 2-4 KB per card.
  */
-
-function seedHash(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i += 1) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 export interface DomainPalette {
   bgLight: string;
@@ -19,7 +10,7 @@ export interface DomainPalette {
   soft: string;
 }
 
-const DOMAIN_PALETTES: Record<string, DomainPalette> = {
+export const DOMAIN_PALETTES: Record<string, DomainPalette> = {
   'art-music': { bgLight: '#F7ECE6', accent: '#A85D44', soft: '#E8CFC2' },
   film: { bgLight: '#F4EAE8', accent: '#8E4348', soft: '#E3C8C5' },
   finance: { bgLight: '#EAF1EC', accent: '#3F6A4A', soft: '#C8DEC9' },
@@ -31,146 +22,71 @@ const DOMAIN_PALETTES: Record<string, DomainPalette> = {
   writing: { bgLight: '#EEF3EC', accent: '#426C46', soft: '#CEDFCC' },
 };
 
+const VALID_MOTIFS = new Set(Object.keys(DOMAIN_PALETTES));
+
 export function getDomainPalette(domain: string): DomainPalette {
   return DOMAIN_PALETTES[domain] || DOMAIN_PALETTES.writing;
 }
 
-export function renderBentoArtSvg(domain: string, label: string, seed: string): string {
-  const h = seedHash(`${domain}:${seed}`);
-  const shift = (h % 14) - 7;
+export function getDomainMotifId(domain: string): string {
+  return `motif-${VALID_MOTIFS.has(domain) ? domain : 'writing'}`;
+}
+
+function buildSymbolShapes(domain: string): string {
   const pal = getDomainPalette(domain);
-  let shapes = '';
+  const gOpen = `<g style="color:var(--domain-accent,${pal.accent})">`;
 
   if (domain === 'art-music') {
-    const wave1: string[] = [];
-    const wave2: string[] = [];
-    for (let x = 16; x <= 224; x += 8) {
+    const w1: string[] = [];
+    const w2: string[] = [];
+    for (let x = 16; x <= 224; x += 16) {
       const env = Math.sin(((x - 16) / 208) * Math.PI);
-      const y1 = 76 + Math.sin((x + shift * 2) * 0.065) * 28 * env;
-      const y2 = 76 + Math.cos((x - shift * 2) * 0.095) * 16 * env;
-      wave1.push(`${x},${y1.toFixed(1)}`);
-      wave2.push(`${x},${y2.toFixed(1)}`);
+      w1.push(`${x},${(76 + Math.sin(x * 0.065) * 28 * env).toFixed(1)}`);
+      w2.push(`${x},${(76 + Math.cos(x * 0.095) * 16 * env).toFixed(1)}`);
     }
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.16" stroke-width="1">
-        <line x1="16" y1="48" x2="224" y2="48"/><line x1="16" y1="62" x2="224" y2="62"/>
-        <line x1="16" y1="76" x2="224" y2="76"/><line x1="16" y1="90" x2="224" y2="90"/>
-        <line x1="16" y1="104" x2="224" y2="104"/>
-      </g>
-      <circle cx="${120 + shift * 2}" cy="76" r="34" fill="${pal.accent}" fill-opacity="0.1"/>
-      <polyline fill="none" stroke="${pal.accent}" stroke-opacity="0.45" stroke-width="1.5" points="${wave2.join(' ')}"/>
-      <polyline fill="none" stroke="${pal.accent}" stroke-width="2.1" points="${wave1.join(' ')}"/>
-      <circle cx="${86 + shift}" cy="62" r="4.2" fill="${pal.accent}"/>
-      <circle cx="${154 - shift}" cy="90" r="4.2" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'film') {
-    let perfs = '';
-    for (let x = 22; x <= 206; x += 22) {
-      perfs += `<rect x="${x}" y="22" width="11" height="8" rx="1.5"/>`;
-      perfs += `<rect x="${x}" y="122" width="11" height="8" rx="1.5"/>`;
-    }
-    shapes = `
-      <g fill="currentColor" fill-opacity="0.14">${perfs}</g>
-      <rect x="26" y="40" width="188" height="72" rx="4" fill="${pal.accent}" fill-opacity="0.09" stroke="${pal.accent}" stroke-width="1.8"/>
-      <line x1="88" y1="40" x2="88" y2="112" stroke="${pal.accent}" stroke-opacity="0.35" stroke-width="1"/>
-      <line x1="152" y1="40" x2="152" y2="112" stroke="${pal.accent}" stroke-opacity="0.35" stroke-width="1"/>
-      <circle cx="${120 + shift}" cy="76" r="20" fill="none" stroke="${pal.accent}" stroke-width="1.8"/>
-      <circle cx="${120 + shift}" cy="76" r="4.5" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'finance') {
-    const baseHeights = [22, 34, 28, 46, 38, 56, 48, 66];
-    let bars = '';
-    for (let i = 0; i < baseHeights.length; i += 1) {
-      const bh = Math.max(16, baseHeights[i] + ((h >> i) % 11) - 5);
-      const bx = 28 + i * 24;
-      bars += `<rect x="${bx}" y="${120 - bh}" width="12" height="${bh}" rx="2" fill="${pal.accent}" fill-opacity="0.22" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="0.9"/>`;
-    }
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.14" stroke-width="1">
-        <line x1="22" y1="42" x2="218" y2="42"/><line x1="22" y1="68" x2="218" y2="68"/>
-        <line x1="22" y1="94" x2="218" y2="94"/><line x1="22" y1="120" x2="218" y2="120"/>
-      </g>
-      ${bars}
-      <path fill="none" stroke="${pal.accent}" stroke-width="2.1" d="M28,108 C68,98 92,70 128,74 C162,78 184,52 212,38"/>
-      <circle cx="212" cy="38" r="4.2" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'emerging') {
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1" fill="none">
-        <polygon points="120,24 186,56 186,102 120,130 54,102 54,56"/>
-        <line x1="120" y1="24" x2="120" y2="130"/>
-        <line x1="54" y1="56" x2="186" y2="102"/>
-        <line x1="186" y1="56" x2="54" y2="102"/>
-      </g>
-      <polygon points="120,42 ${166 + shift},66 154,110 86,108 ${76 - shift},64" fill="${pal.accent}" fill-opacity="0.16" stroke="${pal.accent}" stroke-width="1.9"/>
-      <circle cx="120" cy="42" r="3.8" fill="${pal.accent}"/>
-      <circle cx="${166 + shift}" cy="66" r="3.8" fill="${pal.accent}"/>
-      <circle cx="${76 - shift}" cy="64" r="3.8" fill="${pal.accent}"/>
-      <circle cx="120" cy="78" r="4.6" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'psychology') {
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.14" stroke-width="1">
-        <line x1="120" y1="20" x2="120" y2="132"/>
-        <line x1="30" y1="76" x2="210" y2="76"/>
-      </g>
-      <circle cx="${96 + shift}" cy="76" r="38" fill="${pal.accent}" fill-opacity="0.1" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.5"/>
-      <circle cx="${144 - shift}" cy="76" r="38" fill="${pal.accent}" fill-opacity="0.1" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.5"/>
-      <circle cx="${96 + shift}" cy="76" r="20" fill="none" stroke="${pal.accent}" stroke-width="1.8"/>
-      <circle cx="${144 - shift}" cy="76" r="20" fill="none" stroke="${pal.accent}" stroke-width="1.8"/>
-      <circle cx="120" cy="76" r="4.5" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'consciousness') {
-    shapes = `
-      <ellipse cx="120" cy="76" rx="82" ry="32" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.1"/>
-      <ellipse cx="120" cy="76" rx="64" ry="26" transform="rotate(-18 120 76)" fill="${pal.accent}" fill-opacity="0.08" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.5"/>
-      <ellipse cx="120" cy="76" rx="64" ry="26" transform="rotate(18 120 76)" fill="${pal.accent}" fill-opacity="0.08" stroke="${pal.accent}" stroke-width="1.9"/>
-      <circle cx="120" cy="76" r="16" fill="${pal.accent}" fill-opacity="0.22"/>
-      <circle cx="120" cy="76" r="4.5" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'politics') {
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1.2">
-        <line x1="34" y1="46" x2="206" y2="46"/>
-        <line x1="28" y1="114" x2="212" y2="114"/>
-        <line x1="38" y1="106" x2="202" y2="106"/>
-      </g>
-      <polygon points="38,46 120,24 202,46" fill="${pal.accent}" fill-opacity="0.12" stroke="${pal.accent}" stroke-width="1.8"/>
-      <g stroke="${pal.accent}" stroke-opacity="0.65" stroke-width="2.2">
-        <line x1="58" y1="50" x2="58" y2="106"/><line x1="89" y1="50" x2="89" y2="106"/>
-        <line x1="120" y1="50" x2="120" y2="106"/><line x1="151" y1="50" x2="151" y2="106"/>
-        <line x1="182" y1="50" x2="182" y2="106"/>
-      </g>
-      <circle cx="120" cy="36" r="3.6" fill="${pal.accent}"/>
-    `;
-  } else if (domain === 'history') {
-    shapes = `
-      <g stroke="currentColor" stroke-opacity="0.16" stroke-width="1">
-        <line x1="24" y1="50" x2="216" y2="50"/><line x1="24" y1="74" x2="216" y2="74"/>
-        <line x1="24" y1="98" x2="216" y2="98"/><line x1="24" y1="120" x2="216" y2="120"/>
-      </g>
-      <path fill="none" stroke="${pal.accent}" stroke-opacity="0.5" stroke-width="1.6" d="M24,88 Q74,66 120,82 T216,70"/>
-      <path fill="none" stroke="${pal.accent}" stroke-width="2" d="M24,108 Q82,90 128,102 T216,92"/>
-      <circle cx="${164 + shift}" cy="48" r="18" fill="${pal.accent}" fill-opacity="0.12" stroke="${pal.accent}" stroke-width="1.7"/>
-      <line x1="${164 + shift}" y1="26" x2="${164 + shift}" y2="70" stroke="${pal.accent}" stroke-width="1.3"/>
-      <line x1="${142 + shift}" y1="48" x2="${186 + shift}" y2="48" stroke="${pal.accent}" stroke-width="1.3"/>
-      <circle cx="${164 + shift}" cy="48" r="3.4" fill="${pal.accent}"/>
-    `;
-  } else {
-    // Personal writing editorial manuscript grid
-    shapes = `
-      <rect x="34" y="24" width="172" height="104" rx="8" fill="${pal.accent}" fill-opacity="0.08" stroke="${pal.accent}" stroke-opacity="0.4" stroke-width="1.4"/>
-      <line x1="80" y1="24" x2="80" y2="128" stroke="currentColor" stroke-opacity="0.15" stroke-width="1"/>
-      <line x1="164" y1="24" x2="164" y2="128" stroke="currentColor" stroke-opacity="0.15" stroke-width="1"/>
-      <line x1="92" y1="46" x2="152" y2="46" stroke="${pal.accent}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="92" y1="62" x2="154" y2="62" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="92" y1="76" x2="146" y2="76" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="92" y1="90" x2="152" y2="90" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="92" y1="104" x2="136" y2="104" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
-      <rect x="172" y="54" width="24" height="30" rx="4" fill="${pal.accent}" fill-opacity="0.2"/>
-      <circle cx="57" cy="46" r="4.2" fill="${pal.accent}"/>
-    `;
+    return `<g stroke="currentColor" stroke-opacity=".16"><path d="M16 48H224M16 62H224M16 76H224M16 90H224M16 104H224"/></g>${gOpen}<circle cx="120" cy="76" r="34" fill="currentColor" fill-opacity=".1"/><polyline fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" points="${w2.join(' ')}"/><polyline fill="none" stroke="currentColor" stroke-width="2.1" points="${w1.join(' ')}"/><circle cx="86" cy="62" r="4.2" fill="currentColor"/><circle cx="154" cy="90" r="4.2" fill="currentColor"/></g>`;
   }
+  if (domain === 'film') {
+    let perfs = '';
+    for (let x = 22; x <= 206; x += 26) {
+      perfs += `<rect x="${x}" y="22" width="11" height="8" rx="1.5"/><rect x="${x}" y="122" width="11" height="8" rx="1.5"/>`;
+    }
+    return `<g fill="currentColor" fill-opacity=".14">${perfs}</g>${gOpen}<rect x="26" y="40" width="188" height="72" rx="4" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-opacity=".35" d="M88 40V112M152 40V112"/><circle cx="120" cy="76" r="20" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="120" cy="76" r="4.5" fill="currentColor"/></g>`;
+  }
+  if (domain === 'finance') {
+    const hs = [22, 34, 28, 46, 38, 56, 48, 66];
+    const bars = hs.map((bh, i) => `<rect x="${28 + i * 24}" y="${120 - bh}" width="12" height="${bh}" rx="2"/>`).join('');
+    return `<g stroke="currentColor" stroke-opacity=".14"><path d="M22 42H218M22 68H218M22 94H218M22 120H218"/></g>${gOpen}<g fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-opacity=".55" stroke-width=".9">${bars}</g><path fill="none" stroke="currentColor" stroke-width="2.1" d="M28 108C68 98 92 70 128 74 162 78 184 52 212 38"/><circle cx="212" cy="38" r="4.2" fill="currentColor"/></g>`;
+  }
+  if (domain === 'emerging') {
+    return `<g stroke="currentColor" stroke-opacity=".18" fill="none"><polygon points="120,24 186,56 186,102 120,130 54,102 54,56"/><path d="M120 24V130M54 56L186 102M186 56L54 102"/></g>${gOpen}<polygon points="120,42 166,66 154,110 86,108 76,64" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.9"/><g fill="currentColor"><circle cx="120" cy="42" r="3.8"/><circle cx="166" cy="66" r="3.8"/><circle cx="76" cy="64" r="3.8"/><circle cx="120" cy="78" r="4.6"/></g></g>`;
+  }
+  if (domain === 'psychology') {
+    return `<path stroke="currentColor" stroke-opacity=".14" d="M120 20V132M30 76H210"/>${gOpen}<g fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"><circle cx="96" cy="76" r="38"/><circle cx="144" cy="76" r="38"/></g><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="96" cy="76" r="20"/><circle cx="144" cy="76" r="20"/></g><circle cx="120" cy="76" r="4.5" fill="currentColor"/></g>`;
+  }
+  if (domain === 'consciousness') {
+    return `<ellipse cx="120" cy="76" rx="82" ry="32" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="1.1"/>${gOpen}<ellipse cx="120" cy="76" rx="64" ry="26" transform="rotate(-18 120 76)" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/><ellipse cx="120" cy="76" rx="64" ry="26" transform="rotate(18 120 76)" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.9"/><circle cx="120" cy="76" r="16" fill="currentColor" fill-opacity=".22"/><circle cx="120" cy="76" r="4.5" fill="currentColor"/></g>`;
+  }
+  if (domain === 'politics') {
+    return `<path stroke="currentColor" stroke-opacity=".18" stroke-width="1.2" d="M34 46H206M28 114H212M38 106H202"/>${gOpen}<polygon points="38,46 120,24 202,46" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-opacity=".65" stroke-width="2.2" d="M58 50V106M89 50V106M120 50V106M151 50V106M182 50V106"/><circle cx="120" cy="36" r="3.6" fill="currentColor"/></g>`;
+  }
+  if (domain === 'history') {
+    return `<path stroke="currentColor" stroke-opacity=".16" d="M24 50H216M24 74H216M24 98H216M24 120H216"/>${gOpen}<path fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6" d="M24 88Q74 66 120 82T216 70"/><path fill="none" stroke="currentColor" stroke-width="2" d="M24 108Q82 90 128 102T216 92"/><circle cx="164" cy="48" r="18" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.7"/><path stroke="currentColor" stroke-width="1.3" d="M164 26V70M142 48H186"/><circle cx="164" cy="48" r="3.4" fill="currentColor"/></g>`;
+  }
+  return `<path stroke="currentColor" stroke-opacity=".15" d="M80 24V128M164 24V128"/>${gOpen}<rect x="34" y="24" width="172" height="104" rx="8" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".4" stroke-width="1.4"/><line x1="92" y1="46" x2="152" y2="46" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" d="M92 62H154M92 76H146M92 90H152M92 104H136"/><rect x="172" y="54" width="24" height="30" rx="4" fill="currentColor" fill-opacity=".2"/><circle cx="57" cy="46" r="4.2" fill="currentColor"/></g>`;
+}
 
-  return `<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${shapes}</svg>`;
+export function renderDomainMotifSprite(): string {
+  const symbols = Object.keys(DOMAIN_PALETTES)
+    .map((d) => `<symbol id="motif-${d}" viewBox="0 0 240 152">${buildSymbolShapes(d)}</symbol>`)
+    .join('');
+  return `<svg class="sr-only" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>${symbols}</defs></svg>`;
+}
+
+export function renderBentoArtUseSvg(domain: string, label: string): string {
+  return `<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="${label}"><use href="#${getDomainMotifId(domain)}"/></svg>`;
+}
+
+export function renderBentoArtSvg(domain: string, label: string, _seed = ''): string {
+  return renderBentoArtUseSvg(domain, label);
 }

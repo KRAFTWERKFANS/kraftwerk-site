@@ -7,6 +7,7 @@ import HistoryRail from '../components/HistoryRail.astro';
 import EntryCover from '../components/EntryCover.astro';
 import GuestbookWall from '../components/GuestbookWall.astro';
 import Footer from '../components/Footer.astro';
+import { renderDomainMotifSprite } from '../lib/domain-art';
 import { SITE } from '../lib/site';
 
 interface Props {
@@ -95,6 +96,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
       <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
     </div>
+    {layoutMode !== 'bare' && <Fragment set:html={renderDomainMotifSprite()} />}
     {hasEntryCover && <EntryCover />}
     {layoutMode !== 'bare' && (
       <Header
@@ -255,7 +257,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var coverEl = document.getElementById('kw-entry-cover');
           if (coverEl) {
             var coverPool = [];
-            try { coverPool = JSON.parse(coverEl.getAttribute('data-cover-pool') || '[]'); } catch (e) {}
+            var coverPoolUrl = coverEl.getAttribute('data-cover-pool-url') || '';
             var editionDate = coverEl.getAttribute('data-edition-date') || '';
             var coverImg = document.getElementById('kw-cover-img');
             var coverDateEl = document.getElementById('kw-cover-date');
@@ -318,11 +320,16 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
             }
 
-            // Use daily-edition.json cover when built today; only rotate if local calendar is strictly newer than editionDate (prevents UTC-offset CLS flicker)
+            // Use daily-edition.json cover when built today; only lazy-fetch /data/covers.json if local calendar is strictly newer than editionDate
             var todayIso = getLocalIsoDate();
-            if (editionDate && todayIso > editionDate && coverPool.length > 0) {
-              var fallbackCover = pickDeterministicCoverForDate(todayIso, coverPool);
-              if (fallbackCover) applyCoverData(fallbackCover, todayIso);
+            if (editionDate && todayIso > editionDate && coverPoolUrl) {
+              fetch(coverPoolUrl)
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (pool) {
+                  var fallbackCover = pickDeterministicCoverForDate(todayIso, Array.isArray(pool) ? pool : []);
+                  if (fallbackCover) applyCoverData(fallbackCover, todayIso);
+                })
+                .catch(function () {});
             }
 
             function dismissCover() {
@@ -365,7 +372,11 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
           }
 
-          // 4. Homepage Archive Stream: Real-Time Search + Domain Tabs + Tier + Score Band + Load More (20/screen)
+          // Shared helpers for dynamic Archive card binding (downvote + hover preview)
+          var bindDownvoteBtn = function () {};
+          var bindPreviewTrigger = function () {};
+
+          // 4. Homepage Archive Stream: On-Demand /data/archive.json Sharding + Real-Time Search + Filters + Load More (20/batch)
           var feedTabs = document.querySelectorAll('[data-feed-tab]');
           var feedTierPills = document.querySelectorAll('[data-feed-tier]');
           var feedScoreBtns = document.querySelectorAll('[data-feed-score]');
@@ -375,6 +386,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var resetFiltersBtn = document.getElementById('kw-reset-filters-btn');
           var loadMoreWrap = document.getElementById('kw-load-more-wrap');
           var loadMoreBtn = document.getElementById('kw-load-more-btn');
+          var bentoStreamEl = document.getElementById('kw-bento-stream');
 
           function matchesScoreBand(scoreVal, band) {
             if (!band || band === 'all') return true;
@@ -389,55 +401,232 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var activeFeedScore = 'all';
             var activeSearchQuery = '';
             var BATCH_SIZE = 20;
-            var visibleLimit = BATCH_SIZE;
-            var feedItems = Array.from(document.querySelectorAll('[data-feed-kind]'));
+            var archiveUrl = bentoStreamEl ? bentoStreamEl.getAttribute('data-archive-url') || '' : '';
+            var initialSsrCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-archive-ssr')) || 12);
+            var initialArchiveTotal = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-archive-total')) || 0);
+            var visibleLimit = initialSsrCount;
             var feedCountEl = document.getElementById('frontpage-visible-count');
+            var writingItems = Array.from(document.querySelectorAll('#kw-bento-stream [data-feed-kind="writing"]'));
+            var cardCache = {};
+            Array.from(document.querySelectorAll('#kw-bento-stream article[data-pick-id]')).forEach(function (el) {
+              var pid = el.getAttribute('data-pick-id');
+              if (pid) cardCache[pid] = el;
+            });
+            var archiveCache = null;
+            var archivePromise = null;
+            var filterSeq = 0;
+
+            var KW_DOMAINS = {
+              'art-music': { i: '01', z: '艺术音乐', e: 'Art & Music', b: '#F7ECE6', a: '#A85D44' },
+              film: { i: '02', z: '电影', e: 'Film', b: '#F4EAE8', a: '#8E4348' },
+              finance: { i: '03', z: '金融', e: 'Finance', b: '#EAF1EC', a: '#3F6A4A' },
+              emerging: { i: '04', z: '新事物', e: 'Emerging', b: '#EBF0F6', a: '#3F6085' },
+              psychology: { i: '05', z: '心理学', e: 'Psychology', b: '#F3ECF6', a: '#6F5284' },
+              consciousness: { i: '06', z: '意识', e: 'Consciousness', b: '#EBF3F2', a: '#3B6F6C' },
+              politics: { i: '07', z: '政治', e: 'Politics', b: '#F5EFE5', a: '#8B683B' },
+              history: { i: '08', z: '历史', e: 'History', b: '#F4ECE2', a: '#7D5A3C' }
+            };
+
+            function escHtml(str) {
+              return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+            }
 
             function normalizeDomain(d) {
               return d === 'new-things' ? 'emerging' : d;
             }
 
-            function applyFrontpageFilter(resetLimit) {
-              if (resetLimit) visibleLimit = BATCH_SIZE;
+            function scaleDimPct(val) {
+              return Math.max(8, Math.min(100, Math.round(((val - 6.5) / 3.5) * 100)));
+            }
+
+            function getDimTierClass(val) {
+              return val >= 9.5 ? 'is-peak' : (val < 8.5 ? 'is-soft' : 'is-mid');
+            }
+
+            function buildProfileTag(bars, score, isClassic) {
+              var strongest = bars[0];
+              var weakest = bars[0];
+              var highCount = 0;
+              for (var i = 0; i < bars.length; i++) {
+                if (bars[i].v > strongest.v) strongest = bars[i];
+                if (bars[i].v < weakest.v) weakest = bars[i];
+                if (bars[i].v >= 9.3) highCount += 1;
+              }
+              if (score >= 9.5 && highCount >= 4) {
+                return { text: '全维神作 · ' + strongest.s + ' ' + strongest.v.toFixed(1), tone: 'is-masterpiece' };
+              }
+              if (weakest.k === 'interdisciplinary' && weakest.v < 8.5) {
+                return { text: '偏硬核 · 可读 ' + weakest.v.toFixed(1), tone: 'is-hardcore' };
+              }
+              if ((isClassic || weakest.k === 'longevity') && weakest.v < 8.5) {
+                return { text: '经典长青 · 时效 ' + weakest.v.toFixed(1), tone: 'is-archival' };
+              }
+              if (weakest.v < 8.8) {
+                return { text: '强项：' + strongest.s + ' ' + strongest.v.toFixed(1) + ' · ' + weakest.s + ' ' + weakest.v.toFixed(1), tone: 'is-contrast' };
+              }
+              return { text: '强项：' + strongest.s + ' ' + strongest.v.toFixed(1), tone: 'is-peak' };
+            }
+
+            function buildArchiveCard(item, idx) {
+              if (cardCache[item.id]) return cardCache[item.id];
+              var dm = KW_DOMAINS[item.domain] || { i: '00', z: item.domain, e: item.domain, b: '#EEF3EC', a: '#426C46' };
+              var tier = item.tier === 'mainstream' ? 'mainstream' : 'indie';
+              var tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
+              var isClassic = Boolean(item.isClassic);
+              var freshLabel = isClassic ? '经典重读' : '新';
+              var b = item.breakdown || {};
+              var sc = Number(item.score || 9.1);
+              var bars = [
+                { k: 'evidence', l: '深度', s: '深度', v: Number(b.evidence != null ? b.evidence : sc) },
+                { k: 'originality', l: '原创', s: '原创', v: Number(b.originality != null ? b.originality : sc) },
+                { k: 'longevity', l: '时效', s: '时效', v: Number(b.longevity != null ? b.longevity : sc) },
+                { k: 'precision', l: '写作', s: '写作', v: Number(b.precision != null ? b.precision : sc) },
+                { k: 'interdisciplinary', l: '可读性', s: '可读', v: Number(b.interdisciplinary != null ? b.interdisciplinary : sc) }
+              ];
+              var tag = buildProfileTag(bars, sc, isClassic);
+              var barsHtml = bars.map(function (d) {
+                return '<span class="kw-dim-item ' + getDimTierClass(d.v) + '" title="' + d.l + ': ' + d.v.toFixed(1) + '/10">' +
+                  '<span class="kw-dim-label">' + d.l + '</span>' +
+                  '<span class="kw-dim-track" aria-hidden="true"><span class="kw-dim-fill" style="width:' + scaleDimPct(d.v) + '%"></span></span>' +
+                  '<span class="kw-dim-val mono">' + d.v.toFixed(1) + '</span></span>';
+              }).join('') + '<span class="kw-profile-tag ' + tag.tone + '">' + escHtml(tag.text) + '</span>';
+
+              var previewPayload = {
+                kind: 'pick',
+                id: item.id,
+                author: item.author,
+                sourceName: item.sourceName,
+                tier: tier,
+                tierLabel: tierLabel,
+                publishedAt: item.publishedAt,
+                domain: item.domain,
+                domainZh: dm.z,
+                domainEn: dm.e,
+                domainIndex: dm.i,
+                score: Number(sc.toFixed(2)),
+                scores: {
+                  originality: Number(bars[1].v.toFixed(1)),
+                  evidence: Number(bars[0].v.toFixed(1)),
+                  craft: Number(bars[3].v.toFixed(1)),
+                  depth: Number(bars[4].v.toFixed(1)),
+                  longevity: Number(bars[2].v.toFixed(1))
+                },
+                readingMinutes: item.readingMinutes,
+                coverImage: item.coverImage
+              };
+
+              var mediaInner = item.coverImage
+                ? '<img class="kw-card-cover-img" src="' + escHtml(item.coverImage) + '" alt="' + escHtml(item.title) + '" width="480" height="320" loading="lazy" decoding="async">'
+                : '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="' + escHtml(dm.z) + '视觉插画"><use href="#motif-' + escHtml(KW_DOMAINS[item.domain] ? item.domain : 'writing') + '"/></svg>';
+
+              var art = document.createElement('article');
+              art.className = 'kw-bento-article kw-bento-pick' + (idx % 2 === 1 ? ' is-media-right' : '');
+              art.setAttribute('data-pick-id', item.id);
+              art.setAttribute('data-pick-domain', item.domain);
+              art.setAttribute('data-pick-score', sc.toFixed(2));
+              art.setAttribute('data-pick-tier', tier);
+              art.setAttribute('data-pick-freshness', isClassic ? 'classic' : 'new');
+              art.setAttribute('data-feed-kind', 'library');
+              art.setAttribute('data-feed-domain', item.domain);
+              art.setAttribute('data-hover-preview', JSON.stringify(previewPayload));
+              art.innerHTML =
+                '<div class="kw-card-media" style="--domain-tint:' + dm.b + ';--domain-accent:' + dm.a + ';" aria-hidden="true">' +
+                  mediaInner +
+                  '<span class="kw-card-media-badge mono">' + dm.i + ' · ' + escHtml(dm.z) + '</span>' +
+                  '<span class="kw-card-score-pill mono" title="5 维加权总分（仅收录 > 9.0/10）">' + sc.toFixed(2) + '</span>' +
+                '</div>' +
+                '<div class="kw-card-copy">' +
+                  '<div class="kw-card-tags">' +
+                    '<span class="kw-tag-apricot">' + escHtml(dm.z) + '</span>' +
+                    '<span class="kw-tag-tier ' + (tier === 'mainstream' ? 'is-mainstream' : 'is-indie') + '">' + tierLabel + '</span>' +
+                    '<span class="kw-fresh-badge ' + (isClassic ? 'is-classic' : 'is-new') + '" title="' + (isClassic ? '发表于 30 天前，经时间检验仍具重读价值' : '近 30 天新发表精选') + '">' + freshLabel + '</span>' +
+                    '<time class="kw-card-date mono" datetime="' + escHtml(item.publishedAt) + '">' + escHtml(item.publishedAt) + '</time>' +
+                  '</div>' +
+                  '<h3 class="kw-card-title">' + escHtml(item.title) + '</h3>' +
+                  '<p class="kw-card-summary">' + escHtml(item.curatorNote) + '</p>' +
+                  '<div class="kw-dim-bars" aria-label="五维评分明细">' + barsHtml + '</div>' +
+                  '<div class="kw-card-foot">' +
+                    '<span class="kw-card-author"><span>' + escHtml(item.author) + '</span><span aria-hidden="true">·</span><span class="mono">' + escHtml(item.sourceName) + '</span>' +
+                      (item.readingMinutes ? '<span aria-hidden="true">·</span><span class="mono">' + escHtml(item.readingMinutes) + ' min</span>' : '') +
+                    '</span>' +
+                    '<div class="kw-card-actions">' +
+                      '<button type="button" class="kw-downvote-btn" data-pick-downvote data-pick-id="' + escHtml(item.id) + '" data-pick-url="' + escHtml(item.url) + '" data-pick-domain="' + escHtml(item.domain) + '" data-pick-title="' + escHtml(item.title) + '" data-pick-source="' + escHtml(item.sourceName) + '" aria-label="反馈这篇不值 9 分：' + escHtml(item.title) + '">这篇不值 9 分</button>' +
+                      '<a class="kw-card-read-link" href="' + escHtml(item.url) + '" target="_blank" rel="noopener noreferrer" aria-label="阅读全文：' + escHtml(item.title) + '">阅读全文 ↗</a>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+
+              cardCache[item.id] = art;
+              var dvBtn = art.querySelector('[data-pick-downvote]');
+              if (dvBtn) bindDownvoteBtn(dvBtn);
+              bindPreviewTrigger(art);
+              return art;
+            }
+
+            function ensureArchiveLoaded() {
+              if (archiveCache) return Promise.resolve(archiveCache);
+              if (!archiveUrl) return Promise.resolve([]);
+              if (!archivePromise) {
+                archivePromise = fetch(archiveUrl)
+                  .then(function (r) { return r.ok ? r.json() : { items: [] }; })
+                  .then(function (d) {
+                    var list = Array.isArray(d && d.items) ? d.items : [];
+                    list.forEach(function (it) {
+                      var dm = KW_DOMAINS[it.domain] || { z: it.domain, e: it.domain };
+                      var tl = it.tier === 'mainstream' ? '深度媒体' : '独立博客';
+                      var fl = it.isClassic ? '经典重读' : '新';
+                      it._blob = [it.title, it.curatorNote, it.author, it.sourceName, it.sourceDomain, dm.z, dm.e, tl, fl].join(' ').toLowerCase();
+                    });
+                    archiveCache = list;
+                    return list;
+                  })
+                  .catch(function () {
+                    archivePromise = null;
+                    return [];
+                  });
+              }
+              return archivePromise;
+            }
+
+            function renderMatchedArchive(items) {
               var q = activeSearchQuery.trim().toLowerCase();
               var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-              var matched = [];
+              var matchedNodes = [];
 
-              feedItems.forEach(function (item) {
-                var kind = item.getAttribute('data-feed-kind');
-                var dom = item.getAttribute('data-feed-domain') || '';
-                var tier = item.getAttribute('data-pick-tier') || 'original';
-                var scoreVal = parseFloat(item.getAttribute('data-pick-score') || '0');
-                var searchBlob = (item.getAttribute('data-search-text') || item.textContent || '').toLowerCase();
-
-                var tabMatch =
-                  activeFeedTab === 'all' ||
-                  (activeFeedTab === 'writing' && kind === 'writing') ||
-                  (kind === 'library' && dom === activeFeedTab);
-                var tierMatch =
-                  activeFeedTier === 'all' ||
-                  (kind === 'writing' && (activeFeedTab === 'writing' || activeFeedTier === 'all')) ||
-                  tier === activeFeedTier;
-                var scoreMatch = kind === 'writing' || matchesScoreBand(scoreVal, activeFeedScore);
-                var queryMatch =
-                  tokens.length === 0 ||
-                  tokens.every(function (tk) { return searchBlob.indexOf(tk) !== -1; });
-
-                if (tabMatch && tierMatch && scoreMatch && queryMatch) {
-                  matched.push(item);
-                } else {
-                  item.hidden = true;
-                }
+              writingItems.forEach(function (wEl) {
+                var tabMatch = activeFeedTab === 'all' || activeFeedTab === 'writing';
+                var tierMatch = activeFeedTier === 'all' || activeFeedTab === 'writing';
+                var blob = (wEl.getAttribute('data-search-text') || wEl.textContent || '').toLowerCase();
+                var queryMatch = tokens.length === 0 || tokens.every(function (tk) { return blob.indexOf(tk) !== -1; });
+                if (tabMatch && tierMatch && queryMatch) matchedNodes.push({ kind: 'writing', el: wEl });
               });
 
-              var totalMatched = matched.length;
-              matched.forEach(function (item, idx) {
-                var onScreen = idx < visibleLimit;
-                item.hidden = !onScreen;
-                if (onScreen && item.classList.contains('kw-bento-article')) {
-                  item.classList.toggle('is-media-right', idx % 2 === 1);
-                }
+              items.forEach(function (it) {
+                var tabMatch = activeFeedTab === 'all' || it.domain === activeFeedTab;
+                var tierMatch = activeFeedTier === 'all' || (it.tier || 'indie') === activeFeedTier;
+                var scoreMatch = matchesScoreBand(Number(it.score || 0), activeFeedScore);
+                var queryMatch = tokens.length === 0 || tokens.every(function (tk) { return it._blob.indexOf(tk) !== -1; });
+                if (tabMatch && tierMatch && scoreMatch && queryMatch) matchedNodes.push({ kind: 'pick', item: it });
               });
+
+              var totalMatched = matchedNodes.length;
+              var slice = matchedNodes.slice(0, visibleLimit);
+              if (bentoStreamEl) {
+                var frag = document.createDocumentFragment();
+                slice.forEach(function (entry, idx) {
+                  var node = entry.kind === 'writing' ? entry.el : buildArchiveCard(entry.item, idx);
+                  node.hidden = false;
+                  node.classList.toggle('is-media-right', idx % 2 === 1);
+                  frag.appendChild(node);
+                });
+                bentoStreamEl.innerHTML = '';
+                bentoStreamEl.appendChild(frag);
+              }
 
               var remaining = Math.max(0, totalMatched - visibleLimit);
               if (feedCountEl) feedCountEl.textContent = String(totalMatched);
@@ -445,16 +634,52 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (searchEmptyEl) searchEmptyEl.hidden = totalMatched > 0;
               if (loadMoreWrap) loadMoreWrap.hidden = remaining <= 0;
               if (loadMoreBtn) {
-                loadMoreBtn.textContent = '加载更多（还有 ' + remaining + ' 篇）';
+                loadMoreBtn.disabled = false;
+                loadMoreBtn.textContent = '加载更多（剩余 ' + remaining + ' 篇）';
               }
             }
 
+            function applyFrontpageFilter(resetLimit, skipFetch) {
+              var isDefaultState =
+                activeFeedTab === 'all' &&
+                activeFeedTier === 'all' &&
+                activeFeedScore === 'all' &&
+                activeSearchQuery.trim() === '';
+
+              if (resetLimit) {
+                visibleLimit = isDefaultState && !archiveCache ? initialSsrCount : BATCH_SIZE;
+              }
+
+              if (skipFetch && isDefaultState && !archiveCache) {
+                var totalInit = writingItems.length + initialArchiveTotal;
+                var remInit = Math.max(0, totalInit - (writingItems.length + initialSsrCount));
+                if (feedCountEl) feedCountEl.textContent = String(totalInit);
+                if (searchClearBtn) searchClearBtn.hidden = true;
+                if (searchEmptyEl) searchEmptyEl.hidden = totalInit > 0;
+                if (loadMoreWrap) loadMoreWrap.hidden = remInit <= 0;
+                if (loadMoreBtn) loadMoreBtn.textContent = '加载更多（剩余 ' + remInit + ' 篇）';
+                return;
+              }
+
+              var mySeq = ++filterSeq;
+              if (!archiveCache && loadMoreBtn && !loadMoreWrap.hidden) {
+                loadMoreBtn.disabled = true;
+                loadMoreBtn.textContent = '正在加载往期索引…';
+              }
+              ensureArchiveLoaded().then(function (items) {
+                if (mySeq !== filterSeq) return;
+                renderMatchedArchive(items);
+              });
+            }
+
+            var hasInitialQueryDomain = false;
             try {
               var qd = normalizeDomain(new URLSearchParams(window.location.search).get('domain') || '');
               if (qd) {
                 var tBtn = document.querySelector('[data-feed-tab="' + qd + '"]');
                 if (tBtn) {
                   activeFeedTab = qd;
+                  hasInitialQueryDomain = true;
                   feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tBtn)); });
                 }
               }
@@ -464,7 +689,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               tab.addEventListener('click', function () {
                 activeFeedTab = tab.getAttribute('data-feed-tab') || 'all';
                 feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tab)); });
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
               });
             });
 
@@ -472,7 +697,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeFeedTier = pill.getAttribute('data-feed-tier') || 'all';
                 feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
               });
             });
 
@@ -480,21 +705,21 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               btn.addEventListener('click', function () {
                 activeFeedScore = btn.getAttribute('data-feed-score') || 'all';
                 feedScoreBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
               });
             });
 
             if (searchInput) {
               searchInput.addEventListener('input', function () {
                 activeSearchQuery = searchInput.value || '';
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
               });
               searchInput.addEventListener('keydown', function (ev) {
                 if (ev.key === 'Escape') {
                   if (searchInput.value) {
                     searchInput.value = '';
                     activeSearchQuery = '';
-                    applyFrontpageFilter(true);
+                    applyFrontpageFilter(true, false);
                   } else {
                     searchInput.blur();
                   }
@@ -506,7 +731,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               searchClearBtn.addEventListener('click', function () {
                 searchInput.value = '';
                 activeSearchQuery = '';
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
                 searchInput.focus();
               });
             }
@@ -521,14 +746,14 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.getAttribute('data-feed-tab') === 'all')); });
                 feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p.getAttribute('data-feed-tier') === 'all')); });
                 feedScoreBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-feed-score') === 'all')); });
-                applyFrontpageFilter(true);
+                applyFrontpageFilter(true, false);
               });
             }
 
             if (loadMoreBtn) {
               loadMoreBtn.addEventListener('click', function () {
                 visibleLimit += BATCH_SIZE;
-                applyFrontpageFilter(false);
+                applyFrontpageFilter(false, false);
               });
             }
 
@@ -546,7 +771,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }
             });
 
-            applyFrontpageFilter(true);
+            applyFrontpageFilter(true, !hasInitialQueryDomain);
           }
 
           // 4a. Top 2px sage-green page reading progress bar (GPU scaleX, zero CLS)
@@ -570,54 +795,59 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           }
 
           // 4a2. One-click pick quality feedback ("这篇不值 9 分" -> POST /api/pick-feedback)
-          var downvoteBtns = document.querySelectorAll('[data-pick-downvote]');
-          if (downvoteBtns.length) {
-            var VOTE_KEY = 'kw-pick-downvotes-v1';
-            var votedMap = {};
-            try { votedMap = JSON.parse(localStorage.getItem(VOTE_KEY) || '{}') || {}; } catch (e) { votedMap = {}; }
+          var VOTE_KEY = 'kw-pick-downvotes-v1';
+          var votedMap = {};
+          try { votedMap = JSON.parse(localStorage.getItem(VOTE_KEY) || '{}') || {}; } catch (e) { votedMap = {}; }
 
-            function markVoted(btn) {
-              btn.textContent = '已记录反馈 ✓';
-              btn.classList.add('is-voted');
+          function markVoted(btn) {
+            btn.textContent = '已记录反馈 ✓';
+            btn.classList.add('is-voted');
+            btn.disabled = true;
+          }
+
+          bindDownvoteBtn = function (btn) {
+            if (!btn || btn.__kwVoteBound) return;
+            btn.__kwVoteBound = true;
+            var pid = btn.getAttribute('data-pick-id') || '';
+            if (pid && votedMap[pid]) markVoted(btn);
+
+            btn.addEventListener('click', async function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (btn.disabled) return;
+              var cardEl = btn.closest('article');
+              var id = btn.getAttribute('data-pick-id') || (cardEl && cardEl.getAttribute('data-pick-id')) || '';
+              var linkEl = cardEl && cardEl.querySelector('a.kw-card-read-link, a.lw-read-link');
+              var url = btn.getAttribute('data-pick-url') || (linkEl && linkEl.getAttribute('href')) || '';
+              var domain = btn.getAttribute('data-pick-domain') || (cardEl && cardEl.getAttribute('data-pick-domain')) || '';
+              var titleEl = cardEl && cardEl.querySelector('.kw-card-title, .lw-row-title');
+              var title = btn.getAttribute('data-pick-title') || (titleEl && titleEl.textContent.trim()) || '';
+              var srcEl = cardEl && cardEl.querySelector('.kw-card-author .mono, .lw-row-meta .mono');
+              var sourceName = btn.getAttribute('data-pick-source') || (srcEl && srcEl.textContent.trim()) || '';
               btn.disabled = true;
-            }
-
-            downvoteBtns.forEach(function (btn) {
-              var pid = btn.getAttribute('data-pick-id') || '';
-              if (pid && votedMap[pid]) markVoted(btn);
-
-              btn.addEventListener('click', async function (ev) {
-                ev.preventDefault();
-                ev.stopPropagation();
-                if (btn.disabled) return;
-                var id = btn.getAttribute('data-pick-id') || '';
-                var url = btn.getAttribute('data-pick-url') || '';
-                var domain = btn.getAttribute('data-pick-domain') || '';
-                var title = btn.getAttribute('data-pick-title') || '';
-                var sourceName = btn.getAttribute('data-pick-source') || '';
-                btn.disabled = true;
-                btn.textContent = '记录中…';
-                try {
-                  var res = await fetch('/api/pick-feedback', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: id, url: url, domain: domain, title: title, sourceName: sourceName }),
-                  });
-                  if (res.ok) {
-                    votedMap[id] = true;
-                    try { localStorage.setItem(VOTE_KEY, JSON.stringify(votedMap)); } catch (e) {}
-                    markVoted(btn);
-                  } else {
-                    btn.disabled = false;
-                    btn.textContent = '这篇不值 9 分';
-                  }
-                } catch (e) {
+              btn.textContent = '记录中…';
+              try {
+                var res = await fetch('/api/pick-feedback', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ id: id, url: url, domain: domain, title: title, sourceName: sourceName }),
+                });
+                if (res.ok) {
+                  votedMap[id] = true;
+                  try { localStorage.setItem(VOTE_KEY, JSON.stringify(votedMap)); } catch (e) {}
+                  markVoted(btn);
+                } else {
                   btn.disabled = false;
                   btn.textContent = '这篇不值 9 分';
                 }
-              });
+              } catch (e) {
+                btn.disabled = false;
+                btn.textContent = '这篇不值 9 分';
+              }
             });
-          }
+          };
+
+          document.querySelectorAll('[data-pick-downvote]').forEach(bindDownvoteBtn);
 
           // 4b. Left Sidebar Live Digital Clock + Right Rail Vinyl Mood & Monthly Calendar
           var clockEl = document.getElementById('kw-live-clock');
@@ -640,79 +870,96 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var vinylWidget = document.getElementById('kw-vinyl-widget');
           var vinylNextBtn = document.getElementById('kw-vinyl-next');
           if (vinylWidget && vinylNextBtn) {
-            var albums = [];
-            try { albums = JSON.parse(vinylWidget.getAttribute('data-albums') || '[]'); } catch (e) {}
-            if (albums.length > 0) {
-              var todayNow = new Date();
-              var localDayNum = Math.floor(
-                Date.UTC(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate()) / 86400000
-              );
-              var albumIdx = ((localDayNum % albums.length) + albums.length) % albums.length;
-
-              function preloadVinylCover(idx) {
-                var target = albums[idx % albums.length];
-                if (target && target.cover) {
-                  var pre = new Image();
-                  pre.src = target.cover;
-                }
-              }
-
-              function renderVinylAlbum(a, animate) {
-                if (!a) return;
-                var yearEl = document.getElementById('kw-vinyl-year');
-                var genreEl = document.getElementById('kw-vinyl-genre');
-                var albumEl = document.getElementById('kw-vinyl-album');
-                var artistEl = document.getElementById('kw-vinyl-artist');
-                var rymEl = document.getElementById('kw-vinyl-rym');
-                var aotyEl = document.getElementById('kw-vinyl-aoty');
-                var noteEl = document.getElementById('kw-vinyl-note');
-                var coverEl = document.getElementById('kw-vinyl-cover');
-                var aotyLink = document.getElementById('kw-vinyl-aoty-link');
-                var rymLink = document.getElementById('kw-vinyl-rym-link');
-
-                if (yearEl) yearEl.textContent = String(a.year || '');
-                if (genreEl) {
-                  var genres = Array.isArray(a.genres) ? a.genres : [];
-                  genreEl.textContent = genres[0] || '';
-                  genreEl.setAttribute('title', genres.join(' · '));
-                }
-                if (albumEl) {
-                  albumEl.textContent = a.album || '';
-                  albumEl.setAttribute('title', a.album || '');
-                }
-                if (artistEl) {
-                  artistEl.textContent = a.artist || '';
-                  artistEl.setAttribute('title', a.artist || '');
-                }
-                if (rymEl) rymEl.textContent = String(a.rymScore || '');
-                if (aotyEl) aotyEl.textContent = String(a.aotyScore || '');
-                if (noteEl) noteEl.textContent = a.note || '';
-                if (aotyLink && a.aotyUrl) aotyLink.setAttribute('href', a.aotyUrl);
-                if (rymLink && a.rymUrl) rymLink.setAttribute('href', a.rymUrl);
-                if (a.accentColor) {
-                  vinylWidget.style.setProperty('--vinyl-accent', a.accentColor);
-                }
-                if (coverEl && a.cover) {
-                  if (animate) {
-                    vinylWidget.classList.add('is-switching');
-                    setTimeout(function () {
-                      vinylWidget.classList.remove('is-switching');
-                    }, 220);
-                  }
-                  coverEl.setAttribute('src', a.cover);
-                  coverEl.setAttribute('alt', (a.artist || '') + ' — ' + (a.album || ''));
-                }
-              }
-
-              renderVinylAlbum(albums[albumIdx], false);
-              preloadVinylCover(albumIdx + 1);
-
-              vinylNextBtn.addEventListener('click', function () {
-                albumIdx = (albumIdx + 1) % albums.length;
-                renderVinylAlbum(albums[albumIdx], true);
-                preloadVinylCover(albumIdx + 1);
-              });
+            var albums = null;
+            var albumsPromise = null;
+            var albumsUrl = vinylWidget.getAttribute('data-albums-url') || '';
+            var rawInlineAlbums = vinylWidget.getAttribute('data-albums');
+            if (rawInlineAlbums) {
+              try { albums = JSON.parse(rawInlineAlbums); } catch (e) { albums = null; }
             }
+            var albumIdx = Number(vinylWidget.getAttribute('data-album-index') || 0);
+
+            function ensureVinylAlbums() {
+              if (Array.isArray(albums) && albums.length > 0) return Promise.resolve(albums);
+              if (!albumsUrl) return Promise.resolve([]);
+              if (!albumsPromise) {
+                albumsPromise = fetch(albumsUrl)
+                  .then(function (r) { return r.ok ? r.json() : []; })
+                  .then(function (list) {
+                    albums = Array.isArray(list) ? list : [];
+                    return albums;
+                  })
+                  .catch(function () {
+                    albumsPromise = null;
+                    return [];
+                  });
+              }
+              return albumsPromise;
+            }
+
+            function preloadVinylCover(list, idx) {
+              var target = list[idx % list.length];
+              if (target && target.cover) {
+                var pre = new Image();
+                pre.src = target.cover;
+              }
+            }
+
+            function renderVinylAlbum(a, animate) {
+              if (!a) return;
+              var yearEl = document.getElementById('kw-vinyl-year');
+              var genreEl = document.getElementById('kw-vinyl-genre');
+              var albumEl = document.getElementById('kw-vinyl-album');
+              var artistEl = document.getElementById('kw-vinyl-artist');
+              var rymEl = document.getElementById('kw-vinyl-rym');
+              var aotyEl = document.getElementById('kw-vinyl-aoty');
+              var noteEl = document.getElementById('kw-vinyl-note');
+              var coverEl = document.getElementById('kw-vinyl-cover');
+              var aotyLink = document.getElementById('kw-vinyl-aoty-link');
+              var rymLink = document.getElementById('kw-vinyl-rym-link');
+
+              if (yearEl) yearEl.textContent = String(a.year || '');
+              if (genreEl) {
+                var genres = Array.isArray(a.genres) ? a.genres : [];
+                genreEl.textContent = genres[0] || '';
+                genreEl.setAttribute('title', genres.join(' · '));
+              }
+              if (albumEl) {
+                albumEl.textContent = a.album || '';
+                albumEl.setAttribute('title', a.album || '');
+              }
+              if (artistEl) {
+                artistEl.textContent = a.artist || '';
+                artistEl.setAttribute('title', a.artist || '');
+              }
+              if (rymEl) rymEl.textContent = String(a.rymScore || '');
+              if (aotyEl) aotyEl.textContent = String(a.aotyScore || '');
+              if (noteEl) noteEl.textContent = a.note || '';
+              if (aotyLink && a.aotyUrl) aotyLink.setAttribute('href', a.aotyUrl);
+              if (rymLink && a.rymUrl) rymLink.setAttribute('href', a.rymUrl);
+              if (a.accentColor) {
+                vinylWidget.style.setProperty('--vinyl-accent', a.accentColor);
+              }
+              if (coverEl && a.cover) {
+                if (animate) {
+                  vinylWidget.classList.add('is-switching');
+                  setTimeout(function () {
+                    vinylWidget.classList.remove('is-switching');
+                  }, 220);
+                }
+                coverEl.setAttribute('src', a.cover);
+                coverEl.setAttribute('alt', (a.artist || '') + ' — ' + (a.album || ''));
+              }
+            }
+
+            vinylNextBtn.addEventListener('click', function () {
+              ensureVinylAlbums().then(function (list) {
+                if (!list || list.length === 0) return;
+                albumIdx = (albumIdx + 1) % list.length;
+                renderVinylAlbum(list[albumIdx], true);
+                preloadVinylCover(list, albumIdx + 1);
+              });
+            });
           }
 
           var calWidget = document.getElementById('kw-calendar-widget');
@@ -947,10 +1194,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var s = scores || {};
               var dims = [
                 { key: 'originality', label: '原创', val: Number(s.originality || 9) },
-                { key: 'evidence', label: '论据', val: Number(s.evidence || 9) },
-                { key: 'craft', label: '表达', val: Number(s.craft || s.precision || 9) },
-                { key: 'depth', label: '洞察', val: Number(s.depth || s.interdisciplinary || 9) },
-                { key: 'longevity', label: '穿透', val: Number(s.longevity || 9) },
+                { key: 'evidence', label: '深度', val: Number(s.evidence || 9) },
+                { key: 'craft', label: '写作', val: Number(s.craft || s.precision || 9) },
+                { key: 'depth', label: '可读', val: Number(s.depth || s.interdisciplinary || 9) },
+                { key: 'longevity', label: '时效', val: Number(s.longevity || 9) },
               ];
               var cx = 108;
               var cy = 80;
@@ -963,7 +1210,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 return [(cx + Math.cos(angle) * r).toFixed(1), (cy + Math.sin(angle) * r).toFixed(1)];
               }
 
-              var rings = [0.36, 0.68, 1.0].map(function (scale) {
+              // Editorial 6.5–10.0 concentric rings (7.5 / 8.75 / 10.0) so shape fingerprints stand out
+              var rings = [0.286, 0.643, 1.0].map(function (scale) {
                 var pts = angles
                   .map(function (a) {
                     return pt(a, maxR * scale).join(',');
@@ -981,10 +1229,11 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var dots = [];
               var labels = [];
               for (var i = 0; i < dims.length; i++) {
-                var norm = Math.max(0.2, Math.min(1, (dims[i].val - 6.5) / 3.5));
+                var norm = Math.max(0.12, Math.min(1, (dims[i].val - 6.5) / 3.5));
                 var dp = pt(angles[i], maxR * norm);
                 dataPoints.push(dp.join(','));
-                dots.push('<circle class="kw-radar-dot" cx="' + dp[0] + '" cy="' + dp[1] + '" r="2.6"/>');
+                var dotCls = dims[i].val >= 9.5 ? 'kw-radar-dot is-peak' : (dims[i].val < 8.5 ? 'kw-radar-dot is-soft' : 'kw-radar-dot');
+                dots.push('<circle class="' + dotCls + '" cx="' + dp[0] + '" cy="' + dp[1] + '" r="2.8"/>');
 
                 var lr = maxR + 16;
                 var lp = pt(angles[i], lr);
@@ -1017,9 +1266,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }
 
               return (
-                '<svg class="kw-radar-svg" viewBox="0 0 216 156" role="img" aria-label="五维评分雷达图">' +
+                '<svg class="kw-radar-svg" viewBox="0 0 216 156" role="img" aria-label="五维评分雷达图（6.5-10.0比例尺）">' +
                 rings.join('') +
                 spokes.join('') +
+                '<text class="kw-radar-scale-tick" x="' + (cx + 2) + '" y="' + (cy - maxR * 0.286 + 3).toFixed(1) + '">7.5</text>' +
                 '<polygon class="kw-radar-area" points="' +
                 dataPoints.join(' ') +
                 '"/>' +
@@ -1029,151 +1279,29 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               );
             }
 
-            function renderDomainArtSvg(domain, domainIndex, domainEn, id) {
-              var h = seedHash(id || domain);
-              var shift = (h % 14) - 7;
-              var art = '';
-              if (domain === 'art-music') {
-                // Acoustic harmonic waves + musical staff lines
-                var wave1 = [];
-                var wave2 = [];
-                for (var x = 14; x <= 166; x += 6) {
-                  var y1 = 64 + Math.sin((x + shift * 2) * 0.085) * 20 * Math.sin(((x - 14) / 152) * Math.PI);
-                  var y2 = 64 + Math.cos((x - shift * 2) * 0.12) * 12 * Math.sin(((x - 14) / 152) * Math.PI);
-                  wave1.push(x + ',' + y1.toFixed(1));
-                  wave2.push(x + ',' + y2.toFixed(1));
-                }
-                art =
-                  '<g class="kw-motif-grid">' +
-                  '<line x1="12" y1="42" x2="168" y2="42"/><line x1="12" y1="53" x2="168" y2="53"/>' +
-                  '<line x1="12" y1="64" x2="168" y2="64"/><line x1="12" y1="75" x2="168" y2="75"/>' +
-                  '<line x1="12" y1="86" x2="168" y2="86"/>' +
-                  '</g>' +
-                  '<polyline class="kw-motif-secondary" fill="none" points="' + wave2.join(' ') + '"/>' +
-                  '<polyline class="kw-motif-primary" fill="none" points="' + wave1.join(' ') + '"/>' +
-                  '<circle class="kw-motif-dot" cx="' + (68 + shift) + '" cy="53" r="3.2"/>' +
-                  '<circle class="kw-motif-dot" cx="' + (116 - shift) + '" cy="75" r="3.2"/>';
-              } else if (domain === 'film') {
-                // 35mm cinema strip + 2.39:1 frame aperture
-                var perfs = '';
-                for (var px = 16; px <= 156; px += 20) {
-                  perfs += '<rect x="' + px + '" y="22" width="10" height="7" rx="1"/>';
-                  perfs += '<rect x="' + px + '" y="99" width="10" height="7" rx="1"/>';
-                }
-                art =
-                  '<g class="kw-motif-grid">' + perfs + '</g>' +
-                  '<rect class="kw-motif-primary" x="22" y="37" width="136" height="54" rx="2" fill="none"/>' +
-                  '<line class="kw-motif-secondary" x1="68" y1="37" x2="68" y2="91"/>' +
-                  '<line class="kw-motif-secondary" x1="112" y1="37" x2="112" y2="91"/>' +
-                  '<circle class="kw-motif-primary" cx="' + (90 + shift) + '" cy="64" r="14" fill="none"/>' +
-                  '<circle class="kw-motif-dot" cx="' + (90 + shift) + '" cy="64" r="3"/>';
-              } else if (domain === 'finance') {
-                // Yield curve + precision ledger grid + bars
-                var bars = '';
-                var heights = [18, 28, 24, 38, 32, 46, 40, 52];
-                for (var bi = 0; bi < heights.length; bi++) {
-                  var bh = Math.max(12, heights[bi] + ((h >> bi) % 9) - 4);
-                  var bx = 22 + bi * 18;
-                  bars += '<rect class="kw-motif-bar" x="' + bx + '" y="' + (102 - bh) + '" width="9" height="' + bh + '" rx="1"/>';
-                }
-                art =
-                  '<g class="kw-motif-grid">' +
-                  '<line x1="16" y1="36" x2="164" y2="36"/><line x1="16" y1="58" x2="164" y2="58"/>' +
-                  '<line x1="16" y1="80" x2="164" y2="80"/><line x1="16" y1="102" x2="164" y2="102"/>' +
-                  '</g>' +
-                  bars +
-                  '<path class="kw-motif-primary" fill="none" d="M22,92 C52,86 70,62 96,64 C122,66 138,44 160,34"/>' +
-                  '<circle class="kw-motif-dot" cx="160" cy="34" r="3.2"/>';
-              } else if (domain === 'emerging') {
-                // Geometric topology lattice + phase nodes
-                art =
-                  '<g class="kw-motif-grid">' +
-                  '<polygon fill="none" points="90,22 144,48 144,86 90,108 36,86 36,48"/>' +
-                  '<line x1="90" y1="22" x2="90" y2="108"/><line x1="36" y1="48" x2="144" y2="86"/>' +
-                  '<line x1="144" y1="48" x2="36" y2="86"/>' +
-                  '</g>' +
-                  '<polygon class="kw-motif-fill" points="90,36 126,56 116,90 62,88 54,54"/>' +
-                  '<polygon class="kw-motif-primary" fill="none" points="90,36 126,56 116,90 62,88 54,54"/>' +
-                  '<circle class="kw-motif-dot" cx="90" cy="36" r="3"/><circle class="kw-motif-dot" cx="126" cy="56" r="3"/>' +
-                  '<circle class="kw-motif-dot" cx="54" cy="54" r="3"/><circle class="kw-motif-dot" cx="90" cy="64" r="3.4"/>';
-              } else if (domain === 'psychology') {
-                // Dual gestalt perception rings + symmetry axis
-                art =
-                  '<line class="kw-motif-grid" x1="90" y1="18" x2="90" y2="112"/>' +
-                  '<line class="kw-motif-grid" x1="20" y1="65" x2="160" y2="65"/>' +
-                  '<circle class="kw-motif-secondary" cx="72" cy="65" r="32" fill="none"/>' +
-                  '<circle class="kw-motif-secondary" cx="108" cy="65" r="32" fill="none"/>' +
-                  '<circle class="kw-motif-primary" cx="72" cy="65" r="18" fill="none"/>' +
-                  '<circle class="kw-motif-primary" cx="108" cy="65" r="18" fill="none"/>' +
-                  '<circle class="kw-motif-dot" cx="90" cy="65" r="3.5"/>';
-              } else if (domain === 'consciousness') {
-                // Emergent interference ripples + strange loop
-                art =
-                  '<ellipse class="kw-motif-grid" cx="90" cy="65" rx="64" ry="26" fill="none"/>' +
-                  '<ellipse class="kw-motif-secondary" cx="90" cy="65" rx="48" ry="22" transform="rotate(-18 90 65)" fill="none"/>' +
-                  '<ellipse class="kw-motif-primary" cx="90" cy="65" rx="48" ry="22" transform="rotate(18 90 65)" fill="none"/>' +
-                  '<circle class="kw-motif-fill" cx="90" cy="65" r="13"/>' +
-                  '<circle class="kw-motif-dot" cx="90" cy="65" r="3.5"/>';
-              } else if (domain === 'politics') {
-                // Architectural colonnade + balance meridian
-                art =
-                  '<g class="kw-motif-grid">' +
-                  '<line x1="22" y1="34" x2="158" y2="34"/><line x1="18" y1="98" x2="162" y2="98"/>' +
-                  '<line x1="26" y1="92" x2="154" y2="92"/>' +
-                  '</g>' +
-                  '<polygon class="kw-motif-primary" fill="none" points="26,34 90,18 154,34"/>' +
-                  '<g class="kw-motif-secondary">' +
-                  '<line x1="42" y1="38" x2="42" y2="92"/><line x1="66" y1="38" x2="66" y2="92"/>' +
-                  '<line x1="90" y1="38" x2="90" y2="92"/><line x1="114" y1="38" x2="114" y2="92"/>' +
-                  '<line x1="138" y1="38" x2="138" y2="92"/>' +
-                  '</g>' +
-                  '<circle class="kw-motif-dot" cx="90" cy="28" r="2.8"/>';
-              } else {
-                // History: chronological strata + archival compass
-                art =
-                  '<g class="kw-motif-grid">' +
-                  '<line x1="18" y1="42" x2="162" y2="42"/><line x1="18" y1="62" x2="162" y2="62"/>' +
-                  '<line x1="18" y1="82" x2="162" y2="82"/><line x1="18" y1="100" x2="162" y2="100"/>' +
-                  '</g>' +
-                  '<path class="kw-motif-secondary" fill="none" d="M18,74 Q56,58 90,70 T162,60"/>' +
-                  '<path class="kw-motif-primary" fill="none" d="M18,90 Q64,76 96,86 T162,78"/>' +
-                  '<circle class="kw-motif-primary" cx="126" cy="40" r="14" fill="none"/>' +
-                  '<line class="kw-motif-primary" x1="126" y1="22" x2="126" y2="58"/>' +
-                  '<line class="kw-motif-primary" x1="108" y1="40" x2="144" y2="40"/>' +
-                  '<circle class="kw-motif-dot" cx="126" cy="40" r="2.6"/>';
-              }
+            var PREVIEW_ACCENTS = {
+              'art-music': '#A85D44', film: '#8E4348', finance: '#3F6A4A', emerging: '#3F6085',
+              psychology: '#6F5284', consciousness: '#3B6F6C', politics: '#8B683B', history: '#7D5A3C', writing: '#426C46'
+            };
 
+            function renderDomainArtSvg(domain, domainIndex, domainEn) {
+              var motif = PREVIEW_ACCENTS[domain] ? domain : 'writing';
               return (
-                '<svg class="kw-thumb-svg" viewBox="0 0 180 128" role="img" aria-label="' +
+                '<svg class="kw-thumb-svg" style="--domain-accent:' + PREVIEW_ACCENTS[motif] + '" viewBox="0 0 240 152" role="img" aria-label="' +
                 esc(domainEn || domain) +
-                ' 视觉配图">' +
-                art +
-                '<text class="kw-motif-caption" x="10" y="120">' +
+                ' 视觉配图"><use href="#motif-' + motif + '"/>' +
+                '<text class="kw-motif-caption" x="14" y="144">' +
                 esc((domainIndex || '00') + ' · ' + (domainEn || domain).toUpperCase()) +
-                '</text>' +
-                '</svg>'
+                '</text></svg>'
               );
             }
 
             function renderWritingArtSvg(category) {
               return (
-                '<svg class="kw-thumb-svg" viewBox="0 0 180 128" role="img" aria-label="原创文章排版微图">' +
-                '<rect class="kw-motif-grid" x="22" y="18" width="136" height="88" rx="2" fill="none"/>' +
-                '<line class="kw-motif-grid" x1="56" y1="18" x2="56" y2="106"/>' +
-                '<line class="kw-motif-grid" x1="128" y1="18" x2="128" y2="106"/>' +
-                '<line class="kw-motif-primary" x1="64" y1="34" x2="118" y2="34"/>' +
-                '<line class="kw-motif-secondary" x1="64" y1="46" x2="120" y2="46"/>' +
-                '<line class="kw-motif-secondary" x1="64" y1="56" x2="114" y2="56"/>' +
-                '<line class="kw-motif-secondary" x1="64" y1="66" x2="120" y2="66"/>' +
-                '<line class="kw-motif-secondary" x1="64" y1="76" x2="108" y2="76"/>' +
-                '<rect class="kw-motif-fill" x="134" y="44" width="18" height="22" rx="1"/>' +
-                '<circle class="kw-motif-dot" cx="38" cy="34" r="2.8"/>' +
-                '<line class="kw-motif-secondary" x1="30" y1="46" x2="48" y2="46"/>' +
-                '<line class="kw-motif-secondary" x1="30" y1="56" x2="46" y2="56"/>' +
-                '<text class="kw-motif-caption" x="10" y="120">ESSAY · ' +
+                '<svg class="kw-thumb-svg" style="--domain-accent:#426C46" viewBox="0 0 240 152" role="img" aria-label="原创文章排版微图">' +
+                '<use href="#motif-writing"/><text class="kw-motif-caption" x="14" y="144">ESSAY · ' +
                 esc(category || 'ORIGINAL') +
-                '</text>' +
-                '</svg>'
+                '</text></svg>'
               );
             }
 
@@ -1328,6 +1456,71 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var data;
               try { data = JSON.parse(raw); } catch (e) { return; }
 
+              if (data.k === 'p') {
+                var domId = triggerEl.getAttribute('data-pick-domain') || 'emerging';
+                var domMeta = {
+                  'art-music': ['01', '艺术音乐', 'Art & Music'],
+                  film: ['02', '电影', 'Film'],
+                  finance: ['03', '金融', 'Finance'],
+                  emerging: ['04', '新事物', 'Emerging'],
+                  psychology: ['05', '心理学', 'Psychology'],
+                  consciousness: ['06', '意识', 'Consciousness'],
+                  politics: ['07', '政治', 'Politics'],
+                  history: ['08', '历史', 'History'],
+                }[domId] || ['00', domId, domId];
+                var tierVal = triggerEl.getAttribute('data-pick-tier') === 'mainstream' ? 'mainstream' : 'indie';
+                var metaSpans = triggerEl.querySelectorAll('.kw-card-author span, .lw-row-meta span');
+                var authorTxt = metaSpans[0] ? metaSpans[0].textContent.trim() : '';
+                var sourceTxt = '';
+                var minsTxt = '';
+                metaSpans.forEach(function (sp) {
+                  var txt = (sp.textContent || '').trim();
+                  if (!txt || txt === '·') return;
+                  if (/min$/.test(txt)) minsTxt = txt.replace(/\s*min$/, '');
+                  else if (sp.classList.contains('mono') && !sourceTxt) sourceTxt = txt;
+                });
+                var timeEl = triggerEl.querySelector('time');
+                var scArr = Array.isArray(data.s) ? data.s : [9.2, 9.2, 9.2, 9.2, 9.2];
+                data = {
+                  kind: 'pick',
+                  id: triggerEl.getAttribute('data-pick-id') || '',
+                  author: authorTxt,
+                  sourceName: sourceTxt,
+                  tier: tierVal,
+                  tierLabel: tierVal === 'mainstream' ? '深度媒体' : '独立博客',
+                  publishedAt: timeEl ? (timeEl.getAttribute('datetime') || timeEl.textContent.trim()) : '',
+                  domain: domId,
+                  domainIndex: domMeta[0],
+                  domainZh: domMeta[1],
+                  domainEn: domMeta[2],
+                  score: parseFloat(triggerEl.getAttribute('data-pick-score') || '9.1'),
+                  scores: {
+                    originality: Number(scArr[0]),
+                    evidence: Number(scArr[1]),
+                    craft: Number(scArr[2]),
+                    depth: Number(scArr[3]),
+                    longevity: Number(scArr[4]),
+                  },
+                  readingMinutes: minsTxt ? Number(minsTxt) : undefined,
+                  coverImage: data.c,
+                };
+              }
+
+              if (data.kind === 'pick') {
+                if (!data.title) {
+                  var tEl = triggerEl.querySelector('.kw-card-title, .lw-row-title');
+                  if (tEl) data.title = (tEl.textContent || '').trim();
+                }
+                if (!data.summary) {
+                  var sEl = triggerEl.querySelector('.kw-card-summary, .lw-pick-summary-line');
+                  if (sEl) data.summary = (sEl.textContent || '').trim();
+                }
+                if (!data.url) {
+                  var aEl = triggerEl.querySelector('a.kw-card-read-link, a.lw-read-link');
+                  if (aEl) data.url = aEl.getAttribute('href') || '';
+                }
+              }
+
               activeTrigger = triggerEl;
               previewCard.innerHTML = renderPreviewHtml(data);
 
@@ -1378,7 +1571,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             window.addEventListener('blur', hidePreviewImmediate);
             window.addEventListener('pagehide', hidePreviewImmediate);
 
-            previewTriggers.forEach(function (trigger) {
+            bindPreviewTrigger = function (trigger) {
+              if (!trigger || trigger.__kwHoverBound) return;
+              trigger.__kwHoverBound = true;
               trigger.addEventListener('pointerenter', function (ev) {
                 if (ev.pointerType === 'touch') return;
                 if (fineHoverMq && !fineHoverMq.matches) return;
@@ -1407,7 +1602,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               });
 
               trigger.addEventListener('focusout', hidePreviewImmediate);
-            });
+            };
+
+            previewTriggers.forEach(bindPreviewTrigger);
           }
         });
       })();

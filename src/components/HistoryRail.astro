@@ -139,7 +139,8 @@ const now = new Date();
 const utcDayNumber = Math.floor(
   Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000
 );
-const defaultAlbum = VINYL_ALBUMS[utcDayNumber % Math.max(1, VINYL_ALBUMS.length)];
+const defaultAlbumIdx = utcDayNumber % Math.max(1, VINYL_ALBUMS.length);
+const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 ---
 
 {/* Desktop (>= 1180px): Top Ambient Bento Cards + 12-Era Paper-Fused Vertical Scroll */}
@@ -154,7 +155,8 @@ const defaultAlbum = VINYL_ALBUMS[utcDayNumber % Math.max(1, VINYL_ALBUMS.length
       class="kw-bento-card kw-vinyl-card"
       id="kw-vinyl-widget"
       aria-label="今日黑胶推荐 · RYM & AOTY 高分小众专辑"
-      data-albums={JSON.stringify(VINYL_ALBUMS)}
+      data-albums-url="/data/vinyl.json"
+      data-album-index={String(defaultAlbumIdx)}
       style={`--vinyl-accent: ${defaultAlbum.accentColor};`}
     >
       <div class="kw-vinyl-top">

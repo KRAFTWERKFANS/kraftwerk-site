@@ -82,6 +82,39 @@ export function buildPickPreview(pick: CuratedPick): PickPreviewPayload {
   };
 }
 
+/**
+ * Compact payload for SSR cards: omits title, curatorNote summary, and url
+ * which are already in the card DOM (.kw-card-title / .kw-card-summary / a[href]),
+ * cutting data-hover-preview HTML bytes by ~65% with zero loss of hover preview detail.
+ */
+export function buildCompactPickPreview(pick: CuratedPick): Record<string, unknown> {
+  const domain = getDomainMeta(pick.domain);
+  const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
+  return {
+    kind: 'pick',
+    id: pick.id,
+    author: pick.author,
+    sourceName: pick.sourceName,
+    tier,
+    tierLabel: tier === 'mainstream' ? '深度媒体' : '独立博客',
+    publishedAt: pick.publishedAt,
+    domain: pick.domain,
+    domainZh: domain.zh,
+    domainEn: domain.en,
+    domainIndex: domain.index,
+    score: Number(pick.score.toFixed(2)),
+    scores: {
+      originality: Number(pick.breakdown.originality.toFixed(1)),
+      evidence: Number(pick.breakdown.evidence.toFixed(1)),
+      craft: Number(pick.breakdown.precision.toFixed(1)),
+      depth: Number(pick.breakdown.interdisciplinary.toFixed(1)),
+      longevity: Number(pick.breakdown.longevity.toFixed(1)),
+    },
+    readingMinutes: pick.readingMinutes,
+    coverImage: pick.coverImage,
+  };
+}
+
 function extractFirstImageFromBody(body: string): string | undefined {
   const htmlImg = body.match(/<img\b[^>]*\bsrc=["'](\/[^"']+|https?:\/\/[^"']+)["']/i);
   if (htmlImg?.[1]) return htmlImg[1];

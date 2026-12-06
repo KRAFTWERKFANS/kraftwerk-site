@@ -10,7 +10,7 @@ import {
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
-import { getDomainPalette, renderBentoArtSvg } from '../lib/domain-art';
+import { getDomainPalette, renderBentoArtUseSvg } from '../lib/domain-art';
 import seedData from '../../data/seed-sources.json';
 
 // Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
@@ -25,8 +25,13 @@ const todayPicks = latestIssue ? latestIssue.picks.slice(0, 10) : [];
 const todayUrlSet = new Set(todayPicks.map((p) => p.url));
 const todayMinutes = latestIssue ? estimateIssueReadingMinutes({ picks: todayPicks }) : 0;
 
-// Archive stream contains all historical picks not already displayed in Today's Edition
+// Archive stream contains all historical picks not already displayed in Today's Edition.
+// V8.1 true on-demand sharding: SSR only the first 12 archive cards (+ 8 Today = 20 total in initial HTML),
+// fetching /data/archive.json on demand when user clicks Load More, searches, or filters.
 const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
+const INITIAL_ARCHIVE_SSR = Math.max(0, 12 - homepagePosts.length);
+const initialArchivePicks = archivePicks.slice(0, INITIAL_ARCHIVE_SSR);
+const initialRemainingArchive = Math.max(0, archivePicks.length - initialArchivePicks.length);
 
 const archiveDomainCounts = new Map<string, number>();
 for (const p of archivePicks) {
@@ -212,10 +217,17 @@ const writingPalette = getDomainPalette('writing');
         }
       </div>
 
-      <div id="kw-bento-stream" class="kw-bento-stream">
+      <div
+        id="kw-bento-stream"
+        class="kw-bento-stream"
+        data-archive-url="/data/archive.json"
+        data-archive-total={String(archivePicks.length)}
+        data-archive-ssr={String(initialArchivePicks.length)}
+        data-reference-date={latestIssue?.date || ''}
+      >
         {
           homepagePosts.map((post, idx) => {
-            const artSvg = renderBentoArtSvg('writing', `${post.data.category} 视觉配图`, post.id);
+            const artSvg = renderBentoArtUseSvg('writing', `${post.data.category} 视觉配图`);
             const dateStr = formatIsoDate(post.data.date);
             const searchBlob = [
               post.data.title,
@@ -288,13 +300,12 @@ const writingPalette = getDomainPalette('writing');
         }
 
         {
-          archivePicks.map((pick, idx) => (
+          initialArchivePicks.map((pick, idx) => (
             <PickCard
               pick={pick}
               index={homepagePosts.length + idx}
               feedItem={true}
               referenceDate={latestIssue?.date}
-              initialHidden={homepagePosts.length + idx >= 20}
             />
           ))
         }
@@ -305,9 +316,9 @@ const writingPalette = getDomainPalette('writing');
         <button id="kw-reset-filters-btn" type="button" class="kw-page-btn">重置搜索与筛选</button>
       </div>
 
-      <div id="kw-load-more-wrap" class="kw-load-more-wrap">
+      <div id="kw-load-more-wrap" class="kw-load-more-wrap" hidden={initialRemainingArchive <= 0 || undefined}>
         <button id="kw-load-more-btn" type="button" class="kw-load-more-btn">
-          加载更多（还有 {Math.max(0, homepagePosts.length + archivePicks.length - 20)} 篇）
+          加载更多（剩余 {initialRemainingArchive} 篇）
         </button>
       </div>
     </section>

@@ -2088,6 +2088,29 @@ html.kw-cover-leaving .kw-cover {
   stroke-width: 1.1;
 }
 
+.kw-radar-dot.is-peak {
+  fill: #2f6b3a;
+}
+
+.kw-radar-dot.is-soft {
+  fill: #9b958b;
+}
+
+:root[data-theme='dark'] .kw-radar-dot.is-peak {
+  fill: #78c784;
+}
+
+:root[data-theme='dark'] .kw-radar-dot.is-soft {
+  fill: #847e74;
+}
+
+.kw-radar-scale-tick {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  fill: var(--ink-muted, var(--ink-secondary));
+  opacity: 0.72;
+}
+
 .kw-radar-label {
   font-family: var(--font-sans);
   font-size: 9.2px;
@@ -3909,26 +3932,40 @@ html.kw-cover-leaving .kw-cover {
   }
 }
 
-/* 5-Dimension Compact Score Micro-Bars */
+/* Visually hidden sprite / screen-reader utility */
+.sr-only {
+  position: absolute;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}
+
+/* 5-Dimension Compact Score Micro-Bars (6.5–10.0 Editorial Scale) */
 .kw-dim-bars {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.72rem;
+  gap: 0.36rem 0.68rem;
   margin: 0.48rem 0 0.62rem;
-  padding: 0.32rem 0;
+  padding: 0.34rem 0;
   border-top: 1px dashed rgba(128, 128, 120, 0.18);
 }
 
 .kw-dim-bars.is-compact {
   margin: 0.36rem 0 0.45rem;
-  gap: 0.28rem 0.65rem;
+  gap: 0.28rem 0.6rem;
 }
 
 .kw-dim-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.26rem;
   font-size: 0.7rem;
   color: var(--ink-muted, var(--ink-secondary));
   line-height: 1.2;
@@ -3941,10 +3978,10 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-dim-track {
   display: inline-block;
-  width: 30px;
-  height: 3.5px;
+  width: 38px;
+  height: 4px;
   border-radius: 999px;
-  background: rgba(128, 128, 120, 0.2);
+  background: rgba(128, 128, 120, 0.18);
   overflow: hidden;
   vertical-align: middle;
 }
@@ -3953,13 +3990,130 @@ html.kw-cover-leaving .kw-cover {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: #6c8070;
+}
+
+.kw-dim-item.is-peak .kw-dim-fill {
+  background: #2f6b3a;
+}
+
+.kw-dim-item.is-peak .kw-dim-val {
+  color: #265930;
+  font-weight: 700;
+}
+
+.kw-dim-item.is-soft .kw-dim-fill {
+  background: #a59f95;
+}
+
+.kw-dim-item.is-soft .kw-dim-val,
+.kw-dim-item.is-soft .kw-dim-label {
+  color: #847e74;
 }
 
 .kw-dim-val {
   font-size: 0.68rem;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* Auto Structural Profile Badge next to 5D bars */
+.kw-profile-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.kw-profile-tag.is-masterpiece {
+  background: rgba(47, 107, 58, 0.13);
+  color: #265930;
+  border-color: rgba(47, 107, 58, 0.3);
+}
+
+.kw-profile-tag.is-hardcore {
+  background: rgba(63, 96, 133, 0.11);
+  color: #355477;
+  border-color: rgba(63, 96, 133, 0.25);
+}
+
+.kw-profile-tag.is-archival {
+  background: rgba(154, 107, 63, 0.12);
+  color: #7c4f21;
+  border-color: rgba(154, 107, 63, 0.28);
+}
+
+.kw-profile-tag.is-contrast,
+.kw-profile-tag.is-peak {
+  background: rgba(128, 128, 120, 0.11);
+  color: var(--ink-secondary);
+  border-color: rgba(128, 128, 120, 0.24);
+}
+
+:root[data-theme='dark'] .kw-dim-item.is-peak .kw-dim-fill {
+  background: #78c784;
+}
+:root[data-theme='dark'] .kw-dim-item.is-peak .kw-dim-val {
+  color: #96dba0;
+}
+:root[data-theme='dark'] .kw-dim-item.is-soft .kw-dim-fill {
+  background: #757068;
+}
+:root[data-theme='dark'] .kw-dim-item.is-soft .kw-dim-val,
+:root[data-theme='dark'] .kw-dim-item.is-soft .kw-dim-label {
+  color: #969086;
+}
+:root[data-theme='dark'] .kw-profile-tag.is-masterpiece {
+  background: rgba(120, 199, 132, 0.16);
+  color: #9de0a7;
+  border-color: rgba(120, 199, 132, 0.34);
+}
+:root[data-theme='dark'] .kw-profile-tag.is-hardcore {
+  background: rgba(128, 168, 214, 0.15);
+  color: #a9c9ee;
+  border-color: rgba(128, 168, 214, 0.32);
+}
+:root[data-theme='dark'] .kw-profile-tag.is-archival {
+  background: rgba(212, 163, 106, 0.15);
+  color: #e4bd8b;
+  border-color: rgba(212, 163, 106, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-dim-item.is-peak .kw-dim-fill {
+    background: #78c784;
+  }
+  :root:not([data-theme='light']) .kw-dim-item.is-peak .kw-dim-val {
+    color: #96dba0;
+  }
+  :root:not([data-theme='light']) .kw-dim-item.is-soft .kw-dim-fill {
+    background: #757068;
+  }
+  :root:not([data-theme='light']) .kw-dim-item.is-soft .kw-dim-val,
+  :root:not([data-theme='light']) .kw-dim-item.is-soft .kw-dim-label {
+    color: #969086;
+  }
+  :root:not([data-theme='light']) .kw-profile-tag.is-masterpiece {
+    background: rgba(120, 199, 132, 0.16);
+    color: #9de0a7;
+    border-color: rgba(120, 199, 132, 0.34);
+  }
+  :root:not([data-theme='light']) .kw-profile-tag.is-hardcore {
+    background: rgba(128, 168, 214, 0.15);
+    color: #a9c9ee;
+    border-color: rgba(128, 168, 214, 0.32);
+  }
+  :root:not([data-theme='light']) .kw-profile-tag.is-archival {
+    background: rgba(212, 163, 106, 0.15);
+    color: #e4bd8b;
+    border-color: rgba(212, 163, 106, 0.32);
+  }
 }
 
 /* Card Footer Actions & Minimal "这篇不值 9 分" Button */

@@ -1,8 +1,8 @@
 ---
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
-import { buildPickPreview } from '../lib/preview';
-import { getDomainPalette, renderBentoArtSvg } from '../lib/domain-art';
+import { getDomainPalette, renderBentoArtUseSvg } from '../lib/domain-art';
+import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
@@ -19,32 +19,23 @@ const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
 const isClassic = isClassicReread(pick.publishedAt, referenceDate);
 const freshnessLabel = isClassic ? '经典重读' : '新';
-const previewJson = JSON.stringify(buildPickPreview(pick));
+const previewJson = JSON.stringify({
+  k: 'p',
+  s: [
+    Number((pick.breakdown?.originality ?? pick.score).toFixed(1)),
+    Number((pick.breakdown?.evidence ?? pick.score).toFixed(1)),
+    Number((pick.breakdown?.precision ?? pick.score).toFixed(1)),
+    Number((pick.breakdown?.interdisciplinary ?? pick.score).toFixed(1)),
+    Number((pick.breakdown?.longevity ?? pick.score).toFixed(1)),
+  ],
+  ...(pick.coverImage ? { c: pick.coverImage } : {}),
+});
 const palette = getDomainPalette(pick.domain);
-const artSvg = renderBentoArtSvg(pick.domain, `${domain.zh}视觉插画`, pick.id);
+const artSvg = renderBentoArtUseSvg(pick.domain, `${domain.zh}视觉插画`);
 const isMediaRight = index % 2 === 1;
 
-const scoreBars = [
-  { label: '深度', value: Number(pick.breakdown?.evidence ?? pick.score) },
-  { label: '原创', value: Number(pick.breakdown?.originality ?? pick.score) },
-  { label: '时效', value: Number(pick.breakdown?.longevity ?? pick.score) },
-  { label: '写作', value: Number(pick.breakdown?.precision ?? pick.score) },
-  { label: '可读性', value: Number(pick.breakdown?.interdisciplinary ?? pick.score) },
-];
-
-const searchBlob = [
-  pick.title,
-  pick.curatorNote,
-  pick.author,
-  pick.sourceName,
-  pick.sourceDomain,
-  domain.zh,
-  domain.en,
-  tierLabel,
-  freshnessLabel,
-]
-  .join(' ')
-  .toLowerCase();
+const scoreBars = buildScoreBars(pick.breakdown, pick.score);
+const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 ---
 
 <article
@@ -57,7 +48,6 @@ const searchBlob = [
   data-pick-freshness={isClassic ? 'classic' : 'new'}
   data-feed-kind={feedItem ? 'library' : undefined}
   data-feed-domain={feedItem ? pick.domain : undefined}
-  data-search-text={searchBlob}
   data-hover-preview={previewJson}
 >
   <div
@@ -106,19 +96,17 @@ const searchBlob = [
 
     <div class="kw-dim-bars" aria-label="五维评分明细">
       {
-        scoreBars.map((dim) => {
-          const pct = Math.max(10, Math.min(100, Math.round(((dim.value - 6) / 4) * 100)));
-          return (
-            <span class="kw-dim-item" title={`${dim.label}: ${dim.value.toFixed(1)}/10`}>
-              <span class="kw-dim-label">{dim.label}</span>
-              <span class="kw-dim-track" aria-hidden="true">
-                <span class="kw-dim-fill" style={`width: ${pct}%;`} />
-              </span>
-              <span class="kw-dim-val mono">{dim.value.toFixed(1)}</span>
+        scoreBars.map((dim) => (
+          <span class:list={['kw-dim-item', dim.tier]} title={`${dim.label}: ${dim.value.toFixed(1)}/10`}>
+            <span class="kw-dim-label">{dim.label}</span>
+            <span class="kw-dim-track" aria-hidden="true">
+              <span class="kw-dim-fill" style={`width:${dim.pct}%`} />
             </span>
-          );
-        })
+            <span class="kw-dim-val mono">{dim.value.toFixed(1)}</span>
+          </span>
+        ))
       }
+      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
     </div>
 
     <div class="kw-card-foot">
@@ -141,11 +129,6 @@ const searchBlob = [
           class="kw-downvote-btn"
           data-pick-downvote
           data-pick-id={pick.id}
-          data-pick-url={pick.url}
-          data-pick-domain={pick.domain}
-          data-pick-title={pick.title}
-          data-pick-source={pick.sourceName}
-          aria-label={`反馈这篇不值 9 分：${pick.title}`}
         >
           这篇不值 9 分
         </button>
@@ -154,7 +137,6 @@ const searchBlob = [
           href={pick.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`阅读全文：${pick.title}`}
         >
           阅读全文 ↗
         </a>

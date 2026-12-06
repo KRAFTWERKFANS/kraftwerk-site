@@ -178,18 +178,39 @@ export function heuristicScoreArticle(article: CandidateArticle): {
   // Depth bonus from sustained longform
   const lengthBonus = effectiveWords >= 950 ? 1.0 : effectiveWords >= 550 ? 0.85 : 0.25;
 
-  const originality = clampScore(6.8 + Math.min(2.3, originalitySignals * 0.4) + lengthBonus * 0.7);
-  const evidence = clampScore(6.7 + Math.min(2.4, evidenceSignals * 0.38) + lengthBonus * 0.8);
+  // Compute article age for realistic timeliness differentiation (old classics drop to 7.2–8.3)
+  const pubMs = Date.parse(`${String(article.publishedAt || '').slice(0, 10)}T00:00:00Z`);
+  const ageDays = Number.isNaN(pubMs) ? 7 : Math.max(0, (Date.now() - pubMs) / 86_400_000);
+  // Prose density proxy for readability differentiation (very dense academic/technical prose scores 7.6–8.6)
+  const avgWordLen =
+    sampleWords.length > 0
+      ? sampleWords.reduce((sum, w) => sum + w.length, 0) / sampleWords.length
+      : 5.5;
+  const densityPenalty = avgWordLen > 7.4 ? 1.3 : avgWordLen > 6.7 ? 0.75 : avgWordLen > 6.2 ? 0.35 : 0;
+
+  const originality = clampScore(6.9 + Math.min(2.3, originalitySignals * 0.4) + lengthBonus * 0.7);
+  const evidence = clampScore(6.8 + Math.min(2.4, evidenceSignals * 0.38) + lengthBonus * 0.8);
   const precision = clampScore(
-    6.9 + Math.min(1.8, Math.max(0, (uniqueRatio - 0.42) * 7.0)) + lengthBonus * 0.9
+    7.0 + Math.min(1.8, Math.max(0, (uniqueRatio - 0.42) * 7.0)) + lengthBonus * 0.9
   );
-  const interdisciplinary = clampScore(6.5 + Math.min(2.7, clusterHits * 0.58) + lengthBonus * 0.45);
-  const longevity = clampScore(
-    6.8 +
-      (clusterHits >= 3 ? 1.15 : 0.4) +
-      (evidenceSignals >= 3 ? 1.0 : 0.3) +
-      lengthBonus * 0.7
+  const interdisciplinary = clampScore(
+    6.8 + Math.min(2.4, clusterHits * 0.5) + lengthBonus * 0.45 - densityPenalty
   );
+  let longevity: number;
+  if (ageDays > 365) {
+    longevity = clampScore(7.3 + (evidenceSignals >= 3 ? 0.3 : 0));
+  } else if (ageDays > 180) {
+    longevity = clampScore(7.7 + (evidenceSignals >= 3 ? 0.3 : 0));
+  } else if (ageDays > 30) {
+    longevity = clampScore(8.0 + (evidenceSignals >= 3 ? 0.3 : 0));
+  } else {
+    longevity = clampScore(
+      7.1 +
+        (clusterHits >= 3 ? 1.15 : 0.4) +
+        (evidenceSignals >= 3 ? 1.0 : 0.3) +
+        lengthBonus * 0.7
+    );
+  }
 
   const breakdown: ScoreBreakdown = {
     originality,
@@ -236,13 +257,18 @@ function buildRubricPrompt(
   return [
     'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     'Grade the following independent blog article strictly on a 1.0–10.0 scale across 5 dimensions.',
-    'Calibration rule: 7.0 = decent blog post; 8.5 = very good; >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2% of independent writing). Do NOT inflate scores.',
+    'Calibration rule: 7.0 = decent blog post; 8.5 = very good; weighted total >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2% of independent writing). Do NOT inflate scores.',
+    'STRICT DIFFERENTIATION RULE (MANDATORY): NEVER flatten or cluster all 5 sub-dimensions into 9.0–9.9! Every article MUST display real structural strengths and trade-offs (individual sub-dimensions should legitimately span 7.0–9.9 even when weighted total > 9.0):',
+    '  * Classic / archival pieces (>30 days old): longevity (时效/timeliness) MUST fall in 7.2–8.3; they earn >9.0 through extraordinary evidence (9.6–9.9), originality (9.5–9.8), or precision (9.4–9.8).',
+    '  * Dense academic / technical / legal / philosophy essays: interdisciplinary (可读性/readability) MUST fall in 7.6–8.6, winning via evidence (9.6–9.9) and originality (9.5–9.9).',
+    '  * Fresh commentary / timely reporting: longevity (时效) reaches 9.5–9.9 while originality or evidence may sit at 8.4–9.1.',
+    '  * Only the top ~15% all-around masterpieces (>=9.50) may score >=9.3 across 4–5 dimensions simultaneously.',
     'Dimensions and weights:',
-    '- originality (25%): non-obvious thesis, original mental model, zero news-rewrite.',
-    '- evidence (25%): primary sources, data, archives, experiments, or deep domain mechanics.',
-    '- precision (20%): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
-    '- interdisciplinary (15%): meaningful structural synthesis across disciplines.',
-    '- longevity (15%): remains valuable 5+ years from now.',
+    '- originality (25%, 原创): non-obvious thesis, original mental model, zero news-rewrite.',
+    '- evidence (25%, 深度): primary sources, data, archives, experiments, or deep domain mechanics.',
+    '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
+    '- interdisciplinary (15%, 可读性): clarity, narrative accessibility, and reader flow across domains (penalize overly dense jargon to 7.6–8.6).',
+    '- longevity (15%, 时效): timeliness & topical immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
     calibHint,
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON object with keys:',
     '{ "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" }',
@@ -281,13 +307,18 @@ export function buildBatchRubricPrompt(
   return [
     'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     `Evaluate ALL ${articles.length} candidate articles below in a single batch on a 1.0–10.0 scale across 5 dimensions.`,
-    'Calibration rule: 7.0 = decent post; 8.5 = very good; >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2%). Do NOT inflate scores.',
+    'Calibration rule: 7.0 = decent post; 8.5 = very good; weighted total >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2%). Do NOT inflate scores.',
+    'STRICT DIFFERENTIATION RULE (MANDATORY): NEVER flatten or cluster all 5 sub-dimensions into 9.0–9.9! Every article MUST display authentic strengths and trade-offs (individual sub-dimensions may span 7.0–9.9 even when weighted total > 9.0):',
+    '  * Classic / archival pieces (>30 days old): longevity (时效/timeliness) MUST fall in 7.2–8.3, earning >9.0 via evidence (9.6–9.9) / originality (9.5–9.8) / precision (9.4–9.8).',
+    '  * Hardcore academic / technical / legal / philosophy longforms: interdisciplinary (可读性/readability) MUST fall in 7.6–8.6, winning via evidence (9.6–9.9) / originality (9.5–9.9).',
+    '  * Timely deep commentary / fresh dispatches: longevity (时效) reaches 9.5–9.9 while originality or evidence may be 8.4–9.1.',
+    '  * Only top ~15% masterpieces (>=9.50) may score >=9.3 on 4–5 dimensions at once.',
     'Dimensions and weights:',
-    '- originality (25%): non-obvious thesis, original mental model, zero news-rewrite.',
-    '- evidence (25%): primary sources, data, archives, experiments, or deep domain mechanics.',
-    '- precision (20%): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
-    '- interdisciplinary (15%): meaningful structural synthesis across disciplines.',
-    '- longevity (15%): remains valuable 5+ years from now.',
+    '- originality (25%, 原创): non-obvious thesis, original mental model, zero news-rewrite.',
+    '- evidence (25%, 深度): primary sources, data, archives, experiments, or deep domain mechanics.',
+    '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
+    '- interdisciplinary (15%, 可读性): narrative accessibility and reader flow (dense academic/technical prose scores 7.6–8.6).',
+    '- longevity (15%, 时效): timeliness & immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
     calibHint,
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON array with one object per article in exact index order:',
     '[ { "index": 0, "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" } ]',

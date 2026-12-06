@@ -523,7 +523,11 @@ function verifyDistBuild() {
           badReadLinks.push(`${lp}:unexpected(${label} -> ${href})`);
         }
       }
-      if (pickLinkCount < validPickUrls.size) {
+      if (lp === 'index.html') {
+        if (pickLinkCount !== 20) {
+          badReadLinks.push(`${lp}:pickLinkCount=${pickLinkCount} !== 20 (8 Today + 12 Archive SSR)`);
+        }
+      } else if (pickLinkCount < validPickUrls.size) {
         badReadLinks.push(`${lp}:pickLinkCount=${pickLinkCount} < ${validPickUrls.size}`);
       }
     }
@@ -570,6 +574,61 @@ function verifyDistBuild() {
     fail('V8 Homepage markup', 'Missing one or more V8 elements or sample articles leaked onto dist/index.html');
   }
 
+  // V8.1 Homepage Payload Budget (<= 180 KB) + Shared SVG Sprite + /data/archive.json Sharding
+  const indexBytes = Buffer.byteLength(indexHtml, 'utf8');
+  if (indexBytes <= 180 * 1024) {
+    pass(
+      'V8.1 Homepage dist/index.html weight budget <= 180 KB verified',
+      `${(indexBytes / 1024).toFixed(1)} KB (${indexBytes} bytes)`
+    );
+  } else {
+    fail(
+      'V8.1 Homepage dist/index.html weight budget <= 180 KB',
+      `Got ${(indexBytes / 1024).toFixed(1)} KB (${indexBytes} bytes), exceeds 180 KB limit`
+    );
+  }
+
+  const hasMotifSprite =
+    indexHtml.includes('<symbol id="motif-art-music"') &&
+    indexHtml.includes('<symbol id="motif-history"') &&
+    indexHtml.includes('<use href="#motif-') &&
+    indexHtml.includes('kw-profile-tag');
+  if (hasMotifSprite) {
+    pass('V8.1 Shared SVG motif sprite (<symbol> + <use>) & structural score profile badges verified');
+  } else {
+    fail('V8.1 SVG sprite & profile tags', 'Missing <symbol id="motif-*">, <use href="#motif-*">, or kw-profile-tag');
+  }
+
+  const archiveJsonPath = path.join(DIST, 'data', 'archive.json');
+  if (fs.existsSync(archiveJsonPath)) {
+    try {
+      const archivePayload = JSON.parse(fs.readFileSync(archiveJsonPath, 'utf8'));
+      const items = Array.isArray(archivePayload.items) ? archivePayload.items : [];
+      const allUrlsValid = items.every((it) => it && typeof it.url === 'string' && validPickUrls.has(it.url));
+      const allBreakdownsValid = items.every(
+        (it) =>
+          it?.breakdown &&
+          typeof it.breakdown.originality === 'number' &&
+          typeof it.breakdown.evidence === 'number' &&
+          typeof it.breakdown.precision === 'number' &&
+          typeof it.breakdown.interdisciplinary === 'number' &&
+          typeof it.breakdown.longevity === 'number'
+      );
+      if (items.length === 80 && allUrlsValid && allBreakdownsValid) {
+        pass(
+          'V8.1 Static /data/archive.json sharding endpoint verified',
+          `80 archive picks, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
+        );
+      } else {
+        fail('V8.1 /data/archive.json schema', `count=${items.length}, urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}`);
+      }
+    } catch (err) {
+      fail('V8.1 /data/archive.json parse', String(err));
+    }
+  } else {
+    fail('V8.1 /data/archive.json presence', 'Missing dist/data/archive.json');
+  }
+
   // V8 Cloudflare Pages _headers cache policy verification
   const headersPath = path.join(DIST, '_headers');
   if (fs.existsSync(headersPath)) {
@@ -580,13 +639,14 @@ function verifyDistBuild() {
       hText.includes('/mural/*') &&
       hText.includes('/vinyl/*') &&
       hText.includes('/fonts/*') &&
+      hText.includes('/data/*') &&
       hText.includes('public, max-age=31536000, immutable') &&
       hText.includes('public, max-age=300, stale-while-revalidate=3600') &&
       hText.includes('/studio') &&
       hText.includes('/api/*') &&
       hText.includes('Cache-Control: no-store');
-    if (headersOk) pass('Cloudflare Pages public/_headers edge cache & private no-store rules verified');
-    else fail('public/_headers rules', 'Missing required immutable or no-store directives');
+    if (headersOk) pass('Cloudflare Pages public/_headers edge cache (/data/* included) & private no-store rules verified');
+    else fail('public/_headers rules', 'Missing required immutable, /data/*, or no-store directives');
   } else {
     fail('dist/_headers presence', 'Missing public/_headers in built dist/');
   }
@@ -1160,6 +1220,43 @@ async function verifyLibraryPicks() {
         );
       }
     }
+  }
+
+  // V8.1 Content Differentiation Audit across all 88 picks: ban flattened 9.0–9.9 clustering
+  const allPicksMerged = [];
+  for (const file of files) {
+    const issue = JSON.parse(fs.readFileSync(path.join(picksDir, file), 'utf8'));
+    allPicksMerged.push(...(issue.picks || []));
+  }
+  const dimKeys = ['originality', 'evidence', 'precision', 'interdisciplinary', 'longevity'];
+  let minDim = 10;
+  let maxDim = 0;
+  let subdimsBelow88 = 0;
+  let subdimsBelow85 = 0;
+  let nonTopAll93 = 0;
+  for (const p of allPicksMerged) {
+    const b = p.breakdown || {};
+    let cnt93 = 0;
+    for (const k of dimKeys) {
+      const v = Number(b[k] ?? 0);
+      if (v < minDim) minDim = v;
+      if (v > maxDim) maxDim = v;
+      if (v < 8.8) subdimsBelow88 += 1;
+      if (v < 8.5) subdimsBelow85 += 1;
+      if (v >= 9.3) cnt93 += 1;
+    }
+    if (Number(p.score) < 9.5 && cnt93 >= 4) nonTopAll93 += 1;
+  }
+  if (subdimsBelow88 >= 20 && subdimsBelow85 >= 10 && minDim < 8.0 && nonTopAll93 === 0) {
+    pass(
+      'V8.1 5D sub-score differentiation verified across all 88 picks (anti-clustering)',
+      `range=${minDim.toFixed(1)}–${maxDim.toFixed(1)}, <8.8=${subdimsBelow88}, <8.5=${subdimsBelow85}, nonTop4x9.3=${nonTopAll93}`
+    );
+  } else {
+    fail(
+      'V8.1 5D sub-score differentiation',
+      `range=${minDim.toFixed(1)}–${maxDim.toFixed(1)}, <8.8=${subdimsBelow88}, <8.5=${subdimsBelow85}, nonTop4x9.3=${nonTopAll93}`
+    );
   }
 }
 
@@ -2921,7 +3018,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(pickHoverRes.withinViewport, true, 'Hover card must stay strictly within viewport bounds');
     assert.ok(pickHoverRes.overflowX <= 0, `Hover card caused horizontal overflow: ${pickHoverRes.overflowX}px`);
 
-    // V8 Homepage Today's Edition (8 picks) + Archive (20 initial + Load More) + Score Band Filter + 5D bars + Search + Sticky-Note Guestbook
+    // V8.1 Homepage Today's Edition (8 picks) + Sharded Archive (12 initial SSR -> on-demand /data/archive.json Load More 12->32) + Domain/Score/Search Filters + Dynamic Hover Radar
     const v8DomRes = await cdp.evaluate(`(async () => {
       const cinemaImg = document.querySelector('#kw-cinema-hero img');
       const clockText = (document.getElementById('kw-live-clock')?.textContent || '').trim();
@@ -2931,28 +3028,67 @@ async function verifyHeadlessBrowser() {
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
       const todayDuration = Boolean(document.querySelector('.kw-today-duration')?.textContent?.includes('本期共约'));
       const firstCardDimBars = document.querySelectorAll('#kw-today-stream .kw-bento-pick:first-child .kw-dim-item').length;
+      const hasProfileTag = Boolean(document.querySelector('#kw-today-stream .kw-profile-tag'));
       const hasFreshBadge = Boolean(document.querySelector('.kw-fresh-badge'));
       const hasDownvoteBtn = Boolean(document.querySelector('[data-pick-downvote]'));
       const hasScrollProgress = Boolean(document.getElementById('kw-scroll-progress-bar'));
+      const initialArchiveDomCount = document.querySelectorAll('#kw-bento-stream .kw-bento-article').length;
       const initialArchiveVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
       const loadMoreBtn = document.getElementById('kw-load-more-btn');
+      const initialLoadMoreText = loadMoreBtn ? loadMoreBtn.textContent.trim() : '';
       if (loadMoreBtn) loadMoreBtn.click();
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 220));
       const afterLoadMoreVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
 
-      // Test score band filter (9.5+)
+      // Verify hover radar works on a dynamically rendered card from /data/archive.json (index 15)
+      let dynamicHoverRadar = false;
+      const dynCard = document.querySelectorAll('#kw-bento-stream .kw-bento-pick')[15];
+      if (dynCard) {
+        dynCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+        await new Promise((r) => setTimeout(r, 60));
+        const dr = dynCard.getBoundingClientRect();
+        dynCard.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: dr.left + 120, clientY: dr.top + 18 }));
+        await new Promise((r) => setTimeout(r, 260));
+        const pCard = document.getElementById('kw-hover-preview');
+        dynamicHoverRadar = Boolean(pCard && pCard.classList.contains('is-visible') && pCard.querySelector('.kw-radar-svg polygon.kw-radar-area'));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }
+
+      // Test score band filters (9.5+ and 9.0-9.4)
       const countEl = document.getElementById('frontpage-visible-count');
       const beforeCount = Number(countEl?.textContent || '0');
       const btn95 = document.querySelector('[data-feed-score="9.5+"]');
       if (btn95) btn95.click();
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 120));
       const count95 = Number(countEl?.textContent || '0');
       const all95Valid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
         (el) => parseFloat(el.getAttribute('data-pick-score') || '0') >= 9.5
       );
+      const btn90 = document.querySelector('[data-feed-score="9.0-9.4"]');
+      if (btn90) btn90.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const count90 = Number(countEl?.textContent || '0');
+      const all90Valid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
+        (el) => {
+          const v = parseFloat(el.getAttribute('data-pick-score') || '0');
+          return v > 9.0 && v < 9.5;
+        }
+      );
       const btnAllScore = document.querySelector('[data-feed-score="all"]');
       if (btnAllScore) btnAllScore.click();
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 80));
+
+      // Test domain filter pill (film)
+      const filmTab = document.querySelector('[data-feed-tab="film"]');
+      if (filmTab) filmTab.click();
+      await new Promise((r) => setTimeout(r, 100));
+      const filmCount = Number(countEl?.textContent || '0');
+      const allFilmValid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
+        (el) => el.getAttribute('data-pick-domain') === 'film'
+      );
+      const allTab = document.querySelector('[data-feed-tab="all"]');
+      if (allTab) allTab.click();
+      await new Promise((r) => setTimeout(r, 80));
 
       // Test real-time search
       const searchEl = document.getElementById('kw-site-search');
@@ -2960,13 +3096,13 @@ async function verifyHeadlessBrowser() {
         searchEl.value = '电影';
         searchEl.dispatchEvent(new Event('input', { bubbles: true }));
       }
-      await new Promise((r) => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 120));
       const filteredCount = Number(countEl?.textContent || '0');
       if (searchEl) {
         searchEl.value = '';
         searchEl.dispatchEvent(new Event('input', { bubbles: true }));
       }
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 80));
       const restoredCount = Number(countEl?.textContent || '0');
       return {
         cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
@@ -2977,14 +3113,22 @@ async function verifyHeadlessBrowser() {
         todayCards,
         todayDuration,
         firstCardDimBars,
+        hasProfileTag,
         hasFreshBadge,
         hasDownvoteBtn,
         hasScrollProgress,
+        initialArchiveDomCount,
         initialArchiveVisible,
+        initialLoadMoreText,
         afterLoadMoreVisible,
+        dynamicHoverRadar,
         beforeCount,
         count95,
         all95Valid,
+        count90,
+        all90Valid,
+        filmCount,
+        allFilmValid,
         filteredCount,
         restoredCount,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -2996,12 +3140,18 @@ async function verifyHeadlessBrowser() {
     assert.equal(v8DomRes.todayCards, 8, `Today’s Edition must show 8 curated picks, got ${v8DomRes.todayCards}`);
     assert.equal(v8DomRes.todayDuration, true, 'Today’s Edition must show estimated reading time');
     assert.equal(v8DomRes.firstCardDimBars, 5, 'Every pick card must render all 5 dimension micro-bars');
+    assert.equal(v8DomRes.hasProfileTag, true, 'Pick cards must render auto structural profile badge (.kw-profile-tag)');
     assert.equal(v8DomRes.hasFreshBadge, true, 'Freshness badge (新/经典重读) must render');
     assert.equal(v8DomRes.hasDownvoteBtn, true, 'One-click downvote button must render');
     assert.equal(v8DomRes.hasScrollProgress, true, 'Top 2px reading progress bar must exist');
-    assert.equal(v8DomRes.initialArchiveVisible, 20, `Archive must show 20 items initially, got ${v8DomRes.initialArchiveVisible}`);
-    assert.equal(v8DomRes.afterLoadMoreVisible, 40, `Clicking Load More must expand 20 -> 40, got ${v8DomRes.afterLoadMoreVisible}`);
+    assert.equal(v8DomRes.initialArchiveDomCount, 12, `Archive SSR must only emit 12 DOM cards initially, got ${v8DomRes.initialArchiveDomCount}`);
+    assert.equal(v8DomRes.initialArchiveVisible, 12, `Archive must show 12 items initially, got ${v8DomRes.initialArchiveVisible}`);
+    assert.ok(v8DomRes.initialLoadMoreText.includes('68'), `Expected Load More to indicate 68 remaining, got "${v8DomRes.initialLoadMoreText}"`);
+    assert.equal(v8DomRes.afterLoadMoreVisible, 32, `Clicking Load More must fetch /data/archive.json and expand 12 -> 32, got ${v8DomRes.afterLoadMoreVisible}`);
+    assert.equal(v8DomRes.dynamicHoverRadar, true, 'Hover 5D radar must work on dynamically loaded archive cards');
     assert.ok(v8DomRes.count95 > 0 && v8DomRes.count95 < v8DomRes.beforeCount && v8DomRes.all95Valid, '9.5+ score band filter must accurately filter');
+    assert.ok(v8DomRes.count90 > 0 && v8DomRes.count90 < v8DomRes.beforeCount && v8DomRes.all90Valid, '9.0–9.4 score band filter must accurately filter');
+    assert.ok(v8DomRes.filmCount === 10 && v8DomRes.allFilmValid, `Film domain filter must match 10 archive picks, got ${v8DomRes.filmCount}`);
     assert.ok(v8DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v8DomRes.stickyCount}`);
     assert.equal(v8DomRes.gbForm, true, 'Guestbook composer form must exist');
     assert.ok(
@@ -3010,8 +3160,8 @@ async function verifyHeadlessBrowser() {
     );
     assert.ok(v8DomRes.overflowX <= 0, `Homepage horizontal overflow: ${v8DomRes.overflowX}px`);
     pass(
-      'Headless Chrome V8 Homepage verified: Today’s Edition (8) + Archive (20->40 Load More) + Score Band (9.5+) + 5D bars + Search + 0 overflow',
-      `today=8, archive=20->40, 9.5+=${v8DomRes.count95}, search=${v8DomRes.beforeCount}->${v8DomRes.filteredCount}->${v8DomRes.restoredCount}`
+      'Headless Chrome V8.1 Homepage verified: Today (8) + Sharded Archive (12->32 via /data/archive.json) + Dynamic Hover Radar + Domain/Score/Search + 0 overflow',
+      `today=8, archive=12->32, 9.5+=${v8DomRes.count95}, 9.0-9.4=${v8DomRes.count90}, film=${v8DomRes.filmCount}, search=${v8DomRes.beforeCount}->${v8DomRes.filteredCount}->${v8DomRes.restoredCount}`
     );
 
     // Check /editions/ and /editions/2026-12-06/ render cleanly with 0 overflow

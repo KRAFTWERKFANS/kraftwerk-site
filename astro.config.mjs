@@ -3,6 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { transformSync } from 'esbuild';
 import { remarkSidenotes } from './src/lib/sidenotes-remark.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -323,6 +324,42 @@ function localStudioDevPlugin() {
   };
 }
 
+function minifyInlineScriptsIntegration() {
+  function walkHtml(dir, out = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkHtml(full, out);
+      else if (entry.name.endsWith('.html')) out.push(full);
+    }
+    return out;
+  }
+
+  return {
+    name: 'kraftwerk-minify-inline-scripts',
+    hooks: {
+      'astro:build:done': ({ dir }) => {
+        const distDir = fileURLToPath(dir);
+        for (const htmlFile of walkHtml(distDir)) {
+          const html = fs.readFileSync(htmlFile, 'utf8');
+          const next = html.replace(
+            /(<script(?![^>]*\bsrc=)[^>]*>)([\s\S]*?)(<\/script>)/gi,
+            (full, open, body, close) => {
+              if (body.length < 4000) return full;
+              try {
+                const res = transformSync(body, { loader: 'js', minify: true, target: 'es2020' });
+                return `${open}${res.code.trim()}${close}`;
+              } catch {
+                return full;
+              }
+            }
+          );
+          if (next !== html) fs.writeFileSync(htmlFile, next, 'utf8');
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: 'https://kraftwerk.site',
   output: 'static',
@@ -330,6 +367,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.endsWith('/studio/') && !page.endsWith('/studio'),
     }),
+    minifyInlineScriptsIntegration(),
   ],
   markdown: {
     remarkPlugins: [remarkSidenotes],
