@@ -46,8 +46,15 @@ git push -u origin main
 | `GITHUB_REPO` | 是 | `<your-github-username>/kraftwerk-site` |
 | `GITHUB_BRANCH` | 否 | 默认 `main` |
 | `PUBLISH_MODE` | 否 | `direct`（直接提交触发构建，默认）或 `pr`（生成 PR 审阅后合并） |
+| `RESEND_API_KEY` | 否 | 可选：配置后 `/api/feedback` 优先通过 Resend API 直发至 `zoggieliu@gmail.com`；未配置时自动走 FormSubmit AJAX 网关 |
+| `FEEDBACK_FROM_EMAIL` | 否 | 可选：Resend 发件地址（默认 `onboarding@resend.dev`） |
 
-4. 保存后进入 **Deployments** 执行一次 `Retry deployment`，确保 Pages Functions（`functions/studio/_middleware.ts`、`functions/api/_middleware.ts`、`functions/api/auth.ts`、`functions/api/publish.ts`、`functions/api/upload-image.ts`）加载生效。
+4. **访客意见反馈邮件通道说明（`/feedback/` → `POST /api/feedback` → `zoggieliu@gmail.com`）**：
+   - 访客反馈**绝不写入公开 GitHub 仓库或 Issue**，仅通过邮件转发至 `zoggieliu@gmail.com`。
+   - **默认免密钥通道（FormSubmit）**：未配置 `RESEND_API_KEY` 时自动走 FormSubmit AJAX 网关。**首次有访客提交后，请前往 `zoggieliu@gmail.com` 点击一次 FormSubmit 发送的激活确认链接**，之后即可永久自动直达。
+   - **可选直发通道（Resend）**：如需自定义发件域或更高投递配额，在 Cloudflare Pages 环境变量中配置 `RESEND_API_KEY`（及可选 `FEEDBACK_FROM_EMAIL`）即可无缝切换。
+
+5. 保存后进入 **Deployments** 执行一次 `Retry deployment`，确保 Pages Functions（`functions/studio/_middleware.ts`、`functions/api/_middleware.ts`、`functions/api/auth.ts`、`functions/api/feedback.ts`、`functions/api/publish.ts`、`functions/api/upload-image.ts`）加载生效。
 
 ---
 
@@ -66,7 +73,7 @@ git push -u origin main
    - **Application domain**:
      - Subdomain: 留空（根域）
      - Domain: `kraftwerk.site`
-     - Path: `studio`（再点击 **Add another domain** 添加同一域名下的 Path: `api`）
+     - Path: `studio`（再分别添加 `api/auth`、`api/publish`、`api/upload-image`，保留 `api/feedback` 对公开访客开放）
 3. 配置 **Policies**（访问策略）：
    - Policy name: `Owner Only`
    - Action: `Allow`

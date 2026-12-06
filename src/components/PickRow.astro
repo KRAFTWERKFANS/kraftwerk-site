@@ -1,6 +1,7 @@
 ---
 import { getDomainMeta } from '../lib/categories';
 import type { CuratedPick } from '../lib/picks';
+import { buildPickPreview } from '../lib/preview';
 
 interface Props {
   pick: CuratedPick;
@@ -12,6 +13,7 @@ const { pick, defaultOpen = false, feedItem = false } = Astro.props;
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
+const previewJson = JSON.stringify(buildPickPreview(pick));
 ---
 
 <details
@@ -24,7 +26,7 @@ const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
   data-feed-domain={feedItem ? pick.domain : undefined}
   open={defaultOpen}
 >
-  <summary class="lw-pick-summary">
+  <summary class="lw-pick-summary" data-hover-preview={previewJson}>
     <span class="lw-row-score" title="5 维加权总分（仅收录 > 9.0/10）">
       {pick.score.toFixed(2)}
     </span>

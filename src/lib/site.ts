@@ -16,14 +16,11 @@ export const SITE = {
 } as const;
 
 export const SIDEBAR_PRIMARY_ITEMS = [
-  { href: '/', label: '首页', sub: 'Frontpage' },
+  { href: '/', label: '信息流', sub: 'Feed' },
   { href: '/writing/', label: '个人写作', sub: 'Essays' },
-  { href: '/library/', label: '精选文库', sub: 'Library' },
 ] as const;
 
-export const SIDEBAR_SECONDARY_ITEMS = [
-  { href: '/about/', label: '关于', sub: 'About' },
-] as const;
+export const SIDEBAR_SECONDARY_ITEMS = [] as const;
 
 export interface RubricDimension {
   key: 'originality' | 'evidence' | 'precision' | 'interdisciplinary' | 'longevity';

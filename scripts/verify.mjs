@@ -29,6 +29,7 @@ import {
 } from '../src/lib/publish-core.ts';
 import { handleAuthDelete, handleAuthGet, handleAuthPost } from '../functions/api/auth.ts';
 import { handleApiGate } from '../functions/api/_middleware.ts';
+import { FEEDBACK_RECIPIENT, handleFeedbackPost } from '../functions/api/feedback.ts';
 import { handleStudioGate } from '../functions/studio/_middleware.ts';
 import {
   canonicalizeUrl,
@@ -193,6 +194,7 @@ function verifyDistBuild() {
     'colophon/index.html',
     'writing/index.html',
     'picks/index.html',
+    'feedback/index.html',
   ]);
 
   for (const file of htmlFiles) {
@@ -289,6 +291,7 @@ function verifyDistBuild() {
     })),
     { route: '/about/', file: path.join(DIST, 'about', 'index.html') },
     { route: '/colophon/', file: path.join(DIST, 'colophon', 'index.html') },
+    { route: '/feedback/', file: path.join(DIST, 'feedback', 'index.html') },
     { route: '/studio/', file: path.join(DIST, 'studio', 'index.html') },
   ];
 
@@ -335,13 +338,107 @@ function verifyDistBuild() {
     fail('Collapsible sidebar controls', 'Missing #sidebar-toggle or kw_sidebar_collapsed zero-FOUC script');
   }
 
-  for (const subPage of ['about/index.html', 'colophon/index.html', 'library/index.html', 'writing/index.html']) {
+  for (const subPage of [
+    'about/index.html',
+    'colophon/index.html',
+    'library/index.html',
+    'writing/index.html',
+    'feedback/index.html',
+  ]) {
     const subHtml = fs.readFileSync(path.join(DIST, subPage), 'utf8');
     if (!subHtml.includes('智站-Be wise up')) {
       fail(`Subpage brand title in ${subPage}`, 'Missing "智站-Be wise up"');
     }
   }
-  pass('All primary subpages (/about, /colophon, /library, /writing) carry "智站-Be wise up" branding');
+  pass('All primary subpages (/about, /colophon, /library, /writing, /feedback) carry "智站-Be wise up" branding');
+
+  // V6 Sidebar NAVIGATE check: only 2 top-level entries ("信息流" with 8 nested domains + "个人写作")
+  const sidebarHtml = indexHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
+  const topItemMatches = sidebarHtml.match(/class="lw-nav-top-item\b/g) || [];
+  const sublinkMatches = sidebarHtml.match(/class="lw-nav-link lw-nav-sublink"/g) || [];
+  const hasFeedAndWriting =
+    sidebarHtml.includes('<span>信息流</span>') &&
+    sidebarHtml.includes('<span>个人写作</span>') &&
+    !sidebarHtml.includes('<span>首页</span>') &&
+    !sidebarHtml.includes('<span>精选文库</span>') &&
+    !sidebarHtml.includes('<span>关于</span>') &&
+    !sidebarHtml.includes('<span>技术说明</span>') &&
+    !sidebarHtml.includes('>Meta<');
+  const allEightNestedInSidebar = [
+    '艺术音乐',
+    '电影',
+    '金融',
+    '新事物',
+    '心理学',
+    '意识',
+    '政治',
+    '历史',
+  ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
+  if (topItemMatches.length === 2 && sublinkMatches.length === 8 && hasFeedAndWriting && allEightNestedInSidebar) {
+    pass('V6 Sidebar NAVIGATE streamlined: exactly 2 top items (信息流 w/ 8 nested domains + 个人写作)');
+  } else {
+    fail(
+      'V6 Sidebar NAVIGATE audit',
+      `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all8=${allEightNestedInSidebar}`
+    );
+  }
+
+  // V6 Footer retains light /about/ and /colophon/ links
+  const footerHtml = indexHtml.match(/<footer class="lw-footer">[\s\S]*?<\/footer>/i)?.[0] || '';
+  if (footerHtml.includes('href="/about/"') && footerHtml.includes('href="/colophon/"')) {
+    pass('Footer retains light /about/ and /colophon/ links');
+  } else {
+    fail('Footer light links', 'Missing /about/ or /colophon/ in footer');
+  }
+
+  // V6 Header top-right replaced "重看今日封面" with "反馈" -> /feedback/
+  const headerHtml = indexHtml.match(/<header class="lw-header">[\s\S]*?<\/header>/i)?.[0] || '';
+  if (
+    headerHtml.includes('href="/feedback/"') &&
+    headerHtml.includes('反馈') &&
+    !headerHtml.includes('重看今日封面') &&
+    !headerHtml.includes('reopen-cover-btn')
+  ) {
+    pass('V6 Header top-right displays "反馈" (/feedback/) with "重看今日封面" removed');
+  } else {
+    fail('V6 Header top-right feedback button', 'Missing /feedback/ link or legacy cover button still present');
+  }
+
+  // V6 /feedback/ page contains complete accessible feedback form + honeypot
+  const feedbackHtml = fs.readFileSync(path.join(DIST, 'feedback', 'index.html'), 'utf8');
+  const hasFeedbackForm =
+    feedbackHtml.includes('id="kw-feedback-form"') &&
+    feedbackHtml.includes('action="/api/feedback"') &&
+    feedbackHtml.includes('name="message"') &&
+    feedbackHtml.includes('name="name"') &&
+    feedbackHtml.includes('name="email"') &&
+    feedbackHtml.includes('name="website"') &&
+    feedbackHtml.includes('提交反馈');
+  if (hasFeedbackForm) {
+    pass('V6 /feedback/ page renders complete feedback form (message/name/email/honeypot)');
+  } else {
+    fail('V6 /feedback/ form', 'Missing required feedback form fields');
+  }
+
+  // V6 Hover Visual Preview Card data + SVG radar/motif/structure hooks across feed & writing pages
+  const hoverPages = ['index.html', 'library/index.html', 'library/art-music/index.html', 'writing/index.html'];
+  const hoverMissing = [];
+  for (const hp of hoverPages) {
+    const h = fs.readFileSync(path.join(DIST, hp), 'utf8');
+    if (
+      !h.includes('data-hover-preview=') ||
+      !h.includes('id="kw-hover-preview"') ||
+      !h.includes('kw-radar-svg') ||
+      !h.includes('kw-thumb-svg')
+    ) {
+      hoverMissing.push(hp);
+    }
+  }
+  if (hoverMissing.length === 0) {
+    pass('V6 Hover Visual Preview payload & inline SVG radar/motif renderer present on all feed & writing pages');
+  } else {
+    fail('V6 Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
+  }
 
   // Verify hidden backend feed endpoints remain valid & updated to 智站-Be wise up
   for (const xmlRel of ['rss.xml', path.join('picks', 'rss.xml')]) {
@@ -488,7 +585,7 @@ async function verify4kCovers() {
     indexHtml.includes(edition.date) &&
     indexHtml.includes(edition.cover.title) &&
     indexHtml.includes(edition.cover.image4k) &&
-    indexHtml.includes('重看今日封面');
+    !indexHtml.includes('重看今日封面');
   if (noManualSwitcher && hasDailyMasthead) {
     pass(
       'Homepage renders single daily 4K cover with zero manual switcher buttons',
@@ -1268,6 +1365,170 @@ async function runUnitTests() {
   assert.equal(noopCommit.updatedPaths.length, 0);
 
   pass('Worker V5 continuous merge-upgrade (dedupe, >domain floor, cap replacement, silent no-op)');
+
+  // 6g. V6 Public Feedback API (/api/feedback) & Strict Auth Gate Isolation Unit Tests
+  assert.equal(FEEDBACK_RECIPIENT, 'zoggieliu@gmail.com');
+
+  let feedbackFetchCount = 0;
+  const mockNoCallFetch = async () => {
+    feedbackFetchCount += 1;
+    return new Response('{}', { status: 200 });
+  };
+
+  // Empty message -> 400
+  const fbEmpty = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({ message: '   ' }),
+    }),
+    {},
+    mockNoCallFetch
+  );
+  assert.equal(fbEmpty.status, 400);
+  assert.equal(fbEmpty.headers.get('Cache-Control'), 'no-store');
+  assert.equal(feedbackFetchCount, 0);
+
+  // Oversized message (> 4000 chars) -> 400
+  const fbTooLong = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({ message: 'x'.repeat(4001) }),
+    }),
+    {},
+    mockNoCallFetch
+  );
+  assert.equal(fbTooLong.status, 400);
+  assert.equal(feedbackFetchCount, 0);
+
+  // Invalid email format -> 400
+  const fbBadEmail = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({ message: '这是一条格式正常的测试建议。', email: 'invalid-email' }),
+    }),
+    {},
+    mockNoCallFetch
+  );
+  assert.equal(fbBadEmail.status, 400);
+  assert.equal(feedbackFetchCount, 0);
+
+  // Disallowed cross-site origin -> 403
+  const fbBadOrigin = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil-site.example' },
+      body: JSON.stringify({ message: '跨站伪造请求测试内容' }),
+    }),
+    {},
+    mockNoCallFetch
+  );
+  assert.equal(fbBadOrigin.status, 403);
+  assert.equal(feedbackFetchCount, 0);
+
+  // Honeypot filled -> silent 200 without sending email
+  const fbHoneypot = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        message: 'Spam bot automated payload text',
+        website: 'https://spam-bot.example',
+      }),
+    }),
+    {},
+    mockNoCallFetch
+  );
+  assert.equal(fbHoneypot.status, 200);
+  assert.equal(feedbackFetchCount, 0);
+
+  // Valid feedback without RESEND_API_KEY -> forwards to FormSubmit AJAX gateway for zoggieliu@gmail.com
+  let capturedUrl = '';
+  let capturedHeaders = {};
+  let capturedBody = {};
+  const fbFormSubmitRes = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        message: '非常喜欢智站的纸面排版与五维雷达悬停预览，建议补充更多建筑史文章。',
+        name: '读者甲',
+        email: 'reader@example.com',
+        website: '',
+      }),
+    }),
+    {},
+    async (input, init) => {
+      capturedUrl = String(input);
+      capturedHeaders = Object.fromEntries(new Headers(init?.headers).entries());
+      capturedBody = JSON.parse(String(init?.body || '{}'));
+      return new Response(JSON.stringify({ success: 'true', message: 'sent' }), { status: 200 });
+    }
+  );
+  assert.equal(fbFormSubmitRes.status, 200);
+  assert.equal(fbFormSubmitRes.headers.get('Cache-Control'), 'no-store');
+  assert.equal(capturedUrl, 'https://formsubmit.co/ajax/zoggieliu@gmail.com');
+  assert.equal(capturedHeaders['origin'], 'https://kraftwerk.site');
+  assert.equal(capturedHeaders['referer'], 'https://kraftwerk.site/feedback/');
+  assert.equal(capturedBody._subject, '[智站-Be wise up] 新访客反馈');
+  assert.equal(capturedBody._replyto, 'reader@example.com');
+  const fbFormJson = await fbFormSubmitRes.json();
+  assert.equal(fbFormJson.ok, true);
+  assert.equal(fbFormJson.channel, 'formsubmit');
+
+  // Valid feedback with RESEND_API_KEY -> forwards via Resend API to zoggieliu@gmail.com
+  let resendUrl = '';
+  let resendBody = {};
+  const fbResendRes = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        message: '通过 Resend 通道直发至站长邮箱的测试内容。',
+        email: 'reply@example.org',
+      }),
+    }),
+    { RESEND_API_KEY: 're_test_key_123' },
+    async (input, init) => {
+      resendUrl = String(input);
+      resendBody = JSON.parse(String(init?.body || '{}'));
+      return new Response(JSON.stringify({ id: 'email_123' }), { status: 200 });
+    }
+  );
+  assert.equal(fbResendRes.status, 200);
+  assert.equal(resendUrl, 'https://api.resend.com/emails');
+  assert.deepEqual(resendBody.to, ['zoggieliu@gmail.com']);
+  assert.equal(resendBody.reply_to, 'reply@example.org');
+  const fbResendJson = await fbResendRes.json();
+  assert.equal(fbResendJson.ok, true);
+  assert.equal(fbResendJson.channel, 'resend');
+
+  // Middleware gate: POST /api/feedback is public, while GET /api/feedback, GET /api/auth, POST /api/publish remain 401 no-store
+  const gateFeedbackPost = await handleApiGate(
+    new Request('https://kraftwerk.site/api/feedback', { method: 'POST' }),
+    env,
+    async () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+  );
+  assert.equal(gateFeedbackPost.status, 200);
+  assert.equal(gateFeedbackPost.headers.get('Cache-Control'), 'no-store');
+
+  for (const [method, urlStr] of [
+    ['GET', 'https://kraftwerk.site/api/feedback'],
+    ['GET', 'https://kraftwerk.site/api/auth'],
+    ['POST', 'https://kraftwerk.site/api/publish'],
+    ['POST', 'https://kraftwerk.site/api/upload-image'],
+  ]) {
+    const blocked = await handleApiGate(
+      new Request(urlStr, { method }),
+      env,
+      async () => new Response('should-not-run')
+    );
+    assert.equal(blocked.status, 401, `${method} ${urlStr} must remain 401`);
+    assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
+  }
+  pass('V6 POST /api/feedback validation, honeypot, dual-channel email -> zoggieliu@gmail.com & strict 401 isolation');
 }
 
 // ---------------------------------------------------------------------------
@@ -1561,6 +1822,146 @@ async function verifyHeadlessBrowser() {
     assert.equal(persisted.sidebarWidth, 0);
     pass('Headless Chrome zero-FOUC localStorage sidebar collapse persistence verified on reload');
 
+    // Expand sidebar back to audit V6 sidebar hierarchy, header feedback link & hover visual preview cards
+    await cdp.evaluate(`document.getElementById('sidebar-toggle').click()`);
+    await new Promise((r) => setTimeout(r, 320));
+
+    const v6Dom = await cdp.evaluate(`(() => {
+      const topItems = Array.from(document.querySelectorAll('#lw-sidebar .lw-nav-top-item > a'));
+      const subLinks = Array.from(document.querySelectorAll('#lw-sidebar .lw-nav-feed-branch .lw-nav-sublink'));
+      const fbLink = document.getElementById('header-feedback-link');
+      const legacyReopen = document.getElementById('reopen-cover-btn');
+      return {
+        topLabels: topItems.map((a) => (a.querySelector('span')?.textContent || '').trim()),
+        subCount: subLinks.length,
+        fbHref: fbLink ? fbLink.getAttribute('href') : null,
+        fbText: fbLink ? fbLink.textContent.trim() : null,
+        hasLegacyReopen: Boolean(legacyReopen),
+      };
+    })()`);
+    assert.deepEqual(v6Dom.topLabels, ['信息流', '个人写作']);
+    assert.equal(v6Dom.subCount, 8);
+    assert.equal(v6Dom.fbHref, '/feedback/');
+    assert.equal(v6Dom.fbText, '反馈');
+    assert.equal(v6Dom.hasLegacyReopen, false);
+    pass('Headless Chrome V6 sidebar (信息流+8板块 / 个人写作) & header 反馈 link verified');
+
+    // Hover a curated pick row -> wait >160ms -> verify 5D SVG radar + visual artwork + viewport containment + Esc close
+    const pickHoverRes = await cdp.evaluate(`(async () => {
+      const target = document.querySelector('.lw-pick-summary[data-hover-preview]');
+      if (!target) return { ok: false, reason: 'no pick trigger' };
+      const r = target.getBoundingClientRect();
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 12 }));
+      await new Promise((res) => setTimeout(res, 260));
+      const card = document.getElementById('kw-hover-preview');
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const radarPoly = card ? card.querySelector('.kw-radar-svg polygon.kw-radar-area') : null;
+      const radarLabels = card ? card.querySelectorAll('.kw-radar-svg .kw-radar-label').length : 0;
+      const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
+      const scoreBadge = card ? (card.querySelector('.kw-preview-score')?.textContent || '').trim() : '';
+      const visibleBeforeEsc = Boolean(card && card.classList.contains('is-visible'));
+      const withinViewport = Boolean(
+        cardRect &&
+          cardRect.width >= 300 &&
+          cardRect.left >= 0 &&
+          cardRect.right <= window.innerWidth &&
+          cardRect.top >= 0 &&
+          cardRect.bottom <= window.innerHeight
+      );
+      const overflowX = document.documentElement.scrollWidth - window.innerWidth;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const visibleAfterEsc = Boolean(card && card.classList.contains('is-visible'));
+      return {
+        ok: true,
+        visibleBeforeEsc,
+        visibleAfterEsc,
+        hasRadar: Boolean(radarPoly && (radarPoly.getAttribute('points') || '').split(' ').length === 5),
+        radarLabels,
+        hasThumb,
+        scoreBadge,
+        withinViewport,
+        overflowX,
+      };
+    })()`);
+    assert.equal(pickHoverRes.ok, true);
+    assert.equal(pickHoverRes.visibleBeforeEsc, true, 'Pick hover card must appear after ~160ms');
+    assert.equal(pickHoverRes.visibleAfterEsc, false, 'Esc must immediately close hover card');
+    assert.equal(pickHoverRes.hasRadar, true, 'Pick hover card must render 5-vertex SVG radar polygon');
+    assert.equal(pickHoverRes.radarLabels, 5, 'Radar chart must show all 5 dimension labels');
+    assert.equal(pickHoverRes.hasThumb, true, 'Pick hover card must render visual thumbnail or domain artwork');
+    assert.ok(pickHoverRes.scoreBadge.includes('/ 10'), `Expected score badge "/ 10", got "${pickHoverRes.scoreBadge}"`);
+    assert.equal(pickHoverRes.withinViewport, true, 'Hover card must stay strictly within viewport bounds');
+    assert.ok(pickHoverRes.overflowX <= 0, `Hover card caused horizontal overflow: ${pickHoverRes.overflowX}px`);
+
+    // Hover a personal writing row -> verify section structure bar + reading depth visualization
+    const writingHoverRes = await cdp.evaluate(`(async () => {
+      const target = document.querySelector('.lw-row[data-feed-kind="writing"][data-hover-preview]');
+      if (!target) return { ok: false, reason: 'no writing trigger' };
+      target.scrollIntoView({ behavior: 'instant', block: 'center' });
+      await new Promise((res) => setTimeout(res, 80));
+      const r = target.getBoundingClientRect();
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 12 }));
+      await new Promise((res) => setTimeout(res, 260));
+      const card = document.getElementById('kw-hover-preview');
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const visible = Boolean(card && card.classList.contains('is-visible'));
+      const hasStructSvg = Boolean(card && card.querySelector('.kw-struct-svg'));
+      const sectionsCount = card ? card.querySelectorAll('.kw-writing-sections li').length : 0;
+      const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
+      const withinViewport = Boolean(
+        cardRect &&
+          cardRect.left >= 0 &&
+          cardRect.right <= window.innerWidth &&
+          cardRect.top >= 0 &&
+          cardRect.bottom <= window.innerHeight
+      );
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return { ok: true, visible, hasStructSvg, sectionsCount, hasThumb, withinViewport };
+    })()`);
+    assert.equal(writingHoverRes.ok, true);
+    assert.equal(writingHoverRes.visible, true, 'Writing hover card must appear after ~160ms');
+    assert.equal(writingHoverRes.hasStructSvg, true, 'Writing hover card must render section structure SVG');
+    assert.ok(writingHoverRes.sectionsCount >= 1, 'Writing hover card must list section headings');
+    assert.equal(writingHoverRes.hasThumb, true, 'Writing hover card must render cover or editorial SVG visual');
+    assert.equal(writingHoverRes.withinViewport, true, 'Writing hover card must stay within viewport');
+    pass(
+      'Headless Chrome V6 Hover Visual Preview Card (5D SVG radar + domain motif + writing structure + Esc + 0 overflow)',
+      `score=${pickHoverRes.scoreBadge}, radarLabels=${pickHoverRes.radarLabels}, writingSections=${writingHoverRes.sectionsCount}`
+    );
+
+    // Check /feedback/ page renders cleanly with 0 overflow
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/feedback/` });
+    await new Promise((r) => setTimeout(r, 500));
+    const fbPageCheck = await cdp.evaluate(`(() => {
+      const form = document.getElementById('kw-feedback-form');
+      const hp = document.getElementById('feedback-website');
+      const hpWrap = hp ? hp.closest('.kw-hp-field') : null;
+      const hpRect = hp ? hp.getBoundingClientRect() : null;
+      const hpWrapRect = hpWrap ? hpWrap.getBoundingClientRect() : null;
+      const hpWrapCs = hpWrap ? getComputedStyle(hpWrap) : null;
+      return {
+        hasForm: Boolean(form),
+        hasMsg: Boolean(document.getElementById('feedback-message')),
+        hasSubmit: Boolean(document.getElementById('feedback-submit-btn')),
+        hpHidden: Boolean(
+          hpRect &&
+            hpRect.right <= 0 &&
+            hpWrapRect &&
+            hpWrapRect.width <= 1 &&
+            hpWrapRect.height <= 1 &&
+            hpWrapCs &&
+            hpWrapCs.opacity === '0'
+        ),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    })()`);
+    assert.equal(fbPageCheck.hasForm, true);
+    assert.equal(fbPageCheck.hasMsg, true);
+    assert.equal(fbPageCheck.hasSubmit, true);
+    assert.equal(fbPageCheck.hpHidden, true, 'Honeypot field must be visually hidden');
+    assert.ok(fbPageCheck.overflowX <= 0, `/feedback/ horizontal overflow: ${fbPageCheck.overflowX}px`);
+    pass('Headless Chrome /feedback/ page layout, hidden honeypot & 0 overflow verified');
+
     // Mobile 390x844 check: 0 overflow, drawer opens on button click and closes on Escape
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
@@ -1594,7 +1995,7 @@ async function verifyHeadlessBrowser() {
 }
 
 async function main() {
-  console.log('=== 智站-Be wise up (kraftwerk.site) V5 Automated Verification Suite ===');
+  console.log('=== 智站-Be wise up (kraftwerk.site) V6 Automated Verification Suite ===');
   verifyTokensContrast();
   verifyDistBuild();
   await verify4kCovers();

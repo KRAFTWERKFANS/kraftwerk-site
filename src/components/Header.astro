@@ -7,8 +7,10 @@ interface Props {
   hasEntryCover?: boolean;
 }
 
-const { layoutMode = 'sidebar', hasEntryCover = false } = Astro.props;
+const { layoutMode = 'sidebar' } = Astro.props;
 const isReadingMode = layoutMode === 'reading';
+const currentPath = Astro.url.pathname;
+const isFeedbackPage = currentPath === '/feedback' || currentPath === '/feedback/';
 ---
 
 <header class="lw-header">
@@ -45,22 +47,15 @@ const isReadingMode = layoutMode === 'reading';
   </div>
 
   <div class="lw-header-right">
-    {
-      hasEntryCover ? (
-        <button
-          id="reopen-cover-btn"
-          class="lw-cover-trigger"
-          type="button"
-          title="重看今日 4K 封面"
-        >
-          重看今日封面
-        </button>
-      ) : (
-        <a class="lw-cover-trigger" href="/?cover=1" title="重看今日 4K 封面">
-          重看今日封面
-        </a>
-      )
-    }
+    <a
+      id="header-feedback-link"
+      class:list={['lw-feedback-trigger', { 'is-active': isFeedbackPage }]}
+      href="/feedback/"
+      aria-current={isFeedbackPage ? 'page' : undefined}
+      title="向站长提交意见与建议"
+    >
+      反馈
+    </a>
     <button
       id="theme-toggle"
       class="lw-theme-btn"

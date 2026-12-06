@@ -73,6 +73,46 @@ function localStudioDevPlugin() {
           });
         }
 
+        if (req.method === 'POST' && url === '/api/feedback') {
+          try {
+            const raw = await readRawBody(req);
+            const payload = JSON.parse(raw.toString('utf8') || '{}');
+            const honeypot = String(payload.website || '').trim();
+            if (honeypot) {
+              return sendJson(res, 200, {
+                ok: true,
+                mode: 'local-dev',
+                message: '意见已发送，感谢反馈。',
+              });
+            }
+            const message = String(payload.message || '').trim();
+            const email = String(payload.email || '').trim();
+            if (message.length < 5 || message.length > 4000) {
+              return sendJson(res, 400, {
+                ok: false,
+                error: '反馈内容长度需在 5–4000 个字符之间。',
+              });
+            }
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+              return sendJson(res, 400, {
+                ok: false,
+                error: '联系邮箱格式不正确。',
+              });
+            }
+            return sendJson(res, 200, {
+              ok: true,
+              mode: 'local-dev',
+              channel: 'local-mock',
+              message: '本地开发模式：意见校验通过，已模拟投递至 zoggieliu@gmail.com。',
+            });
+          } catch (err) {
+            return sendJson(res, 400, {
+              ok: false,
+              error: err instanceof Error ? err.message : 'Invalid feedback payload.',
+            });
+          }
+        }
+
         if (req.method === 'GET' && url === '/api/studio-mode') {
           return sendJson(res, 200, {
             mode: 'local-dev',

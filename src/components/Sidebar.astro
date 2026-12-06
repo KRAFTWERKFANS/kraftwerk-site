@@ -1,99 +1,67 @@
 ---
 import { DOMAINS } from '../lib/categories';
 import { getAllPicksFlat } from '../lib/picks';
-import { SIDEBAR_PRIMARY_ITEMS, SIDEBAR_SECONDARY_ITEMS } from '../lib/site';
 
 const currentPath = Astro.url.pathname;
+const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
 const allPicks = getAllPicksFlat();
 const domainCounts = new Map<string, number>();
 for (const p of allPicks) {
   domainCounts.set(p.domain, (domainCounts.get(p.domain) ?? 0) + 1);
 }
 
-function isCurrent(href: string): boolean {
-  if (href === '/') return currentPath === '/';
-  const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
-  const normHref = href.endsWith('/') ? href : `${href}/`;
-  return normCurrent === normHref || normCurrent.startsWith(normHref);
-}
+const isFeedRoot = normCurrent === '/' || normCurrent === '/library/' || normCurrent === '/picks/';
+const isDomainRoute = normCurrent.startsWith('/library/') && normCurrent !== '/library/';
+const isWritingRoute = normCurrent === '/writing/' || normCurrent.startsWith('/writing/');
 
 function isDomainCurrent(domainId: string): boolean {
-  const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
   return normCurrent === `/library/${domainId}/`;
 }
 ---
 
 <aside id="lw-sidebar" class="lw-sidebar" aria-label="站点侧边导航">
-  <div class="lw-nav-group">
+  <nav class="lw-nav-group" aria-label="主导航">
     <div class="lw-nav-heading">Navigate</div>
-    <ul class="lw-nav-list">
-      {
-        SIDEBAR_PRIMARY_ITEMS.map((item) => (
-          <li>
-            <a
-              class="lw-nav-link"
-              href={item.href}
-              aria-current={
-                item.href === '/library/'
-                  ? currentPath === '/library' || currentPath === '/library/'
-                    ? 'page'
-                    : undefined
-                  : isCurrent(item.href)
-                    ? 'page'
-                    : undefined
-              }
-            >
-              <span>{item.label}</span>
-              <span class="lw-nav-sub">{item.sub}</span>
-            </a>
-          </li>
-        ))
-      }
+    <ul class="lw-nav-list lw-nav-top">
+      <li class="lw-nav-top-item lw-nav-feed-branch">
+        <a
+          class:list={['lw-nav-link', 'lw-nav-parent', { 'is-ancestor': isDomainRoute }]}
+          href="/"
+          aria-current={isFeedRoot ? 'page' : undefined}
+        >
+          <span>信息流</span>
+          <span class="lw-nav-sub">Feed</span>
+        </a>
+
+        <ul class="lw-nav-sublist" aria-label="信息流八大板块">
+          {
+            DOMAINS.map((d) => (
+              <li>
+                <a
+                  class="lw-nav-link lw-nav-sublink"
+                  href={`/library/${d.id}/`}
+                  aria-current={isDomainCurrent(d.id) ? 'page' : undefined}
+                >
+                  <span>{d.zh}</span>
+                  <span class="lw-nav-sub">{domainCounts.get(d.id) ?? 0}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </li>
+
+      <li class="lw-nav-top-item">
+        <a
+          class="lw-nav-link lw-nav-parent"
+          href="/writing/"
+          aria-current={isWritingRoute ? 'page' : undefined}
+        >
+          <span>个人写作</span>
+          <span class="lw-nav-sub">Essays</span>
+        </a>
+      </li>
     </ul>
-  </div>
-
-  <hr class="lw-nav-divider" />
-
-  <div class="lw-nav-group">
-    <div class="lw-nav-heading">八大板块 · Domains</div>
-    <ul class="lw-nav-list">
-      {
-        DOMAINS.map((d) => (
-          <li>
-            <a
-              class="lw-nav-link"
-              href={`/library/${d.id}/`}
-              aria-current={isDomainCurrent(d.id) ? 'page' : undefined}
-            >
-              <span>{d.zh}</span>
-              <span class="lw-nav-sub">{domainCounts.get(d.id) ?? 0}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </div>
-
-  <hr class="lw-nav-divider" />
-
-  <div class="lw-nav-group">
-    <div class="lw-nav-heading">Meta</div>
-    <ul class="lw-nav-list">
-      {
-        SIDEBAR_SECONDARY_ITEMS.map((item) => (
-          <li>
-            <a
-              class="lw-nav-link"
-              href={item.href}
-              aria-current={isCurrent(item.href) ? 'page' : undefined}
-            >
-              <span>{item.label}</span>
-              <span class="lw-nav-sub">{item.sub}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </div>
+  </nav>
 </aside>
 <div id="drawer-backdrop" class="lw-backdrop" aria-hidden="true"></div>

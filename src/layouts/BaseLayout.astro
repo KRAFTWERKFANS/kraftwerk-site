@@ -203,7 +203,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var coverRatings = document.getElementById('kw-cover-ratings');
             var coverCredit = document.getElementById('kw-cover-credit');
             var enterBtn = document.getElementById('kw-cover-enter');
-            var reopenBtn = document.getElementById('reopen-cover-btn');
 
             function getLocalIsoDate() {
               var now = new Date();
@@ -280,13 +279,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }, reduced ? 0 : 320);
             }
 
-            function openCover() {
-              root.classList.remove('kw-cover-leaving');
-              root.classList.add('kw-cover-open');
-            }
-
             if (enterBtn) enterBtn.addEventListener('click', dismissCover);
-            if (reopenBtn) reopenBtn.addEventListener('click', openCover);
 
             document.addEventListener('keydown', function (ev) {
               if (!root.classList.contains('kw-cover-open')) return;
@@ -487,6 +480,507 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             updateProgress();
             window.addEventListener('scroll', updateProgress, { passive: true });
           }
+
+          // 8. LessWrong-style Hover Visual Preview Card (5D SVG Radar + Domain Motif + Writing Structure)
+          var previewCard = document.getElementById('kw-hover-preview');
+          var previewTriggers = document.querySelectorAll('[data-hover-preview]');
+          if (previewCard && previewTriggers.length) {
+            var SHOW_DELAY = 160;
+            var HIDE_DELAY = 140;
+            var showTimer = null;
+            var hideTimer = null;
+            var activeTrigger = null;
+            var lastPointerX = 0;
+            var usedKeyboard = false;
+            var fineHoverMq = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+
+            function esc(str) {
+              return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+            }
+
+            function seedHash(str) {
+              var h = 2166136261;
+              var s = String(str || '');
+              for (var i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+              }
+              return h >>> 0;
+            }
+
+            function renderRadarSvg(scores) {
+              var s = scores || {};
+              var dims = [
+                { key: 'originality', label: '原创', val: Number(s.originality || 9) },
+                { key: 'evidence', label: '论据', val: Number(s.evidence || 9) },
+                { key: 'craft', label: '表达', val: Number(s.craft || s.precision || 9) },
+                { key: 'depth', label: '洞察', val: Number(s.depth || s.interdisciplinary || 9) },
+                { key: 'longevity', label: '穿透', val: Number(s.longevity || 9) },
+              ];
+              var cx = 108;
+              var cy = 80;
+              var maxR = 46;
+              var angles = dims.map(function (_, i) {
+                return (-90 + i * 72) * (Math.PI / 180);
+              });
+
+              function pt(angle, r) {
+                return [(cx + Math.cos(angle) * r).toFixed(1), (cy + Math.sin(angle) * r).toFixed(1)];
+              }
+
+              var rings = [0.36, 0.68, 1.0].map(function (scale) {
+                var pts = angles
+                  .map(function (a) {
+                    return pt(a, maxR * scale).join(',');
+                  })
+                  .join(' ');
+                return '<polygon class="kw-radar-ring" points="' + pts + '"/>';
+              });
+
+              var spokes = angles.map(function (a) {
+                var end = pt(a, maxR);
+                return '<line class="kw-radar-spoke" x1="' + cx + '" y1="' + cy + '" x2="' + end[0] + '" y2="' + end[1] + '"/>';
+              });
+
+              var dataPoints = [];
+              var dots = [];
+              var labels = [];
+              for (var i = 0; i < dims.length; i++) {
+                var norm = Math.max(0.2, Math.min(1, (dims[i].val - 6.5) / 3.5));
+                var dp = pt(angles[i], maxR * norm);
+                dataPoints.push(dp.join(','));
+                dots.push('<circle class="kw-radar-dot" cx="' + dp[0] + '" cy="' + dp[1] + '" r="2.6"/>');
+
+                var lr = maxR + 16;
+                var lp = pt(angles[i], lr);
+                var lx = Number(lp[0]);
+                var ly = Number(lp[1]);
+                var anchor = 'middle';
+                if (i === 1 || i === 2) {
+                  anchor = 'start';
+                  lx -= 2;
+                } else if (i === 3 || i === 4) {
+                  anchor = 'end';
+                  lx += 2;
+                }
+                if (i === 0) ly -= 2;
+                if (i === 2 || i === 3) ly += 5;
+
+                labels.push(
+                  '<text class="kw-radar-label" x="' +
+                    lx.toFixed(1) +
+                    '" y="' +
+                    ly.toFixed(1) +
+                    '" text-anchor="' +
+                    anchor +
+                    '">' +
+                    esc(dims[i].label) +
+                    ' <tspan class="kw-radar-val">' +
+                    dims[i].val.toFixed(1) +
+                    '</tspan></text>'
+                );
+              }
+
+              return (
+                '<svg class="kw-radar-svg" viewBox="0 0 216 156" role="img" aria-label="五维评分雷达图">' +
+                rings.join('') +
+                spokes.join('') +
+                '<polygon class="kw-radar-area" points="' +
+                dataPoints.join(' ') +
+                '"/>' +
+                dots.join('') +
+                labels.join('') +
+                '</svg>'
+              );
+            }
+
+            function renderDomainArtSvg(domain, domainIndex, domainEn, id) {
+              var h = seedHash(id || domain);
+              var shift = (h % 14) - 7;
+              var art = '';
+              if (domain === 'art-music') {
+                // Acoustic harmonic waves + musical staff lines
+                var wave1 = [];
+                var wave2 = [];
+                for (var x = 14; x <= 166; x += 6) {
+                  var y1 = 64 + Math.sin((x + shift * 2) * 0.085) * 20 * Math.sin(((x - 14) / 152) * Math.PI);
+                  var y2 = 64 + Math.cos((x - shift * 2) * 0.12) * 12 * Math.sin(((x - 14) / 152) * Math.PI);
+                  wave1.push(x + ',' + y1.toFixed(1));
+                  wave2.push(x + ',' + y2.toFixed(1));
+                }
+                art =
+                  '<g class="kw-motif-grid">' +
+                  '<line x1="12" y1="42" x2="168" y2="42"/><line x1="12" y1="53" x2="168" y2="53"/>' +
+                  '<line x1="12" y1="64" x2="168" y2="64"/><line x1="12" y1="75" x2="168" y2="75"/>' +
+                  '<line x1="12" y1="86" x2="168" y2="86"/>' +
+                  '</g>' +
+                  '<polyline class="kw-motif-secondary" fill="none" points="' + wave2.join(' ') + '"/>' +
+                  '<polyline class="kw-motif-primary" fill="none" points="' + wave1.join(' ') + '"/>' +
+                  '<circle class="kw-motif-dot" cx="' + (68 + shift) + '" cy="53" r="3.2"/>' +
+                  '<circle class="kw-motif-dot" cx="' + (116 - shift) + '" cy="75" r="3.2"/>';
+              } else if (domain === 'film') {
+                // 35mm cinema strip + 2.39:1 frame aperture
+                var perfs = '';
+                for (var px = 16; px <= 156; px += 20) {
+                  perfs += '<rect x="' + px + '" y="22" width="10" height="7" rx="1"/>';
+                  perfs += '<rect x="' + px + '" y="99" width="10" height="7" rx="1"/>';
+                }
+                art =
+                  '<g class="kw-motif-grid">' + perfs + '</g>' +
+                  '<rect class="kw-motif-primary" x="22" y="37" width="136" height="54" rx="2" fill="none"/>' +
+                  '<line class="kw-motif-secondary" x1="68" y1="37" x2="68" y2="91"/>' +
+                  '<line class="kw-motif-secondary" x1="112" y1="37" x2="112" y2="91"/>' +
+                  '<circle class="kw-motif-primary" cx="' + (90 + shift) + '" cy="64" r="14" fill="none"/>' +
+                  '<circle class="kw-motif-dot" cx="' + (90 + shift) + '" cy="64" r="3"/>';
+              } else if (domain === 'finance') {
+                // Yield curve + precision ledger grid + bars
+                var bars = '';
+                var heights = [18, 28, 24, 38, 32, 46, 40, 52];
+                for (var bi = 0; bi < heights.length; bi++) {
+                  var bh = Math.max(12, heights[bi] + ((h >> bi) % 9) - 4);
+                  var bx = 22 + bi * 18;
+                  bars += '<rect class="kw-motif-bar" x="' + bx + '" y="' + (102 - bh) + '" width="9" height="' + bh + '" rx="1"/>';
+                }
+                art =
+                  '<g class="kw-motif-grid">' +
+                  '<line x1="16" y1="36" x2="164" y2="36"/><line x1="16" y1="58" x2="164" y2="58"/>' +
+                  '<line x1="16" y1="80" x2="164" y2="80"/><line x1="16" y1="102" x2="164" y2="102"/>' +
+                  '</g>' +
+                  bars +
+                  '<path class="kw-motif-primary" fill="none" d="M22,92 C52,86 70,62 96,64 C122,66 138,44 160,34"/>' +
+                  '<circle class="kw-motif-dot" cx="160" cy="34" r="3.2"/>';
+              } else if (domain === 'emerging') {
+                // Geometric topology lattice + phase nodes
+                art =
+                  '<g class="kw-motif-grid">' +
+                  '<polygon fill="none" points="90,22 144,48 144,86 90,108 36,86 36,48"/>' +
+                  '<line x1="90" y1="22" x2="90" y2="108"/><line x1="36" y1="48" x2="144" y2="86"/>' +
+                  '<line x1="144" y1="48" x2="36" y2="86"/>' +
+                  '</g>' +
+                  '<polygon class="kw-motif-fill" points="90,36 126,56 116,90 62,88 54,54"/>' +
+                  '<polygon class="kw-motif-primary" fill="none" points="90,36 126,56 116,90 62,88 54,54"/>' +
+                  '<circle class="kw-motif-dot" cx="90" cy="36" r="3"/><circle class="kw-motif-dot" cx="126" cy="56" r="3"/>' +
+                  '<circle class="kw-motif-dot" cx="54" cy="54" r="3"/><circle class="kw-motif-dot" cx="90" cy="64" r="3.4"/>';
+              } else if (domain === 'psychology') {
+                // Dual gestalt perception rings + symmetry axis
+                art =
+                  '<line class="kw-motif-grid" x1="90" y1="18" x2="90" y2="112"/>' +
+                  '<line class="kw-motif-grid" x1="20" y1="65" x2="160" y2="65"/>' +
+                  '<circle class="kw-motif-secondary" cx="72" cy="65" r="32" fill="none"/>' +
+                  '<circle class="kw-motif-secondary" cx="108" cy="65" r="32" fill="none"/>' +
+                  '<circle class="kw-motif-primary" cx="72" cy="65" r="18" fill="none"/>' +
+                  '<circle class="kw-motif-primary" cx="108" cy="65" r="18" fill="none"/>' +
+                  '<circle class="kw-motif-dot" cx="90" cy="65" r="3.5"/>';
+              } else if (domain === 'consciousness') {
+                // Emergent interference ripples + strange loop
+                art =
+                  '<ellipse class="kw-motif-grid" cx="90" cy="65" rx="64" ry="26" fill="none"/>' +
+                  '<ellipse class="kw-motif-secondary" cx="90" cy="65" rx="48" ry="22" transform="rotate(-18 90 65)" fill="none"/>' +
+                  '<ellipse class="kw-motif-primary" cx="90" cy="65" rx="48" ry="22" transform="rotate(18 90 65)" fill="none"/>' +
+                  '<circle class="kw-motif-fill" cx="90" cy="65" r="13"/>' +
+                  '<circle class="kw-motif-dot" cx="90" cy="65" r="3.5"/>';
+              } else if (domain === 'politics') {
+                // Architectural colonnade + balance meridian
+                art =
+                  '<g class="kw-motif-grid">' +
+                  '<line x1="22" y1="34" x2="158" y2="34"/><line x1="18" y1="98" x2="162" y2="98"/>' +
+                  '<line x1="26" y1="92" x2="154" y2="92"/>' +
+                  '</g>' +
+                  '<polygon class="kw-motif-primary" fill="none" points="26,34 90,18 154,34"/>' +
+                  '<g class="kw-motif-secondary">' +
+                  '<line x1="42" y1="38" x2="42" y2="92"/><line x1="66" y1="38" x2="66" y2="92"/>' +
+                  '<line x1="90" y1="38" x2="90" y2="92"/><line x1="114" y1="38" x2="114" y2="92"/>' +
+                  '<line x1="138" y1="38" x2="138" y2="92"/>' +
+                  '</g>' +
+                  '<circle class="kw-motif-dot" cx="90" cy="28" r="2.8"/>';
+              } else {
+                // History: chronological strata + archival compass
+                art =
+                  '<g class="kw-motif-grid">' +
+                  '<line x1="18" y1="42" x2="162" y2="42"/><line x1="18" y1="62" x2="162" y2="62"/>' +
+                  '<line x1="18" y1="82" x2="162" y2="82"/><line x1="18" y1="100" x2="162" y2="100"/>' +
+                  '</g>' +
+                  '<path class="kw-motif-secondary" fill="none" d="M18,74 Q56,58 90,70 T162,60"/>' +
+                  '<path class="kw-motif-primary" fill="none" d="M18,90 Q64,76 96,86 T162,78"/>' +
+                  '<circle class="kw-motif-primary" cx="126" cy="40" r="14" fill="none"/>' +
+                  '<line class="kw-motif-primary" x1="126" y1="22" x2="126" y2="58"/>' +
+                  '<line class="kw-motif-primary" x1="108" y1="40" x2="144" y2="40"/>' +
+                  '<circle class="kw-motif-dot" cx="126" cy="40" r="2.6"/>';
+              }
+
+              return (
+                '<svg class="kw-thumb-svg" viewBox="0 0 180 128" role="img" aria-label="' +
+                esc(domainEn || domain) +
+                ' 视觉配图">' +
+                art +
+                '<text class="kw-motif-caption" x="10" y="120">' +
+                esc((domainIndex || '00') + ' · ' + (domainEn || domain).toUpperCase()) +
+                '</text>' +
+                '</svg>'
+              );
+            }
+
+            function renderWritingArtSvg(category) {
+              return (
+                '<svg class="kw-thumb-svg" viewBox="0 0 180 128" role="img" aria-label="原创文章排版微图">' +
+                '<rect class="kw-motif-grid" x="22" y="18" width="136" height="88" rx="2" fill="none"/>' +
+                '<line class="kw-motif-grid" x1="56" y1="18" x2="56" y2="106"/>' +
+                '<line class="kw-motif-grid" x1="128" y1="18" x2="128" y2="106"/>' +
+                '<line class="kw-motif-primary" x1="64" y1="34" x2="118" y2="34"/>' +
+                '<line class="kw-motif-secondary" x1="64" y1="46" x2="120" y2="46"/>' +
+                '<line class="kw-motif-secondary" x1="64" y1="56" x2="114" y2="56"/>' +
+                '<line class="kw-motif-secondary" x1="64" y1="66" x2="120" y2="66"/>' +
+                '<line class="kw-motif-secondary" x1="64" y1="76" x2="108" y2="76"/>' +
+                '<rect class="kw-motif-fill" x="134" y="44" width="18" height="22" rx="1"/>' +
+                '<circle class="kw-motif-dot" cx="38" cy="34" r="2.8"/>' +
+                '<line class="kw-motif-secondary" x1="30" y1="46" x2="48" y2="46"/>' +
+                '<line class="kw-motif-secondary" x1="30" y1="56" x2="46" y2="56"/>' +
+                '<text class="kw-motif-caption" x="10" y="120">ESSAY · ' +
+                esc(category || 'ORIGINAL') +
+                '</text>' +
+                '</svg>'
+              );
+            }
+
+            function renderWritingStructureSvg(sections, charCount, readingMinutes) {
+              var segs = Array.isArray(sections) && sections.length ? sections : [{ title: '正文', ratio: 1 }];
+              var totalW = 200;
+              var curX = 0;
+              var bars = segs.map(function (seg, idx) {
+                var w = Math.max(12, Math.round(seg.ratio * totalW));
+                if (idx === segs.length - 1) w = Math.max(12, totalW - curX);
+                var x = curX;
+                curX += w;
+                var cls = idx % 2 === 0 ? 'kw-struct-seg is-a' : 'kw-struct-seg is-b';
+                return '<rect class="' + cls + '" x="' + x + '" y="0" width="' + Math.max(4, w - 2) + '" height="10" rx="1.5"/>';
+              });
+
+              var depthPct = Math.max(18, Math.min(100, Math.round((Number(charCount || 1200) / 3600) * 100)));
+              return (
+                '<div class="kw-writing-viz">' +
+                '<div class="kw-writing-meter-head">' +
+                '<span>阅读深度 · ' + esc(readingMinutes) + ' 分钟</span>' +
+                '<span class="mono">' + esc(Number(charCount || 0).toLocaleString()) + ' 字</span>' +
+                '</div>' +
+                '<svg class="kw-struct-svg" viewBox="0 0 200 22" role="img" aria-label="文章字数与章节结构条">' +
+                '<rect class="kw-struct-track" x="0" y="0" width="200" height="6" rx="3"/>' +
+                '<rect class="kw-struct-fill" x="0" y="0" width="' + Math.round(depthPct * 2) + '" height="6" rx="3"/>' +
+                '<g transform="translate(0, 11)">' + bars.join('') + '</g>' +
+                '</svg>' +
+                '<ol class="kw-writing-sections">' +
+                segs
+                  .slice(0, 4)
+                  .map(function (seg) {
+                    return '<li>' + esc(seg.title) + '</li>';
+                  })
+                  .join('') +
+                '</ol>' +
+                '</div>'
+              );
+            }
+
+            function renderPreviewHtml(data) {
+              if (data.kind === 'writing') {
+                var writingThumb = data.coverImage
+                  ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" />'
+                  : renderWritingArtSvg(data.category);
+                var tagsHtml = Array.isArray(data.tags) && data.tags.length
+                  ? data.tags.map(function (t) { return '<span class="kw-preview-tag">' + esc(t) + '</span>'; }).join('')
+                  : '';
+                return (
+                  '<div class="kw-preview-top">' +
+                  '<div class="kw-preview-badges">' +
+                  '<span class="kw-preview-domain">个人写作</span>' +
+                  '<span class="kw-preview-tier">' + esc(data.category) + '</span>' +
+                  '<span class="mono muted">' + esc(data.date) + '</span>' +
+                  '</div>' +
+                  '<span class="kw-preview-score mono">' + esc(data.readingMinutes) + ' min</span>' +
+                  '</div>' +
+                  '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
+                  '<div class="kw-preview-visual is-writing">' +
+                  '<div class="kw-preview-thumb">' + writingThumb + '</div>' +
+                  renderWritingStructureSvg(data.sections, data.charCount, data.readingMinutes) +
+                  '</div>' +
+                  '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
+                  '<div class="kw-preview-foot">' +
+                  '<span class="kw-preview-tags">' + tagsHtml + '</span>' +
+                  '<span class="mono muted">点击阅读 · Esc 关闭</span>' +
+                  '</div>'
+                );
+              }
+
+              var visualThumb = data.coverImage
+                ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" />'
+                : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
+
+              return (
+                '<div class="kw-preview-top">' +
+                '<div class="kw-preview-badges">' +
+                '<span class="kw-preview-domain">' + esc(data.domainZh) + '</span>' +
+                '<span class="kw-preview-tier ' + (data.tier === 'mainstream' ? 'is-mainstream' : 'is-indie') + '">' + esc(data.tierLabel) + '</span>' +
+                '<span class="mono muted">' + esc(data.publishedAt) + '</span>' +
+                '</div>' +
+                '<span class="kw-preview-score mono">' + Number(data.score).toFixed(2) + ' / 10</span>' +
+                '</div>' +
+                '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
+                '<div class="kw-preview-visual">' +
+                '<div class="kw-preview-thumb">' + visualThumb + '</div>' +
+                '<div class="kw-preview-radar">' + renderRadarSvg(data.scores) + '</div>' +
+                '</div>' +
+                '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
+                '<div class="kw-preview-foot">' +
+                '<span class="kw-preview-source">' +
+                esc(data.author) +
+                ' · <strong>' + esc(data.sourceName) + '</strong>' +
+                (data.readingMinutes ? ' · ' + esc(data.readingMinutes) + ' min' : '') +
+                '</span>' +
+                '<span class="mono muted">Esc 关闭</span>' +
+                '</div>'
+              );
+            }
+
+            function positionCard(anchorEl, preferPointerX) {
+              var margin = 12;
+              var vw = window.innerWidth;
+              var vh = window.innerHeight;
+              previewCard.classList.add('is-measuring');
+              var cRect = previewCard.getBoundingClientRect();
+              var aRect = anchorEl.getBoundingClientRect();
+              var cardW = cRect.width || Math.min(460, vw - margin * 2);
+              var cardH = cRect.height || 280;
+
+              var rawLeft = preferPointerX > 0
+                ? Math.min(preferPointerX + 16, aRect.left + 96)
+                : aRect.left + 48;
+              var left = Math.max(margin, Math.min(rawLeft, vw - cardW - margin));
+
+              var top = aRect.bottom + 8;
+              if (top + cardH > vh - margin) {
+                var aboveTop = aRect.top - cardH - 8;
+                if (aboveTop >= margin) {
+                  top = aboveTop;
+                } else {
+                  top = Math.max(margin, Math.min(top, vh - cardH - margin));
+                }
+              }
+
+              previewCard.style.left = Math.round(left) + 'px';
+              previewCard.style.top = Math.round(top) + 'px';
+              previewCard.classList.remove('is-measuring');
+            }
+
+            function hidePreviewImmediate() {
+              clearTimeout(showTimer);
+              clearTimeout(hideTimer);
+              activeTrigger = null;
+              previewCard.classList.remove('is-visible', 'is-measuring');
+              previewCard.setAttribute('aria-hidden', 'true');
+            }
+
+            function scheduleHide() {
+              clearTimeout(showTimer);
+              clearTimeout(hideTimer);
+              hideTimer = setTimeout(hidePreviewImmediate, HIDE_DELAY);
+            }
+
+            function showPreviewFor(triggerEl, pointerX) {
+              if (root.classList.contains('kw-cover-open')) return;
+              var raw = triggerEl.getAttribute('data-hover-preview');
+              if (!raw) return;
+              var data;
+              try { data = JSON.parse(raw); } catch (e) { return; }
+
+              activeTrigger = triggerEl;
+              previewCard.innerHTML = renderPreviewHtml(data);
+
+              // Graceful fallback if an external cover image ever fails to load
+              var coverImgEl = previewCard.querySelector('img.kw-preview-cover');
+              if (coverImgEl) {
+                coverImgEl.addEventListener('error', function () {
+                  var box = coverImgEl.parentElement;
+                  if (box) {
+                    box.innerHTML = data.kind === 'writing'
+                      ? renderWritingArtSvg(data.category)
+                      : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
+                  }
+                });
+              }
+
+              positionCard(triggerEl, pointerX);
+              previewCard.classList.add('is-visible');
+              previewCard.setAttribute('aria-hidden', 'false');
+            }
+
+            function scheduleShow(triggerEl, pointerX, delayMs) {
+              clearTimeout(hideTimer);
+              clearTimeout(showTimer);
+              showTimer = setTimeout(function () {
+                showPreviewFor(triggerEl, pointerX);
+              }, delayMs);
+            }
+
+            document.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Tab') usedKeyboard = true;
+              if (ev.key === 'Escape' && previewCard.classList.contains('is-visible')) {
+                ev.preventDefault();
+                hidePreviewImmediate();
+              }
+            });
+
+            document.addEventListener('pointerdown', function () {
+              usedKeyboard = false;
+            }, { passive: true });
+
+            document.addEventListener('touchstart', hidePreviewImmediate, { passive: true });
+            window.addEventListener('scroll', function () {
+              if (previewCard.classList.contains('is-visible')) hidePreviewImmediate();
+            }, { passive: true });
+            window.addEventListener('resize', hidePreviewImmediate, { passive: true });
+
+            previewCard.addEventListener('mouseenter', function () {
+              clearTimeout(hideTimer);
+            });
+            previewCard.addEventListener('mouseleave', scheduleHide);
+
+            previewTriggers.forEach(function (trigger) {
+              trigger.addEventListener('pointerenter', function (ev) {
+                if (ev.pointerType === 'touch') return;
+                if (fineHoverMq && !fineHoverMq.matches) return;
+                lastPointerX = ev.clientX || 0;
+                scheduleShow(trigger, lastPointerX, SHOW_DELAY);
+              });
+
+              trigger.addEventListener('mouseenter', function (ev) {
+                if (fineHoverMq && !fineHoverMq.matches) return;
+                if (activeTrigger === trigger && previewCard.classList.contains('is-visible')) {
+                  clearTimeout(hideTimer);
+                  return;
+                }
+                lastPointerX = ev.clientX || lastPointerX;
+                scheduleShow(trigger, lastPointerX, SHOW_DELAY);
+              });
+
+              trigger.addEventListener('mouseleave', scheduleHide);
+
+              trigger.addEventListener('click', function () {
+                hidePreviewImmediate();
+              });
+
+              trigger.addEventListener('focusin', function () {
+                if (!usedKeyboard && !(trigger.matches && trigger.matches(':focus-visible'))) return;
+                scheduleShow(trigger, 0, 120);
+              });
+
+              trigger.addEventListener('focusout', function () {
+                scheduleHide();
+              });
+            });
+          }
         });
       })();
     </script>
@@ -536,5 +1030,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     }
 
     {layoutMode !== 'bare' && <Footer />}
+    <div id="kw-hover-preview" class="kw-hover-preview" role="tooltip" aria-hidden="true"></div>
   </body>
 </html>

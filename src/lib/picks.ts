@@ -26,6 +26,7 @@ export interface CuratedPick {
   curatorNote: string;
   excerpt: string;
   readingMinutes?: number;
+  coverImage?: string;
 }
 
 export interface DailyPickIssue {

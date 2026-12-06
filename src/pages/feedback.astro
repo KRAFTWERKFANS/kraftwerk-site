@@ -1,0 +1,204 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/site';
+---
+
+<BaseLayout
+  title={`反馈 Feedback — ${SITE.name}`}
+  description={`向 ${SITE.name} 站长提交阅读体验、文章推荐、勘误或界面改进意见。`}
+>
+  <div class="lw-feed-column">
+    <section class="lw-section" aria-labelledby="feedback-heading">
+      <div class="lw-section-head">
+        <h1 id="feedback-heading" class="lw-section-title">
+          <span>反馈 · Feedback</span>
+          <span class="lw-section-sub">直达站长信箱，不公开入库</span>
+        </h1>
+        <a class="lw-section-more" href="/">← 返回信息流</a>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1.1rem; font-size: 0.92rem; line-height: 1.72;">
+        如果你对本站的板块精选、排版细节、勘误校对或功能设计有任何建议，欢迎在这里直接留言。所有意见仅通过加密通道发送至站长私人邮箱，绝不会写入公开仓库或对外展示。
+      </p>
+
+      <div class="lw-feedback-card">
+        <form id="kw-feedback-form" class="lw-feedback-form" action="/api/feedback" method="post" novalidate>
+          <div class="lw-field">
+            <label class="lw-field-label" for="feedback-message">
+              <span>意见 / 建议内容 <span aria-hidden="true" style="color: var(--accent);">*</span></span>
+              <span id="feedback-char-count" class="lw-field-hint mono">0 / 4000</span>
+            </label>
+            <textarea
+              id="feedback-message"
+              name="message"
+              class="lw-textarea"
+              required
+              minlength="5"
+              maxlength="4000"
+              rows="6"
+              placeholder="请写下你的想法、建议、发现的问题或想推荐的好文章（5–4000 字）……"
+            ></textarea>
+          </div>
+
+          <div class="lw-field-row">
+            <div class="lw-field">
+              <label class="lw-field-label" for="feedback-name">
+                <span>称呼</span>
+                <span class="lw-field-hint">选填</span>
+              </label>
+              <input
+                id="feedback-name"
+                name="name"
+                class="lw-input"
+                type="text"
+                maxlength="80"
+                autocomplete="name"
+                placeholder="如何称呼你"
+              />
+            </div>
+
+            <div class="lw-field">
+              <label class="lw-field-label" for="feedback-email">
+                <span>联系邮箱</span>
+                <span class="lw-field-hint">选填，便于回复</span>
+              </label>
+              <input
+                id="feedback-email"
+                name="email"
+                class="lw-input"
+                type="email"
+                maxlength="120"
+                autocomplete="email"
+                placeholder="name@example.com"
+              />
+            </div>
+          </div>
+
+          {/* Anti-spam honeypot field — invisible to real visitors */}
+          <div class="kw-hp-field" aria-hidden="true">
+            <label for="feedback-website">Website</label>
+            <input
+              id="feedback-website"
+              name="website"
+              type="text"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
+          <p id="feedback-status" class="lw-feedback-status" role="status" aria-live="polite" hidden></p>
+
+          <div class="lw-feedback-actions">
+            <span class="muted" style="font-size: 0.78rem;">
+              最少 5 字，支持纯文本建议与链接。
+            </span>
+            <button id="feedback-submit-btn" class="lw-submit-btn" type="submit">
+              提交反馈
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('kw-feedback-form');
+      if (!form) return;
+      var msgEl = document.getElementById('feedback-message');
+      var nameEl = document.getElementById('feedback-name');
+      var emailEl = document.getElementById('feedback-email');
+      var hpEl = document.getElementById('feedback-website');
+      var countEl = document.getElementById('feedback-char-count');
+      var statusEl = document.getElementById('feedback-status');
+      var submitBtn = document.getElementById('feedback-submit-btn');
+
+      function updateCount() {
+        if (!msgEl || !countEl) return;
+        countEl.textContent = msgEl.value.length + ' / 4000';
+      }
+
+      function showStatus(kind, text) {
+        if (!statusEl) return;
+        statusEl.hidden = false;
+        statusEl.className = 'lw-feedback-status ' + (kind === 'success' ? 'is-success' : 'is-error');
+        statusEl.textContent = text;
+      }
+
+      if (msgEl) {
+        msgEl.addEventListener('input', updateCount);
+        updateCount();
+      }
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var message = msgEl ? msgEl.value.trim() : '';
+        var name = nameEl ? nameEl.value.trim() : '';
+        var email = emailEl ? emailEl.value.trim() : '';
+        var website = hpEl ? hpEl.value.trim() : '';
+
+        if (message.length < 5) {
+          showStatus('error', '请至少输入 5 个字符的意见或建议。');
+          if (msgEl) msgEl.focus();
+          return;
+        }
+        if (message.length > 4000) {
+          showStatus('error', '反馈内容不能超过 4000 个字符。');
+          if (msgEl) msgEl.focus();
+          return;
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          showStatus('error', '联系邮箱格式似乎不太正确，请检查或留空。');
+          if (emailEl) emailEl.focus();
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = '正在发送…';
+        }
+        if (statusEl) statusEl.hidden = true;
+
+        fetch('/api/feedback', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ message: message, name: name, email: email, website: website }),
+        })
+          .then(function (res) {
+            return res
+              .json()
+              .catch(function () {
+                return {};
+              })
+              .then(function (data) {
+                return { ok: res.ok, data: data };
+              });
+          })
+          .then(function (result) {
+            if (result.ok && result.data && result.data.ok) {
+              showStatus('success', result.data.message || '意见已发送，感谢反馈。');
+              form.reset();
+              updateCount();
+            } else {
+              showStatus(
+                'error',
+                (result.data && result.data.error) || '发送失败，请稍后重试。'
+              );
+            }
+          })
+          .catch(function () {
+            showStatus('error', '网络连接异常，请稍后再试。');
+          })
+          .finally(function () {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = '提交反馈';
+            }
+          });
+      });
+    })();
+  </script>
+</BaseLayout>

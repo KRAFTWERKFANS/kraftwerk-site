@@ -6,9 +6,11 @@ export interface ApiGateEnv {
 
 /**
  * Protects all /api/* endpoints in Cloudflare Pages production.
- * Allows POST/DELETE /api/auth to perform login/logout; all other GET/POST/etc.
- * requests (including GET /api/*) must present a valid signed session cookie or
- * Authorization: Bearer <PUBLISH_TOKEN>. Every response enforces Cache-Control: no-store.
+ * Allows POST/DELETE /api/auth to perform login/logout and POST /api/feedback
+ * for public visitor feedback; all other GET/POST/etc. requests (including
+ * GET /api/auth, POST /api/publish, POST /api/upload-image, GET /api/feedback)
+ * must present a valid signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>.
+ * Every response enforces Cache-Control: no-store.
  */
 export async function handleApiGate(
   request: Request,
@@ -18,8 +20,10 @@ export async function handleApiGate(
   const url = new URL(request.url);
   const isLoginOrLogout =
     url.pathname === '/api/auth' && (request.method === 'POST' || request.method === 'DELETE');
+  const isPublicFeedback =
+    url.pathname === '/api/feedback' && request.method === 'POST';
 
-  if (!isLoginOrLogout) {
+  if (!isLoginOrLogout && !isPublicFeedback) {
     const auth = await verifyRequestAuth(request, undefined, env.PUBLISH_TOKEN);
     if (!auth.authorized) {
       return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {

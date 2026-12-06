@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PickRow from '../components/PickRow.astro';
 import { getAllPicksFlat, getLatestPickIssue } from '../lib/picks';
+import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
 import seedData from '../../data/seed-sources.json';
@@ -120,6 +121,7 @@ function estimateMinutes(body: string | undefined): number {
               href={`/writing/${post.id}/`}
               data-feed-kind="writing"
               data-pick-tier="original"
+              data-hover-preview={JSON.stringify(buildWritingPreview(post))}
             >
               <span class="lw-row-score is-original">原创</span>
               <span class="lw-row-title-wrap">
