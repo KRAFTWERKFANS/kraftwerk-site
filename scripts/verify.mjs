@@ -1044,6 +1044,10 @@ async function fetchStatusOnce(url, expectXml = false) {
 async function fetchStatus(url, expectXml = false) {
   const first = await fetchStatusOnce(url, expectXml);
   if (first.ok) return first;
+  await new Promise((r) => setTimeout(r, 700));
+  const second = await fetchStatusOnce(url, expectXml);
+  if (second.ok || second.status !== 0) return second;
+  await new Promise((r) => setTimeout(r, 1200));
   return fetchStatusOnce(url, expectXml);
 }
 

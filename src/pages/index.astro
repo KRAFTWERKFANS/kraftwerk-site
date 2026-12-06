@@ -294,6 +294,7 @@ const writingPalette = getDomainPalette('writing');
               index={homepagePosts.length + idx}
               feedItem={true}
               referenceDate={latestIssue?.date}
+              initialHidden={homepagePosts.length + idx >= 20}
             />
           ))
         }

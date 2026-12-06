@@ -88,6 +88,68 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           }
         }
 
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
+      <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
+    </div>
+    {hasEntryCover && <EntryCover />}
+    {layoutMode !== 'bare' && (
+      <Header
+        layoutMode={layoutMode}
+        hasEntryCover={hasEntryCover}
+      />
+    )}
+
+    {
+      layoutMode === 'sidebar' && (
+        <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
+          <Sidebar />
+          <main id="main-content" class="lw-main">
+            <slot />
+          </main>
+          {showHistoryRail && <HistoryRail />}
+        </div>
+      )
+    }
+
+    {
+      layoutMode === 'reading' && (
+        <>
+          <div style="display: contents;">
+            <div class="lw-reading-drawer-host">
+              <Sidebar />
+            </div>
+          </div>
+          <main id="main-content" style="flex: 1 0 auto;">
+            <slot />
+          </main>
+        </>
+      )
+    }
+
+    {
+      layoutMode === 'bare' && (
+        <main id="main-content" style="flex: 1 0 auto;">
+          <slot />
+        </main>
+      )
+    }
+
+    {layoutMode !== 'bare' && <GuestbookWall />}
+    {layoutMode !== 'bare' && <Footer />}
+    <div id="kw-hover-preview" class="kw-hover-preview" role="tooltip" aria-hidden="true"></div>
+    <script is:inline define:vars={{ hasEntryCover, layoutMode }}>
+      (function () {
+        var root = document.documentElement;
+        var themeKey = 'kw-theme';
+        var sidebarKey = 'kw_sidebar_collapsed';
+        function applyTheme(t) {
+          if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+          else root.removeAttribute('data-theme');
+        }
         document.addEventListener('DOMContentLoaded', function () {
           // 1. Theme toggle
           var themeBtn = document.getElementById('theme-toggle');
@@ -1350,56 +1412,5 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
         });
       })();
     </script>
-  </head>
-  <body>
-    <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
-      <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
-    </div>
-    {hasEntryCover && <EntryCover />}
-    {layoutMode !== 'bare' && (
-      <Header
-        layoutMode={layoutMode}
-        hasEntryCover={hasEntryCover}
-      />
-    )}
-
-    {
-      layoutMode === 'sidebar' && (
-        <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
-          <Sidebar />
-          <main id="main-content" class="lw-main">
-            <slot />
-          </main>
-          {showHistoryRail && <HistoryRail />}
-        </div>
-      )
-    }
-
-    {
-      layoutMode === 'reading' && (
-        <>
-          <div style="display: contents;">
-            <div class="lw-reading-drawer-host">
-              <Sidebar />
-            </div>
-          </div>
-          <main id="main-content" style="flex: 1 0 auto;">
-            <slot />
-          </main>
-        </>
-      )
-    }
-
-    {
-      layoutMode === 'bare' && (
-        <main id="main-content" style="flex: 1 0 auto;">
-          <slot />
-        </main>
-      )
-    }
-
-    {layoutMode !== 'bare' && <GuestbookWall />}
-    {layoutMode !== 'bare' && <Footer />}
-    <div id="kw-hover-preview" class="kw-hover-preview" role="tooltip" aria-hidden="true"></div>
   </body>
 </html>

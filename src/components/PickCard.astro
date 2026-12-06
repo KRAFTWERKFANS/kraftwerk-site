@@ -10,9 +10,10 @@ interface Props {
   feedItem?: boolean;
   referenceDate?: string;
   headingTag?: 'h2' | 'h3';
+  initialHidden?: boolean;
 }
 
-const { pick, index, feedItem = true, referenceDate, headingTag = 'h3' } = Astro.props;
+const { pick, index, feedItem = true, referenceDate, headingTag = 'h3', initialHidden = false } = Astro.props;
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
@@ -48,6 +49,7 @@ const searchBlob = [
 
 <article
   class:list={['kw-bento-article', 'kw-bento-pick', { 'is-media-right': isMediaRight }]}
+  hidden={initialHidden || undefined}
   data-pick-id={pick.id}
   data-pick-domain={pick.domain}
   data-pick-score={pick.score.toFixed(2)}
