@@ -439,27 +439,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             applyLibraryFilters();
           }
 
-          // 6. Paper-Embedded Vertical Mural + 12 Historical Eras (gentle scroll reveal, independent of blog sections)
+          // 6. Paper-Embedded 12-Era Vertical Scroll (1:1 caption + illustration, gentle scroll reveal)
           var muralRail = document.getElementById('kw-mural-rail');
           if (muralRail) {
-            var chapters = Array.from(muralRail.querySelectorAll('.kw-mural-chapter'));
-            var eras = Array.from(muralRail.querySelectorAll('.kw-mural-era'));
+            var eras = Array.from(muralRail.querySelectorAll('.kw-edifice-era'));
             if ('IntersectionObserver' in window) {
-              var chapterObserver = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                  entry.target.classList.toggle('is-visible', entry.isIntersecting);
-                });
-              }, { rootMargin: '-6% 0px -10% 0px', threshold: 0.08 });
-              chapters.forEach(function (ch) { chapterObserver.observe(ch); });
-
               var eraObserver = new IntersectionObserver(function (entries) {
                 entries.forEach(function (entry) {
                   entry.target.classList.toggle('is-active', entry.isIntersecting);
                 });
-              }, { rootMargin: '-10% 0px -14% 0px', threshold: 0.15 });
+              }, { rootMargin: '-8% 0px -12% 0px', threshold: 0.12 });
               eras.forEach(function (era) { eraObserver.observe(era); });
             } else {
-              chapters.forEach(function (ch) { ch.classList.add('is-visible'); });
               eras.forEach(function (era) { era.classList.add('is-active'); });
             }
           }

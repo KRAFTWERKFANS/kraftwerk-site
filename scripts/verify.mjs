@@ -501,21 +501,21 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + frameless paper embedding
-  const muralPanels = ['edifice-01.webp', 'edifice-02.webp', 'edifice-03.webp', 'edifice-04.webp'];
-  for (const name of muralPanels) {
+  // Verify 12 dedicated 4:3 era WebP illustrations (public/mural & dist/mural) + frameless paper embedding
+  const eraImages = Array.from({ length: 12 }, (_, i) => `era-${String(i + 1).padStart(2, '0')}.webp`);
+  for (const name of eraImages) {
     const pubM = path.join(ROOT, 'public', 'mural', name);
     const distM = path.join(DIST, 'mural', name);
     if (!fs.existsSync(pubM) || !fs.existsSync(distM)) {
-      fail(`Mural panel ${name}`, 'missing in public/mural or dist/mural');
+      fail(`Era illustration ${name}`, 'missing in public/mural or dist/mural');
       continue;
     }
     const meta = await sharp(pubM).metadata();
     const kb = (fs.statSync(pubM).size / 1024).toFixed(1);
-    if (meta.format === 'webp' && meta.width >= 850 && meta.height >= 1500) {
-      pass(`Mural panel ${name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
+    if (meta.format === 'webp' && meta.width === 800 && meta.height === 600) {
+      pass(`Era illustration ${name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
     } else {
-      fail(`Mural panel ${name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
+      fail(`Era illustration ${name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
     }
   }
 
@@ -523,73 +523,86 @@ async function verify4kCovers() {
   const hasPaperBlendCss =
     globalCss.includes('mix-blend-mode: multiply') &&
     globalCss.includes('mix-blend-mode: screen') &&
+    globalCss.includes('invert(1) hue-rotate(180deg)') &&
     globalCss.includes('mask-image:') &&
-    globalCss.includes('.kw-mural-era') &&
+    globalCss.includes('.kw-edifice-era') &&
     globalCss.includes('border: 0') &&
     globalCss.includes('box-shadow: none');
   if (hasPaperBlendCss) {
-    pass('Frameless LessWrong paper-blend mural & chronicle CSS verified (light multiply + dark screen + mask + border:0)');
+    pass('Frameless 1:1 paper-blend edifice CSS verified (light multiply + dark invert/screen + mask + border:0)');
   } else {
-    fail('Frameless paper-blend mural CSS', 'missing mix-blend-mode/mask-image/.kw-mural-era frameless rules');
+    fail('Frameless paper-blend edifice CSS', 'missing mix-blend-mode/invert/mask-image/.kw-edifice-era frameless rules');
   }
 
   const EXPECTED_CHRONICLE_ERAS = [
     {
+      image: '/mural/era-01.webp',
       year: '40,000 BC',
       title: '火与工具',
       desc: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
     },
     {
+      image: '/mural/era-02.webp',
       year: '3200 BC',
       title: '泥板与书写',
       desc: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
     },
     {
+      image: '/mural/era-03.webp',
       year: '400 BC',
       title: '广场与辩证法',
       desc: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
     },
     {
+      image: '/mural/era-04.webp',
       year: '100 AD',
       title: '工程与法权',
       desc: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
     },
     {
+      image: '/mural/era-05.webp',
       year: '1250',
       title: '经院与手抄本',
       desc: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
     },
     {
+      image: '/mural/era-06.webp',
       year: '1450',
       title: '活字印刷',
       desc: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
     },
     {
+      image: '/mural/era-07.webp',
       year: '1609',
       title: '望远镜与观测',
       desc: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
     },
     {
+      image: '/mural/era-08.webp',
       year: '1687',
       title: '定律与现代金融',
       desc: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
     },
     {
+      image: '/mural/era-09.webp',
       year: '1927',
       title: '电影与现代主义',
       desc: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
     },
     {
+      image: '/mural/era-10.webp',
       year: '1974',
       title: '电子合成与信息论',
       desc: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
     },
     {
+      image: '/mural/era-11.webp',
       year: '1990s',
       title: '意识与认知前沿',
       desc: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
     },
     {
+      image: '/mural/era-12.webp',
       year: 'NOW',
       title: '独立纸页与长久思考',
       desc: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
@@ -600,12 +613,24 @@ async function verify4kCovers() {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
     const railMatch = html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
     const railHtml = railMatch ? railMatch[1] : '';
-    const hasAll4 = muralPanels.every((n) => railHtml.includes(`/mural/${n}`));
     const hasHeader = railHtml.includes('THE EDIFICE') && railHtml.includes('人类思想进程');
-    const eraMatches = railHtml.match(/data-mural-era="/g) || [];
-    const missingEras = EXPECTED_CHRONICLE_ERAS.filter(
-      (e) => !railHtml.includes(e.year) || !railHtml.includes(e.title) || !railHtml.includes(e.desc)
-    );
+    const figureBlocks = railHtml.match(/<figure\b[^>]*class="[^"]*kw-edifice-era[^"]*"[^>]*>[\s\S]*?<\/figure>/gi) || [];
+    const oneToOneValid =
+      figureBlocks.length === 12 &&
+      EXPECTED_CHRONICLE_ERAS.every((era, idx) => {
+        const block = figureBlocks[idx] || '';
+        const capIdx = block.indexOf('<figcaption');
+        const imgIdx = block.indexOf('<img');
+        return (
+          capIdx !== -1 &&
+          imgIdx !== -1 &&
+          capIdx < imgIdx &&
+          block.includes(era.year) &&
+          block.includes(era.title) &&
+          block.includes(era.desc) &&
+          block.includes(`src="${era.image}"`)
+        );
+      });
     const noLegacyQuipResidue =
       !html.includes('kw-mural-note') &&
       !html.includes('data-era-index') &&
@@ -615,15 +640,15 @@ async function verify4kCovers() {
       !railHtml.includes('data-related-article') &&
       !railHtml.includes('EDITION ') &&
       !railHtml.includes('随今日内容更新');
-    if (hasAll4 && hasHeader && eraMatches.length === 12 && missingEras.length === 0 && noLegacyQuipResidue) {
+    if (hasHeader && oneToOneValid && noLegacyQuipResidue) {
       pass(
-        `4-panel paper mural + 12 museum historical eras verified in ${pageRel.replace(/\\/g, '/')}`,
-        '12/12 eras, museum header, 0 quip/card residue'
+        `12-era 1:1 caption-above-art scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        '12/12 eras × 12/12 era-XX.webp, museum header, 0 quip/card residue'
       );
     } else {
       fail(
-        `Paper mural & 12-era chronicle audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasAll4=${hasAll4} hasHeader=${hasHeader} eraCount=${eraMatches.length} missing=${missingEras.map((e) => e.year).join(',')} noLegacy=${noLegacyQuipResidue}`
+        `12-era 1:1 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasHeader=${hasHeader} figures=${figureBlocks.length} oneToOneValid=${oneToOneValid} noLegacy=${noLegacyQuipResidue}`
       );
     }
   }
@@ -1396,23 +1421,39 @@ async function verifyHeadlessBrowser() {
       const zhCs = zh ? getComputedStyle(zh) : null;
       const enCs = en ? getComputedStyle(en) : null;
       const rail = document.getElementById('kw-mural-rail');
-      const imgs = rail ? Array.from(rail.querySelectorAll('img')) : [];
-      const eras = rail ? Array.from(rail.querySelectorAll('.kw-mural-era')) : [];
-      const allErasFrameless =
+      const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
+      const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
+      const eraChecks = eras.map((el, idx) => {
+        const expectedSrc = '/mural/era-' + String(idx + 1).padStart(2, '0') + '.webp';
+        const cap = el.querySelector('figcaption.kw-edifice-caption');
+        const desc = el.querySelector('.kw-edifice-era-desc');
+        const img = el.querySelector('img.kw-edifice-img');
+        const elCs = getComputedStyle(el);
+        const capCs = cap ? getComputedStyle(cap) : null;
+        const imgCs = img ? getComputedStyle(img) : null;
+        const descCs = desc ? getComputedStyle(desc) : null;
+        const capRect = cap ? cap.getBoundingClientRect() : null;
+        const imgRect = img ? img.getBoundingClientRect() : null;
+        const zeroFrame = (cs) =>
+          cs &&
+          cs.borderTopWidth === '0px' &&
+          cs.borderRightWidth === '0px' &&
+          cs.borderBottomWidth === '0px' &&
+          cs.borderLeftWidth === '0px' &&
+          cs.boxShadow === 'none';
+        return {
+          srcMatch: img ? img.getAttribute('src') === expectedSrc : false,
+          imgBelowCaption: Boolean(capRect && imgRect && imgRect.top >= capRect.bottom - 4),
+          frameless: Boolean(zeroFrame(elCs) && zeroFrame(capCs) && zeroFrame(imgCs)),
+          uprightProse: !descCs || descCs.fontStyle === 'normal',
+          imgWidth: imgRect ? Math.round(imgRect.width) : 0,
+          imgHeight: imgRect ? Math.round(imgRect.height) : 0,
+        };
+      });
+      const allErasValid =
         eras.length === 12 &&
-        eras.every((el) => {
-          const cs = getComputedStyle(el);
-          const desc = el.querySelector('.kw-mural-era-desc');
-          const descCs = desc ? getComputedStyle(desc) : null;
-          return (
-            cs.borderTopWidth === '0px' &&
-            cs.borderRightWidth === '0px' &&
-            cs.borderBottomWidth === '0px' &&
-            cs.borderLeftWidth === '0px' &&
-            cs.boxShadow === 'none' &&
-            (!descCs || descCs.fontStyle === 'normal')
-          );
-        });
+        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameless && c.uprightProse && c.imgWidth >= 260 && c.imgHeight >= 195);
+      const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
       const main = document.getElementById('main-content');
@@ -1424,7 +1465,9 @@ async function verifyHeadlessBrowser() {
         enFont: enCs ? enCs.fontFamily : '',
         enStyle: enCs ? enCs.fontStyle : '',
         muralEraCount: eras.length,
-        allErasFrameless,
+        allErasValid,
+        eraChecks,
+        railHeight: railRect ? Math.round(railRect.height) : 0,
         hasMuralHeader: railText.includes('THE EDIFICE') && railText.includes('人类思想进程'),
         hasFirstAndLastEra:
           railText.includes('40,000 BC') &&
@@ -1435,7 +1478,7 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0).length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 800 && im.naturalHeight === 600).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
         mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
@@ -1448,18 +1491,26 @@ async function verifyHeadlessBrowser() {
     assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
     assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
     assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
-    assert.equal(expanded.allErasFrameless, true, 'All 12 mural era captions must have zero border/shadow and upright prose');
+    assert.equal(
+      expanded.allErasValid,
+      true,
+      `All 12 eras must be frameless with exact 1:1 caption-above-img (img.top >= caption.bottom - 4): ${JSON.stringify(expanded.eraChecks)}`
+    );
+    assert.ok(
+      expanded.railHeight >= 4000,
+      `Right 12-era vertical scroll height should naturally extend >=4000px, got ${expanded.railHeight}px`
+    );
     assert.equal(expanded.hasMuralHeader, true, 'Museum header THE EDIFICE · 人类思想进程 must be visible');
     assert.equal(expanded.hasFirstAndLastEra, true, 'First and last historical eras must render cleanly');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
-    assert.equal(expanded.muralImgCount, 4);
-    assert.ok(expanded.muralImgsLoaded >= 1, 'At least eager panel 1 must load immediately');
+    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12 dedicated era-XX.webp illustrations');
+    assert.ok(expanded.muralImgsLoaded >= 1, 'At least above-the-fold 800x600 era illustrations must load immediately');
     assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
     assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
     assert.equal(expanded.collapsedClass, false);
     pass(
       'Headless Chrome desktop expanded state',
-      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralEras=12 (frameless)`
+      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralEras=12×12 (1:1 above/below, frameless, height=${expanded.railHeight}px, loaded=${expanded.muralImgsLoaded})`
     );
 
     // Click #sidebar-toggle and verify collapsed state frees main/feed reading width

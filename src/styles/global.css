@@ -1375,7 +1375,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   flex: 0 0 var(--history-rail-width);
   display: flex;
   flex-direction: column;
-  padding: 1.55rem 0.5rem 3.5rem 0.6rem;
+  padding: 1.55rem 0.45rem 3.5rem 0.5rem;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -1384,14 +1384,14 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 @media (min-width: 1180px) and (max-width: 1319px) {
   .lw-workspace.has-history-rail {
     --sidebar-width: 184px;
-    --history-rail-width: 280px;
+    --history-rail-width: 288px;
   }
 }
 
 @media (min-width: 1320px) and (max-width: 1439px) {
   .lw-workspace.has-history-rail {
     --sidebar-width: 196px;
-    --history-rail-width: 312px;
+    --history-rail-width: 316px;
   }
 }
 
@@ -1407,7 +1407,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   display: flex;
   align-items: baseline;
   gap: 0.42rem;
-  margin: 0 0 1.05rem;
+  margin: 0 0 1.35rem;
   padding: 0 0.25rem 0 0.74rem;
   background: transparent;
   border: 0;
@@ -1435,61 +1435,40 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   font-weight: 500;
 }
 
-.kw-mural-stream {
+/* 12-era 1:1 vertical scroll (~4,300px–4,600px natural rhythm on desktop) */
+.kw-edifice-stream {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2.75rem;
   min-width: 0;
 }
 
-/* Paper-fused chapter (ZERO frame, border, shadow, or card box) */
-.kw-mural-chapter {
+/* Individual era unit: austere text above + dedicated 4:3 paper-fused art directly below */
+.kw-edifice-era {
   display: flex;
   flex-direction: column;
+  gap: 0.65rem;
   margin: 0;
   padding: 0;
   background: transparent;
   border: 0;
+  border-radius: 0;
   box-shadow: none;
 }
 
-.kw-mural-chapter + .kw-mural-chapter {
-  margin-top: 0.95rem;
-}
-
-/* Gentle paper-margin transition zones for the 12 serious historical captions */
-.kw-mural-eras {
-  display: flex;
-  flex-direction: column;
-  gap: 0.78rem;
-  border: 0;
-  box-shadow: none;
-}
-
-.kw-mural-eras.is-lead {
-  padding: 0.08rem 0.35rem 0.5rem 0;
-  background: linear-gradient(to bottom, var(--bg) 0%, var(--bg) 82%, transparent 100%);
-}
-
-.kw-mural-eras.is-follow {
-  padding: 0.45rem 0.35rem 0.6rem 0;
-  background: linear-gradient(to bottom, transparent 0%, var(--bg) 14%, var(--bg) 100%);
-}
-
-.kw-mural-era {
+.kw-edifice-caption {
   position: relative;
   margin: 0;
   padding: 0.08rem 0.25rem 0.08rem 0.74rem;
-  max-width: 19.5rem;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  opacity: 0.64;
+  opacity: 0.66;
   transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.kw-mural-era::before {
+.kw-edifice-caption::before {
   content: '';
   position: absolute;
   left: 0.04rem;
@@ -1501,25 +1480,25 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   transition: background-color 320ms ease, opacity 320ms ease;
 }
 
-.kw-mural-era.is-active,
-.kw-mural-era:hover {
+.kw-edifice-era.is-active .kw-edifice-caption,
+.kw-edifice-era:hover .kw-edifice-caption {
   opacity: 1;
 }
 
-.kw-mural-era.is-active::before,
-.kw-mural-era:hover::before {
+.kw-edifice-era.is-active .kw-edifice-caption::before,
+.kw-edifice-era:hover .kw-edifice-caption::before {
   background: var(--accent);
   opacity: 1;
 }
 
-.kw-mural-era-head {
+.kw-edifice-era-head {
   display: flex;
   align-items: baseline;
   gap: 0.46rem;
   flex-wrap: wrap;
 }
 
-.kw-mural-era-year {
+.kw-edifice-era-year {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-variant-numeric: tabular-nums;
@@ -1528,7 +1507,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   font-weight: 600;
 }
 
-.kw-mural-era-title {
+.kw-edifice-era-title {
   font-family: var(--font-brand-zh);
   font-size: 0.86rem;
   font-weight: 600;
@@ -1537,7 +1516,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   line-height: 1.4;
 }
 
-.kw-mural-era-desc {
+.kw-edifice-era-desc {
   margin: 0.2rem 0 0;
   font-family: var(--font-serif);
   font-style: normal;
@@ -1547,59 +1526,61 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   letter-spacing: 0.01em;
 }
 
-.kw-mural-art {
-  margin: 0;
-  padding: 0 0 0 0.2rem;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.kw-mural-img {
+.kw-edifice-img {
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 3;
   display: block;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   mix-blend-mode: multiply;
-  opacity: 0.72;
+  opacity: 0.74;
   filter: contrast(1.04) saturate(1.06);
-  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+    linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+    linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
   mask-composite: intersect;
   user-select: none;
   pointer-events: none;
 }
 
-.kw-mural-chapter.is-visible .kw-mural-img {
+.kw-edifice-era.is-active .kw-edifice-img,
+.kw-edifice-era:hover .kw-edifice-img {
   opacity: 1;
 }
 
-/* Dark mode: luminous silverpoint ink & preserved sage watercolor on dark paper, ZERO white box */
+/* Dark mode: luminous inverted ink & preserved sage watercolor on dark paper, ZERO white box */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .kw-mural-img {
+  :root:not([data-theme='light']) .kw-edifice-img {
     mix-blend-mode: screen;
     filter: invert(1) hue-rotate(180deg) contrast(1.06) brightness(0.92);
-    opacity: 0.56;
+    opacity: 0.58;
   }
 
-  :root:not([data-theme='light']) .kw-mural-chapter.is-visible .kw-mural-img {
-    opacity: 0.86;
+  :root:not([data-theme='light']) .kw-edifice-era.is-active .kw-edifice-img,
+  :root:not([data-theme='light']) .kw-edifice-era:hover .kw-edifice-img {
+    opacity: 0.88;
   }
 }
 
-:root[data-theme='dark'] .kw-mural-img {
+:root[data-theme='dark'] .kw-edifice-img {
   mix-blend-mode: screen;
   filter: invert(1) hue-rotate(180deg) contrast(1.06) brightness(0.92);
-  opacity: 0.56;
+  opacity: 0.58;
 }
 
-:root[data-theme='dark'] .kw-mural-chapter.is-visible .kw-mural-img {
-  opacity: 0.86;
+:root[data-theme='dark'] .kw-edifice-era.is-active .kw-edifice-img,
+:root[data-theme='dark'] .kw-edifice-era:hover .kw-edifice-img {
+  opacity: 0.88;
 }
 
 @media (max-width: 1179px) {

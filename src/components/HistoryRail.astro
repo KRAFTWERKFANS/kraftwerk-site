@@ -1,157 +1,122 @@
 ---
 /**
- * HistoryRail.astro — LessWrong-Style Paper-Fused Vertical Mural + Serious Historical Chronicle
- * Preserves the 4 white-calibrated absurdist watercolor-and-ink panels (`public/mural/edifice-01..04.webp`)
- * fused directly into page paper via `mix-blend-mode: multiply` (light) / `screen` (dark) with feathered masks.
- * Pairs the playful visual scroll with 12 austere, museum-plate historical captions (zero borders, zero cards,
- * zero shadows, zero jokes, zero blog-section bindings) for deliberate intellectual contrast.
+ * HistoryRail.astro — Paper-Fused 12-Era Vertical Scroll (1:1 Caption Above Illustration)
+ * Pairs 12 austere, museum-plate historical descriptions with 12 dedicated 4:3 absurdist
+ * pen-and-watercolor vignettes (`public/mural/era-01..12.webp`) fused directly into page paper
+ * via `mix-blend-mode: multiply` (light) / `invert(1) hue-rotate(180deg) + screen` (dark)
+ * with soft feathered CSS masks. Zero borders, zero cards, zero shadows.
  */
 
-import dailyEdition from '../data/daily-edition.json';
-
-interface MuralPanel {
+interface ChronicleEra {
   id: string;
-  panelNum?: string;
+  year: string;
+  title: string;
+  description: string;
   image: string;
   alt: string;
 }
 
-interface ChronicleEra {
-  id: string;
-  panelIndex: number;
-  year: string;
-  title: string;
-  description: string;
-}
-
-const DEFAULT_PANELS: MuralPanel[] = [
-  {
-    id: 'mural-chapter-01',
-    panelNum: 'I',
-    image: '/mural/edifice-01.webp',
-    alt: '水彩钢笔长卷第一幕：原始人敲石取火烤长毛象尾巴、苏美尔泥板神塔与雅典哲学家及礼帽猫',
-  },
-  {
-    id: 'mural-chapter-02',
-    panelNum: 'II',
-    image: '/mural/edifice-02.webp',
-    alt: '水彩钢笔长卷第二幕：倒茶的罗马引水渠、中世纪学者高塔与云端压下的巨脚、喷涌书页的古腾堡印刷机与鹅毛笔鸽子',
-  },
-  {
-    id: 'mural-chapter-03',
-    panelNum: 'III',
-    image: '/mural/edifice-03.webp',
-    alt: '水彩钢笔长卷第三幕：瞄准月球自行车的望远镜、脚踩黑胶唱片的牛顿与郁金香曲线、维多利亚齿轮飞艇与化为 35mm 胶片的包豪斯三角',
-  },
-  {
-    id: 'mural-chapter-04',
-    panelNum: 'IV',
-    image: '/mural/edifice-04.webp',
-    alt: '水彩钢笔长卷第四幕：飞出纸蝴蝶的模拟合成器示波器、戴耳机与飞鱼共处的思想者、由书本黑胶与胶片叠成的独立纸页巴别塔',
-  },
-];
-
 const CHRONICLE_ERAS: ChronicleEra[] = [
   {
     id: 'era-01',
-    panelIndex: 0,
     year: '40,000 BC',
     title: '火与工具',
     description: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
+    image: '/mural/era-01.webp',
+    alt: '钢笔水彩插画：原始人敲石取火与史前工具的幽默素描',
   },
   {
     id: 'era-02',
-    panelIndex: 0,
     year: '3200 BC',
     title: '泥板与书写',
     description: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
+    image: '/mural/era-02.webp',
+    alt: '钢笔水彩插画：苏美尔泥板书写与阶梯神塔的无厘头素描',
   },
   {
     id: 'era-03',
-    panelIndex: 0,
     year: '400 BC',
     title: '广场与辩证法',
     description: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
+    image: '/mural/era-03.webp',
+    alt: '钢笔水彩插画：古典雅典广场哲人辩论与荒诞细节的素描',
   },
   {
     id: 'era-04',
-    panelIndex: 1,
     year: '100 AD',
     title: '工程与法权',
     description: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
+    image: '/mural/era-04.webp',
+    alt: '钢笔水彩插画：罗马渡槽倾注茶水的幽默工程素描',
   },
   {
     id: 'era-05',
-    panelIndex: 1,
     year: '1250',
     title: '经院与手抄本',
     description: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
+    image: '/mural/era-05.webp',
+    alt: '钢笔水彩插画：中世纪经院学者与手抄本抄写室的奇趣素描',
   },
   {
     id: 'era-06',
-    panelIndex: 1,
     year: '1450',
     title: '活字印刷',
     description: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
+    image: '/mural/era-06.webp',
+    alt: '钢笔水彩插画：古腾堡活字印刷机喷涌书页的幽默素描',
   },
   {
     id: 'era-07',
-    panelIndex: 2,
     year: '1609',
     title: '望远镜与观测',
     description: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
+    image: '/mural/era-07.webp',
+    alt: '钢笔水彩插画：天文望远镜观测奇异星空的无厘头素描',
   },
   {
     id: 'era-08',
-    panelIndex: 2,
     year: '1687',
     title: '定律与现代金融',
     description: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
+    image: '/mural/era-08.webp',
+    alt: '钢笔水彩插画：万有引力苹果与近代金融曲线交织的幽默素描',
   },
   {
     id: 'era-09',
-    panelIndex: 2,
     year: '1927',
     title: '电影与现代主义',
     description: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
+    image: '/mural/era-09.webp',
+    alt: '钢笔水彩插画：电影胶片与现代主义几何的荒诞素描',
   },
   {
     id: 'era-10',
-    panelIndex: 3,
     year: '1974',
     title: '电子合成与信息论',
     description: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
+    image: '/mural/era-10.webp',
+    alt: '钢笔水彩插画：模拟电子合成器与示波器波形的奇趣素描',
   },
   {
     id: 'era-11',
-    panelIndex: 3,
     year: '1990s',
     title: '意识与认知前沿',
     description: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
+    image: '/mural/era-11.webp',
+    alt: '钢笔水彩插画：意识哲学与认知前沿意象的无厘头素描',
   },
   {
     id: 'era-12',
-    panelIndex: 3,
     year: 'NOW',
     title: '独立纸页与长久思考',
     description: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
+    image: '/mural/era-12.webp',
+    alt: '钢笔水彩插画：独立纸页、书籍与安静档案馆的幽默素描',
   },
 ];
-
-const rawPanels = (dailyEdition as { mural?: { panels?: MuralPanel[] } }).mural?.panels;
-const panels: MuralPanel[] = Array.isArray(rawPanels) && rawPanels.length === 4 ? rawPanels : DEFAULT_PANELS;
-
-const chapters = panels.map((panel, panelIdx) => {
-  const eras = CHRONICLE_ERAS.filter((era) => era.panelIndex === panelIdx);
-  return {
-    ...panel,
-    leadEra: eras[0],
-    followEras: eras.slice(1),
-  };
-});
 ---
 
-{/* Desktop (>= 1180px): Paper-Fused Watercolor & Ink Scroll with 12 Austere Historical Captions */}
+{/* Desktop (>= 1180px): 12-Era 1:1 Vertical Scroll (Austere Caption Above + Paper-Fused Illustration Below) */}
 <aside
   class="kw-mural-rail"
   id="kw-mural-rail"
@@ -163,62 +128,32 @@ const chapters = panels.map((panel, panelIdx) => {
     <span class="kw-mural-header-zh">人类思想进程</span>
   </header>
 
-  <div class="kw-mural-stream">
+  <div class="kw-edifice-stream">
     {
-      chapters.map((chapter, chIdx) => (
-        <section
-          class:list={['kw-mural-chapter', { 'is-visible': chIdx === 0 }]}
-          id={chapter.id}
-          data-mural-chapter={chIdx}
+      CHRONICLE_ERAS.map((era, idx) => (
+        <figure
+          class:list={['kw-edifice-era', { 'is-active': idx === 0 }]}
+          id={era.id}
+          data-mural-era={idx}
+          data-mural-year={era.year}
         >
-          {chapter.leadEra && (
-            <div class="kw-mural-eras is-lead">
-              <div
-                class:list={['kw-mural-era', { 'is-active': chIdx === 0 }]}
-                id={chapter.leadEra.id}
-                data-mural-era={chIdx * 3}
-                data-mural-year={chapter.leadEra.year}
-              >
-                <div class="kw-mural-era-head">
-                  <span class="kw-mural-era-year mono">{chapter.leadEra.year}</span>
-                  <span class="kw-mural-era-title">{chapter.leadEra.title}</span>
-                </div>
-                <p class="kw-mural-era-desc">{chapter.leadEra.description}</p>
-              </div>
+          <figcaption class="kw-edifice-caption">
+            <div class="kw-edifice-era-head">
+              <span class="kw-edifice-era-year mono">{era.year}</span>
+              <span class="kw-edifice-era-title">{era.title}</span>
             </div>
-          )}
-
-          <figure class="kw-mural-art">
-            <img
-              class="kw-mural-img"
-              src={chapter.image}
-              alt={chapter.alt}
-              width="900"
-              height="1600"
-              loading={chIdx === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-            />
-          </figure>
-
-          {chapter.followEras.length > 0 && (
-            <div class="kw-mural-eras is-follow">
-              {chapter.followEras.map((era, relIdx) => (
-                <div
-                  class="kw-mural-era"
-                  id={era.id}
-                  data-mural-era={chIdx * 3 + relIdx + 1}
-                  data-mural-year={era.year}
-                >
-                  <div class="kw-mural-era-head">
-                    <span class="kw-mural-era-year mono">{era.year}</span>
-                    <span class="kw-mural-era-title">{era.title}</span>
-                  </div>
-                  <p class="kw-mural-era-desc">{era.description}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+            <p class="kw-edifice-era-desc">{era.description}</p>
+          </figcaption>
+          <img
+            class="kw-edifice-img"
+            src={era.image}
+            alt={era.alt}
+            width="800"
+            height="600"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
       ))
     }
   </div>
