@@ -21,6 +21,7 @@ export interface ScoredCandidate {
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
+  satireScene?: string;
   readingMinutes: number;
   passedThreshold: boolean;
   providerUsed: string;
@@ -121,6 +122,7 @@ export function heuristicScoreArticle(article: CandidateArticle): {
   score: number;
   curatorNote: string;
   excerpt: string;
+  satireScene: string;
 } {
   const rule = evaluateRuleFilter(article);
   const { effectiveWords } = countContentUnits(article.text || '');
@@ -141,6 +143,7 @@ export function heuristicScoreArticle(article: CandidateArticle): {
       score: computeWeightedScore(breakdown),
       curatorNote: `规则引擎筛除（${rule.reasons.join(', ')}）。`,
       excerpt: text.slice(0, 180).trim(),
+      satireScene: inferHeuristicSatireScene(article),
     };
   }
 
@@ -226,8 +229,57 @@ export function heuristicScoreArticle(article: CandidateArticle): {
   const excerpt = (sentences[0] || text.slice(0, 200)).slice(0, 220).trim();
 
   const curatorNote = `来自独立站点 ${article.sourceName}（作者：${article.author}）的深度长文，全文约 ${effectiveWords} 词，在论证密度与跨学科结构分析上表现突出，建议点击原文直链完整阅读。`;
+  const satireScene = inferHeuristicSatireScene(article);
 
-  return { breakdown, score, curatorNote, excerpt };
+  return { breakdown, score, curatorNote, excerpt, satireScene };
+}
+
+const VALID_SATIRE_ACTORS = new Set([
+  'philosopher', 'scientist', 'detective', 'robot', 'goose', 'cat',
+  'bureaucrat', 'director', 'musician', 'historian', 'banker', 'kid',
+]);
+const VALID_SATIRE_PROPS = new Set([
+  'scales', 'vending', 'labyrinth', 'megaphone', 'telescope', 'hourglass',
+  'cage', 'pedestal', 'typewriter', 'blueprint', 'mirror', 'boat',
+]);
+const VALID_SATIRE_TWISTS = new Set([
+  'clouds', 'lightning', 'spotlight', 'orbit', 'stairs', 'curtain', 'rain', 'stars',
+]);
+
+export function sanitizeSatireScene(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const parts = raw.trim().toLowerCase().split(/[:/|,\s]+/).filter(Boolean);
+  if (parts.length < 3) return undefined;
+  const [actor, prop, twist] = parts;
+  if (VALID_SATIRE_ACTORS.has(actor) && VALID_SATIRE_PROPS.has(prop) && VALID_SATIRE_TWISTS.has(twist)) {
+    return `${actor}:${prop}:${twist}`;
+  }
+  return undefined;
+}
+
+function inferHeuristicSatireScene(article: CandidateArticle): string {
+  const text = `${article.title} ${article.text.slice(0, 600)}`.toLowerCase();
+  const actor =
+    /(ai|llm|robot|code|algorithm|模型|算法)/.test(text) ? 'robot' :
+    /(film|cinema|movie|director|电影|纪录片)/.test(text) ? 'director' :
+    /(music|song|album|opera|音乐|唱片)/.test(text) ? 'musician' :
+    /(bank|money|finance|market|金融|银行)/.test(text) ? 'banker' :
+    /(law|court|state|policy|regulation|政治|制度)/.test(text) ? 'bureaucrat' :
+    /(history|empire|century|war|历史|帝国)/.test(text) ? 'historian' :
+    /(physics|biology|quantum|math|科学|物理|生物)/.test(text) ? 'scientist' :
+    /(mind|conscious|self|philosophy|意识|哲学)/.test(text) ? 'philosopher' : 'goose';
+  const prop =
+    /(law|fair|court|制度|法律)/.test(text) ? 'scales' :
+    /(money|price|market|经济|成本)/.test(text) ? 'vending' :
+    /(media|tv|news|舆论|传播)/.test(text) ? 'megaphone' :
+    /(history|time|century|历史|时间)/.test(text) ? 'hourglass' :
+    /(write|book|language|写作|语言)/.test(text) ? 'typewriter' :
+    /(tech|machine|design|技术|工程)/.test(text) ? 'blueprint' : 'labyrinth';
+  const twist =
+    /(mind|conscious|philosophy|意识)/.test(text) ? 'clouds' :
+    /(science|space|quantum|科学|量子)/.test(text) ? 'orbit' :
+    /(film|stage|art|电影|艺术)/.test(text) ? 'spotlight' : 'stars';
+  return `${actor}:${prop}:${twist}`;
 }
 
 function formatCalibrationHint(samples?: readonly DownvotedPickSample[]): string {
@@ -270,8 +322,12 @@ function buildRubricPrompt(
     '- interdisciplinary (15%, 可读性): clarity, narrative accessibility, and reader flow across domains (penalize overly dense jargon to 7.6–8.6).',
     '- longevity (15%, 时效): timeliness & topical immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
     calibHint,
+    'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" choosing the most witty, absurdly fitting combination from:',
+    '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
+    '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
+    '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON object with keys:',
-    '{ "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" }',
+    '{ "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" }',
     '',
     `Title: ${article.title}`,
     `Author: ${article.author}`,
@@ -320,8 +376,12 @@ export function buildBatchRubricPrompt(
     '- interdisciplinary (15%, 可读性): narrative accessibility and reader flow (dense academic/technical prose scores 7.6–8.6).',
     '- longevity (15%, 时效): timeliness & immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
     calibHint,
+    'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" picking the wittiest absurd visual metaphor from:',
+    '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
+    '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
+    '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON array with one object per article in exact index order:',
-    '[ { "index": 0, "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" } ]',
+    '[ { "index": 0, "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" } ]',
     '',
     serialized,
   ].join('\n');
@@ -332,6 +392,7 @@ interface ParsedBatchItem {
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
+  satireScene?: string;
 }
 
 export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
@@ -367,6 +428,7 @@ export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
         },
         curatorNote: String(item.curatorNote || '').slice(0, 260),
         excerpt: String(item.excerpt || '').slice(0, 240),
+        satireScene: sanitizeSatireScene(item.satireScene),
       };
     });
 }
@@ -375,6 +437,7 @@ function parseJsonFromLlm(raw: string): {
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
+  satireScene?: string;
 } {
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('LLM response did not contain JSON.');
@@ -391,6 +454,7 @@ function parseJsonFromLlm(raw: string): {
     breakdown,
     curatorNote: String(parsed.curatorNote || '').slice(0, 260),
     excerpt: String(parsed.excerpt || '').slice(0, 240),
+    satireScene: sanitizeSatireScene(parsed.satireScene),
   };
 }
 
@@ -482,6 +546,7 @@ export async function scoreArticle(
       breakdown: h.breakdown,
       curatorNote: h.curatorNote,
       excerpt: h.excerpt,
+      satireScene: h.satireScene,
       readingMinutes,
       passedThreshold: h.score > STRICT_SCORE_THRESHOLD,
       providerUsed: 'heuristic',
@@ -499,6 +564,7 @@ export async function scoreArticle(
     breakdown: parsed.breakdown,
     curatorNote: parsed.curatorNote,
     excerpt: parsed.excerpt,
+    satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
     readingMinutes,
     passedThreshold: score > STRICT_SCORE_THRESHOLD,
     providerUsed: `${config.provider}:${config.model || 'default'}`,
@@ -531,6 +597,7 @@ export async function scoreArticlesBatch(
         breakdown: h.breakdown,
         curatorNote: h.curatorNote,
         excerpt: h.excerpt,
+        satireScene: h.satireScene,
         readingMinutes,
         passedThreshold: h.score > STRICT_SCORE_THRESHOLD,
         providerUsed: 'heuristic',
@@ -570,6 +637,7 @@ export async function scoreArticlesBatch(
           breakdown: parsed.breakdown,
           curatorNote: parsed.curatorNote,
           excerpt: parsed.excerpt,
+          satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
           readingMinutes,
           passedThreshold: score > STRICT_SCORE_THRESHOLD,
           providerUsed: `${config.provider}:${config.model || 'default'}:batch`,

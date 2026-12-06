@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
+import { renderSatireArtSvg, resolveSatireSceneId } from '../../lib/satire-art';
 
 export const prerender = true;
 
@@ -13,7 +14,7 @@ export const GET: APIRoute = () => {
   const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 
   const payload = {
-    schemaVersion: '8.1',
+    schemaVersion: '8.2',
     generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
     referenceDate,
     totalArchive: archivePicks.length,
@@ -39,6 +40,8 @@ export const GET: APIRoute = () => {
       curatorNote: p.curatorNote,
       readingMinutes: p.readingMinutes,
       coverImage: p.coverImage,
+      satireScene: resolveSatireSceneId(p),
+      artSvg: p.coverImage ? undefined : renderSatireArtSvg(p),
       isClassic: isClassicReread(p.publishedAt, referenceDate),
     })),
   };

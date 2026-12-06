@@ -10,7 +10,8 @@ import {
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
-import { getDomainPalette, renderBentoArtUseSvg } from '../lib/domain-art';
+import { getDomainPalette } from '../lib/domain-art';
+import { renderSatireArtSvg } from '../lib/satire-art';
 import seedData from '../../data/seed-sources.json';
 
 // Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
@@ -227,7 +228,12 @@ const writingPalette = getDomainPalette('writing');
       >
         {
           homepagePosts.map((post, idx) => {
-            const artSvg = renderBentoArtUseSvg('writing', `${post.data.category} 视觉配图`);
+            const artSvg = renderSatireArtSvg({
+              id: `writing-${post.id}`,
+              title: post.data.title,
+              domain: 'writing',
+              curatorNote: post.data.summary,
+            });
             const dateStr = formatIsoDate(post.data.date);
             const searchBlob = [
               post.data.title,

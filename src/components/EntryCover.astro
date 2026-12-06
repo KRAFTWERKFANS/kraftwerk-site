@@ -20,20 +20,18 @@ const editionDate = dailyEdition.date;
   data-edition-cover-id={editionCover.id}
   data-cover-pool-url="/data/covers.json"
 >
-  <div class="kw-cover-media" aria-hidden="true">
+  <div class="kw-cover-backdrop" aria-hidden="true">
     <img
-      id="kw-cover-img"
-      class="kw-cover-img"
+      id="kw-cover-bg"
+      class="kw-cover-bg"
       src={editionCover.image1080}
-      srcset={`${editionCover.image1080} 1920w, ${editionCover.image4k} 3840w`}
-      sizes="100vw"
-      alt={editionCover.alt}
+      alt=""
       width="1920"
       height="1080"
       loading="lazy"
       decoding="async"
     />
-    <div class="kw-cover-scrim"></div>
+    <div class="kw-cover-backdrop-scrim"></div>
   </div>
 
   <div class="kw-cover-chrome">
@@ -47,6 +45,22 @@ const editionDate = dailyEdition.date;
         </span>
       </div>
       <span class="kw-cover-edition mono">DAILY 4K ARCHIVAL STILL · 3840×2160</span>
+    </div>
+
+    <div class="kw-cover-stage" aria-hidden="true">
+      <img
+        id="kw-cover-img"
+        class="kw-cover-img"
+        src={editionCover.image1080}
+        srcset={`${editionCover.image1080} 1920w, ${editionCover.image4k} 3840w`}
+        sizes="100vw"
+        alt={editionCover.alt}
+        width="1920"
+        height="1080"
+        loading="lazy"
+        decoding="async"
+      />
+      <div class="kw-cover-scrim"></div>
     </div>
 
     <div class="kw-cover-bottom">

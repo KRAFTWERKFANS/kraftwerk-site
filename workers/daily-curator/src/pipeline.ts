@@ -46,6 +46,7 @@ export interface StoredPick {
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
+  satireScene?: string;
   readingMinutes?: number;
 }
 
@@ -488,6 +489,7 @@ function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredP
     breakdown: s.breakdown,
     curatorNote: s.curatorNote,
     excerpt: s.excerpt,
+    ...(s.satireScene ? { satireScene: s.satireScene } : {}),
     readingMinutes: s.readingMinutes,
   };
 }

@@ -599,6 +599,30 @@ function verifyDistBuild() {
     fail('V8.1 SVG sprite & profile tags', 'Missing <symbol id="motif-*">, <use href="#motif-*">, or kw-profile-tag');
   }
 
+  // V8.2 Viewport-fit=cover + 20/20 Unique Bespoke Satirical Illustrations on Homepage
+  if (indexHtml.includes('viewport-fit=cover')) {
+    pass('V8.2 Viewport meta includes viewport-fit=cover for iOS safe-area fullscreen cover');
+  } else {
+    fail('V8.2 Viewport meta', 'Missing viewport-fit=cover in dist/index.html');
+  }
+
+  const satireSvgs = indexHtml.match(/<svg class="kw-bento-art-svg kw-satire-svg"[\s\S]*?<\/svg>/g) || [];
+  const satireInnerSet = new Set(
+    satireSvgs.map((s) => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
+  );
+  const satireTextLeak = satireSvgs.some((s) => /<text\b/i.test(s));
+  if (satireSvgs.length === 20 && satireInnerSet.size === 20 && !satireTextLeak) {
+    pass(
+      'V8.2 Homepage 20/20 bespoke satirical pen-and-watercolor SVGs verified (100% unique, zero text clutter)',
+      `20 cards, ${satireInnerSet.size} unique SVGs`
+    );
+  } else {
+    fail(
+      'V8.2 Homepage satirical SVGs',
+      `count=${satireSvgs.length}, unique=${satireInnerSet.size}, textLeak=${satireTextLeak}`
+    );
+  }
+
   const archiveJsonPath = path.join(DIST, 'data', 'archive.json');
   if (fs.existsSync(archiveJsonPath)) {
     try {
@@ -614,19 +638,28 @@ function verifyDistBuild() {
           typeof it.breakdown.interdisciplinary === 'number' &&
           typeof it.breakdown.longevity === 'number'
       );
-      if (items.length === 80 && allUrlsValid && allBreakdownsValid) {
+      const allSatireArtValid = items.every(
+        (it) => typeof it.satireScene === 'string' && typeof it.artSvg === 'string' && it.artSvg.includes('kw-satire-svg')
+      );
+      const uniqueArchiveSvgs = new Set(
+        items.map((it) => String(it.artSvg || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
+      );
+      if (items.length === 80 && allUrlsValid && allBreakdownsValid && allSatireArtValid && uniqueArchiveSvgs.size === 80) {
         pass(
-          'V8.1 Static /data/archive.json sharding endpoint verified',
-          `80 archive picks, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
+          'V8.2 Static /data/archive.json sharding + 80/80 unique satirical SVGs verified',
+          `80 archive picks, ${uniqueArchiveSvgs.size} unique SVGs, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
         );
       } else {
-        fail('V8.1 /data/archive.json schema', `count=${items.length}, urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}`);
+        fail(
+          'V8.2 /data/archive.json schema',
+          `count=${items.length}, urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
+        );
       }
     } catch (err) {
-      fail('V8.1 /data/archive.json parse', String(err));
+      fail('V8.2 /data/archive.json parse', String(err));
     }
   } else {
-    fail('V8.1 /data/archive.json presence', 'Missing dist/data/archive.json');
+    fail('V8.2 /data/archive.json presence', 'Missing dist/data/archive.json');
   }
 
   // V8 Cloudflare Pages _headers cache policy verification
@@ -1076,7 +1109,7 @@ async function verify4kCovers() {
 // ---------------------------------------------------------------------------
 async function fetchStatusOnce(url, expectXml = false) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14000);
+  const timer = setTimeout(() => controller.abort(), 18000);
   try {
     const res = await fetch(url, {
       method: 'GET',
@@ -1089,10 +1122,13 @@ async function fetchStatusOnce(url, expectXml = false) {
           : 'text/html,application/xhtml+xml,*/*;q=0.8',
       },
     });
-    const text = await res.text();
-    const isXml =
-      !expectXml ||
-      /<rss[\s>]|<feed[\s>]|<rdf:RDF[\s>]|<channel[\s>]/i.test(text.slice(0, 6000));
+    let isXml = true;
+    if (expectXml) {
+      const text = await res.text();
+      isXml = /<rss[\s>]|<feed[\s>]|<rdf:RDF[\s>]|<channel[\s>]/i.test(text.slice(0, 6000));
+    } else {
+      try { await res.body?.cancel(); } catch {}
+    }
     return { ok: res.status === 200 && isXml, status: res.status, isXml };
   } catch (err) {
     return { ok: false, status: 0, error: String(err?.message || err) };
@@ -2418,6 +2454,7 @@ async function runUnitTests() {
           breakdown: { originality: 9.4, evidence: 9.5, precision: 9.3, interdisciplinary: 9.2, longevity: 9.4 },
           curatorNote: `第 ${idx + 1} 篇深度导读。`,
           excerpt: 'Primary empirical quote.',
+          satireScene: 'robot:blueprint:orbit',
         }));
         return new Response(
           JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(arr) }] } }] }),
@@ -2428,8 +2465,8 @@ async function runUnitTests() {
   );
   assert.equal(geminiCalls, 1, '6 candidates must consume exactly 1 Gemini batch API request');
   assert.equal(batchScoreOut.scored.length, 6);
-  assert.ok(batchScoreOut.scored.every((s) => s.score > 9.0));
-  pass('V8 Batch Gemini scorer (6 essays -> 1 API call) & reader downvote calibration injection verified');
+  assert.ok(batchScoreOut.scored.every((s) => s.score > 9.0 && s.satireScene === 'robot:blueprint:orbit'));
+  pass('V8.2 Batch Gemini scorer (6 essays -> 1 API call + satireScene) & reader downvote calibration injection verified');
 
   // Subrequest budget tracker strictly caps at 30
   const budgetTracker = createBudgetedFetch(async () => new Response('ok'), 3);
@@ -2467,6 +2504,10 @@ async function runUnitTests() {
   assert.ok(dryRunResult.discovery.scannedSources >= 8 && dryRunResult.discovery.scannedSources <= 14);
   assert.ok(dryRunResult.discovery.evaluatedCandidates >= 5, `Expected >=5 evaluated candidates, got ${dryRunResult.discovery.evaluatedCandidates}`);
   assert.ok(dryRunResult.discovery.merge.added.length >= 1, 'Expected >=1 qualified candidate in dry-run');
+  assert.ok(
+    dryRunResult.discovery.merge.added.every((p) => typeof p.satireScene === 'string' && p.satireScene.split(':').length === 3),
+    'Worker dry-run stored picks must carry valid actor:prop:twist satireScene'
+  );
   const storedTelemetryRaw = await v8Kv.get(CURATOR_TELEMETRY_KEY);
   assert.ok(storedTelemetryRaw, 'Worker must persist curator:last-run telemetry into COMMUNITY_KV');
   const storedTelemetry = JSON.parse(storedTelemetryRaw);
@@ -3296,7 +3337,102 @@ async function verifyHeadlessBrowser() {
     assert.ok(fbPageCheck.overflowX <= 0, `/feedback/ horizontal overflow: ${fbPageCheck.overflowX}px`);
     pass('Headless Chrome /feedback/ page layout, hidden honeypot & 0 overflow verified');
 
-    // Mobile 375x812 check: strictly 0 horizontal overflow, drawer opens on button click and closes on Escape
+    // V8.2 iPhone 14/15 Portrait (390x844) hard assertions: fullscreen zero-bleed cover, uncropped 16:9 image, compact search box (40-64px), 20/20 unique satirical SVGs, 0 overflow
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 3,
+      mobile: true,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?cover=1` });
+    await new Promise((r) => setTimeout(r, 700));
+    const iphoneRes = await cdp.evaluate(`(async () => {
+      const cover = document.getElementById('kw-entry-cover');
+      const coverImg = document.getElementById('kw-cover-img');
+      const coverBg = document.getElementById('kw-cover-bg');
+      const enterBtn = document.getElementById('kw-cover-enter');
+      const coverRect = cover ? cover.getBoundingClientRect() : null;
+      const imgRect = coverImg ? coverImg.getBoundingClientRect() : null;
+      const btnRect = enterBtn ? enterBtn.getBoundingClientRect() : null;
+      const imgCs = coverImg ? getComputedStyle(coverImg) : null;
+      const bgCs = coverBg ? getComputedStyle(coverBg) : null;
+      const bodyCsOpen = getComputedStyle(document.body);
+      const coverOpenState = {
+        coverOpenClass: document.documentElement.classList.contains('kw-cover-open'),
+        bodyLockClass: document.body.classList.contains('kw-cover-lock'),
+        bodyOverflowOpen: bodyCsOpen.overflow,
+        coverTop: coverRect ? Math.round(coverRect.top) : -99,
+        coverHeight: coverRect ? Math.round(coverRect.height) : 0,
+        coverWidth: coverRect ? Math.round(coverRect.width) : 0,
+        imgObjectFit: imgCs ? imgCs.objectFit : '',
+        imgWidth: imgRect ? Math.round(imgRect.width) : 0,
+        imgHeight: imgRect ? Math.round(imgRect.height) : 0,
+        imgTop: imgRect ? Math.round(imgRect.top) : -99,
+        imgBottom: imgRect ? Math.round(imgRect.bottom) : 9999,
+        bgBlurActive: Boolean(bgCs && bgCs.display !== 'none' && bgCs.filter && bgCs.filter.includes('blur')),
+        btnTop: btnRect ? Math.round(btnRect.top) : -99,
+        btnBottom: btnRect ? Math.round(btnRect.bottom) : 9999,
+        btnHeight: btnRect ? Math.round(btnRect.height) : 0,
+        overflowOpen: document.documentElement.scrollWidth - window.innerWidth,
+      };
+
+      if (enterBtn) enterBtn.click();
+      await new Promise((r) => setTimeout(r, 420));
+
+      const searchBox = document.querySelector('.kw-search-box');
+      const searchRect = searchBox ? searchBox.getBoundingClientRect() : null;
+      const kbd = document.querySelector('.kw-search-kbd');
+      const kbdDisplay = kbd ? getComputedStyle(kbd).display : 'none';
+      const firstCard = document.querySelector('#kw-today-stream .kw-bento-pick');
+      const firstMediaRect = firstCard?.querySelector('.kw-card-media')?.getBoundingClientRect();
+      const firstCopyRect = firstCard?.querySelector('.kw-card-copy')?.getBoundingClientRect();
+      const allHomeSvgs = Array.from(document.querySelectorAll('#kw-today-stream .kw-satire-svg, #kw-bento-stream .kw-satire-svg'));
+      const uniqueSvgInner = new Set(allHomeSvgs.map((el) => el.innerHTML));
+      return {
+        coverOpenState,
+        coverClosed: !document.documentElement.classList.contains('kw-cover-open') && !document.body.classList.contains('kw-cover-lock'),
+        bodyOverflowClosed: getComputedStyle(document.body).overflow,
+        searchHeight: searchRect ? Math.round(searchRect.height) : -1,
+        searchWidth: searchRect ? Math.round(searchRect.width) : -1,
+        kbdDisplay,
+        mediaStackedAboveCopy: Boolean(firstMediaRect && firstCopyRect && firstMediaRect.bottom <= firstCopyRect.top + 4),
+        homeSatireCount: allHomeSvgs.length,
+        homeSatireUnique: uniqueSvgInner.size,
+        overflowHome: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    })()`);
+
+    assert.equal(iphoneRes.coverOpenState.coverOpenClass, true, 'iPhone 390x844 cover must be open on ?cover=1');
+    assert.equal(iphoneRes.coverOpenState.bodyLockClass, true, 'Body must carry scroll-lock class while cover is open');
+    assert.equal(iphoneRes.coverOpenState.bodyOverflowOpen, 'hidden', 'Body overflow must be hidden while cover is open');
+    assert.ok(iphoneRes.coverOpenState.coverTop === 0, `Cover rect.top must be 0, got ${iphoneRes.coverOpenState.coverTop}`);
+    assert.ok(iphoneRes.coverOpenState.coverHeight >= 844, `Cover rect.height must be >=844, got ${iphoneRes.coverOpenState.coverHeight}`);
+    assert.equal(iphoneRes.coverOpenState.imgObjectFit, 'contain', `Portrait cover image must use object-fit: contain, got ${iphoneRes.coverOpenState.imgObjectFit}`);
+    assert.ok(iphoneRes.coverOpenState.imgWidth > 0 && iphoneRes.coverOpenState.imgWidth <= 390, `Portrait cover image width must be <=390, got ${iphoneRes.coverOpenState.imgWidth}`);
+    assert.ok(iphoneRes.coverOpenState.imgTop >= 0 && iphoneRes.coverOpenState.imgBottom <= 844, `Portrait cover image must sit uncropped inside viewport`);
+    assert.equal(iphoneRes.coverOpenState.bgBlurActive, true, 'Portrait cover blurred backdrop must be active');
+    assert.ok(
+      iphoneRes.coverOpenState.btnTop >= 0 && iphoneRes.coverOpenState.btnBottom <= 844 && iphoneRes.coverOpenState.btnHeight >= 44,
+      `Enter button must sit inside visible safe area (top=${iphoneRes.coverOpenState.btnTop}, bottom=${iphoneRes.coverOpenState.btnBottom}, h=${iphoneRes.coverOpenState.btnHeight})`
+    );
+    assert.ok(iphoneRes.coverOpenState.overflowOpen <= 0, `iPhone cover horizontal overflow: ${iphoneRes.coverOpenState.overflowOpen}px`);
+    assert.equal(iphoneRes.coverClosed, true, 'Clicking Enter button must close cover and release scroll lock');
+    assert.notEqual(iphoneRes.bodyOverflowClosed, 'hidden', 'Body scroll lock must release after dismissing cover');
+    assert.ok(
+      iphoneRes.searchHeight >= 40 && iphoneRes.searchHeight <= 64,
+      `iPhone 390x844 search box height must be 40-64px (280px bug fixed!), got ${iphoneRes.searchHeight}px`
+    );
+    assert.equal(iphoneRes.kbdDisplay, 'none', 'Desktop / shortcut kbd hint must be hidden on mobile');
+    assert.equal(iphoneRes.mediaStackedAboveCopy, true, 'Mobile card illustration must stack cleanly above text copy');
+    assert.equal(iphoneRes.homeSatireCount, 20, `Homepage must render 20 satirical SVGs, got ${iphoneRes.homeSatireCount}`);
+    assert.equal(iphoneRes.homeSatireUnique, 20, `Homepage top 20 satirical SVGs must all be unique, got ${iphoneRes.homeSatireUnique}/20`);
+    assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
+    pass(
+      'Headless Chrome iPhone 390x844 V8.2 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 20/20 unique satirical SVGs & 0 overflow',
+      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, satire=20/20`
+    );
+
+    // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, drawer opens on button click and closes on Escape
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -3307,16 +3443,18 @@ async function verifyHeadlessBrowser() {
     await new Promise((r) => setTimeout(r, 600));
     const mobileRes = await cdp.evaluate(`(() => {
       const overflow0 = document.documentElement.scrollWidth - window.innerWidth;
+      const searchRect = document.querySelector('.kw-search-box')?.getBoundingClientRect();
       document.getElementById('sidebar-toggle').click();
       const openAfterClick = document.documentElement.classList.contains('drawer-open');
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       const openAfterEsc = document.documentElement.classList.contains('drawer-open');
-      return { overflow0, openAfterClick, openAfterEsc };
+      return { overflow0, searchHeight: searchRect ? Math.round(searchRect.height) : -1, openAfterClick, openAfterEsc };
     })()`);
     assert.ok(mobileRes.overflow0 <= 0, `Mobile 375px horizontal overflow: ${mobileRes.overflow0}px`);
+    assert.ok(mobileRes.searchHeight >= 40 && mobileRes.searchHeight <= 64, `Mobile 375px search box height must be 40-64px, got ${mobileRes.searchHeight}px`);
     assert.equal(mobileRes.openAfterClick, true);
     assert.equal(mobileRes.openAfterEsc, false);
-    pass('Headless Chrome mobile (375x812) 0 horizontal overflow & drawer open/Esc close verified');
+    pass('Headless Chrome mobile (375x812) 0 horizontal overflow, compact search box & drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
   } catch (err) {
     fail('Headless Chrome audit', String(err?.message || err));
   } finally {

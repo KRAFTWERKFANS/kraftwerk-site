@@ -1,7 +1,8 @@
 ---
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
-import { getDomainPalette, renderBentoArtUseSvg } from '../lib/domain-art';
+import { getDomainPalette } from '../lib/domain-art';
+import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
@@ -31,7 +32,7 @@ const previewJson = JSON.stringify({
   ...(pick.coverImage ? { c: pick.coverImage } : {}),
 });
 const palette = getDomainPalette(pick.domain);
-const artSvg = renderBentoArtUseSvg(pick.domain, `${domain.zh}视觉插画`);
+const artSvg = renderSatireArtSvg(pick);
 const isMediaRight = index % 2 === 1;
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);

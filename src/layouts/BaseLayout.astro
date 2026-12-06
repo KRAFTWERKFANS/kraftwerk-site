@@ -37,7 +37,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 <html lang={SITE.language}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
@@ -82,10 +82,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var forceCover = params.get('cover') === '1';
             var seen = sessionStorage.getItem('kw-cover-seen') === '1';
             if (forceCover || !seen) {
-              root.classList.add('kw-cover-open');
+              root.classList.add('kw-cover-open', 'kw-cover-lock');
             }
           } catch (e) {
-            root.classList.add('kw-cover-open');
+            root.classList.add('kw-cover-open', 'kw-cover-lock');
           }
         }
 
@@ -260,6 +260,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var coverPoolUrl = coverEl.getAttribute('data-cover-pool-url') || '';
             var editionDate = coverEl.getAttribute('data-edition-date') || '';
             var coverImg = document.getElementById('kw-cover-img');
+            var coverBg = document.getElementById('kw-cover-bg');
             var coverDateEl = document.getElementById('kw-cover-date');
             var coverTag = document.getElementById('kw-cover-tag');
             var coverTitle = document.getElementById('kw-cover-title');
@@ -268,6 +269,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var coverRatings = document.getElementById('kw-cover-ratings');
             var coverCredit = document.getElementById('kw-cover-credit');
             var enterBtn = document.getElementById('kw-cover-enter');
+
+            if (root.classList.contains('kw-cover-open') && document.body) {
+              document.body.classList.add('kw-cover-lock');
+            }
 
             function getLocalIsoDate() {
               var now = new Date();
@@ -300,6 +305,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 coverImg.src = c.image1080;
                 coverImg.srcset = c.image1080 + ' 1920w, ' + c.image4k + ' 3840w';
                 coverImg.alt = c.alt || c.title;
+              }
+              if (coverBg) {
+                coverBg.src = c.image1080;
               }
               if (coverDateEl && displayDate) {
                 coverDateEl.textContent = displayDate;
@@ -334,6 +342,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function dismissCover() {
               if (!root.classList.contains('kw-cover-open')) return;
+              root.classList.remove('kw-cover-lock');
+              if (document.body) document.body.classList.remove('kw-cover-lock');
               root.classList.add('kw-cover-leaving');
               try { sessionStorage.setItem('kw-cover-seen', '1'); } catch (e) {}
               if (window.location.search.indexOf('cover=1') !== -1 && window.history && window.history.replaceState) {
@@ -368,6 +378,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   wheelAccum = 0;
                   dismissCover();
                 }
+              }
+            }, { passive: true });
+
+            var touchStartY = 0;
+            coverEl.addEventListener('touchstart', function (ev) {
+              if (!root.classList.contains('kw-cover-open') || !ev.touches || !ev.touches.length) return;
+              touchStartY = ev.touches[0].clientY;
+            }, { passive: true });
+            coverEl.addEventListener('touchend', function (ev) {
+              if (!root.classList.contains('kw-cover-open') || !ev.changedTouches || !ev.changedTouches.length) return;
+              if (touchStartY - ev.changedTouches[0].clientY > 64) {
+                dismissCover();
               }
             }, { passive: true });
           }
@@ -522,7 +544,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
               var mediaInner = item.coverImage
                 ? '<img class="kw-card-cover-img" src="' + escHtml(item.coverImage) + '" alt="' + escHtml(item.title) + '" width="480" height="320" loading="lazy" decoding="async">'
-                : '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="' + escHtml(dm.z) + '视觉插画"><use href="#motif-' + escHtml(KW_DOMAINS[item.domain] ? item.domain : 'writing') + '"/></svg>';
+                : (item.artSvg
+                    ? item.artSvg
+                    : '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="' + escHtml(dm.z) + '视觉插画"><use href="#motif-' + escHtml(KW_DOMAINS[item.domain] ? item.domain : 'writing') + '"/></svg>');
 
               var art = document.createElement('article');
               art.className = 'kw-bento-article kw-bento-pick' + (idx % 2 === 1 ? ' is-media-right' : '');
