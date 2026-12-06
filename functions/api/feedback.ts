@@ -1,51 +1,37 @@
-export const FEEDBACK_RECIPIENT = 'zoggieliu@gmail.com';
+import {
+  createShortUuid,
+  FEEDBACK_RECIPIENT,
+  isAllowedCommunityOrigin,
+  isValidEmail,
+  jsonNoStore,
+  sendOwnerNotificationEmail,
+  type CommunityEnv,
+  type FeedbackRecord,
+} from '../../src/lib/community-core.ts';
+
+export { FEEDBACK_RECIPIENT };
+
 const MIN_MESSAGE_LEN = 5;
 const MAX_MESSAGE_LEN = 4000;
 const MAX_NAME_LEN = 80;
 const MAX_EMAIL_LEN = 120;
 const MAX_RAW_BODY_BYTES = 16 * 1024;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export interface FeedbackEnv {
-  RESEND_API_KEY?: string;
-  FEEDBACK_FROM_EMAIL?: string;
-}
-
-function jsonNoStore(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex, nofollow',
-    },
-  });
-}
+export interface FeedbackEnv extends CommunityEnv {}
 
 export function isAllowedFeedbackOrigin(rawUrl: string | null): boolean {
-  if (!rawUrl) return true;
-  try {
-    const parsed = new URL(rawUrl);
-    const host = parsed.hostname.toLowerCase();
-    return (
-      host === 'kraftwerk.site' ||
-      host === 'www.kraftwerk.site' ||
-      host.endsWith('.pages.dev') ||
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '[::1]'
-    );
-  } catch {
-    return false;
-  }
+  return isAllowedCommunityOrigin(rawUrl);
 }
 
 /**
  * Public visitor feedback handler (`POST /api/feedback`).
- * Never writes visitor messages to the public GitHub repository;
- * delivers strictly via email to zoggieliu@gmail.com using:
- *   1. Resend API when RESEND_API_KEY is configured in Pages env
- *   2. FormSubmit AJAX gateway fallback when RESEND_API_KEY is unset
+ * 1. Persists every valid feedback into private Cloudflare KV (`COMMUNITY_KV`) under
+ *    `feedback:<iso>:<uuid>` so nothing is ever lost and the owner can also read it in /studio.
+ *    NEVER writes visitor feedback to any public GitHub repository.
+ * 2. Relays via Resend API (when RESEND_API_KEY is configured) or FormSubmit AJAX gateway
+ *    to zoggieliu@gmail.com.
+ * 3. Gracefully handles FormSubmit first-time "needs Activation" responses with HTTP 200 +
+ *    `ok: true, status: "pending_activation"`, never returning a misleading 502 failure.
  */
 export async function handleFeedbackPost(
   request: Request,
@@ -87,10 +73,13 @@ export async function handleFeedbackPost(
     return jsonNoStore({ ok: false, error: 'JSON 解析失败。' }, 400);
   }
 
-  // Honeypot anti-spam trap: silently acknowledge without sending email
+  // Honeypot anti-spam trap: silently acknowledge without saving or emailing
   const honeypot = typeof payload.website === 'string' ? payload.website.trim() : '';
   if (honeypot.length > 0) {
-    return jsonNoStore({ ok: true, message: '意见已发送，感谢反馈。' }, 200);
+    return jsonNoStore(
+      { ok: true, status: 'delivered', message: '意见已发送至站长邮箱，感谢反馈！' },
+      200
+    );
   }
 
   const message = typeof payload.message === 'string' ? payload.message.trim() : '';
@@ -112,11 +101,13 @@ export async function handleFeedbackPost(
   if (name.length > MAX_NAME_LEN) {
     return jsonNoStore({ ok: false, error: `称呼不能超过 ${MAX_NAME_LEN} 个字符。` }, 400);
   }
-  if (email.length > 0 && (email.length > MAX_EMAIL_LEN || !EMAIL_RE.test(email))) {
+  if (email.length > 0 && (email.length > MAX_EMAIL_LEN || !isValidEmail(email))) {
     return jsonNoStore({ ok: false, error: '联系邮箱格式不正确。' }, 400);
   }
 
+  const id = createShortUuid();
   const submittedAt = new Date().toISOString();
+  const kvKey = `feedback:${submittedAt}:${id}`;
   const subject = '[智站-Be wise up] 新访客反馈';
   const emailBody = [
     '站点：智站-Be wise up (https://kraftwerk.site/feedback/)',
@@ -128,67 +119,96 @@ export async function handleFeedbackPost(
     message,
   ].join('\n');
 
-  const resendKey = env.RESEND_API_KEY?.trim();
-  if (resendKey) {
-    const fromEmail = env.FEEDBACK_FROM_EMAIL?.trim() || 'onboarding@resend.dev';
+  let savedToKv = false;
+  if (env.COMMUNITY_KV) {
     try {
-      const res = await fetchImpl('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [FEEDBACK_RECIPIENT],
-          subject,
-          text: emailBody,
-          ...(email ? { reply_to: email } : {}),
-        }),
-      });
-      if (!res.ok) {
-        return jsonNoStore({ ok: false, error: '邮件服务发送失败，请稍后重试。' }, 502);
-      }
-      return jsonNoStore({ ok: true, channel: 'resend', message: '意见已发送，感谢反馈。' }, 200);
-    } catch {
-      return jsonNoStore({ ok: false, error: '邮件服务连接失败，请稍后重试。' }, 502);
-    }
-  }
-
-  // Fallback channel: FormSubmit AJAX gateway directly targeting zoggieliu@gmail.com
-  try {
-    const res = await fetchImpl(`https://formsubmit.co/ajax/${FEEDBACK_RECIPIENT}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Origin: 'https://kraftwerk.site',
-        Referer: 'https://kraftwerk.site/feedback/',
-      },
-      body: JSON.stringify({
+      const initialRecord: FeedbackRecord = {
+        id,
+        submittedAt,
         name: name || '匿名访客',
-        email: email || 'noreply@kraftwerk.site',
-        message: emailBody,
-        _subject: subject,
-        _template: 'table',
-        _captcha: 'false',
-        ...(email ? { _replyto: email } : {}),
-      }),
-    });
-
-    if (!res.ok) {
-      return jsonNoStore({ ok: false, error: '反馈投递网关暂时不可用，请稍后重试。' }, 502);
+        email,
+        message,
+        deliveryStatus: 'saved_only',
+        channel: 'kv',
+      };
+      await env.COMMUNITY_KV.put(kvKey, JSON.stringify(initialRecord));
+      savedToKv = true;
+    } catch {
+      savedToKv = false;
     }
-
-    const resData = (await res.json().catch(() => ({}))) as { success?: boolean | string };
-    if (resData.success === false || resData.success === 'false') {
-      return jsonNoStore({ ok: false, error: '反馈投递未能确认，请稍后重试。' }, 502);
-    }
-
-    return jsonNoStore({ ok: true, channel: 'formsubmit', message: '意见已发送，感谢反馈。' }, 200);
-  } catch {
-    return jsonNoStore({ ok: false, error: '反馈投递网关连接异常，请稍后重试。' }, 502);
   }
+
+  const emailRes = await sendOwnerNotificationEmail({
+    subject,
+    text: emailBody,
+    name: name || '匿名访客',
+    replyTo: email || undefined,
+    refererPath: '/feedback/',
+    env,
+    fetchImpl,
+  });
+
+  if (env.COMMUNITY_KV && savedToKv) {
+    try {
+      const updatedRecord: FeedbackRecord = {
+        id,
+        submittedAt,
+        name: name || '匿名访客',
+        email,
+        message,
+        deliveryStatus:
+          emailRes.status === 'delivered'
+            ? 'delivered'
+            : emailRes.status === 'pending_activation'
+              ? 'pending_activation'
+              : 'saved_only',
+        channel: emailRes.ok ? emailRes.channel : 'kv',
+      };
+      await env.COMMUNITY_KV.put(kvKey, JSON.stringify(updatedRecord));
+    } catch {}
+  }
+
+  if (emailRes.status === 'delivered') {
+    return jsonNoStore(
+      {
+        ok: true,
+        status: 'delivered',
+        channel: emailRes.channel,
+        savedToKv,
+        message: '意见已发送至站长邮箱，感谢反馈！',
+      },
+      200
+    );
+  }
+
+  if (emailRes.status === 'pending_activation') {
+    return jsonNoStore(
+      {
+        ok: true,
+        status: 'pending_activation',
+        channel: emailRes.channel,
+        savedToKv,
+        message:
+          '反馈已私密保存；站长点击 zoggieliu@gmail.com 中的 FormSubmit 激活链接后将自动实时投递至邮箱。',
+      },
+      200
+    );
+  }
+
+  if (savedToKv) {
+    return jsonNoStore(
+      {
+        ok: true,
+        status: 'saved_only',
+        channel: 'kv',
+        savedToKv: true,
+        message: '反馈已私密保存至站长队列（邮件网关暂缓），感谢反馈！',
+      },
+      200
+    );
+  }
+
+  return jsonNoStore({ ok: false, error: '反馈投递网关暂时不可用，请稍后重试。' }, 502);
 }
 
 export const onRequestPost: PagesFunction<FeedbackEnv> = (context) =>

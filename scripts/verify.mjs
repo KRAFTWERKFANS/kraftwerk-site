@@ -30,6 +30,14 @@ import {
 import { handleAuthDelete, handleAuthGet, handleAuthPost } from '../functions/api/auth.ts';
 import { handleApiGate } from '../functions/api/_middleware.ts';
 import { FEEDBACK_RECIPIENT, handleFeedbackPost } from '../functions/api/feedback.ts';
+import { handleGuestbookRegisterPost } from '../functions/api/guestbook/register.ts';
+import { handleGuestbookNotesGet, handleGuestbookNotesPost } from '../functions/api/guestbook/notes.ts';
+import { handleGuestbookModerateGet } from '../functions/api/guestbook/moderate.ts';
+import {
+  handleStudioModerationGet,
+  handleStudioModerationPost,
+} from '../functions/api/studio/moderation.ts';
+import { createModerationSignature } from '../src/lib/community-core.ts';
 import { handleStudioGate } from '../functions/studio/_middleware.ts';
 import {
   canonicalizeUrl,
@@ -440,6 +448,28 @@ function verifyDistBuild() {
     fail('V6 Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
   }
 
+  // V7 Homepage Bento layout, Search bar, 4K Twin Peaks Angel Cinema Frame & Bottom Sticky-Note Guestbook Wall
+  const hasV7Homepage =
+    indexHtml.includes('id="kw-site-search"') &&
+    indexHtml.includes('id="kw-cinema-hero"') &&
+    indexHtml.includes('/covers/twin-peaks-fwwm-angel-4k.webp') &&
+    indexHtml.includes('kw-profile-card') &&
+    indexHtml.includes('kw-clock-card') &&
+    indexHtml.includes('kw-vinyl-card') &&
+    indexHtml.includes('kw-calendar-card') &&
+    indexHtml.includes('kw-bento-article') &&
+    indexHtml.includes('is-media-right') &&
+    indexHtml.includes('id="kw-pagination"') &&
+    indexHtml.includes('id="guestbook"') &&
+    indexHtml.includes('留言墙') &&
+    indexHtml.includes('id="kw-guestbook-form"') &&
+    indexHtml.includes('kw-sticky-note');
+  if (hasV7Homepage) {
+    pass('V7 Homepage Bento 3-column shell, live search, Twin Peaks 4K frame, alternating cards & bottom sticky-note 留言墙 verified');
+  } else {
+    fail('V7 Homepage markup', 'Missing one or more V7 Bento/Search/Twin Peaks/Guestbook elements in dist/index.html');
+  }
+
   // Verify hidden backend feed endpoints remain valid & updated to 智站-Be wise up
   for (const xmlRel of ['rss.xml', path.join('picks', 'rss.xml')]) {
     const p = path.join(DIST, xmlRel);
@@ -499,13 +529,39 @@ async function verify4kCovers() {
     );
   }
 
-  // Ensure legacy AI covers were completely deleted
+  // Ensure legacy AI covers were completely deleted (22 daily archival + 2 Twin Peaks FWWM Angel = 24 WebP files)
   const pubCoverFiles = fs.readdirSync(path.join(ROOT, 'public', 'covers'));
   const legacyAi = pubCoverFiles.filter((f) => /electronic|folk-rock/i.test(f));
-  if (legacyAi.length === 0 && pubCoverFiles.length === 22) {
-    pass('Legacy AI covers absent from public/covers/', `${pubCoverFiles.length} real WebP files (11×4K + 11×1080p)`);
+  if (legacyAi.length === 0 && pubCoverFiles.length === 24) {
+    pass('Legacy AI covers absent from public/covers/', `${pubCoverFiles.length} real WebP files (11×2 daily + Twin Peaks Angel 4K/1080p)`);
   } else {
     fail('public/covers/ hygiene', `files=${pubCoverFiles.length}, legacy=${legacyAi.join(', ')}`);
+  }
+
+  // V7 Embedded Twin Peaks: Fire Walk with Me Ending Angel 4K + 1080p still check
+  const tp4kPub = path.join(ROOT, 'public', 'covers', 'twin-peaks-fwwm-angel-4k.webp');
+  const tp4kDist = path.join(DIST, 'covers', 'twin-peaks-fwwm-angel-4k.webp');
+  const tp1080Pub = path.join(ROOT, 'public', 'covers', 'twin-peaks-fwwm-angel-1080.webp');
+  if (fs.existsSync(tp4kPub) && fs.existsSync(tp4kDist) && fs.existsSync(tp1080Pub)) {
+    const mTp4 = await sharp(tp4kPub).metadata();
+    const mTp1 = await sharp(tp1080Pub).metadata();
+    if (
+      mTp4.width === 3840 &&
+      mTp4.height === 2160 &&
+      mTp4.format === 'webp' &&
+      mTp1.width === 1920 &&
+      mTp1.height === 1080 &&
+      mTp1.format === 'webp'
+    ) {
+      pass(
+        'V7 Twin Peaks: Fire Walk with Me Ending Angel 4K still verified',
+        `4K=${mTp4.width}x${mTp4.height} (${(fs.statSync(tp4kPub).size / 1024).toFixed(1)} KB) | 1080p=${mTp1.width}x${mTp1.height}`
+      );
+    } else {
+      fail('V7 Twin Peaks Angel dimensions', `4K=${mTp4.width}x${mTp4.height}, 1080p=${mTp1.width}x${mTp1.height}`);
+    }
+  } else {
+    fail('V7 Twin Peaks Angel files exist', 'Missing twin-peaks-fwwm-angel-4k.webp or 1080.webp');
   }
 
   for (const c of covers) {
@@ -1366,8 +1422,34 @@ async function runUnitTests() {
 
   pass('Worker V5 continuous merge-upgrade (dedupe, >domain floor, cap replacement, silent no-op)');
 
-  // 6g. V6 Public Feedback API (/api/feedback) & Strict Auth Gate Isolation Unit Tests
+  // 6g. V7 Public Feedback API (KV persistence + FormSubmit activation graceful 200 + Resend) & Guestbook Moderation Unit Tests
   assert.equal(FEEDBACK_RECIPIENT, 'zoggieliu@gmail.com');
+
+  function createMockKV() {
+    const store = new Map();
+    return {
+      store,
+      async get(key) {
+        return store.has(key) ? store.get(key) : null;
+      },
+      async put(key, value) {
+        store.set(key, String(value));
+      },
+      async delete(key) {
+        store.delete(key);
+      },
+      async list({ prefix = '', limit = 1000 } = {}) {
+        const keys = [];
+        for (const k of store.keys()) {
+          if (k.startsWith(prefix)) keys.push({ name: k });
+          if (keys.length >= limit) break;
+        }
+        return { keys, list_complete: true };
+      },
+    };
+  }
+
+  const mockKv = createMockKV();
 
   let feedbackFetchCount = 0;
   const mockNoCallFetch = async () => {
@@ -1382,7 +1464,7 @@ async function runUnitTests() {
       headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
       body: JSON.stringify({ message: '   ' }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     mockNoCallFetch
   );
   assert.equal(fbEmpty.status, 400);
@@ -1396,7 +1478,7 @@ async function runUnitTests() {
       headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
       body: JSON.stringify({ message: 'x'.repeat(4001) }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     mockNoCallFetch
   );
   assert.equal(fbTooLong.status, 400);
@@ -1409,7 +1491,7 @@ async function runUnitTests() {
       headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
       body: JSON.stringify({ message: '这是一条格式正常的测试建议。', email: 'invalid-email' }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     mockNoCallFetch
   );
   assert.equal(fbBadEmail.status, 400);
@@ -1422,13 +1504,13 @@ async function runUnitTests() {
       headers: { 'Content-Type': 'application/json', Origin: 'https://evil-site.example' },
       body: JSON.stringify({ message: '跨站伪造请求测试内容' }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     mockNoCallFetch
   );
   assert.equal(fbBadOrigin.status, 403);
   assert.equal(feedbackFetchCount, 0);
 
-  // Honeypot filled -> silent 200 without sending email
+  // Honeypot filled -> silent 200 without sending email or saving to KV
   const fbHoneypot = await handleFeedbackPost(
     new Request('https://kraftwerk.site/api/feedback', {
       method: 'POST',
@@ -1438,13 +1520,45 @@ async function runUnitTests() {
         website: 'https://spam-bot.example',
       }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     mockNoCallFetch
   );
   assert.equal(fbHoneypot.status, 200);
   assert.equal(feedbackFetchCount, 0);
+  assert.equal(mockKv.store.size, 0);
 
-  // Valid feedback without RESEND_API_KEY -> forwards to FormSubmit AJAX gateway for zoggieliu@gmail.com
+  // V7 Bug 1 regression: FormSubmit "needs Activation" -> HTTP 200 ok:true status:"pending_activation" + persisted in KV
+  const fbActivationRes = await handleFeedbackPost(
+    new Request('https://kraftwerk.site/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        message: '测试首次 FormSubmit 待激活场景下不报 502 并安全存入 KV。',
+        name: '测试读者',
+        email: 'first@example.com',
+      }),
+    }),
+    { COMMUNITY_KV: mockKv },
+    async () =>
+      new Response(
+        JSON.stringify({
+          success: 'false',
+          message:
+            "This form needs Activation. We've sent you an email containing an 'Activate Form' link.",
+        }),
+        { status: 200 }
+      )
+  );
+  assert.equal(fbActivationRes.status, 200);
+  const fbActivationJson = await fbActivationRes.json();
+  assert.equal(fbActivationJson.ok, true);
+  assert.equal(fbActivationJson.status, 'pending_activation');
+  assert.equal(fbActivationJson.savedToKv, true);
+  assert.ok(fbActivationJson.message.includes('FormSubmit'));
+  const savedFbKeys = Array.from(mockKv.store.keys()).filter((k) => k.startsWith('feedback:'));
+  assert.equal(savedFbKeys.length, 1, 'Feedback must be saved to COMMUNITY_KV under feedback:<iso>:<uuid>');
+
+  // Valid feedback without RESEND_API_KEY (FormSubmit activated) -> HTTP 200 status:"delivered"
   let capturedUrl = '';
   let capturedHeaders = {};
   let capturedBody = {};
@@ -1459,7 +1573,7 @@ async function runUnitTests() {
         website: '',
       }),
     }),
-    {},
+    { COMMUNITY_KV: mockKv },
     async (input, init) => {
       capturedUrl = String(input);
       capturedHeaders = Object.fromEntries(new Headers(init?.headers).entries());
@@ -1476,6 +1590,7 @@ async function runUnitTests() {
   assert.equal(capturedBody._replyto, 'reader@example.com');
   const fbFormJson = await fbFormSubmitRes.json();
   assert.equal(fbFormJson.ok, true);
+  assert.equal(fbFormJson.status, 'delivered');
   assert.equal(fbFormJson.channel, 'formsubmit');
 
   // Valid feedback with RESEND_API_KEY -> forwards via Resend API to zoggieliu@gmail.com
@@ -1490,7 +1605,7 @@ async function runUnitTests() {
         email: 'reply@example.org',
       }),
     }),
-    { RESEND_API_KEY: 're_test_key_123' },
+    { COMMUNITY_KV: mockKv, RESEND_API_KEY: 're_test_key_123' },
     async (input, init) => {
       resendUrl = String(input);
       resendBody = JSON.parse(String(init?.body || '{}'));
@@ -1503,22 +1618,182 @@ async function runUnitTests() {
   assert.equal(resendBody.reply_to, 'reply@example.org');
   const fbResendJson = await fbResendRes.json();
   assert.equal(fbResendJson.ok, true);
+  assert.equal(fbResendJson.status, 'delivered');
   assert.equal(fbResendJson.channel, 'resend');
+  pass('V7 POST /api/feedback (KV storage + FormSubmit activation 200 + Resend direct relay)');
 
-  // Middleware gate: POST /api/feedback is public, while GET /api/feedback, GET /api/auth, POST /api/publish remain 401 no-store
-  const gateFeedbackPost = await handleApiGate(
-    new Request('https://kraftwerk.site/api/feedback', { method: 'POST' }),
-    env,
-    async () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+  // 6h. V7 Guestbook Email Registration -> Owner Email HMAC Approval -> Approved Posting Unit Tests
+  const gbEnv = { COMMUNITY_KV: mockKv, PUBLISH_TOKEN: env.PUBLISH_TOKEN };
+
+  // Initially 0 live notes
+  const gbInitGet = await handleGuestbookNotesGet(
+    new Request('https://kraftwerk.site/api/guestbook/notes'),
+    gbEnv
   );
-  assert.equal(gateFeedbackPost.status, 200);
-  assert.equal(gateFeedbackPost.headers.get('Cache-Control'), 'no-store');
+  assert.equal(gbInitGet.status, 200);
+  assert.deepEqual((await gbInitGet.json()).notes, []);
+
+  // Unregistered email CANNOT post directly -> HTTP 403
+  const gbUnregPost = await handleGuestbookNotesPost(
+    new Request('https://kraftwerk.site/api/guestbook/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        email: 'unapproved@example.com',
+        nickname: '未审访客',
+        content: '试图绕过审核直接留言',
+        color: 'pink',
+      }),
+    }),
+    gbEnv
+  );
+  assert.equal(gbUnregPost.status, 403);
+
+  // First-time visitor registers -> saved as pending + moderation email sent to zoggieliu@gmail.com
+  let gbMailText = '';
+  const gbRegRes = await handleGuestbookRegisterPost(
+    new Request('https://kraftwerk.site/api/guestbook/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        email: 'alice@example.com',
+        nickname: '爱丽丝',
+        content: '很喜欢双峰红房间静帧和暖纸阅读氛围！',
+        color: 'lavender',
+      }),
+    }),
+    gbEnv,
+    async (_input, init) => {
+      const b = JSON.parse(String(init?.body || '{}'));
+      gbMailText = String(b.message || '');
+      return new Response(JSON.stringify({ success: 'true' }), { status: 200 });
+    }
+  );
+  assert.equal(gbRegRes.status, 200);
+  const gbRegJson = await gbRegRes.json();
+  assert.equal(gbRegJson.ok, true);
+  assert.equal(gbRegJson.status, 'pending');
+  assert.ok(gbRegJson.noteId);
+  assert.ok(gbMailText.includes('/api/guestbook/moderate?action=approve'), 'Moderation email must include signed approve link');
+  assert.ok(gbMailText.includes('/api/guestbook/moderate?action=reject'), 'Moderation email must include signed reject link');
+
+  // While still pending -> direct POST /api/guestbook/notes still blocked with HTTP 403
+  const gbPendingBlocked = await handleGuestbookNotesPost(
+    new Request('https://kraftwerk.site/api/guestbook/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        email: 'alice@example.com',
+        nickname: '爱丽丝',
+        content: '审核前再次尝试直发',
+        color: 'mint',
+      }),
+    }),
+    gbEnv
+  );
+  assert.equal(gbPendingBlocked.status, 403);
+
+  // Tampered HMAC signature on /api/guestbook/moderate -> HTTP 403
+  const gbBadSig = await handleGuestbookModerateGet(
+    new Request(
+      `https://kraftwerk.site/api/guestbook/moderate?action=approve&id=${encodeURIComponent(gbRegJson.noteId)}&email=alice%40example.com&sig=invalid_tampered_sig`
+    ),
+    gbEnv
+  );
+  assert.equal(gbBadSig.status, 403);
+
+  // Valid HMAC signature approves & publishes note + whitelists email
+  const validApproveSig = await createModerationSignature(
+    env.PUBLISH_TOKEN,
+    'approve',
+    gbRegJson.noteId,
+    'alice@example.com'
+  );
+  const gbApproveRes = await handleGuestbookModerateGet(
+    new Request(
+      `https://kraftwerk.site/api/guestbook/moderate?action=approve&id=${encodeURIComponent(gbRegJson.noteId)}&email=alice%40example.com&sig=${encodeURIComponent(validApproveSig)}`
+    ),
+    gbEnv
+  );
+  assert.equal(gbApproveRes.status, 200);
+  assert.ok((await gbApproveRes.text()).includes('已批准并发布至留言墙'));
+
+  // Public GET /api/guestbook/notes now includes the approved note and NEVER exposes visitor email
+  const gbAfterApprove = await (
+    await handleGuestbookNotesGet(new Request('https://kraftwerk.site/api/guestbook/notes'), gbEnv)
+  ).json();
+  assert.equal(gbAfterApprove.notes.length, 1);
+  assert.equal(gbAfterApprove.notes[0].nickname, '爱丽丝');
+  assert.equal(gbAfterApprove.notes[0].email, undefined, 'Public guestbook API must never leak visitor email');
+
+  // Approved email can now post directly -> HTTP 200
+  const gbApprovedPost = await handleGuestbookNotesPost(
+    new Request('https://kraftwerk.site/api/guestbook/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        email: 'alice@example.com',
+        nickname: '爱丽丝',
+        content: '通过审核后贴上的第二张便签！',
+        color: 'blue',
+      }),
+    }),
+    gbEnv
+  );
+  assert.equal(gbApprovedPost.status, 200);
+  const gbAfterSecond = await (
+    await handleGuestbookNotesGet(new Request('https://kraftwerk.site/api/guestbook/notes'), gbEnv)
+  ).json();
+  assert.equal(gbAfterSecond.notes.length, 2);
+
+  // Studio private moderation endpoint returns 401 when unauthenticated, 200 with feedbacks when authenticated
+  const studioModUnauth = await handleStudioModerationGet(
+    new Request('https://kraftwerk.site/api/studio/moderation'),
+    gbEnv
+  );
+  assert.equal(studioModUnauth.status, 401);
+  const studioModAuth = await handleStudioModerationGet(
+    new Request('https://kraftwerk.site/api/studio/moderation', {
+      headers: { Authorization: `Bearer ${env.PUBLISH_TOKEN}` },
+    }),
+    gbEnv
+  );
+  assert.equal(studioModAuth.status, 200);
+  const studioModJson = await studioModAuth.json();
+  assert.ok(studioModJson.feedbacks.length >= 1, 'Studio private inbox should list saved KV feedbacks');
+  const studioModPostUnauth = await handleStudioModerationPost(
+    new Request('https://kraftwerk.site/api/studio/moderation', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'approve', id: 'x' }),
+    }),
+    gbEnv
+  );
+  assert.equal(studioModPostUnauth.status, 401);
+
+  // Middleware gate: public routes allowed, private routes strictly 401 no-store
+  for (const [method, urlStr] of [
+    ['POST', 'https://kraftwerk.site/api/feedback'],
+    ['GET', 'https://kraftwerk.site/api/guestbook/notes'],
+    ['POST', 'https://kraftwerk.site/api/guestbook/register'],
+    ['POST', 'https://kraftwerk.site/api/guestbook/notes'],
+    ['GET', 'https://kraftwerk.site/api/guestbook/moderate'],
+  ]) {
+    const allowed = await handleApiGate(
+      new Request(urlStr, { method }),
+      env,
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    assert.equal(allowed.status, 200, `${method} ${urlStr} should pass API gate`);
+    assert.equal(allowed.headers.get('Cache-Control'), 'no-store');
+  }
 
   for (const [method, urlStr] of [
     ['GET', 'https://kraftwerk.site/api/feedback'],
     ['GET', 'https://kraftwerk.site/api/auth'],
     ['POST', 'https://kraftwerk.site/api/publish'],
     ['POST', 'https://kraftwerk.site/api/upload-image'],
+    ['GET', 'https://kraftwerk.site/api/studio/moderation'],
+    ['POST', 'https://kraftwerk.site/api/studio/moderation'],
   ]) {
     const blocked = await handleApiGate(
       new Request(urlStr, { method }),
@@ -1528,7 +1803,7 @@ async function runUnitTests() {
     assert.equal(blocked.status, 401, `${method} ${urlStr} must remain 401`);
     assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
   }
-  pass('V6 POST /api/feedback validation, honeypot, dual-channel email -> zoggieliu@gmail.com & strict 401 isolation');
+  pass('V7 Guestbook (register/pending 403/HMAC moderate/approved 200/zero email leak) & strict 401 isolation');
 }
 
 // ---------------------------------------------------------------------------
@@ -1846,20 +2121,25 @@ async function verifyHeadlessBrowser() {
     assert.equal(v6Dom.hasLegacyReopen, false);
     pass('Headless Chrome V6 sidebar (信息流+8板块 / 个人写作) & header 反馈 link verified');
 
-    // Hover a curated pick row -> wait >160ms -> verify 5D SVG radar + visual artwork + viewport containment + Esc close
+    // Hover a collapsed Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none -> CLICK to expand -> preview IMMEDIATELY hides & stays hidden while expanded!
     const pickHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('.lw-pick-summary[data-hover-preview]');
-      if (!target) return { ok: false, reason: 'no pick trigger' };
+      const target = document.querySelector('details.lw-pick-details:not([hidden]) > .lw-pick-summary[data-hover-preview]');
+      if (!target) return { ok: false, reason: 'no visible pick trigger' };
+      const details = target.closest('details');
+      target.scrollIntoView({ behavior: 'instant', block: 'center' });
+      await new Promise((res) => setTimeout(res, 80));
       const r = target.getBoundingClientRect();
-      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 12 }));
-      await new Promise((res) => setTimeout(res, 260));
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
+      await new Promise((res) => setTimeout(res, 270));
       const card = document.getElementById('kw-hover-preview');
       const cardRect = card ? card.getBoundingClientRect() : null;
+      const cardCs = card ? getComputedStyle(card) : null;
       const radarPoly = card ? card.querySelector('.kw-radar-svg polygon.kw-radar-area') : null;
       const radarLabels = card ? card.querySelectorAll('.kw-radar-svg .kw-radar-label').length : 0;
       const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
       const scoreBadge = card ? (card.querySelector('.kw-preview-score')?.textContent || '').trim() : '';
-      const visibleBeforeEsc = Boolean(card && card.classList.contains('is-visible'));
+      const visibleBeforeClick = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
+      const pointerEvents = cardCs ? cardCs.pointerEvents : '';
       const withinViewport = Boolean(
         cardRect &&
           cardRect.width >= 300 &&
@@ -1869,12 +2149,28 @@ async function verifyHeadlessBrowser() {
           cardRect.bottom <= window.innerHeight
       );
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      const visibleAfterEsc = Boolean(card && card.classList.contains('is-visible'));
+
+      // Click to expand article: hover card MUST immediately disappear and details MUST open
+      target.click();
+      await new Promise((res) => setTimeout(res, 60));
+      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
+      const detailsOpenAfterClick = Boolean(details && details.open);
+
+      // Re-hover while expanded: hover card MUST NOT reappear
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
+      await new Promise((res) => setTimeout(res, 250));
+      const stillHiddenWhileOpen = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
+
+      // Close details back cleanly
+      if (details && details.open) target.click();
+
       return {
         ok: true,
-        visibleBeforeEsc,
-        visibleAfterEsc,
+        visibleBeforeClick,
+        pointerEvents,
+        hiddenAfterClick,
+        detailsOpenAfterClick,
+        stillHiddenWhileOpen,
         hasRadar: Boolean(radarPoly && (radarPoly.getAttribute('points') || '').split(' ').length === 5),
         radarLabels,
         hasThumb,
@@ -1884,8 +2180,11 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
     assert.equal(pickHoverRes.ok, true);
-    assert.equal(pickHoverRes.visibleBeforeEsc, true, 'Pick hover card must appear after ~160ms');
-    assert.equal(pickHoverRes.visibleAfterEsc, false, 'Esc must immediately close hover card');
+    assert.equal(pickHoverRes.visibleBeforeClick, true, 'Pick hover card must appear after >180ms');
+    assert.equal(pickHoverRes.pointerEvents, 'none', 'Hover preview MUST have pointer-events: none');
+    assert.equal(pickHoverRes.hiddenAfterClick, true, 'Clicking article MUST immediately hide hover preview (aria-hidden=true)');
+    assert.equal(pickHoverRes.detailsOpenAfterClick, true, 'Clicking article summary MUST expand details cleanly');
+    assert.equal(pickHoverRes.stillHiddenWhileOpen, true, 'Hovering an already-expanded article MUST NOT reopen preview card');
     assert.equal(pickHoverRes.hasRadar, true, 'Pick hover card must render 5-vertex SVG radar polygon');
     assert.equal(pickHoverRes.radarLabels, 5, 'Radar chart must show all 5 dimension labels');
     assert.equal(pickHoverRes.hasThumb, true, 'Pick hover card must render visual thumbnail or domain artwork');
@@ -1893,15 +2192,15 @@ async function verifyHeadlessBrowser() {
     assert.equal(pickHoverRes.withinViewport, true, 'Hover card must stay strictly within viewport bounds');
     assert.ok(pickHoverRes.overflowX <= 0, `Hover card caused horizontal overflow: ${pickHoverRes.overflowX}px`);
 
-    // Hover a personal writing row -> verify section structure bar + reading depth visualization
+    // Hover a personal writing Bento card -> verify section structure bar + reading depth visualization
     const writingHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('.lw-row[data-feed-kind="writing"][data-hover-preview]');
+      const target = document.querySelector('.lw-row[data-feed-kind="writing"][data-hover-preview]:not([hidden])');
       if (!target) return { ok: false, reason: 'no writing trigger' };
       target.scrollIntoView({ behavior: 'instant', block: 'center' });
       await new Promise((res) => setTimeout(res, 80));
       const r = target.getBoundingClientRect();
-      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 12 }));
-      await new Promise((res) => setTimeout(res, 260));
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
+      await new Promise((res) => setTimeout(res, 270));
       const card = document.getElementById('kw-hover-preview');
       const cardRect = card ? card.getBoundingClientRect() : null;
       const visible = Boolean(card && card.classList.contains('is-visible'));
@@ -1919,14 +2218,64 @@ async function verifyHeadlessBrowser() {
       return { ok: true, visible, hasStructSvg, sectionsCount, hasThumb, withinViewport };
     })()`);
     assert.equal(writingHoverRes.ok, true);
-    assert.equal(writingHoverRes.visible, true, 'Writing hover card must appear after ~160ms');
+    assert.equal(writingHoverRes.visible, true, 'Writing hover card must appear after >180ms');
     assert.equal(writingHoverRes.hasStructSvg, true, 'Writing hover card must render section structure SVG');
     assert.ok(writingHoverRes.sectionsCount >= 1, 'Writing hover card must list section headings');
     assert.equal(writingHoverRes.hasThumb, true, 'Writing hover card must render cover or editorial SVG visual');
     assert.equal(writingHoverRes.withinViewport, true, 'Writing hover card must stay within viewport');
     pass(
-      'Headless Chrome V6 Hover Visual Preview Card (5D SVG radar + domain motif + writing structure + Esc + 0 overflow)',
+      'Headless Chrome V7 Zero-Conflict Hover Preview (pointer-events:none, click-expand instant hide, skip when open)',
       `score=${pickHoverRes.scoreBadge}, radarLabels=${pickHoverRes.radarLabels}, writingSections=${writingHoverRes.sectionsCount}`
+    );
+
+    // V7 Real-Time Search, Embedded 4K Twin Peaks Frame, Alternating Bento Cards & Bottom Sticky-Note Guestbook Audit
+    const v7DomRes = await cdp.evaluate(`(async () => {
+      const cinemaImg = document.querySelector('#kw-cinema-hero img');
+      const clockText = (document.getElementById('kw-live-clock')?.textContent || '').trim();
+      const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
+      const stickyCount = document.querySelectorAll('#kw-sticky-grid .kw-sticky-note').length;
+      const gbForm = Boolean(document.getElementById('kw-guestbook-form'));
+      const rightMediaCards = document.querySelectorAll('.kw-bento-article:not([hidden]).is-media-right').length;
+      const searchEl = document.getElementById('kw-site-search');
+      const countEl = document.getElementById('frontpage-visible-count');
+      const beforeCount = Number(countEl?.textContent || '0');
+      if (searchEl) {
+        searchEl.value = '电影';
+        searchEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      await new Promise((r) => setTimeout(r, 80));
+      const filteredCount = Number(countEl?.textContent || '0');
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      await new Promise((r) => setTimeout(r, 60));
+      const restoredCount = Number(countEl?.textContent || '0');
+      return {
+        cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
+        clockValid: /^\\d{2} : \\d{2} : \\d{2}$/.test(clockText),
+        calTodayValid: /^\\d{1,2}$/.test(calToday),
+        stickyCount,
+        gbForm,
+        rightMediaCards,
+        beforeCount,
+        filteredCount,
+        restoredCount,
+      };
+    })()`);
+    assert.equal(v7DomRes.cinemaLoaded, true, 'Embedded Twin Peaks 4K still must load');
+    assert.equal(v7DomRes.clockValid, true, 'Left sidebar live digital clock must render HH : MM : SS');
+    assert.equal(v7DomRes.calTodayValid, true, 'Right rail monthly calendar must highlight today');
+    assert.ok(v7DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v7DomRes.stickyCount}`);
+    assert.equal(v7DomRes.gbForm, true, 'Guestbook composer form must exist');
+    assert.ok(v7DomRes.rightMediaCards >= 1, 'Alternating left/right Bento article cards must render');
+    assert.ok(
+      v7DomRes.filteredCount > 0 && v7DomRes.filteredCount < v7DomRes.beforeCount && v7DomRes.restoredCount === v7DomRes.beforeCount,
+      `Real-time search filter failed: before=${v7DomRes.beforeCount}, filtered=${v7DomRes.filteredCount}, restored=${v7DomRes.restoredCount}`
+    );
+    pass(
+      'Headless Chrome V7 Bento widgets, Twin Peaks frame, live search & bottom sticky-note 留言墙 verified',
+      `search ${v7DomRes.beforeCount}->${v7DomRes.filteredCount}->${v7DomRes.restoredCount}, stickyNotes=${v7DomRes.stickyCount}`
     );
 
     // Check /feedback/ page renders cleanly with 0 overflow
@@ -1962,10 +2311,10 @@ async function verifyHeadlessBrowser() {
     assert.ok(fbPageCheck.overflowX <= 0, `/feedback/ horizontal overflow: ${fbPageCheck.overflowX}px`);
     pass('Headless Chrome /feedback/ page layout, hidden honeypot & 0 overflow verified');
 
-    // Mobile 390x844 check: 0 overflow, drawer opens on button click and closes on Escape
+    // Mobile 375x812 check: strictly 0 horizontal overflow, drawer opens on button click and closes on Escape
     await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: 390,
-      height: 844,
+      width: 375,
+      height: 812,
       deviceScaleFactor: 2,
       mobile: true,
     });
@@ -1979,10 +2328,10 @@ async function verifyHeadlessBrowser() {
       const openAfterEsc = document.documentElement.classList.contains('drawer-open');
       return { overflow0, openAfterClick, openAfterEsc };
     })()`);
-    assert.ok(mobileRes.overflow0 <= 0, `Mobile horizontal overflow: ${mobileRes.overflow0}px`);
+    assert.ok(mobileRes.overflow0 <= 0, `Mobile 375px horizontal overflow: ${mobileRes.overflow0}px`);
     assert.equal(mobileRes.openAfterClick, true);
     assert.equal(mobileRes.openAfterEsc, false);
-    pass('Headless Chrome mobile (390x844) 0 horizontal overflow & drawer open/Esc close verified');
+    pass('Headless Chrome mobile (375x812) 0 horizontal overflow & drawer open/Esc close verified');
   } catch (err) {
     fail('Headless Chrome audit', String(err?.message || err));
   } finally {

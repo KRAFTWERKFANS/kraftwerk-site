@@ -1,0 +1,135 @@
+---
+import { getDomainMeta } from '../lib/categories';
+import type { CuratedPick } from '../lib/picks';
+import { buildPickPreview } from '../lib/preview';
+import { getDomainPalette, renderBentoArtSvg } from '../lib/domain-art';
+
+interface Props {
+  pick: CuratedPick;
+  index: number;
+  defaultOpen?: boolean;
+  feedItem?: boolean;
+}
+
+const { pick, index, defaultOpen = false, feedItem = true } = Astro.props;
+const domain = getDomainMeta(pick.domain);
+const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
+const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
+const previewJson = JSON.stringify(buildPickPreview(pick));
+const palette = getDomainPalette(pick.domain);
+const artSvg = renderBentoArtSvg(pick.domain, `${domain.zh}视觉插画`, pick.id);
+const isMediaRight = index % 2 === 1;
+const searchBlob = [
+  pick.title,
+  pick.curatorNote,
+  pick.author,
+  pick.sourceName,
+  pick.sourceDomain,
+  domain.zh,
+  domain.en,
+  tierLabel,
+]
+  .join(' ')
+  .toLowerCase();
+---
+
+<details
+  class:list={['lw-pick-details', 'kw-bento-article', { 'is-media-right': isMediaRight }]}
+  data-pick-id={pick.id}
+  data-pick-domain={pick.domain}
+  data-pick-score={pick.score.toFixed(2)}
+  data-pick-tier={tier}
+  data-feed-kind={feedItem ? 'library' : undefined}
+  data-feed-domain={feedItem ? pick.domain : undefined}
+  data-search-text={searchBlob}
+  open={defaultOpen}
+>
+  <summary class="lw-pick-summary kw-bento-summary" data-hover-preview={previewJson}>
+    <div
+      class="kw-card-media"
+      style={`--domain-tint: ${palette.bgLight}; --domain-accent: ${palette.accent};`}
+      aria-hidden="true"
+    >
+      {
+        pick.coverImage ? (
+          <img
+            class="kw-card-cover-img"
+            src={pick.coverImage}
+            alt={pick.title}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <Fragment set:html={artSvg} />
+        )
+      }
+      <span class="kw-card-media-badge mono">{domain.index} · {domain.zh}</span>
+      <span class="kw-card-score-pill mono" title="5 维加权总分（仅收录 > 9.0/10）">
+        {pick.score.toFixed(2)}
+      </span>
+    </div>
+
+    <div class="kw-card-copy">
+      <div class="kw-card-tags">
+        <span class="kw-tag-apricot">{domain.zh}</span>
+        <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
+          {tierLabel}
+        </span>
+        <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
+      </div>
+
+      <h3 class="kw-card-title">{pick.title}</h3>
+      <p class="kw-card-summary">{pick.curatorNote}</p>
+
+      <div class="kw-card-foot">
+        <span class="kw-card-author">
+          <span>{pick.author}</span>
+          <span aria-hidden="true">·</span>
+          <span class="mono">{pick.sourceName}</span>
+        </span>
+        <span class="kw-card-expand-cue">
+          <span class="lw-pick-chevron" aria-hidden="true">▸</span>
+          <span>展开详情</span>
+        </span>
+      </div>
+    </div>
+  </summary>
+
+  <div class="lw-pick-body kw-bento-body">
+    <p class="lw-pick-note">{pick.curatorNote}</p>
+    <blockquote class="lw-pick-quote">“{pick.excerpt}”</blockquote>
+
+    <div class="lw-rubric-strip" aria-label="5 维分项评分">
+      <div class="lw-rubric-cell">
+        原创 25%
+        <strong>{pick.breakdown.originality.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        论据 25%
+        <strong>{pick.breakdown.evidence.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        精确 20%
+        <strong>{pick.breakdown.precision.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        跨界 15%
+        <strong>{pick.breakdown.interdisciplinary.toFixed(1)}</strong>
+      </div>
+      <div class="lw-rubric-cell">
+        穿透 15%
+        <strong>{pick.breakdown.longevity.toFixed(1)}</strong>
+      </div>
+    </div>
+
+    <div class="lw-pick-actions">
+      <span class="muted mono">
+        来源：{pick.sourceName}（{tierLabel}）· {pick.publishedAt}
+        {pick.readingMinutes ? ` · 约 ${pick.readingMinutes} 分钟` : ''} · 版权安全摘录
+      </span>
+      <a class="lw-ext-btn" href={pick.url} target="_blank" rel="noopener noreferrer">
+        阅读原文 ↗
+      </a>
+    </div>
+  </div>
+</details>

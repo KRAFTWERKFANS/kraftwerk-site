@@ -1,9 +1,13 @@
 ---
+import { getCollection } from 'astro:content';
 import { DOMAINS } from '../lib/categories';
 import { getAllPicksFlat } from '../lib/picks';
+import { SITE } from '../lib/site';
+import seedData from '../../data/seed-sources.json';
 
 const currentPath = Astro.url.pathname;
 const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+const allPosts = await getCollection('writing', ({ data }) => !data.draft);
 const allPicks = getAllPicksFlat();
 const domainCounts = new Map<string, number>();
 for (const p of allPicks) {
@@ -20,7 +24,36 @@ function isDomainCurrent(domainId: string): boolean {
 ---
 
 <aside id="lw-sidebar" class="lw-sidebar" aria-label="站点侧边导航">
-  <nav class="lw-nav-group" aria-label="主导航">
+  {/* Bento Card 1: Brand Profile Card */}
+  <section class="kw-bento-card kw-profile-card" aria-label="站点名片">
+    <a class="kw-profile-crest" href="/" aria-label={`${SITE.name} 首页`}>
+      <span class="kw-crest-ring" aria-hidden="true">
+        <span class="kw-crest-char">智</span>
+      </span>
+      <span class="kw-profile-name">
+        <span class="brand-zh">{SITE.brandZh}</span><span class="brand-sep">-</span><span class="brand-en">{SITE.brandEn}</span>
+      </span>
+    </a>
+    <p class="kw-profile-motto">独立长文 · 缓慢筛选 · 安静档案</p>
+
+    <div class="kw-profile-stats" aria-label="内容概览">
+      <div class="kw-stat-cell">
+        <strong class="mono">{allPosts.length}</strong>
+        <span>个人写作</span>
+      </div>
+      <div class="kw-stat-cell">
+        <strong class="mono">{allPicks.length}</strong>
+        <span>精选文章</span>
+      </div>
+      <div class="kw-stat-cell">
+        <strong class="mono">{DOMAINS.length}</strong>
+        <span>板块数</span>
+      </div>
+    </div>
+  </section>
+
+  {/* Bento Card 2: Streamlined NAVIGATE Card (strictly 信息流 w/ 8 domains + 个人写作) */}
+  <nav class="kw-bento-card kw-nav-card lw-nav-group" aria-label="主导航">
     <div class="lw-nav-heading">Navigate</div>
     <ul class="lw-nav-list lw-nav-top">
       <li class="lw-nav-top-item lw-nav-feed-branch">
@@ -63,5 +96,23 @@ function isDomainCurrent(domainId: string): boolean {
       </li>
     </ul>
   </nav>
+
+  {/* Bento Card 3: Live Digital Clock Card */}
+  <section class="kw-bento-card kw-clock-card" aria-label="实时数字时钟">
+    <div class="kw-clock-kicker mono">LOCAL TIME</div>
+    <div id="kw-live-clock" class="kw-clock-digits mono" aria-live="off">-- : -- : --</div>
+    <div id="kw-live-date" class="kw-clock-date">同步本地时间中…</div>
+  </section>
+
+  {/* Bento Card 4: Site Discovery Status Card */}
+  <section class="kw-bento-card kw-stats-card" aria-label="站点信源统计">
+    <div class="kw-stats-head">
+      <span class="kw-status-dot" aria-hidden="true"></span>
+      <span>全天候自动挖掘</span>
+    </div>
+    <div class="kw-stats-line">
+      <strong class="mono">{seedData.totalSources}</strong> 个实测信源 · 仅收录 <strong class="mono">&gt; 9.0</strong>
+    </div>
+  </section>
 </aside>
 <div id="drawer-backdrop" class="lw-backdrop" aria-hidden="true"></div>

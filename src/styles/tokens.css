@@ -1,34 +1,40 @@
 /* ==========================================================================
-   智站-Be wise up (kraftwerk.site) Design Tokens — LessWrong-Inspired Paper System
+   智站-Be wise up (kraftwerk.site) Design Tokens — Warm Cream-Apricot Bento Paper System
    Bilingual Brand Typography: Humanist Songti (ZH) + Editorial Italic Serif (EN)
    ETBook Classic Book Serif + Crisp UI Sans + Tabular Mono
-   Surface: #F8F8F8 / #FFFFFF + #E6E6E6 Hairlines + Sage Academic Green (#426C46 / #5F9B65)
+   Warm Light Paper (#F6EFE8 / #FFFCF8) + Deep Obsidian Paper (#141413 / #1B1B19)
    Body & Secondary contrast strictly >= 7:1 (WCAG AAA) in both Light & Dark.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* Paper Surfaces */
-  --bg: #F8F8F8;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #F2F2F0;
-  --bg-code: #F4F4F2;
+  /* Warm Cream-Apricot Paper Surfaces (Reference Image 1) */
+  --bg: #F6EFE8;
+  --bg-surface: #FFFCF8;
+  --bg-elevated: #EFE7DD;
+  --bg-code: #F2EAE0;
+  --bg-glass: rgba(255, 252, 247, 0.88);
 
   /* Book Ink (WCAG AAA >= 7:1 on both --bg and --bg-surface) */
-  --ink: #1F1F1F;             /* ~15.4:1 on #F8F8F8, ~16.4:1 on #FFFFFF */
-  --ink-secondary: #484846;   /* ~8.7:1  on #F8F8F8, ~9.2:1  on #FFFFFF */
-  --ink-muted: #535350;       /* ~7.3:1  on #F8F8F8, ~7.8:1  on #FFFFFF */
+  --ink: #1E1C1A;             /* ~14.9:1 on #F6EFE8, ~16.6:1 on #FFFCF8 */
+  --ink-secondary: #433E38;   /* ~9.2:1  on #F6EFE8, ~10.2:1 on #FFFCF8 */
+  --ink-muted: #4E4942;       /* ~7.6:1  on #F6EFE8, ~8.5:1  on #FFFCF8 */
 
-  /* Hairline Dividers */
-  --rule: #E6E6E6;
-  --rule-strong: #C9C9C6;
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.045);
+  /* Warm Hairlines & Soft Bento Shadows */
+  --rule: #E4D9CE;
+  --rule-strong: #CBBFB2;
+  --shadow-card: 0 8px 26px rgba(92, 68, 46, 0.06), 0 1px 3px rgba(66, 48, 32, 0.04);
+  --shadow-hover: 0 14px 34px rgba(92, 68, 46, 0.1), 0 2px 6px rgba(66, 48, 32, 0.05);
+  --radius-bento: 18px;
+  --radius-board: 22px;
 
-  /* Calm Sage Academic Green (LessWrong Signature Accent) */
-  --accent: #426C46;          /* ~5.70:1 on #F8F8F8, ~6.06:1 on #FFFFFF (AA+ small text) */
-  --accent-soft: #EDF3EE;
+  /* Calm Sage Academic Green + Warm Apricot Accent */
+  --accent: #3E6742;          /* ~5.58:1 on #F6EFE8, ~6.22:1 on #FFFCF8 (AA+ small text) */
+  --accent-soft: #E9F2EA;
   --accent-ink: #FFFFFF;
+  --apricot-soft: #F7E8DA;
+  --apricot-ink: #6D4322;
 
   /* Typography */
   --font-brand-zh: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
@@ -37,11 +43,11 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Layout Geometry */
-  --header-height: 56px;
-  --sidebar-width: 200px;
-  --history-rail-width: 320px;
-  --feed-max: 720px;
+  /* Layout Geometry (3-Column Bento: 230px Left + Fluid Center + 300px Right) */
+  --header-height: 58px;
+  --sidebar-width: 230px;
+  --history-rail-width: 300px;
+  --feed-max: 780px;
   --measure: 700px;
   --line-height-reading: 1.82;
   --sidenote-width: 236px;
@@ -56,6 +62,7 @@
     --bg-surface: #1B1B19;
     --bg-elevated: #232320;
     --bg-code: #20201D;
+    --bg-glass: rgba(26, 26, 24, 0.88);
 
     /* Warm Off-White Ink — WCAG AAA >= 7:1 on both --bg and --bg-surface */
     --ink: #EBEAE4;           /* ~14.5:1 on #141413, ~13.4:1 on #1B1B19 */
@@ -64,12 +71,15 @@
 
     --rule: #2C2C29;
     --rule-strong: #43433E;
-    --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.28);
+    --shadow-card: 0 8px 26px rgba(0, 0, 0, 0.32), 0 1px 4px rgba(0, 0, 0, 0.24);
+    --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.44);
 
-    /* Luminous Sage Academic Green */
+    /* Luminous Sage Academic Green + Muted Warm Apricot */
     --accent: #5F9B65;        /* ~5.55:1 on #141413, ~5.17:1 on #1B1B19 (AA+ small text) */
     --accent-soft: #1E2B20;
     --accent-ink: #141413;
+    --apricot-soft: #2C241D;
+    --apricot-ink: #E2B892;
   }
 }
 
@@ -80,6 +90,7 @@
   --bg-surface: #1B1B19;
   --bg-elevated: #232320;
   --bg-code: #20201D;
+  --bg-glass: rgba(26, 26, 24, 0.88);
 
   --ink: #EBEAE4;
   --ink-secondary: #BDBBB3;
@@ -87,11 +98,14 @@
 
   --rule: #2C2C29;
   --rule-strong: #43433E;
-  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 8px 26px rgba(0, 0, 0, 0.32), 0 1px 4px rgba(0, 0, 0, 0.24);
+  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.44);
 
   --accent: #5F9B65;
   --accent-soft: #1E2B20;
   --accent-ink: #141413;
+  --apricot-soft: #2C241D;
+  --apricot-ink: #E2B892;
 }
 
 :root[data-theme='light'] {

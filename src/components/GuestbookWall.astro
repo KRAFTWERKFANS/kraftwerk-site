@@ -1,0 +1,463 @@
+---
+/**
+ * GuestbookWall.astro — Reference Image 2 Morandi Pastel Sticky-Note Wall (`留言墙`)
+ * Full-width soft warm-white frosted board at the bottom of the site with:
+ * - Tilted macaron pastel sticky notes (pink / blue / yellow / mint / lavender)
+ * - 3D pushpin or translucent washi tape top accents + botanical/nebula micro-icons
+ * - 6 cold-start welcome notes merged with live KV-approved visitor notes (`GET /api/guestbook/notes`)
+ * - Strict email registration -> owner email approval -> verified posting composer
+ */
+
+interface SeedStickyNote {
+  id: string;
+  nickname: string;
+  content: string;
+  color: 'pink' | 'blue' | 'yellow' | 'mint' | 'lavender';
+  createdAt: string;
+  tilt: string;
+  pinStyle: 'pin' | 'tape';
+  icon: 'leaf' | 'spark' | 'flower' | 'moon';
+}
+
+const SEED_NOTES: SeedStickyNote[] = [
+  {
+    id: 'seed-01',
+    nickname: '站长 · 智站',
+    content: '欢迎来到智站留言墙。愿你在算法喧嚣之外，偶遇几篇五年后依然值得重读的长文，留下一张温暖的便签。',
+    color: 'yellow',
+    createdAt: '2026-12-05 09:30',
+    tilt: '-2.1deg',
+    pinStyle: 'pin',
+    icon: 'leaf',
+  },
+  {
+    id: 'seed-02',
+    nickname: '林间慢读',
+    content: '刚看完《双峰：与火同行》红房间天使那一幕的剧照，配上暖杏色纸面排版，晚上阅读眼睛很舒服。',
+    color: 'pink',
+    createdAt: '2026-12-05 11:18',
+    tilt: '1.8deg',
+    pinStyle: 'tape',
+    icon: 'spark',
+  },
+  {
+    id: 'seed-03',
+    nickname: 'M. Kovacs',
+    content: '很喜欢哲学、电影与金融交叉的策展视角，一篇好文章就像一盏安静的台灯，照亮一整晚的思考。',
+    color: 'blue',
+    createdAt: '2026-12-05 14:42',
+    tilt: '-1.5deg',
+    pinStyle: 'pin',
+    icon: 'moon',
+  },
+  {
+    id: 'seed-04',
+    nickname: '阿禾',
+    content: '右栏的人类思想进程水彩长卷太可爱了，从钻木取火一路滑到现代合成器，既有历史厚重感又让人会心一笑。',
+    color: 'mint',
+    createdAt: '2026-12-05 16:05',
+    tilt: '2.1deg',
+    pinStyle: 'tape',
+    icon: 'flower',
+  },
+  {
+    id: 'seed-05',
+    nickname: '周舟',
+    content: '希望以后能看到更多关于电子音乐史、模拟合成器与独立电影声音设计的精选文章，已收藏常来。',
+    color: 'lavender',
+    createdAt: '2026-12-05 19:20',
+    tilt: '-2.3deg',
+    pinStyle: 'pin',
+    icon: 'spark',
+  },
+  {
+    id: 'seed-06',
+    nickname: '静水深流',
+    content: '慢一点，反而看得更远。祝这里一直保持干净、克制、不被流量裹挟的阅读气味。',
+    color: 'yellow',
+    createdAt: '2026-12-05 21:08',
+    tilt: '1.4deg',
+    pinStyle: 'tape',
+    icon: 'leaf',
+  },
+];
+---
+
+<section id="guestbook" class="kw-guestbook-section" aria-labelledby="guestbook-title">
+  <div class="kw-guestbook-board">
+    <header class="kw-guestbook-head">
+      <div class="kw-guestbook-kicker mono">GUESTBOOK · STICKY NOTES</div>
+      <h2 id="guestbook-title" class="kw-guestbook-title">留言墙</h2>
+      <p class="kw-guestbook-sub">留下你的足迹，每一张便签都是一份温暖</p>
+    </header>
+
+    <div id="kw-sticky-grid" class="kw-sticky-grid" aria-live="polite">
+      {
+        SEED_NOTES.map((note) => (
+          <article
+            class={`kw-sticky-note is-${note.color} has-${note.pinStyle}`}
+            style={`--note-tilt: ${note.tilt};`}
+            data-seed-note="true"
+          >
+            <span class={note.pinStyle === 'pin' ? 'kw-sticky-pin' : 'kw-sticky-tape'} aria-hidden="true"></span>
+            <p class="kw-sticky-text">{note.content}</p>
+            <footer class="kw-sticky-foot">
+              <div class="kw-sticky-meta">
+                <span class="kw-sticky-author">{note.nickname}</span>
+                <time class="kw-sticky-time mono">{note.createdAt}</time>
+              </div>
+              <span class="kw-sticky-emblem" aria-hidden="true">
+                {note.icon === 'leaf' && (
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M16 4C9.5 4 5 8 4 15.5C11.5 14.5 16 10.5 16 4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+                    <path d="M4 16L11 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+                  </svg>
+                )}
+                {note.icon === 'spark' && (
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M10 2.5L11.7 8.3L17.5 10L11.7 11.7L10 17.5L8.3 11.7L2.5 10L8.3 8.3L10 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                  </svg>
+                )}
+                {note.icon === 'flower' && (
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.3" />
+                    <circle cx="10" cy="5.2" r="2.1" stroke="currentColor" stroke-width="1.15" />
+                    <circle cx="10" cy="14.8" r="2.1" stroke="currentColor" stroke-width="1.15" />
+                    <circle cx="5.2" cy="10" r="2.1" stroke="currentColor" stroke-width="1.15" />
+                    <circle cx="14.8" cy="10" r="2.1" stroke="currentColor" stroke-width="1.15" />
+                  </svg>
+                )}
+                {note.icon === 'moon' && (
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M14.5 12.8A5.8 5.8 0 0 1 7.2 5.5A6 6 0 1 0 14.5 12.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                  </svg>
+                )}
+              </span>
+            </footer>
+          </article>
+        ))
+      }
+    </div>
+
+    {/* Soft Rounded Note Composer (Email Registration -> Owner Approval -> Verified Posting) */}
+    <div class="kw-gb-composer">
+      <div class="kw-gb-composer-head">
+        <div>
+          <h3 class="kw-gb-composer-title">写一张便签</h3>
+          <p class="kw-gb-composer-hint">
+            为守护安静友善的讨论氛围，首次留言需填写邮箱提交站长审核；批准后该邮箱即可直接贴上便签（邮箱严格保密，绝不公开展示）。
+          </p>
+        </div>
+
+        <div class="kw-gb-mode-switch" role="tablist" aria-label="留言身份切换">
+          <button
+            id="gb-mode-register"
+            type="button"
+            class="kw-gb-mode-btn is-active"
+            role="tab"
+            aria-selected="true"
+            data-gb-mode="register"
+          >
+            首次注册并提交审核
+          </button>
+          <button
+            id="gb-mode-post"
+            type="button"
+            class="kw-gb-mode-btn"
+            role="tab"
+            aria-selected="false"
+            data-gb-mode="post"
+          >
+            已审核邮箱直接留言
+          </button>
+        </div>
+      </div>
+
+      <form id="kw-guestbook-form" class="kw-gb-form" novalidate>
+        <div class="kw-gb-row">
+          <div class="kw-gb-field">
+            <label for="gb-email">邮箱 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
+            <input
+              id="gb-email"
+              name="email"
+              type="email"
+              required
+              maxlength="120"
+              autocomplete="email"
+              placeholder="your@email.com（仅用于审核识别，绝不公开）"
+            />
+          </div>
+
+          <div class="kw-gb-field">
+            <label for="gb-nickname">昵称 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
+            <input
+              id="gb-nickname"
+              name="nickname"
+              type="text"
+              required
+              maxlength="32"
+              autocomplete="nickname"
+              placeholder="便签署名"
+            />
+          </div>
+
+          <div class="kw-gb-field kw-gb-color-field">
+            <span class="kw-gb-color-label">便签纸色</span>
+            <div class="kw-gb-swatches" role="radiogroup" aria-label="选择便签纸颜色">
+              <button type="button" class="kw-swatch is-pink" data-note-color="pink" aria-label="浅粉" aria-checked="false" role="radio"></button>
+              <button type="button" class="kw-swatch is-blue" data-note-color="blue" aria-label="浅蓝" aria-checked="false" role="radio"></button>
+              <button type="button" class="kw-swatch is-yellow is-selected" data-note-color="yellow" aria-label="浅黄" aria-checked="true" role="radio"></button>
+              <button type="button" class="kw-swatch is-mint" data-note-color="mint" aria-label="浅薄荷" aria-checked="false" role="radio"></button>
+              <button type="button" class="kw-swatch is-lavender" data-note-color="lavender" aria-label="淡紫" aria-checked="false" role="radio"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kw-gb-field">
+          <div class="kw-gb-label-bar">
+            <label for="gb-content">便签内容 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
+            <span id="gb-char-count" class="mono muted" style="font-size: 0.74rem;">0 / 300</span>
+          </div>
+          <textarea
+            id="gb-content"
+            name="content"
+            rows="3"
+            required
+            minlength="2"
+            maxlength="300"
+            placeholder="写下一句此刻的心情、阅读笔记，或给站长与同好的一句问候（2–300 字）……"
+          ></textarea>
+        </div>
+
+        <div class="kw-hp-field" aria-hidden="true">
+          <label for="gb-website">Website</label>
+          <input id="gb-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <p id="gb-status" class="kw-gb-status" role="status" aria-live="polite" hidden></p>
+
+        <div class="kw-gb-actions">
+          <span id="gb-mode-desc" class="muted" style="font-size: 0.8rem;">
+            提交后将发送审核邮件至站长邮箱，审核通过后自动贴上留言墙。
+          </span>
+          <button id="gb-submit-btn" type="submit" class="kw-gb-submit">
+            提交注册并送审
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var grid = document.getElementById('kw-sticky-grid');
+    var form = document.getElementById('kw-guestbook-form');
+    if (!grid || !form) return;
+
+    var modeBtns = document.querySelectorAll('[data-gb-mode]');
+    var swatches = document.querySelectorAll('[data-note-color]');
+    var emailEl = document.getElementById('gb-email');
+    var nickEl = document.getElementById('gb-nickname');
+    var contentEl = document.getElementById('gb-content');
+    var hpEl = document.getElementById('gb-website');
+    var countEl = document.getElementById('gb-char-count');
+    var statusEl = document.getElementById('gb-status');
+    var submitBtn = document.getElementById('gb-submit-btn');
+    var modeDescEl = document.getElementById('gb-mode-desc');
+
+    var activeMode = 'register';
+    var activeColor = 'yellow';
+    var TILTS = ['-2.2deg', '1.7deg', '-1.4deg', '2.1deg', '-1.9deg', '1.3deg'];
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '';
+      try {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      } catch (e) {
+        return String(iso).slice(0, 16).replace('T', ' ');
+      }
+    }
+
+    function setMode(nextMode) {
+      activeMode = nextMode === 'post' ? 'post' : 'register';
+      modeBtns.forEach(function (b) {
+        var isCur = b.getAttribute('data-gb-mode') === activeMode;
+        b.classList.toggle('is-active', isCur);
+        b.setAttribute('aria-selected', String(isCur));
+      });
+      if (submitBtn) {
+        submitBtn.textContent = activeMode === 'post' ? '贴上便签' : '提交注册并送审';
+      }
+      if (modeDescEl) {
+        modeDescEl.textContent =
+          activeMode === 'post'
+            ? '仅限站长已批准的邮箱可直接即时上墙；未审核邮箱请先提交注册。'
+            : '提交后将发送审核邮件至站长邮箱，审核通过后自动贴上留言墙。';
+      }
+    }
+
+    function showStatus(kind, text) {
+      if (!statusEl) return;
+      statusEl.hidden = false;
+      statusEl.className = 'kw-gb-status ' + (kind === 'success' ? 'is-success' : 'is-error');
+      statusEl.textContent = text;
+    }
+
+    function buildNoteCardEl(note, idx) {
+      var art = document.createElement('article');
+      var color = note.color || 'yellow';
+      var pinStyle = idx % 2 === 0 ? 'pin' : 'tape';
+      var tilt = TILTS[idx % TILTS.length];
+      art.className = 'kw-sticky-note is-' + color + ' has-' + pinStyle + ' is-live-note';
+      art.style.setProperty('--note-tilt', tilt);
+      art.setAttribute('data-note-id', note.id || '');
+      art.innerHTML =
+        '<span class="' + (pinStyle === 'pin' ? 'kw-sticky-pin' : 'kw-sticky-tape') + '" aria-hidden="true"></span>' +
+        '<p class="kw-sticky-text">' + esc(note.content) + '</p>' +
+        '<footer class="kw-sticky-foot">' +
+        '<div class="kw-sticky-meta">' +
+        '<span class="kw-sticky-author">' + esc(note.nickname) + '</span>' +
+        '<time class="kw-sticky-time mono">' + esc(fmtTime(note.createdAt)) + '</time>' +
+        '</div>' +
+        '<span class="kw-sticky-emblem" aria-hidden="true">' +
+        '<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 2.5L11.7 8.3L17.5 10L11.7 11.7L10 17.5L8.3 11.7L2.5 10L8.3 8.3L10 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>' +
+        '</span>' +
+        '</footer>';
+      return art;
+    }
+
+    function prependLiveNotes(notes) {
+      if (!Array.isArray(notes) || !notes.length) return;
+      var firstSeed = grid.querySelector('[data-seed-note="true"]');
+      for (var i = notes.length - 1; i >= 0; i--) {
+        var n = notes[i];
+        if (!n || !n.id) continue;
+        if (grid.querySelector('[data-note-id="' + n.id.replace(/"/g, '') + '"]')) continue;
+        var el = buildNoteCardEl(n, i);
+        if (firstSeed) grid.insertBefore(el, firstSeed);
+        else grid.prepend(el);
+      }
+    }
+
+    // Hydrate KV-approved visitor notes on load
+    fetch('/api/guestbook/notes', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.ok && Array.isArray(data.notes)) {
+          prependLiveNotes(data.notes);
+        }
+      })
+      .catch(function () {});
+
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setMode(btn.getAttribute('data-gb-mode'));
+        if (statusEl) statusEl.hidden = true;
+      });
+    });
+
+    swatches.forEach(function (sw) {
+      sw.addEventListener('click', function () {
+        activeColor = sw.getAttribute('data-note-color') || 'yellow';
+        swatches.forEach(function (other) {
+          var sel = other === sw;
+          other.classList.toggle('is-selected', sel);
+          other.setAttribute('aria-checked', String(sel));
+        });
+      });
+    });
+
+    if (contentEl && countEl) {
+      var syncCount = function () {
+        countEl.textContent = contentEl.value.length + ' / 300';
+      };
+      contentEl.addEventListener('input', syncCount);
+      syncCount();
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var email = emailEl ? emailEl.value.trim() : '';
+      var nickname = nickEl ? nickEl.value.trim() : '';
+      var content = contentEl ? contentEl.value.trim() : '';
+      var website = hpEl ? hpEl.value.trim() : '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        showStatus('error', '请填写有效的邮箱地址。');
+        if (emailEl) emailEl.focus();
+        return;
+      }
+      if (nickname.length < 1 || nickname.length > 32) {
+        showStatus('error', '请填写 1–32 个字符的昵称。');
+        if (nickEl) nickEl.focus();
+        return;
+      }
+      if (content.length < 2 || content.length > 300) {
+        showStatus('error', '便签内容需在 2–300 个字符之间。');
+        if (contentEl) contentEl.focus();
+        return;
+      }
+
+      var endpoint = activeMode === 'post' ? '/api/guestbook/notes' : '/api/guestbook/register';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = activeMode === 'post' ? '正在贴上…' : '正在提交审核…';
+      }
+      if (statusEl) statusEl.hidden = true;
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          email: email,
+          nickname: nickname,
+          content: content,
+          color: activeColor,
+          website: website,
+        }),
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { ok: res.ok, status: res.status, data: data };
+          });
+        })
+        .then(function (result) {
+          if (result.ok && result.data && result.data.ok) {
+            showStatus('success', result.data.message || '提交成功！');
+            if (result.data.note) {
+              prependLiveNotes([result.data.note]);
+            }
+            if (contentEl) contentEl.value = '';
+            if (countEl) countEl.textContent = '0 / 300';
+          } else {
+            showStatus('error', (result.data && result.data.error) || '提交未成功，请检查后重试。');
+            if (result.status === 403 && activeMode === 'post' && result.data && result.data.code === 'UNREGISTERED') {
+              setMode('register');
+            }
+          }
+        })
+        .catch(function () {
+          showStatus('error', '网络连接异常，请稍后再试。');
+        })
+        .finally(function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = activeMode === 'post' ? '贴上便签' : '提交注册并送审';
+          }
+        });
+    });
+  })();
+</script>

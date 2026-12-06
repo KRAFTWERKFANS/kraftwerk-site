@@ -153,6 +153,43 @@ const today = new Date().toISOString().slice(0, 10);
 
       <div id="studio-status" class="studio-status" hidden role="status" aria-live="polite"></div>
     </form>
+
+    {/* Private Guestbook Moderation & Visitor Feedback Inbox */}
+    <section id="studio-community-panel" style="margin-top: 2.4rem; padding-top: 1.6rem; border-top: 1px solid var(--rule);">
+      <div class="studio-topbar" style="margin-bottom: 1rem;">
+        <div>
+          <div class="mono muted" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+            COMMUNITY KV · PRIVATE INBOX
+          </div>
+          <h2 class="serif" style="margin: 0.2rem 0 0; font-size: 1.2rem;">待审留言 &amp; 访客反馈</h2>
+        </div>
+        <button id="refresh-mod-btn" type="button" class="btn">刷新队列</button>
+      </div>
+
+      <div id="mod-status" class="studio-status" hidden role="status"></div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; margin-top: 0.85rem;">
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>待审核留言墙申请</span>
+            <span id="mod-pending-count" class="mono">0 条</span>
+          </div>
+          <div id="mod-pending-list" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 120px;">
+            <p class="muted" style="margin: 0; font-size: 0.85rem;">加载中...</p>
+          </div>
+        </div>
+
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>最近访客私密反馈</span>
+            <span id="mod-feedback-count" class="mono">0 条</span>
+          </div>
+          <div id="mod-feedback-list" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 120px;">
+            <p class="muted" style="margin: 0; font-size: 0.85rem;">加载中...</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </section>
 
   <script is:inline>
@@ -195,6 +232,120 @@ const today = new Date().toISOString().slice(0, 10);
           modeBadge.textContent = '生产私密会话（HttpOnly Cookie 已验证 · GitHub API）';
           lockBtn.hidden = false;
         }
+        loadCommunityInbox();
+      }
+
+      var modPendingList = document.getElementById('mod-pending-list');
+      var modFeedbackList = document.getElementById('mod-feedback-list');
+      var modPendingCount = document.getElementById('mod-pending-count');
+      var modFeedbackCount = document.getElementById('mod-feedback-count');
+      var modStatusEl = document.getElementById('mod-status');
+      var refreshModBtn = document.getElementById('refresh-mod-btn');
+
+      function setModStatus(msg, kind) {
+        if (!modStatusEl) return;
+        modStatusEl.hidden = false;
+        modStatusEl.textContent = msg;
+        modStatusEl.className = 'studio-status ' + (kind || '');
+      }
+
+      async function runModAction(payload) {
+        try {
+          var res = await fetch('/api/studio/moderation', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok || !data.ok) {
+            setModStatus('操作失败：' + (data.error || ('HTTP ' + res.status)), 'err');
+            return;
+          }
+          setModStatus('已更新状态：' + payload.action, 'ok');
+          loadCommunityInbox();
+        } catch (err) {
+          setModStatus('请求失败：' + String(err), 'err');
+        }
+      }
+
+      async function loadCommunityInbox() {
+        if (!modPendingList || !modFeedbackList) return;
+        try {
+          var res = await fetch('/api/studio/moderation', { credentials: 'same-origin' });
+          if (!res.ok) {
+            modPendingList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">请先完成登录鉴权。</p>';
+            modFeedbackList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">请先完成登录鉴权。</p>';
+            return;
+          }
+          var data = await res.json();
+          var pending = Array.isArray(data.pendingNotes) ? data.pendingNotes : [];
+          var feedbacks = Array.isArray(data.feedbacks) ? data.feedbacks : [];
+          if (modPendingCount) modPendingCount.textContent = pending.length + ' 条待审 · 已发 ' + (data.approvedCount || 0) + ' 条';
+          if (modFeedbackCount) modFeedbackCount.textContent = feedbacks.length + ' 条';
+
+          if (pending.length === 0) {
+            modPendingList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">暂无待审核便签。</p>';
+          } else {
+            modPendingList.innerHTML = pending.map(function (n) {
+              return (
+                '<div style="border:1px solid var(--rule);border-radius:8px;padding:0.7rem 0.8rem;background:var(--bg);">' +
+                '<div style="display:flex;justify-content:space-between;gap:0.5rem;font-size:0.8rem;margin-bottom:0.35rem;">' +
+                '<strong>' + escapeHtml(n.nickname) + '</strong>' +
+                '<span class="mono muted">' + escapeHtml(n.email) + '</span>' +
+                '</div>' +
+                '<p style="margin:0 0 0.55rem;font-size:0.88rem;line-height:1.55;">' + escapeHtml(n.content) + '</p>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                '<span class="mono muted" style="font-size:0.72rem;">' + escapeHtml((n.createdAt || '').slice(0, 16).replace('T', ' ')) + '</span>' +
+                '<div style="display:flex;gap:0.45rem;">' +
+                '<button type="button" class="btn btn-primary" data-mod-act="approve" data-mod-id="' + escapeHtml(n.id) + '" style="padding:0.25rem 0.65rem;font-size:0.78rem;">批准发布</button>' +
+                '<button type="button" class="btn" data-mod-act="reject" data-mod-id="' + escapeHtml(n.id) + '" style="padding:0.25rem 0.65rem;font-size:0.78rem;">拒绝</button>' +
+                '</div></div></div>'
+              );
+            }).join('');
+            modPendingList.querySelectorAll('[data-mod-act]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                runModAction({
+                  action: btn.getAttribute('data-mod-act'),
+                  id: btn.getAttribute('data-mod-id'),
+                });
+              });
+            });
+          }
+
+          if (feedbacks.length === 0) {
+            modFeedbackList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">暂无访客反馈记录。</p>';
+          } else {
+            modFeedbackList.innerHTML = feedbacks.map(function (fb) {
+              return (
+                '<div style="border:1px solid var(--rule);border-radius:8px;padding:0.7rem 0.8rem;background:var(--bg);">' +
+                '<div style="display:flex;justify-content:space-between;gap:0.5rem;font-size:0.8rem;margin-bottom:0.35rem;">' +
+                '<strong>' + escapeHtml(fb.name || '匿名访客') + '</strong>' +
+                '<span class="mono muted">' + escapeHtml(fb.email || '未留邮箱') + '</span>' +
+                '</div>' +
+                '<p style="margin:0 0 0.45rem;font-size:0.86rem;line-height:1.55;white-space:pre-wrap;">' + escapeHtml(fb.message) + '</p>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;" class="mono muted">' +
+                '<span>' + escapeHtml((fb.submittedAt || '').slice(0, 16).replace('T', ' ')) + ' · ' + escapeHtml(fb.deliveryStatus || 'saved') + '</span>' +
+                '<button type="button" class="btn" data-del-fb="' + escapeHtml(fb.kvKey) + '" style="padding:0.18rem 0.5rem;font-size:0.72rem;">移除</button>' +
+                '</div></div>'
+              );
+            }).join('');
+            modFeedbackList.querySelectorAll('[data-del-fb]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                runModAction({
+                  action: 'delete_feedback',
+                  kvKey: btn.getAttribute('data-del-fb'),
+                });
+              });
+            });
+          }
+        } catch (err) {
+          modPendingList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">队列读取失败。</p>';
+        }
+      }
+
+      if (refreshModBtn) {
+        refreshModBtn.addEventListener('click', loadCommunityInbox);
       }
 
       // Check local dev mode first, then production session cookie via /api/auth

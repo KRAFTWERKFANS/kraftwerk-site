@@ -1,0 +1,7 @@
+name = "kraftwerk-site"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-05-01"
+
+[[kv_namespaces]]
+binding = "COMMUNITY_KV"
+id = "949daac7fab049159fdc8377d6157984"

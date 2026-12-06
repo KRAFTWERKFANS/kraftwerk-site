@@ -102,6 +102,7 @@ function localStudioDevPlugin() {
             return sendJson(res, 200, {
               ok: true,
               mode: 'local-dev',
+              status: 'delivered',
               channel: 'local-mock',
               message: '本地开发模式：意见校验通过，已模拟投递至 zoggieliu@gmail.com。',
             });
@@ -111,6 +112,37 @@ function localStudioDevPlugin() {
               error: err instanceof Error ? err.message : 'Invalid feedback payload.',
             });
           }
+        }
+
+        if (req.method === 'GET' && url === '/api/guestbook/notes') {
+          return sendJson(res, 200, { ok: true, notes: [] });
+        }
+
+        if (req.method === 'POST' && url === '/api/guestbook/register') {
+          return sendJson(res, 200, {
+            ok: true,
+            status: 'pending',
+            message: '本地开发模式：已模拟提交注册审核至站长邮箱。',
+          });
+        }
+
+        if (req.method === 'POST' && url === '/api/guestbook/notes') {
+          return sendJson(res, 403, {
+            ok: false,
+            code: 'UNREGISTERED',
+            error: '本地开发模式：该邮箱尚未通过审核，请先提交注册审核。',
+          });
+        }
+
+        if (req.method === 'GET' && url === '/api/studio/moderation') {
+          return sendJson(res, 200, {
+            ok: true,
+            kvBound: false,
+            pendingNotes: [],
+            approvedCount: 0,
+            approvedNotes: [],
+            feedbacks: [],
+          });
         }
 
         if (req.method === 'GET' && url === '/api/studio-mode') {

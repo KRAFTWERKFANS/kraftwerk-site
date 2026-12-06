@@ -1,11 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PickRow from '../components/PickRow.astro';
+import PickCard from '../components/PickCard.astro';
 import { getAllPicksFlat, getLatestPickIssue } from '../lib/picks';
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
+import { getDomainPalette, renderBentoArtSvg } from '../lib/domain-art';
 import seedData from '../../data/seed-sources.json';
 
 const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
@@ -13,11 +14,6 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sor
 );
 const latestIssue = getLatestPickIssue();
 const allPicks = getAllPicksFlat();
-
-// Top 1 flagship essay from each of the 8 domains for the Curated box
-const curatedHighlights = DOMAINS.map((d) =>
-  allPicks.find((p) => p.domain === d.id)
-).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
 const domainPickCounts = new Map<string, number>();
 for (const p of allPicks) {
@@ -27,62 +23,80 @@ const mainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
 const indieCount = allPicks.length - mainstreamCount;
 const seedDist: Record<string, number> = seedData.domainDistribution;
 
-function formatShortDate(d: Date): string {
-  return d.toISOString().slice(5, 10);
+function formatIsoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
 }
 
 function estimateMinutes(body: string | undefined): number {
   const chars = (body || '').replace(/\s+/g, '').length;
   return Math.max(3, Math.round(chars / 380));
 }
+
+const writingPalette = getDomainPalette('writing');
 ---
 
 <BaseLayout showHistoryRail={true} hasEntryCover={true}>
-  <div class="lw-feed-column">
-    {/* 1. Curated Box — LessWrong signature elevated curated panel (8 domain flagships) */}
-    {
-      latestIssue && (
-        <section class="lw-section" aria-labelledby="curated-heading">
-          <div class="lw-section-head">
-            <h1 id="curated-heading" class="lw-section-title">
-              <span>持续精选 · Curated</span>
-              <span class="lw-section-sub">八大板块各取榜首 · 严格 &gt; 9.0/10</span>
-            </h1>
-            <a class="lw-section-more" href="/library/">
-              进入全部 {allPicks.length} 篇文库 →
-            </a>
-          </div>
+  <div class="lw-feed-column kw-home-center">
+    {/* 1. Site-wide Real-Time Search Bar */}
+    <section class="kw-search-wrap" aria-label="全站实时搜索">
+      <div class="kw-search-box">
+        <svg class="kw-search-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.6" />
+          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <input
+          id="kw-site-search"
+          class="kw-search-input"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="搜索文章标题、摘要、作者、来源或领域..."
+          aria-label="搜索文章标题、摘要、作者、来源或领域"
+        />
+        <button
+          id="kw-search-clear"
+          class="kw-search-clear"
+          type="button"
+          aria-label="清空搜索"
+          hidden
+        >
+          清空
+        </button>
+        <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
+      </div>
+    </section>
 
-          <div class="lw-curated-box">
-            <div class="lw-curated-banner">
-              <span>
-                <span class="lw-curated-tag">持续挖掘</span>
-                <span style="margin-left: 0.55rem;">
-                  更新于 {latestIssue.date} · 全网覆盖 {seedData.totalSources} 个主流深度媒体与独立博客信源 · 仅更优文章自动入库 · 点击条目展开导读与 5 维评分
-                </span>
-              </span>
-              <a class="lw-section-more mono" href="/library/">
-                全部 {allPicks.length} 篇 →
-              </a>
-            </div>
+    {/* 2. Embedded 4K Twin Peaks: Fire Walk with Me Ending Angel Cinema Frame */}
+    <figure id="kw-cinema-hero" class="kw-cinema-hero" aria-label="Twin Peaks: Fire Walk with Me (1992) 结局天使 4K 静帧">
+      <img
+        class="kw-cinema-img"
+        src="/covers/twin-peaks-fwwm-angel-1080.webp"
+        srcset="/covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
+        sizes="(max-width: 900px) 100vw, 820px"
+        alt="Twin Peaks: Fire Walk with Me (1992) 结局红房间白衣天使静帧"
+        width="1920"
+        height="1080"
+        loading="eager"
+        decoding="async"
+      />
+      <figcaption class="kw-cinema-caption">
+        <span class="kw-cinema-title">
+          <em>Twin Peaks: Fire Walk with Me</em> (1992) · David Lynch
+        </span>
+        <span class="kw-cinema-tag mono">4K STILL · RED ROOM ANGEL</span>
+      </figcaption>
+    </figure>
 
-            {curatedHighlights.map((pick, idx) => (
-              <PickRow pick={pick} defaultOpen={idx === 0} />
-            ))}
-          </div>
-        </section>
-      )
-    }
-
-    {/* 2. Frontpage Stream — High-density single-line rows with instant domain & tier tabs */}
-    <section id="latest" class="lw-section" aria-labelledby="latest-heading">
+    {/* 3. Frontpage Bento Stream — Soft Domain Pills + Alternating Left/Right Cards + Pagination */}
+    <section id="latest" class="lw-section kw-stream-section" aria-labelledby="latest-heading">
       <div class="lw-section-head">
-        <h2 id="latest-heading" class="lw-section-title">
-          <span>首页信息流 · Frontpage</span>
+        <h1 id="latest-heading" class="lw-section-title">
+          <span>智站信息流 · Frontpage</span>
           <span class="lw-section-sub">
-            当前显示 <span id="frontpage-visible-count" class="mono">{allPosts.length + allPicks.length}</span> 篇
+            共 <span id="frontpage-visible-count" class="mono">{allPosts.length + allPicks.length}</span> 篇
+            {latestIssue && <span> · 更新于 {latestIssue.date}</span>}
           </span>
-        </h2>
+        </h1>
 
         <div class="lw-tabs" role="group" aria-label="来源层级筛选">
           <button class="lw-tab" type="button" data-feed-tier="all" aria-pressed="true">
@@ -97,7 +111,7 @@ function estimateMinutes(body: string | undefined): number {
         </div>
       </div>
 
-      <div class="lw-filter-bar" role="tablist" aria-label="按板块快速切换">
+      <div class="lw-filter-bar kw-bento-pills" role="tablist" aria-label="按板块快速筛选">
         <button class="lw-pill" type="button" data-feed-tab="all" aria-pressed="true">
           全部 ({allPosts.length + allPicks.length})
         </button>
@@ -113,38 +127,94 @@ function estimateMinutes(body: string | undefined): number {
         }
       </div>
 
-      <div class="lw-list-box">
+      <div id="kw-bento-stream" class="kw-bento-stream">
         {
-          allPosts.map((post) => (
-            <a
-              class="lw-row"
-              href={`/writing/${post.id}/`}
-              data-feed-kind="writing"
-              data-pick-tier="original"
-              data-hover-preview={JSON.stringify(buildWritingPreview(post))}
-            >
-              <span class="lw-row-score is-original">原创</span>
-              <span class="lw-row-title-wrap">
-                <span class="lw-row-title">{post.data.title}</span>
-                <span class="lw-domain-chip">{post.data.category}</span>
-                {post.data.sample && <span class="lw-domain-chip">示例</span>}
-              </span>
-              <span class="lw-row-meta">
-                <span>{SITE.brandZh}</span>
-                <span class="mono">{estimateMinutes(post.body)} min</span>
-                <time class="mono" datetime={post.data.date.toISOString().slice(0, 10)}>
-                  {formatShortDate(post.data.date)}
-                </time>
-              </span>
-            </a>
-          ))
+          allPosts.map((post, idx) => {
+            const artSvg = renderBentoArtSvg('writing', `${post.data.category} 视觉配图`, post.id);
+            const dateStr = formatIsoDate(post.data.date);
+            const searchBlob = [
+              post.data.title,
+              post.data.summary,
+              post.data.category,
+              ...post.data.tags,
+              '个人写作 原创',
+            ]
+              .join(' ')
+              .toLowerCase();
+            return (
+              <a
+                class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-media-right': idx % 2 === 1 }]}
+                href={`/writing/${post.id}/`}
+                data-feed-kind="writing"
+                data-pick-tier="original"
+                data-search-text={searchBlob}
+                data-hover-preview={JSON.stringify(buildWritingPreview(post))}
+              >
+                <div
+                  class="kw-card-media"
+                  style={`--domain-tint: ${writingPalette.bgLight}; --domain-accent: ${writingPalette.accent};`}
+                  aria-hidden="true"
+                >
+                  {
+                    post.data.cover ? (
+                      <img
+                        class="kw-card-cover-img"
+                        src={post.data.cover}
+                        alt={post.data.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <Fragment set:html={artSvg} />
+                    )
+                  }
+                  <span class="kw-card-media-badge mono">ESSAY · {post.data.category}</span>
+                  <span class="kw-card-score-pill is-original">原创</span>
+                </div>
+
+                <div class="kw-card-copy">
+                  <div class="kw-card-tags">
+                    <span class="kw-tag-sage">个人写作</span>
+                    <span class="kw-tag-apricot">{post.data.category}</span>
+                    {post.data.sample && <span class="kw-tag-tier">示例</span>}
+                    <time class="kw-card-date mono" datetime={dateStr}>{dateStr}</time>
+                  </div>
+                  <h3 class="kw-card-title">{post.data.title}</h3>
+                  <p class="kw-card-summary">{post.data.summary}</p>
+                  <div class="kw-card-foot">
+                    <span class="kw-card-author">
+                      <span>{SITE.brandZh}</span>
+                      <span aria-hidden="true">·</span>
+                      <span class="mono">约 {estimateMinutes(post.body)} min</span>
+                    </span>
+                    <span class="kw-card-expand-cue">阅读全文 →</span>
+                  </div>
+                </div>
+              </a>
+            );
+          })
         }
 
-        {allPicks.map((pick) => <PickRow pick={pick} feedItem={true} />)}
+        {
+          allPicks.map((pick, idx) => (
+            <PickCard pick={pick} index={allPosts.length + idx} feedItem={true} />
+          ))
+        }
       </div>
+
+      <div id="kw-search-empty" class="kw-search-empty" hidden>
+        <p>没有找到与当前关键词或板块条件匹配的文章。</p>
+        <button id="kw-reset-filters-btn" type="button" class="kw-page-btn">重置搜索与筛选</button>
+      </div>
+
+      <nav id="kw-pagination" class="kw-pagination" aria-label="信息流分页导航">
+        <button id="kw-page-prev" type="button" class="kw-page-btn">← 上一页</button>
+        <span id="kw-page-indicator" class="kw-page-indicator mono">1 / 1</span>
+        <button id="kw-page-next" type="button" class="kw-page-btn">下一页 →</button>
+      </nav>
     </section>
 
-    {/* 3. Eight Domains Grid — LessWrong compact domain sequences */}
+    {/* 4. Eight Domains Bento Directory */}
     <section class="lw-section" aria-labelledby="topics-heading">
       <div class="lw-section-head">
         <h2 id="topics-heading" class="lw-section-title">
@@ -153,7 +223,7 @@ function estimateMinutes(body: string | undefined): number {
             {allPicks.length} 篇高分精选 · {seedData.totalSources} 个实测验证信源
           </span>
         </h2>
-        <a class="lw-section-more" href="/about/#rubric">5 维评分标准 →</a>
+        <a class="lw-section-more" href="/library/">进入全部文库 →</a>
       </div>
 
       <div class="lw-sequences-grid">

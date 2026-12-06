@@ -179,7 +179,11 @@ import { SITE } from '../lib/site';
           })
           .then(function (result) {
             if (result.ok && result.data && result.data.ok) {
-              showStatus('success', result.data.message || '意见已发送，感谢反馈。');
+              var msg = result.data.message || '意见已发送至站长邮箱，感谢反馈！';
+              if (result.data.status === 'pending_activation' && !result.data.message) {
+                msg = '反馈已私密保存；站长点击 zoggieliu@gmail.com 中的 FormSubmit 激活链接后将自动实时投递至邮箱。';
+              }
+              showStatus('success', msg);
               form.reset();
               updateCount();
             } else {

@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import Sidebar from '../components/Sidebar.astro';
 import HistoryRail from '../components/HistoryRail.astro';
 import EntryCover from '../components/EntryCover.astro';
+import GuestbookWall from '../components/GuestbookWall.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../lib/site';
 
@@ -302,38 +303,90 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
           }
 
-          // 4. Homepage Frontpage Stream tabs (all / writing / 8 domains) + tier filter
+          // 4. Homepage Frontpage Stream: Real-Time Search + Domain Tabs + Tier Filter + Pagination
           var feedTabs = document.querySelectorAll('[data-feed-tab]');
           var feedTierPills = document.querySelectorAll('[data-feed-tier]');
-          if (feedTabs.length) {
+          var searchInput = document.getElementById('kw-site-search');
+          var searchClearBtn = document.getElementById('kw-search-clear');
+          var searchEmptyEl = document.getElementById('kw-search-empty');
+          var resetFiltersBtn = document.getElementById('kw-reset-filters-btn');
+          var paginationEl = document.getElementById('kw-pagination');
+          var prevPageBtn = document.getElementById('kw-page-prev');
+          var nextPageBtn = document.getElementById('kw-page-next');
+          var pageIndicatorEl = document.getElementById('kw-page-indicator');
+
+          if (feedTabs.length || searchInput) {
             var activeFeedTab = 'all';
             var activeFeedTier = 'all';
-            var feedItems = document.querySelectorAll('[data-feed-kind]');
+            var activeSearchQuery = '';
+            var currentPage = 1;
+            var PAGE_SIZE = 10;
+            var feedItems = Array.from(document.querySelectorAll('[data-feed-kind]'));
             var feedCountEl = document.getElementById('frontpage-visible-count');
 
             function normalizeDomain(d) {
               return d === 'new-things' ? 'emerging' : d;
             }
 
-            function applyFrontpageFilter() {
-              var shown = 0;
+            function applyFrontpageFilter(resetPage) {
+              if (resetPage) currentPage = 1;
+              var q = activeSearchQuery.trim().toLowerCase();
+              var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+              var matched = [];
+
               feedItems.forEach(function (item) {
                 var kind = item.getAttribute('data-feed-kind');
                 var dom = item.getAttribute('data-feed-domain') || '';
                 var tier = item.getAttribute('data-pick-tier') || 'original';
+                var searchBlob = (item.getAttribute('data-search-text') || item.textContent || '').toLowerCase();
+
                 var tabMatch =
                   activeFeedTab === 'all' ||
                   (activeFeedTab === 'writing' && kind === 'writing') ||
                   (kind === 'library' && dom === activeFeedTab);
                 var tierMatch =
                   activeFeedTier === 'all' ||
-                  (kind === 'writing' && activeFeedTab === 'writing') ||
+                  (kind === 'writing' && (activeFeedTab === 'writing' || activeFeedTier === 'all')) ||
                   tier === activeFeedTier;
-                var visible = tabMatch && tierMatch;
-                item.hidden = !visible;
-                if (visible) shown += 1;
+                var queryMatch =
+                  tokens.length === 0 ||
+                  tokens.every(function (tk) { return searchBlob.indexOf(tk) !== -1; });
+
+                if (tabMatch && tierMatch && queryMatch) {
+                  matched.push(item);
+                } else {
+                  item.hidden = true;
+                }
               });
-              if (feedCountEl) feedCountEl.textContent = String(shown);
+
+              var totalMatched = matched.length;
+              var totalPages = Math.max(1, Math.ceil(totalMatched / PAGE_SIZE));
+              if (currentPage > totalPages) currentPage = totalPages;
+              if (currentPage < 1) currentPage = 1;
+
+              var startIdx = (currentPage - 1) * PAGE_SIZE;
+              var endIdx = startIdx + PAGE_SIZE;
+
+              matched.forEach(function (item, idx) {
+                var onPage = idx >= startIdx && idx < endIdx;
+                item.hidden = !onPage;
+                // Re-alternate left/right visual rhythm smoothly for visible cards
+                if (onPage && item.classList.contains('kw-bento-article')) {
+                  item.classList.toggle('is-media-right', (idx - startIdx) % 2 === 1);
+                }
+              });
+
+              if (feedCountEl) feedCountEl.textContent = String(totalMatched);
+              if (searchClearBtn) searchClearBtn.hidden = activeSearchQuery.length === 0;
+              if (searchEmptyEl) searchEmptyEl.hidden = totalMatched > 0;
+              if (paginationEl) {
+                paginationEl.hidden = totalMatched === 0;
+              }
+              if (pageIndicatorEl) {
+                pageIndicatorEl.textContent = currentPage + ' / ' + totalPages;
+              }
+              if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+              if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
             }
 
             try {
@@ -351,7 +404,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               tab.addEventListener('click', function () {
                 activeFeedTab = tab.getAttribute('data-feed-tab') || 'all';
                 feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t === tab)); });
-                applyFrontpageFilter();
+                applyFrontpageFilter(true);
               });
             });
 
@@ -359,11 +412,145 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeFeedTier = pill.getAttribute('data-feed-tier') || 'all';
                 feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyFrontpageFilter();
+                applyFrontpageFilter(true);
               });
             });
 
-            applyFrontpageFilter();
+            if (searchInput) {
+              searchInput.addEventListener('input', function () {
+                activeSearchQuery = searchInput.value || '';
+                applyFrontpageFilter(true);
+              });
+              searchInput.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape') {
+                  if (searchInput.value) {
+                    searchInput.value = '';
+                    activeSearchQuery = '';
+                    applyFrontpageFilter(true);
+                  } else {
+                    searchInput.blur();
+                  }
+                }
+              });
+            }
+
+            if (searchClearBtn && searchInput) {
+              searchClearBtn.addEventListener('click', function () {
+                searchInput.value = '';
+                activeSearchQuery = '';
+                applyFrontpageFilter(true);
+                searchInput.focus();
+              });
+            }
+
+            if (resetFiltersBtn) {
+              resetFiltersBtn.addEventListener('click', function () {
+                activeFeedTab = 'all';
+                activeFeedTier = 'all';
+                activeSearchQuery = '';
+                if (searchInput) searchInput.value = '';
+                feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.getAttribute('data-feed-tab') === 'all')); });
+                feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p.getAttribute('data-feed-tier') === 'all')); });
+                applyFrontpageFilter(true);
+              });
+            }
+
+            if (prevPageBtn) {
+              prevPageBtn.addEventListener('click', function () {
+                if (currentPage > 1) {
+                  currentPage -= 1;
+                  applyFrontpageFilter(false);
+                  var latestSec = document.getElementById('latest');
+                  if (latestSec) latestSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              });
+            }
+
+            if (nextPageBtn) {
+              nextPageBtn.addEventListener('click', function () {
+                currentPage += 1;
+                applyFrontpageFilter(false);
+                var latestSec = document.getElementById('latest');
+                if (latestSec) latestSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+
+            // '/' shortcut focuses search box when not typing
+            document.addEventListener('keydown', function (ev) {
+              if (!searchInput || root.classList.contains('kw-cover-open')) return;
+              if (ev.key === '/' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+                var active = document.activeElement;
+                var tag = active && active.tagName ? active.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (active && active.isContentEditable)) {
+                  return;
+                }
+                ev.preventDefault();
+                searchInput.focus();
+              }
+            });
+
+            applyFrontpageFilter(true);
+          }
+
+          // 4b. Left Sidebar Live Digital Clock + Right Rail Vinyl Mood & Monthly Calendar
+          var clockEl = document.getElementById('kw-live-clock');
+          var dateEl = document.getElementById('kw-live-date');
+          if (clockEl) {
+            var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            function updateClock() {
+              var now = new Date();
+              var p2 = function (n) { return String(n).padStart(2, '0'); };
+              clockEl.textContent = p2(now.getHours()) + ' : ' + p2(now.getMinutes()) + ' : ' + p2(now.getSeconds());
+              if (dateEl) {
+                dateEl.textContent =
+                  now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · ' + WEEKDAYS[now.getDay()];
+              }
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+          }
+
+          var vinylWidget = document.getElementById('kw-vinyl-widget');
+          var vinylNextBtn = document.getElementById('kw-vinyl-next');
+          if (vinylWidget && vinylNextBtn) {
+            var moods = [];
+            try { moods = JSON.parse(vinylWidget.getAttribute('data-moods') || '[]'); } catch (e) {}
+            var moodIdx = new Date().getDate() % Math.max(1, moods.length);
+            vinylNextBtn.addEventListener('click', function () {
+              if (!moods.length) return;
+              moodIdx = (moodIdx + 1) % moods.length;
+              var m = moods[moodIdx];
+              var artistEl = document.getElementById('kw-vinyl-artist');
+              var trackEl = document.getElementById('kw-vinyl-track');
+              var yearEl = document.getElementById('kw-vinyl-year');
+              var labelCircle = document.getElementById('kw-vinyl-label');
+              if (artistEl) artistEl.textContent = m.artist;
+              if (trackEl) trackEl.textContent = m.track;
+              if (yearEl) yearEl.textContent = m.year;
+              if (labelCircle) labelCircle.setAttribute('fill', m.label);
+            });
+          }
+
+          var calGrid = document.getElementById('kw-cal-grid');
+          var calTitle = document.getElementById('kw-cal-title');
+          var calTodayPill = document.getElementById('kw-cal-today-pill');
+          if (calGrid) {
+            var today = new Date();
+            var yr = today.getFullYear();
+            var mo = today.getMonth();
+            var curDay = today.getDate();
+            if (calTitle) calTitle.textContent = yr + '年 ' + (mo + 1) + '月';
+            if (calTodayPill) calTodayPill.textContent = String(mo + 1).padStart(2, '0') + '/' + String(curDay).padStart(2, '0');
+            var firstDow = (new Date(yr, mo, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+            var daysInMonth = new Date(yr, mo + 1, 0).getDate();
+            var cells = [];
+            for (var b = 0; b < firstDow; b++) {
+              cells.push('<span class="kw-cal-day is-empty"></span>');
+            }
+            for (var d = 1; d <= daysInMonth; d++) {
+              cells.push('<span class="kw-cal-day' + (d === curDay ? ' is-today' : '') + '">' + d + '</span>');
+            }
+            calGrid.innerHTML = cells.join('');
           }
 
           // 5. Library domain + tier + score filter (honors ?domain=... and new-things alias)
@@ -481,18 +668,26 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             window.addEventListener('scroll', updateProgress, { passive: true });
           }
 
-          // 8. LessWrong-style Hover Visual Preview Card (5D SVG Radar + Domain Motif + Writing Structure)
+          // 8. Non-Intercepting Hover Visual Preview Card (Bug 2 Fix: pointer-events: none + zero click/expand conflict)
           var previewCard = document.getElementById('kw-hover-preview');
           var previewTriggers = document.querySelectorAll('[data-hover-preview]');
           if (previewCard && previewTriggers.length) {
-            var SHOW_DELAY = 160;
-            var HIDE_DELAY = 140;
+            var SHOW_DELAY = 185;
             var showTimer = null;
-            var hideTimer = null;
             var activeTrigger = null;
             var lastPointerX = 0;
             var usedKeyboard = false;
             var fineHoverMq = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+
+            function isTriggerExpanded(triggerEl) {
+              if (!triggerEl) return false;
+              var detailsEl = triggerEl.closest ? triggerEl.closest('details') : null;
+              if (detailsEl && detailsEl.open) return true;
+              if (triggerEl.classList.contains('is-expanded')) return true;
+              if (detailsEl && detailsEl.classList.contains('is-expanded')) return true;
+              if (triggerEl.getAttribute('aria-expanded') === 'true') return true;
+              return false;
+            }
 
             function esc(str) {
               return String(str == null ? '' : str)
@@ -846,6 +1041,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function positionCard(anchorEl, preferPointerX) {
               var margin = 12;
+              var gap = 14;
               var vw = window.innerWidth;
               var vh = window.innerHeight;
               previewCard.classList.add('is-measuring');
@@ -855,18 +1051,26 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var cardH = cRect.height || 280;
 
               var rawLeft = preferPointerX > 0
-                ? Math.min(preferPointerX + 16, aRect.left + 96)
-                : aRect.left + 48;
+                ? Math.min(preferPointerX + 18, aRect.left + 84)
+                : aRect.left + 36;
               var left = Math.max(margin, Math.min(rawLeft, vw - cardW - margin));
 
-              var top = aRect.bottom + 8;
-              if (top + cardH > vh - margin) {
-                var aboveTop = aRect.top - cardH - 8;
-                if (aboveTop >= margin) {
-                  top = aboveTop;
-                } else {
-                  top = Math.max(margin, Math.min(top, vh - cardH - margin));
-                }
+              // Prefer placing ABOVE target with >=14px buffer gap so clicks below never feel crowded
+              var aboveTop = aRect.top - cardH - gap;
+              var belowTop = aRect.bottom + gap;
+              var top;
+              if (aboveTop >= margin) {
+                top = aboveTop;
+              } else if (belowTop + cardH <= vh - margin) {
+                top = belowTop;
+              } else if (aRect.right + gap + cardW <= vw - margin) {
+                left = aRect.right + gap;
+                top = Math.max(margin, Math.min(aRect.top, vh - cardH - margin));
+              } else if (aRect.left - gap - cardW >= margin) {
+                left = aRect.left - gap - cardW;
+                top = Math.max(margin, Math.min(aRect.top, vh - cardH - margin));
+              } else {
+                top = Math.max(margin, Math.min(belowTop, vh - cardH - margin));
               }
 
               previewCard.style.left = Math.round(left) + 'px';
@@ -876,20 +1080,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function hidePreviewImmediate() {
               clearTimeout(showTimer);
-              clearTimeout(hideTimer);
+              showTimer = null;
               activeTrigger = null;
               previewCard.classList.remove('is-visible', 'is-measuring');
               previewCard.setAttribute('aria-hidden', 'true');
             }
 
-            function scheduleHide() {
-              clearTimeout(showTimer);
-              clearTimeout(hideTimer);
-              hideTimer = setTimeout(hidePreviewImmediate, HIDE_DELAY);
-            }
-
             function showPreviewFor(triggerEl, pointerX) {
               if (root.classList.contains('kw-cover-open')) return;
+              if (isTriggerExpanded(triggerEl)) {
+                hidePreviewImmediate();
+                return;
+              }
               var raw = triggerEl.getAttribute('data-hover-preview');
               if (!raw) return;
               var data;
@@ -898,7 +1100,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               activeTrigger = triggerEl;
               previewCard.innerHTML = renderPreviewHtml(data);
 
-              // Graceful fallback if an external cover image ever fails to load
               var coverImgEl = previewCard.querySelector('img.kw-preview-cover');
               if (coverImgEl) {
                 coverImgEl.addEventListener('error', function () {
@@ -917,9 +1118,17 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
 
             function scheduleShow(triggerEl, pointerX, delayMs) {
-              clearTimeout(hideTimer);
               clearTimeout(showTimer);
+              showTimer = null;
+              if (isTriggerExpanded(triggerEl)) {
+                hidePreviewImmediate();
+                return;
+              }
               showTimer = setTimeout(function () {
+                if (isTriggerExpanded(triggerEl)) {
+                  hidePreviewImmediate();
+                  return;
+                }
                 showPreviewFor(triggerEl, pointerX);
               }, delayMs);
             }
@@ -934,7 +1143,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             document.addEventListener('pointerdown', function () {
               usedKeyboard = false;
-            }, { passive: true });
+              hidePreviewImmediate();
+            }, { passive: true, capture: true });
 
             document.addEventListener('touchstart', hidePreviewImmediate, { passive: true });
             window.addEventListener('scroll', function () {
@@ -942,43 +1152,55 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
             window.addEventListener('resize', hidePreviewImmediate, { passive: true });
 
-            previewCard.addEventListener('mouseenter', function () {
-              clearTimeout(hideTimer);
+            // Immediately hide preview when ANY <details> expands/toggles
+            document.querySelectorAll('details.lw-pick-details').forEach(function (det) {
+              det.addEventListener('toggle', function () {
+                hidePreviewImmediate();
+                det.classList.toggle('is-expanded', det.open);
+              });
             });
-            previewCard.addEventListener('mouseleave', scheduleHide);
 
             previewTriggers.forEach(function (trigger) {
               trigger.addEventListener('pointerenter', function (ev) {
                 if (ev.pointerType === 'touch') return;
                 if (fineHoverMq && !fineHoverMq.matches) return;
+                if (isTriggerExpanded(trigger)) {
+                  hidePreviewImmediate();
+                  return;
+                }
                 lastPointerX = ev.clientX || 0;
                 scheduleShow(trigger, lastPointerX, SHOW_DELAY);
               });
 
               trigger.addEventListener('mouseenter', function (ev) {
                 if (fineHoverMq && !fineHoverMq.matches) return;
+                if (isTriggerExpanded(trigger)) {
+                  hidePreviewImmediate();
+                  return;
+                }
                 if (activeTrigger === trigger && previewCard.classList.contains('is-visible')) {
-                  clearTimeout(hideTimer);
                   return;
                 }
                 lastPointerX = ev.clientX || lastPointerX;
                 scheduleShow(trigger, lastPointerX, SHOW_DELAY);
               });
 
-              trigger.addEventListener('mouseleave', scheduleHide);
+              trigger.addEventListener('mouseleave', hidePreviewImmediate);
 
               trigger.addEventListener('click', function () {
                 hidePreviewImmediate();
               });
 
               trigger.addEventListener('focusin', function () {
+                if (isTriggerExpanded(trigger)) {
+                  hidePreviewImmediate();
+                  return;
+                }
                 if (!usedKeyboard && !(trigger.matches && trigger.matches(':focus-visible'))) return;
-                scheduleShow(trigger, 0, 120);
+                scheduleShow(trigger, 0, SHOW_DELAY);
               });
 
-              trigger.addEventListener('focusout', function () {
-                scheduleHide();
-              });
+              trigger.addEventListener('focusout', hidePreviewImmediate);
             });
           }
         });
@@ -1029,6 +1251,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
       )
     }
 
+    {layoutMode !== 'bare' && <GuestbookWall />}
     {layoutMode !== 'bare' && <Footer />}
     <div id="kw-hover-preview" class="kw-hover-preview" role="tooltip" aria-hidden="true"></div>
   </body>

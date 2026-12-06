@@ -6,11 +6,17 @@ export interface ApiGateEnv {
 
 /**
  * Protects all /api/* endpoints in Cloudflare Pages production.
- * Allows POST/DELETE /api/auth to perform login/logout and POST /api/feedback
- * for public visitor feedback; all other GET/POST/etc. requests (including
- * GET /api/auth, POST /api/publish, POST /api/upload-image, GET /api/feedback)
- * must present a valid signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>.
- * Every response enforces Cache-Control: no-store.
+ * Publicly allowed ONLY:
+ *  - POST / DELETE /api/auth (studio login/logout)
+ *  - POST /api/feedback (public visitor feedback)
+ *  - GET /api/guestbook/notes (public approved guestbook notes — zero emails)
+ *  - POST /api/guestbook/register (visitor email registration + pending note submission)
+ *  - POST /api/guestbook/notes (approved-email visitor posting — 403 if not whitelisted)
+ *  - GET /api/guestbook/moderate (HMAC-SHA256 signed one-click email moderation link)
+ *
+ * All other endpoints (GET /api/auth, GET /api/feedback, POST /api/publish,
+ * POST /api/upload-image, GET/POST /api/studio/moderation, etc.) require a valid
+ * signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>, else HTTP 401 no-store.
  */
 export async function handleApiGate(
   request: Request,
@@ -18,12 +24,17 @@ export async function handleApiGate(
   next: () => Promise<Response>
 ): Promise<Response> {
   const url = new URL(request.url);
-  const isLoginOrLogout =
-    url.pathname === '/api/auth' && (request.method === 'POST' || request.method === 'DELETE');
-  const isPublicFeedback =
-    url.pathname === '/api/feedback' && request.method === 'POST';
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
 
-  if (!isLoginOrLogout && !isPublicFeedback) {
+  const isPublicAllowed =
+    (path === '/api/auth' && (method === 'POST' || method === 'DELETE')) ||
+    (path === '/api/feedback' && method === 'POST') ||
+    (path === '/api/guestbook/notes' && (method === 'GET' || method === 'POST')) ||
+    (path === '/api/guestbook/register' && method === 'POST') ||
+    (path === '/api/guestbook/moderate' && method === 'GET');
+
+  if (!isPublicAllowed) {
     const auth = await verifyRequestAuth(request, undefined, env.PUBLISH_TOKEN);
     if (!auth.authorized) {
       return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
