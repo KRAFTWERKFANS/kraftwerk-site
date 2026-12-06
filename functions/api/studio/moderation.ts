@@ -1,9 +1,12 @@
 import {
+  getCuratorTelemetry,
   jsonNoStore,
   listApprovedGuestbookNotes,
   listPendingGuestbookNotes,
+  listPickFeedbacks,
   listRecentFeedbacks,
   moderateGuestbookNote,
+  PICK_FEEDBACK_PREFIX,
   removeApprovedGuestbookNote,
   type CommunityEnv,
 } from '../../../src/lib/community-core.ts';
@@ -22,10 +25,12 @@ export async function handleStudioModerationGet(
     return jsonNoStore({ ok: false, error: 'Unauthorized' }, 401);
   }
 
-  const [pendingNotes, approvedNotes, feedbacks] = await Promise.all([
+  const [pendingNotes, approvedNotes, feedbacks, pickFeedbacks, curatorTelemetry] = await Promise.all([
     listPendingGuestbookNotes(env.COMMUNITY_KV),
     listApprovedGuestbookNotes(env.COMMUNITY_KV),
     listRecentFeedbacks(env.COMMUNITY_KV, 50),
+    listPickFeedbacks(env.COMMUNITY_KV, 50),
+    getCuratorTelemetry(env.COMMUNITY_KV),
   ]);
 
   return jsonNoStore(
@@ -36,6 +41,8 @@ export async function handleStudioModerationGet(
       approvedCount: approvedNotes.length,
       approvedNotes: approvedNotes.slice(0, 30),
       feedbacks,
+      pickFeedbacks,
+      curatorTelemetry,
     },
     200
   );
@@ -79,6 +86,15 @@ export async function handleStudioModerationPost(
     const kvKey = String(body.kvKey || '').trim();
     if (!kvKey.startsWith('feedback:')) {
       return jsonNoStore({ ok: false, error: 'Invalid feedback key.' }, 400);
+    }
+    await env.COMMUNITY_KV.delete(kvKey);
+    return jsonNoStore({ ok: true, action, kvKey }, 200);
+  }
+
+  if (action === 'delete_pick_feedback') {
+    const kvKey = String(body.kvKey || '').trim();
+    if (!kvKey.startsWith(PICK_FEEDBACK_PREFIX)) {
+      return jsonNoStore({ ok: false, error: 'Invalid pick feedback key.' }, 400);
     }
     await env.COMMUNITY_KV.delete(kvKey);
     return jsonNoStore({ ok: true, action, kvKey }, 200);

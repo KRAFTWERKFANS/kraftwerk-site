@@ -2,25 +2,43 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PickCard from '../components/PickCard.astro';
-import { getAllPicksFlat, getLatestPickIssue } from '../lib/picks';
+import {
+  estimateIssueReadingMinutes,
+  getAllPicksFlat,
+  getLatestPickIssue,
+} from '../lib/picks';
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
 import { getDomainPalette, renderBentoArtSvg } from '../lib/domain-art';
 import seedData from '../../data/seed-sources.json';
 
-const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+// Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
+const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft && !data.sample)).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime()
 );
+
 const latestIssue = getLatestPickIssue();
 const allPicks = getAllPicksFlat();
 
-const domainPickCounts = new Map<string, number>();
-for (const p of allPicks) {
-  domainPickCounts.set(p.domain, (domainPickCounts.get(p.domain) ?? 0) + 1);
+const todayPicks = latestIssue ? latestIssue.picks.slice(0, 10) : [];
+const todayUrlSet = new Set(todayPicks.map((p) => p.url));
+const todayMinutes = latestIssue ? estimateIssueReadingMinutes({ picks: todayPicks }) : 0;
+
+// Archive stream contains all historical picks not already displayed in Today's Edition
+const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
+
+const archiveDomainCounts = new Map<string, number>();
+for (const p of archivePicks) {
+  archiveDomainCounts.set(p.domain, (archiveDomainCounts.get(p.domain) ?? 0) + 1);
 }
-const mainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
-const indieCount = allPicks.length - mainstreamCount;
+const allDomainPickCounts = new Map<string, number>();
+for (const p of allPicks) {
+  allDomainPickCounts.set(p.domain, (allDomainPickCounts.get(p.domain) ?? 0) + 1);
+}
+
+const archiveMainstreamCount = archivePicks.filter((p) => p.tier === 'mainstream').length;
+const archiveIndieCount = archivePicks.length - archiveMainstreamCount;
 const seedDist: Record<string, number> = seedData.domainDistribution;
 
 function formatIsoDate(d: Date): string {
@@ -36,37 +54,59 @@ const writingPalette = getDomainPalette('writing');
 ---
 
 <BaseLayout showHistoryRail={true} hasEntryCover={true}>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/covers/twin-peaks-fwwm-angel-1080.webp"
+    fetchpriority="high"
+  />
+
   <div class="lw-feed-column kw-home-center">
-    {/* 1. Site-wide Real-Time Search Bar */}
-    <section class="kw-search-wrap" aria-label="全站实时搜索">
-      <div class="kw-search-box">
-        <svg class="kw-search-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.6" />
-          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-        <input
-          id="kw-site-search"
-          class="kw-search-input"
-          type="search"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="搜索文章标题、摘要、作者、来源或领域..."
-          aria-label="搜索文章标题、摘要、作者、来源或领域"
-        />
-        <button
-          id="kw-search-clear"
-          class="kw-search-clear"
-          type="button"
-          aria-label="清空搜索"
-          hidden
-        >
-          清空
-        </button>
-        <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
+    {/* 1. Site-wide Real-Time Search Bar + Quick Score Band Filters */}
+    <section class="kw-search-wrap" aria-label="全站实时搜索与分数段筛选">
+      <div class="kw-search-row">
+        <div class="kw-search-box">
+          <svg class="kw-search-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.6" />
+            <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <input
+            id="kw-site-search"
+            class="kw-search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="搜索往期精选标题、摘要、作者、来源或领域..."
+            aria-label="搜索往期精选标题、摘要、作者、来源或领域"
+          />
+          <button
+            id="kw-search-clear"
+            class="kw-search-clear"
+            type="button"
+            aria-label="清空搜索"
+            hidden
+          >
+            清空
+          </button>
+          <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
+        </div>
+
+        <div class="kw-score-band-group" role="group" aria-label="按分数段筛选">
+          <button class="kw-score-btn" type="button" data-feed-score="all" aria-pressed="true">
+            全部分数
+          </button>
+          <button class="kw-score-btn mono" type="button" data-feed-score="9.0-9.4" aria-pressed="false">
+            9.0–9.4
+          </button>
+          <button class="kw-score-btn mono" type="button" data-feed-score="9.5+" aria-pressed="false">
+            9.5+
+          </button>
+        </div>
       </div>
     </section>
 
-    {/* 2. Embedded 4K Twin Peaks: Fire Walk with Me Ending Angel Cinema Frame */}
+    {/* 2. Embedded 4K Twin Peaks: Fire Walk with Me Ending Angel Cinema Frame (LCP Hero) */}
     <figure id="kw-cinema-hero" class="kw-cinema-hero" aria-label="Twin Peaks: Fire Walk with Me (1992) 结局天使 4K 静帧">
       <img
         class="kw-cinema-img"
@@ -77,6 +117,7 @@ const writingPalette = getDomainPalette('writing');
         width="1920"
         height="1080"
         loading="eager"
+        fetchpriority="high"
         decoding="async"
       />
       <figcaption class="kw-cinema-caption">
@@ -87,41 +128,82 @@ const writingPalette = getDomainPalette('writing');
       </figcaption>
     </figure>
 
-    {/* 3. Frontpage Bento Stream — Soft Domain Pills + Alternating Left/Right Cards + Pagination */}
-    <section id="latest" class="lw-section kw-stream-section" aria-labelledby="latest-heading">
+    {/* 3. Section 1: Today's Curated Edition (6-10精选篇) */}
+    {
+      latestIssue && (
+        <section id="today-edition" class="lw-section kw-today-section" aria-labelledby="today-edition-heading">
+          <div class="kw-today-header">
+            <div class="kw-today-title-group">
+              <div class="kw-today-kicker mono">
+                <span>今日一期 · TODAY’S EDITION</span>
+                <span aria-hidden="true">·</span>
+                <span class="kw-today-duration">本期共约 {todayMinutes} 分钟</span>
+              </div>
+              <h1 id="today-edition-heading" class="kw-today-heading serif">
+                Curated {latestIssue.issueNumber} · <span class="mono">{latestIssue.date}</span>
+              </h1>
+            </div>
+            <a class="kw-today-calendar-link" href="/editions/">
+              翻看往期日历 →
+            </a>
+          </div>
+
+          <p class="kw-today-intro">{latestIssue.editorialIntro}</p>
+
+          <div id="kw-today-stream" class="kw-bento-stream">
+            {
+              todayPicks.map((pick, idx) => (
+                <PickCard
+                  pick={pick}
+                  index={idx}
+                  feedItem={false}
+                  referenceDate={latestIssue.date}
+                />
+              ))
+            }
+          </div>
+        </section>
+      )
+    }
+
+    {/* 4. Section 2: Archive Stream (往期精选 — 20 per screen + Load More + Joint Filters) */}
+    <section id="latest" class="lw-section kw-stream-section kw-archive-section" aria-labelledby="latest-heading">
       <div class="lw-section-head">
-        <h1 id="latest-heading" class="lw-section-title">
-          <span>智站信息流 · Frontpage</span>
+        <h2 id="latest-heading" class="lw-section-title">
+          <span>往期精选 · Archive</span>
           <span class="lw-section-sub">
-            共 <span id="frontpage-visible-count" class="mono">{allPosts.length + allPicks.length}</span> 篇
-            {latestIssue && <span> · 更新于 {latestIssue.date}</span>}
+            匹配 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇
           </span>
-        </h1>
+        </h2>
 
         <div class="lw-tabs" role="group" aria-label="来源层级筛选">
           <button class="lw-tab" type="button" data-feed-tier="all" aria-pressed="true">
             全部来源
           </button>
           <button class="lw-tab" type="button" data-feed-tier="mainstream" aria-pressed="false">
-            深度媒体 ({mainstreamCount})
+            深度媒体 ({archiveMainstreamCount})
           </button>
           <button class="lw-tab" type="button" data-feed-tier="indie" aria-pressed="false">
-            独立博客 ({indieCount})
+            独立博客 ({archiveIndieCount})
           </button>
         </div>
       </div>
 
       <div class="lw-filter-bar kw-bento-pills" role="tablist" aria-label="按板块快速筛选">
         <button class="lw-pill" type="button" data-feed-tab="all" aria-pressed="true">
-          全部 ({allPosts.length + allPicks.length})
+          全部 ({homepagePosts.length + archivePicks.length})
         </button>
-        <button class="lw-pill" type="button" data-feed-tab="writing" aria-pressed="false">
-          个人写作 ({allPosts.length})
-        </button>
+        {
+          homepagePosts.length > 0 && (
+            <button class="lw-pill" type="button" data-feed-tab="writing" aria-pressed="false">
+              个人写作 ({homepagePosts.length})
+            </button>
+          )
+        }
         {
           DOMAINS.map((d) => (
             <button class="lw-pill" type="button" data-feed-tab={d.id} aria-pressed="false">
-              {d.zh} ({domainPickCounts.get(d.id) ?? 0})
+              {d.zh} ({archiveDomainCounts.get(d.id) ?? 0})
             </button>
           ))
         }
@@ -129,7 +211,7 @@ const writingPalette = getDomainPalette('writing');
 
       <div id="kw-bento-stream" class="kw-bento-stream">
         {
-          allPosts.map((post, idx) => {
+          homepagePosts.map((post, idx) => {
             const artSvg = renderBentoArtSvg('writing', `${post.data.category} 视觉配图`, post.id);
             const dateStr = formatIsoDate(post.data.date);
             const searchBlob = [
@@ -146,6 +228,7 @@ const writingPalette = getDomainPalette('writing');
                 class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-media-right': idx % 2 === 1 }]}
                 data-feed-kind="writing"
                 data-pick-tier="original"
+                data-pick-score="9.90"
                 data-search-text={searchBlob}
                 data-hover-preview={JSON.stringify(buildWritingPreview(post))}
               >
@@ -160,6 +243,8 @@ const writingPalette = getDomainPalette('writing');
                         class="kw-card-cover-img"
                         src={post.data.cover}
                         alt={post.data.title}
+                        width="480"
+                        height="320"
                         loading="lazy"
                         decoding="async"
                       />
@@ -175,7 +260,6 @@ const writingPalette = getDomainPalette('writing');
                   <div class="kw-card-tags">
                     <span class="kw-tag-sage">个人写作</span>
                     <span class="kw-tag-apricot">{post.data.category}</span>
-                    {post.data.sample && <span class="kw-tag-tier">示例</span>}
                     <time class="kw-card-date mono" datetime={dateStr}>{dateStr}</time>
                   </div>
                   <h3 class="kw-card-title">{post.data.title}</h3>
@@ -201,25 +285,30 @@ const writingPalette = getDomainPalette('writing');
         }
 
         {
-          allPicks.map((pick, idx) => (
-            <PickCard pick={pick} index={allPosts.length + idx} feedItem={true} />
+          archivePicks.map((pick, idx) => (
+            <PickCard
+              pick={pick}
+              index={homepagePosts.length + idx}
+              feedItem={true}
+              referenceDate={latestIssue?.date}
+            />
           ))
         }
       </div>
 
       <div id="kw-search-empty" class="kw-search-empty" hidden>
-        <p>没有找到与当前关键词或板块条件匹配的文章。</p>
+        <p>没有找到与当前关键词、板块或分数段条件匹配的文章。</p>
         <button id="kw-reset-filters-btn" type="button" class="kw-page-btn">重置搜索与筛选</button>
       </div>
 
-      <nav id="kw-pagination" class="kw-pagination" aria-label="信息流分页导航">
-        <button id="kw-page-prev" type="button" class="kw-page-btn">← 上一页</button>
-        <span id="kw-page-indicator" class="kw-page-indicator mono">1 / 1</span>
-        <button id="kw-page-next" type="button" class="kw-page-btn">下一页 →</button>
-      </nav>
+      <div id="kw-load-more-wrap" class="kw-load-more-wrap">
+        <button id="kw-load-more-btn" type="button" class="kw-load-more-btn">
+          加载更多（还有 {Math.max(0, homepagePosts.length + archivePicks.length - 20)} 篇）
+        </button>
+      </div>
     </section>
 
-    {/* 4. Eight Domains Bento Directory */}
+    {/* 5. Eight Domains Bento Directory */}
     <section class="lw-section" aria-labelledby="topics-heading">
       <div class="lw-section-head">
         <h2 id="topics-heading" class="lw-section-title">
@@ -243,7 +332,7 @@ const writingPalette = getDomainPalette('writing');
                   {d.zh}
                 </span>
                 <span class="lw-sequence-count">
-                  {domainPickCounts.get(d.id) ?? 0} 篇精选 · {seedDist[d.id] ?? 0} 信源
+                  {allDomainPickCounts.get(d.id) ?? 0} 篇精选 · {seedDist[d.id] ?? 0} 信源
                 </span>
               </div>
               <p class="lw-sequence-desc">{d.description}</p>

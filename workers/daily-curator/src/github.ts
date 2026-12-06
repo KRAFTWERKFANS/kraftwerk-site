@@ -34,13 +34,33 @@ export interface CommitPicksOptions {
   fetchImpl?: typeof fetch;
 }
 
+export interface LatestPicksIndexFile {
+  schemaVersion: string;
+  latestDate: string;
+  latestEditionNumber: string;
+  updatedAt: string;
+  editions: string[];
+  totalPicks: number;
+  recentCoverIds?: string[];
+  lastCoverKind?: string;
+  historicalUrls: string[];
+  picks: StoredPick[];
+}
+
 export interface ExistingLibraryState {
   picks: StoredPick[];
   historicalUrls: Set<string>;
   latestFilePath?: string;
   latestDate?: string;
+  latestEditionNumber?: string;
+  editions: string[];
+  recentCoverIds?: string[];
+  lastCoverKind?: string;
   filesLoaded: number;
+  usedIndex: boolean;
 }
+
+const DATE_JSON_RE = /^\d{4}-\d{2}-\d{2}\.json$/;
 
 interface PicksFilePayload {
   date?: string;
@@ -97,9 +117,9 @@ export async function fetchRepoJsonFile<T>(opts: {
 }
 
 /**
- * Lists and loads existing JSON snapshots from `src/data/picks/*.json` in GitHub.
- * - Preserves all active picks from the latest snapshot (or union of legacy daily files).
- * - Aggregates every URL ever recorded across all snapshots into `historicalUrls` for strict dedupe.
+ * Loads existing library state from GitHub in a SINGLE subrequest by prioritizing
+ * `src/data/picks/latest-index.json`. Falls back to loading the newest 2 dated JSON
+ * snapshots only if `latest-index.json` does not exist yet.
  */
 export async function fetchExistingPicksFromGitHub(opts: {
   repo: string;
@@ -116,25 +136,55 @@ export async function fetchExistingPicksFromGitHub(opts: {
   }
 
   try {
+    // Fast path: 1 single GitHub request for latest-index.json
+    const indexPayload = await fetchRepoJsonFile<LatestPicksIndexFile>({
+      repo: opts.repo,
+      branch: opts.branch,
+      path: 'src/data/picks/latest-index.json',
+      token: opts.token,
+      fetchImpl,
+    });
+    if (indexPayload && Array.isArray(indexPayload.picks) && indexPayload.picks.length > 0) {
+      for (const u of indexPayload.historicalUrls || []) {
+        if (u) historicalUrls.add(canonicalizeUrl(u));
+      }
+      for (const p of indexPayload.picks) {
+        if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
+      }
+      return {
+        picks: indexPayload.picks.map((p) => ({ ...p })),
+        historicalUrls,
+        latestFilePath: 'src/data/picks/latest-index.json',
+        latestDate: indexPayload.latestDate,
+        latestEditionNumber: indexPayload.latestEditionNumber,
+        editions: Array.isArray(indexPayload.editions) ? indexPayload.editions : [],
+        recentCoverIds: indexPayload.recentCoverIds,
+        lastCoverKind: indexPayload.lastCoverKind,
+        filesLoaded: 1,
+        usedIndex: true,
+      };
+    }
+
+    // Fallback path: list directory & load at most 2 newest dated files (keeps subrequests <= 3)
     const apiBase = `https://api.github.com/repos/${opts.repo}`;
     const listRes = await fetchImpl(
       `${apiBase}/contents/src/data/picks?ref=${encodeURIComponent(opts.branch || 'main')}`,
       { headers: githubHeaders(opts.token) }
     );
     if (!listRes.ok) {
-      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+      return { picks: seedFallback, historicalUrls, editions: [], filesLoaded: 0, usedIndex: false };
     }
     const entries = (await listRes.json()) as Array<{ name?: string; path?: string; type?: string }>;
     const jsonFiles = entries
-      .filter((e) => e.type === 'file' && e.name && e.name.endsWith('.json') && e.path)
+      .filter((e) => e.type === 'file' && e.name && DATE_JSON_RE.test(e.name) && e.path)
       .sort((a, b) => (b.name || '').localeCompare(a.name || ''));
 
     if (jsonFiles.length === 0) {
-      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+      return { picks: seedFallback, historicalUrls, editions: [], filesLoaded: 0, usedIndex: false };
     }
 
-    // Load newest snapshots (cap at 12 files to stay comfortably inside subrequest limits)
-    const toLoad = jsonFiles.slice(0, 12);
+    const editions = jsonFiles.map((f) => f.name!.replace(/\.json$/, ''));
+    const toLoad = jsonFiles.slice(0, 2);
     const loadedPayloads = await Promise.all(
       toLoad.map(async (f) => ({
         path: f.path!,
@@ -150,10 +200,9 @@ export async function fetchExistingPicksFromGitHub(opts: {
 
     const validLoaded = loadedPayloads.filter((x) => x.payload && Array.isArray(x.payload.picks));
     if (validLoaded.length === 0) {
-      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+      return { picks: seedFallback, historicalUrls, editions, filesLoaded: 0, usedIndex: false };
     }
 
-    // Collect EVERY historical URL from all loaded snapshots
     for (const item of validLoaded) {
       for (const p of item.payload!.picks || []) {
         if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
@@ -165,6 +214,9 @@ export async function fetchExistingPicksFromGitHub(opts: {
     const activeSources = isContinuousLatest ? [latest] : validLoaded;
 
     const byUrl = new Map<string, StoredPick>();
+    for (const p of seedFallback) {
+      byUrl.set(canonicalizeUrl(p.url), p);
+    }
     for (const src of activeSources) {
       for (const p of src.payload!.picks || []) {
         const canon = canonicalizeUrl(p.url);
@@ -180,10 +232,12 @@ export async function fetchExistingPicksFromGitHub(opts: {
       historicalUrls,
       latestFilePath: latest.path,
       latestDate: latest.payload!.date,
+      editions,
       filesLoaded: validLoaded.length,
+      usedIndex: false,
     };
   } catch {
-    return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+    return { picks: seedFallback, historicalUrls, editions: [], filesLoaded: 0, usedIndex: false };
   }
 }
 

@@ -30,6 +30,7 @@ export async function handleApiGate(
   const isPublicAllowed =
     (path === '/api/auth' && (method === 'POST' || method === 'DELETE')) ||
     (path === '/api/feedback' && method === 'POST') ||
+    (path === '/api/pick-feedback' && method === 'POST') ||
     (path === '/api/guestbook/notes' && (method === 'GET' || method === 'POST')) ||
     (path === '/api/guestbook/register' && method === 'POST') ||
     (path === '/api/guestbook/moderate' && method === 'GET');

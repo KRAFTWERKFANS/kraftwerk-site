@@ -303,24 +303,31 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
           }
 
-          // 4. Homepage Frontpage Stream: Real-Time Search + Domain Tabs + Tier Filter + Pagination
+          // 4. Homepage Archive Stream: Real-Time Search + Domain Tabs + Tier + Score Band + Load More (20/screen)
           var feedTabs = document.querySelectorAll('[data-feed-tab]');
           var feedTierPills = document.querySelectorAll('[data-feed-tier]');
+          var feedScoreBtns = document.querySelectorAll('[data-feed-score]');
           var searchInput = document.getElementById('kw-site-search');
           var searchClearBtn = document.getElementById('kw-search-clear');
           var searchEmptyEl = document.getElementById('kw-search-empty');
           var resetFiltersBtn = document.getElementById('kw-reset-filters-btn');
-          var paginationEl = document.getElementById('kw-pagination');
-          var prevPageBtn = document.getElementById('kw-page-prev');
-          var nextPageBtn = document.getElementById('kw-page-next');
-          var pageIndicatorEl = document.getElementById('kw-page-indicator');
+          var loadMoreWrap = document.getElementById('kw-load-more-wrap');
+          var loadMoreBtn = document.getElementById('kw-load-more-btn');
+
+          function matchesScoreBand(scoreVal, band) {
+            if (!band || band === 'all') return true;
+            if (band === '9.5+') return scoreVal >= 9.5;
+            if (band === '9.0-9.4') return scoreVal > 9.0 && scoreVal < 9.5;
+            return true;
+          }
 
           if (feedTabs.length || searchInput) {
             var activeFeedTab = 'all';
             var activeFeedTier = 'all';
+            var activeFeedScore = 'all';
             var activeSearchQuery = '';
-            var currentPage = 1;
-            var PAGE_SIZE = 10;
+            var BATCH_SIZE = 20;
+            var visibleLimit = BATCH_SIZE;
             var feedItems = Array.from(document.querySelectorAll('[data-feed-kind]'));
             var feedCountEl = document.getElementById('frontpage-visible-count');
 
@@ -328,8 +335,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               return d === 'new-things' ? 'emerging' : d;
             }
 
-            function applyFrontpageFilter(resetPage) {
-              if (resetPage) currentPage = 1;
+            function applyFrontpageFilter(resetLimit) {
+              if (resetLimit) visibleLimit = BATCH_SIZE;
               var q = activeSearchQuery.trim().toLowerCase();
               var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
               var matched = [];
@@ -338,6 +345,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 var kind = item.getAttribute('data-feed-kind');
                 var dom = item.getAttribute('data-feed-domain') || '';
                 var tier = item.getAttribute('data-pick-tier') || 'original';
+                var scoreVal = parseFloat(item.getAttribute('data-pick-score') || '0');
                 var searchBlob = (item.getAttribute('data-search-text') || item.textContent || '').toLowerCase();
 
                 var tabMatch =
@@ -348,11 +356,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   activeFeedTier === 'all' ||
                   (kind === 'writing' && (activeFeedTab === 'writing' || activeFeedTier === 'all')) ||
                   tier === activeFeedTier;
+                var scoreMatch = kind === 'writing' || matchesScoreBand(scoreVal, activeFeedScore);
                 var queryMatch =
                   tokens.length === 0 ||
                   tokens.every(function (tk) { return searchBlob.indexOf(tk) !== -1; });
 
-                if (tabMatch && tierMatch && queryMatch) {
+                if (tabMatch && tierMatch && scoreMatch && queryMatch) {
                   matched.push(item);
                 } else {
                   item.hidden = true;
@@ -360,33 +369,22 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               });
 
               var totalMatched = matched.length;
-              var totalPages = Math.max(1, Math.ceil(totalMatched / PAGE_SIZE));
-              if (currentPage > totalPages) currentPage = totalPages;
-              if (currentPage < 1) currentPage = 1;
-
-              var startIdx = (currentPage - 1) * PAGE_SIZE;
-              var endIdx = startIdx + PAGE_SIZE;
-
               matched.forEach(function (item, idx) {
-                var onPage = idx >= startIdx && idx < endIdx;
-                item.hidden = !onPage;
-                // Re-alternate left/right visual rhythm smoothly for visible cards
-                if (onPage && item.classList.contains('kw-bento-article')) {
-                  item.classList.toggle('is-media-right', (idx - startIdx) % 2 === 1);
+                var onScreen = idx < visibleLimit;
+                item.hidden = !onScreen;
+                if (onScreen && item.classList.contains('kw-bento-article')) {
+                  item.classList.toggle('is-media-right', idx % 2 === 1);
                 }
               });
 
+              var remaining = Math.max(0, totalMatched - visibleLimit);
               if (feedCountEl) feedCountEl.textContent = String(totalMatched);
               if (searchClearBtn) searchClearBtn.hidden = activeSearchQuery.length === 0;
               if (searchEmptyEl) searchEmptyEl.hidden = totalMatched > 0;
-              if (paginationEl) {
-                paginationEl.hidden = totalMatched === 0;
+              if (loadMoreWrap) loadMoreWrap.hidden = remaining <= 0;
+              if (loadMoreBtn) {
+                loadMoreBtn.textContent = '加载更多（还有 ' + remaining + ' 篇）';
               }
-              if (pageIndicatorEl) {
-                pageIndicatorEl.textContent = currentPage + ' / ' + totalPages;
-              }
-              if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
-              if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
             }
 
             try {
@@ -412,6 +410,14 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeFeedTier = pill.getAttribute('data-feed-tier') || 'all';
                 feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+                applyFrontpageFilter(true);
+              });
+            });
+
+            feedScoreBtns.forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                activeFeedScore = btn.getAttribute('data-feed-score') || 'all';
+                feedScoreBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
                 applyFrontpageFilter(true);
               });
             });
@@ -447,31 +453,20 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               resetFiltersBtn.addEventListener('click', function () {
                 activeFeedTab = 'all';
                 activeFeedTier = 'all';
+                activeFeedScore = 'all';
                 activeSearchQuery = '';
                 if (searchInput) searchInput.value = '';
                 feedTabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.getAttribute('data-feed-tab') === 'all')); });
                 feedTierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p.getAttribute('data-feed-tier') === 'all')); });
+                feedScoreBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-feed-score') === 'all')); });
                 applyFrontpageFilter(true);
               });
             }
 
-            if (prevPageBtn) {
-              prevPageBtn.addEventListener('click', function () {
-                if (currentPage > 1) {
-                  currentPage -= 1;
-                  applyFrontpageFilter(false);
-                  var latestSec = document.getElementById('latest');
-                  if (latestSec) latestSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              });
-            }
-
-            if (nextPageBtn) {
-              nextPageBtn.addEventListener('click', function () {
-                currentPage += 1;
+            if (loadMoreBtn) {
+              loadMoreBtn.addEventListener('click', function () {
+                visibleLimit += BATCH_SIZE;
                 applyFrontpageFilter(false);
-                var latestSec = document.getElementById('latest');
-                if (latestSec) latestSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
               });
             }
 
@@ -490,6 +485,76 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             });
 
             applyFrontpageFilter(true);
+          }
+
+          // 4a. Top 2px sage-green page reading progress bar (GPU scaleX, zero CLS)
+          var scrollProgressBar = document.getElementById('kw-scroll-progress-bar');
+          if (scrollProgressBar) {
+            var scrollRaf = 0;
+            function syncScrollProgress() {
+              scrollRaf = 0;
+              var doc = document.documentElement;
+              var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+              var ratio = Math.max(0, Math.min(1, (window.scrollY || doc.scrollTop || 0) / maxScroll));
+              scrollProgressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+            }
+            window.addEventListener('scroll', function () {
+              if (!scrollRaf) scrollRaf = window.requestAnimationFrame(syncScrollProgress);
+            }, { passive: true });
+            window.addEventListener('resize', function () {
+              if (!scrollRaf) scrollRaf = window.requestAnimationFrame(syncScrollProgress);
+            }, { passive: true });
+            syncScrollProgress();
+          }
+
+          // 4a2. One-click pick quality feedback ("这篇不值 9 分" -> POST /api/pick-feedback)
+          var downvoteBtns = document.querySelectorAll('[data-pick-downvote]');
+          if (downvoteBtns.length) {
+            var VOTE_KEY = 'kw-pick-downvotes-v1';
+            var votedMap = {};
+            try { votedMap = JSON.parse(localStorage.getItem(VOTE_KEY) || '{}') || {}; } catch (e) { votedMap = {}; }
+
+            function markVoted(btn) {
+              btn.textContent = '已记录反馈 ✓';
+              btn.classList.add('is-voted');
+              btn.disabled = true;
+            }
+
+            downvoteBtns.forEach(function (btn) {
+              var pid = btn.getAttribute('data-pick-id') || '';
+              if (pid && votedMap[pid]) markVoted(btn);
+
+              btn.addEventListener('click', async function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (btn.disabled) return;
+                var id = btn.getAttribute('data-pick-id') || '';
+                var url = btn.getAttribute('data-pick-url') || '';
+                var domain = btn.getAttribute('data-pick-domain') || '';
+                var title = btn.getAttribute('data-pick-title') || '';
+                var sourceName = btn.getAttribute('data-pick-source') || '';
+                btn.disabled = true;
+                btn.textContent = '记录中…';
+                try {
+                  var res = await fetch('/api/pick-feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, url: url, domain: domain, title: title, sourceName: sourceName }),
+                  });
+                  if (res.ok) {
+                    votedMap[id] = true;
+                    try { localStorage.setItem(VOTE_KEY, JSON.stringify(votedMap)); } catch (e) {}
+                    markVoted(btn);
+                  } else {
+                    btn.disabled = false;
+                    btn.textContent = '这篇不值 9 分';
+                  }
+                } catch (e) {
+                  btn.disabled = false;
+                  btn.textContent = '这篇不值 9 分';
+                }
+              });
+            });
           }
 
           // 4b. Left Sidebar Live Digital Clock + Right Rail Vinyl Mood & Monthly Calendar
@@ -588,10 +653,15 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
           }
 
+          var calWidget = document.getElementById('kw-calendar-widget');
           var calGrid = document.getElementById('kw-cal-grid');
           var calTitle = document.getElementById('kw-cal-title');
           var calTodayPill = document.getElementById('kw-cal-today-pill');
           if (calGrid) {
+            var editionDatesList = [];
+            try { editionDatesList = JSON.parse((calWidget && calWidget.getAttribute('data-edition-dates')) || '[]'); } catch (e) {}
+            var editionSet = {};
+            editionDatesList.forEach(function (dt) { editionSet[dt] = true; });
             var today = new Date();
             var yr = today.getFullYear();
             var mo = today.getMonth();
@@ -605,36 +675,78 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               cells.push('<span class="kw-cal-day is-empty"></span>');
             }
             for (var d = 1; d <= daysInMonth; d++) {
-              cells.push('<span class="kw-cal-day' + (d === curDay ? ' is-today' : '') + '">' + d + '</span>');
+              var iso = yr + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+              var isToday = d === curDay;
+              var hasEdition = Boolean(editionSet[iso]);
+              if (hasEdition) {
+                var edHref = '/editions/' + iso + '/';
+                cells.push(
+                  '<a class="kw-cal-day is-edition' +
+                    (isToday ? ' is-today' : '') +
+                    '" href="' +
+                    edHref +
+                    '" title="查看 ' +
+                    iso +
+                    ' 刊期">' +
+                    d +
+                    '</a>'
+                );
+              } else {
+                cells.push('<span class="kw-cal-day' + (isToday ? ' is-today' : '') + '">' + d + '</span>');
+              }
             }
             calGrid.innerHTML = cells.join('');
           }
 
-          // 5. Library domain + tier + score filter (honors ?domain=... and new-things alias)
+          // 5. Library search + domain + tier + score-band filter + 20-item Load More
           var domainPills = document.querySelectorAll('[data-domain-filter]');
           var tierPills = document.querySelectorAll('[data-tier-filter]');
-          var scorePills = document.querySelectorAll('[data-score-filter]');
-          if (domainPills.length || tierPills.length || scorePills.length) {
+          var scoreBandBtns = document.querySelectorAll('[data-score-band]');
+          var libSearchInput = document.getElementById('kw-library-search');
+          var libLoadMoreWrap = document.getElementById('kw-library-load-more-wrap');
+          var libLoadMoreBtn = document.getElementById('kw-library-load-more');
+
+          if (domainPills.length || tierPills.length || scoreBandBtns.length || libSearchInput) {
             var activeDomain = 'all';
             var activeTier = 'all';
-            var minScore = 9.0;
-            var pickRows = document.querySelectorAll('[data-pick-domain]');
+            var activeScoreBand = 'all';
+            var activeLibQuery = '';
+            var LIB_BATCH = 20;
+            var libLimit = LIB_BATCH;
+            var pickRows = Array.from(document.querySelectorAll('.lw-pick-item[data-pick-domain]'));
             var countEl = document.getElementById('library-visible-count');
 
-            function applyLibraryFilters() {
-              var shown = 0;
+            function applyLibraryFilters(resetLimit) {
+              if (resetLimit) libLimit = LIB_BATCH;
+              var q = activeLibQuery.trim().toLowerCase();
+              var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+              var matched = [];
+
               pickRows.forEach(function (row) {
                 var d = row.getAttribute('data-pick-domain');
                 var t = row.getAttribute('data-pick-tier') || 'indie';
                 var sc = parseFloat(row.getAttribute('data-pick-score') || '0');
+                var blob = (row.getAttribute('data-search-text') || row.textContent || '').toLowerCase();
                 var match =
                   (activeDomain === 'all' || d === activeDomain) &&
                   (activeTier === 'all' || t === activeTier) &&
-                  sc >= minScore;
-                row.hidden = !match;
-                if (match) shown += 1;
+                  matchesScoreBand(sc, activeScoreBand) &&
+                  (tokens.length === 0 || tokens.every(function (tk) { return blob.indexOf(tk) !== -1; }));
+                if (match) matched.push(row);
+                else row.hidden = true;
               });
-              if (countEl) countEl.textContent = String(shown);
+
+              var hasLoadMore = Boolean(libLoadMoreBtn);
+              matched.forEach(function (row, idx) {
+                row.hidden = hasLoadMore ? idx >= libLimit : false;
+              });
+
+              if (countEl) countEl.textContent = String(matched.length);
+              if (libLoadMoreWrap && libLoadMoreBtn) {
+                var rem = Math.max(0, matched.length - libLimit);
+                libLoadMoreWrap.hidden = rem <= 0;
+                libLoadMoreBtn.textContent = '加载更多（还有 ' + rem + ' 篇）';
+              }
             }
 
             try {
@@ -653,7 +765,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeDomain = pill.getAttribute('data-domain-filter') || 'all';
                 domainPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyLibraryFilters();
+                applyLibraryFilters(true);
               });
             });
 
@@ -661,19 +773,33 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               pill.addEventListener('click', function () {
                 activeTier = pill.getAttribute('data-tier-filter') || 'all';
                 tierPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyLibraryFilters();
+                applyLibraryFilters(true);
               });
             });
 
-            scorePills.forEach(function (pill) {
-              pill.addEventListener('click', function () {
-                minScore = parseFloat(pill.getAttribute('data-score-filter') || '9.0');
-                scorePills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-                applyLibraryFilters();
+            scoreBandBtns.forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                activeScoreBand = btn.getAttribute('data-score-band') || 'all';
+                scoreBandBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+                applyLibraryFilters(true);
               });
             });
 
-            applyLibraryFilters();
+            if (libSearchInput) {
+              libSearchInput.addEventListener('input', function () {
+                activeLibQuery = libSearchInput.value || '';
+                applyLibraryFilters(true);
+              });
+            }
+
+            if (libLoadMoreBtn) {
+              libLoadMoreBtn.addEventListener('click', function () {
+                libLimit += LIB_BATCH;
+                applyLibraryFilters(false);
+              });
+            }
+
+            applyLibraryFilters(true);
           }
 
           // 6. Paper-Embedded 12-Era Vertical Scroll (1:1 caption + illustration, gentle scroll reveal)
@@ -1029,7 +1155,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             function renderPreviewHtml(data) {
               if (data.kind === 'writing') {
                 var writingThumb = data.coverImage
-                  ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" />'
+                  ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
                   : renderWritingArtSvg(data.category);
                 var tagsHtml = Array.isArray(data.tags) && data.tags.length
                   ? data.tags.map(function (t) { return '<span class="kw-preview-tag">' + esc(t) + '</span>'; }).join('')
@@ -1057,7 +1183,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }
 
               var visualThumb = data.coverImage
-                ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" />'
+                ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
                 : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
 
               return (
@@ -1226,6 +1352,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     </script>
   </head>
   <body>
+    <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
+      <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
+    </div>
     {hasEntryCover && <EntryCover />}
     {layoutMode !== 'bare' && (
       <Header

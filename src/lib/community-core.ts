@@ -54,6 +54,37 @@ export interface FeedbackRecord {
   channel: string;
 }
 
+export interface PickFeedbackRecord {
+  id: string;
+  url: string;
+  domain: string;
+  title: string;
+  sourceName: string;
+  count: number;
+  firstDownvotedAt: string;
+  lastDownvotedAt: string;
+}
+
+export interface CuratorTelemetrySnapshot {
+  lastRunAt: string;
+  trigger?: string;
+  ok: boolean;
+  committed: boolean;
+  reason: string;
+  selectedPicksCount: number;
+  addedCount?: number;
+  replacedCount?: number;
+  scannedSources: number;
+  evaluatedCandidates: number;
+  subrequestsUsed: number;
+  shardIndex?: number;
+  shardCount?: number;
+  editionDate: string;
+  error: string | null;
+  alertSent?: boolean;
+  alertAt?: string | null;
+}
+
 export interface GuestbookUserRecord {
   email: string;
   nickname: string;
@@ -492,4 +523,108 @@ export async function listRecentFeedbacks(
     } catch {}
   }
   return records.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
+
+// ---------------------------------------------------------------------------
+// Pick Quality Downvote Feedback ("这篇不值 9 分") & Curator Telemetry KV
+// ---------------------------------------------------------------------------
+
+export const PICK_FEEDBACK_PREFIX = 'pick-feedback:';
+export const CURATOR_TELEMETRY_KEY = 'curator:last-run';
+export const CURATOR_HISTORY_KEY = 'curator:history';
+export const CURATOR_ALERT_KEY = 'curator:last-alert';
+
+export function sanitizePickFeedbackKey(pickId: string): string {
+  const safe = String(pickId || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+  return `${PICK_FEEDBACK_PREFIX}${safe || 'unknown'}`;
+}
+
+export async function recordPickDownvote(
+  kv: KVNamespaceLike | undefined,
+  input: { id: string; url: string; domain: string; title: string; sourceName?: string }
+): Promise<{ record: PickFeedbackRecord; kvKey: string; savedToKv: boolean }> {
+  const nowIso = new Date().toISOString();
+  const kvKey = sanitizePickFeedbackKey(input.id);
+
+  let existing: PickFeedbackRecord | null = null;
+  if (kv) {
+    try {
+      const raw = await kv.get(kvKey);
+      if (raw) existing = JSON.parse(raw) as PickFeedbackRecord;
+    } catch {}
+  }
+
+  const record: PickFeedbackRecord = {
+    id: input.id,
+    url: input.url,
+    domain: input.domain,
+    title: input.title,
+    sourceName: input.sourceName || existing?.sourceName || '',
+    count: (existing?.count || 0) + 1,
+    firstDownvotedAt: existing?.firstDownvotedAt || nowIso,
+    lastDownvotedAt: nowIso,
+  };
+
+  let savedToKv = false;
+  if (kv) {
+    try {
+      await kv.put(kvKey, JSON.stringify(record));
+      savedToKv = true;
+    } catch {
+      savedToKv = false;
+    }
+  }
+
+  return { record, kvKey, savedToKv };
+}
+
+export async function listPickFeedbacks(
+  kv: KVNamespaceLike | undefined,
+  limit = 50
+): Promise<Array<PickFeedbackRecord & { kvKey: string }>> {
+  if (!kv) return [];
+  const listed = await kv.list({ prefix: PICK_FEEDBACK_PREFIX, limit });
+  const records: Array<PickFeedbackRecord & { kvKey: string }> = [];
+  for (const k of listed.keys) {
+    const raw = await kv.get(k.name);
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw) as PickFeedbackRecord;
+      records.push({ ...parsed, kvKey: k.name });
+    } catch {}
+  }
+  return records.sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return (b.lastDownvotedAt || '').localeCompare(a.lastDownvotedAt || '');
+  });
+}
+
+export async function getCuratorTelemetry(kv: KVNamespaceLike | undefined): Promise<{
+  lastRun: CuratorTelemetrySnapshot | null;
+  history: CuratorTelemetrySnapshot[];
+  lastAlert: Record<string, unknown> | null;
+}> {
+  if (!kv) return { lastRun: null, history: [], lastAlert: null };
+  let lastRun: CuratorTelemetrySnapshot | null = null;
+  let history: CuratorTelemetrySnapshot[] = [];
+  let lastAlert: Record<string, unknown> | null = null;
+  try {
+    const [rawLast, rawHist, rawAlert] = await Promise.all([
+      kv.get(CURATOR_TELEMETRY_KEY),
+      kv.get(CURATOR_HISTORY_KEY),
+      kv.get(CURATOR_ALERT_KEY),
+    ]);
+    if (rawLast) lastRun = JSON.parse(rawLast) as CuratorTelemetrySnapshot;
+    if (rawHist) {
+      const parsed = JSON.parse(rawHist);
+      if (Array.isArray(parsed)) history = parsed as CuratorTelemetrySnapshot[];
+    }
+    if (rawAlert) lastAlert = JSON.parse(rawAlert) as Record<string, unknown>;
+  } catch {}
+  return { lastRun, history, lastAlert };
 }

@@ -115,6 +115,9 @@ const CHRONICLE_ERAS: ChronicleEra[] = [
 ];
 
 import vinylCatalog from '../data/vinyl-albums.json';
+import { getAllPickIssues } from '../lib/picks';
+
+const editionDates = getAllPickIssues().map((i) => i.date);
 
 interface VinylAlbum {
   id: string;
@@ -172,7 +175,7 @@ const defaultAlbum = VINYL_ALBUMS[utcDayNumber % Math.max(1, VINYL_ALBUMS.length
               alt={`${defaultAlbum.artist} — ${defaultAlbum.album}`}
               width="46"
               height="46"
-              loading="eager"
+              loading="lazy"
               decoding="async"
             />
             <span class="kw-vinyl-spindle"></span>
@@ -236,11 +239,16 @@ const defaultAlbum = VINYL_ALBUMS[utcDayNumber % Math.max(1, VINYL_ALBUMS.length
       </div>
     </section>
 
-    {/* Mini Bento Card 2: Current Month Calendar */}
-    <section class="kw-bento-card kw-calendar-card" id="kw-calendar-widget" aria-label="当月日历">
+    {/* Mini Bento Card 2: Current Month Calendar (clickable edition dates -> /editions/YYYY-MM-DD/) */}
+    <section
+      class="kw-bento-card kw-calendar-card"
+      id="kw-calendar-widget"
+      aria-label="当月日历与刊期归档"
+      data-edition-dates={JSON.stringify(editionDates)}
+    >
       <div class="kw-cal-head">
-        <span id="kw-cal-title" class="kw-cal-title">当月日历</span>
-        <span id="kw-cal-today-pill" class="kw-cal-today-pill mono">TODAY</span>
+        <a id="kw-cal-title" class="kw-cal-title" href="/editions/" title="翻看全部往期日历">当月日历</a>
+        <a id="kw-cal-today-pill" class="kw-cal-today-pill mono" href="/editions/" title="前往往期日历">TODAY</a>
       </div>
       <div class="kw-cal-weekdays mono" aria-hidden="true">
         <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>

@@ -30,6 +30,7 @@ import {
 import { handleAuthDelete, handleAuthGet, handleAuthPost } from '../functions/api/auth.ts';
 import { handleApiGate } from '../functions/api/_middleware.ts';
 import { FEEDBACK_RECIPIENT, handleFeedbackPost } from '../functions/api/feedback.ts';
+import { handlePickFeedbackPost } from '../functions/api/pick-feedback.ts';
 import { handleGuestbookRegisterPost } from '../functions/api/guestbook/register.ts';
 import { handleGuestbookNotesGet, handleGuestbookNotesPost } from '../functions/api/guestbook/notes.ts';
 import { handleGuestbookModerateGet } from '../functions/api/guestbook/moderate.ts';
@@ -52,12 +53,21 @@ import {
   selectSourceShard,
 } from '../workers/daily-curator/src/pipeline.ts';
 import {
+  buildBatchRubricPrompt,
   computeWeightedScore,
   EIGHT_DOMAINS,
+  scoreArticlesBatch,
   selectTopPicks,
   selectTopPicksByDomain,
   STRICT_SCORE_THRESHOLD,
 } from '../workers/daily-curator/src/scorer.ts';
+import {
+  createBudgetedFetch,
+  CURATOR_TELEMETRY_KEY,
+  executeContinuousCuration,
+  executeWatchdogCheck,
+  getBeijingIsoDate,
+} from '../workers/daily-curator/src/index.ts';
 import {
   buildDailyEditionJson,
   selectDailyCover,
@@ -208,10 +218,10 @@ function verifyDistBuild() {
   const CHROME_PAGES = new Set([
     'index.html',
     'library/index.html',
-    'about/index.html',
     'colophon/index.html',
     'writing/index.html',
     'picks/index.html',
+    'editions/index.html',
     'feedback/index.html',
   ]);
 
@@ -303,6 +313,9 @@ function verifyDistBuild() {
     { route: '/', file: path.join(DIST, 'index.html') },
     { route: '/writing/', file: path.join(DIST, 'writing', 'index.html') },
     { route: '/library/', file: path.join(DIST, 'library', 'index.html') },
+    { route: '/editions/', file: path.join(DIST, 'editions', 'index.html') },
+    { route: '/editions/2026-12-06/', file: path.join(DIST, 'editions', '2026-12-06', 'index.html') },
+    { route: '/editions/2026-12-05/', file: path.join(DIST, 'editions', '2026-12-05', 'index.html') },
     ...EIGHT_DOMAINS.map((d) => ({
       route: `/library/${d}/`,
       file: path.join(DIST, 'library', d, 'index.html'),
@@ -459,9 +472,10 @@ function verifyDistBuild() {
   }
 
   // Zero-conflict direct "阅读全文" links & ZERO <details> drawers across all public article listings
+  const DATE_JSON_RE = /^\d{4}-\d{2}-\d{2}\.json$/;
   const pickFiles = fs
     .readdirSync(path.join(ROOT, 'src', 'data', 'picks'))
-    .filter((f) => f.endsWith('.json'));
+    .filter((f) => DATE_JSON_RE.test(f));
   const validPickUrls = new Set();
   for (const pf of pickFiles) {
     const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', pf), 'utf8'));
@@ -473,6 +487,8 @@ function verifyDistBuild() {
   const listingPages = [
     'index.html',
     'library/index.html',
+    'editions/2026-12-06/index.html',
+    'editions/2026-12-05/index.html',
     ...EIGHT_DOMAINS.map((d) => `library/${d}/index.html`),
     'picks/index.html',
     'writing/index.html',
@@ -491,7 +507,6 @@ function verifyDistBuild() {
       const readLinkRe = /<a\b[^>]*class="[^"]*(?:kw-card-read-link|lw-read-link)[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
       let lm;
       let pickLinkCount = 0;
-      let writingLinkCount = 0;
       while ((lm = readLinkRe.exec(noScripts)) !== null) {
         const href = lm[1].replace(/&amp;/g, '&');
         const label = lm[2].replace(/<[^>]+>/g, '').trim();
@@ -501,7 +516,6 @@ function verifyDistBuild() {
             badReadLinks.push(`${lp}:pick(${label} -> ${href})`);
           }
         } else if (href.startsWith('/writing/')) {
-          writingLinkCount += 1;
           if (!label.includes('阅读全文')) {
             badReadLinks.push(`${lp}:writing(${label} -> ${href})`);
           }
@@ -511,9 +525,6 @@ function verifyDistBuild() {
       }
       if (pickLinkCount < validPickUrls.size) {
         badReadLinks.push(`${lp}:pickLinkCount=${pickLinkCount} < ${validPickUrls.size}`);
-      }
-      if (lp === 'index.html' && writingLinkCount < 1) {
-        badReadLinks.push(`${lp}:missing writing 阅读全文 links`);
       }
     }
     if (lp === 'writing/index.html' && !noScripts.includes('阅读全文 →')) {
@@ -532,26 +543,52 @@ function verifyDistBuild() {
     );
   }
 
-  // V7 Homepage Bento layout, Search bar, 4K Twin Peaks Angel Cinema Frame & Bottom Sticky-Note Guestbook Wall
-  const hasV7Homepage =
+  // V8 Homepage: Preload hero, Today's Edition + Archive Load More, 5D score bars, freshness badges, downvote btn, 0 sample posts on /
+  const hasV8Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    indexHtml.includes('/covers/twin-peaks-fwwm-angel-4k.webp') &&
-    indexHtml.includes('kw-profile-card') &&
-    indexHtml.includes('kw-clock-card') &&
-    indexHtml.includes('kw-vinyl-card') &&
-    indexHtml.includes('kw-calendar-card') &&
-    indexHtml.includes('kw-bento-article') &&
-    indexHtml.includes('is-media-right') &&
-    indexHtml.includes('id="kw-pagination"') &&
+    indexHtml.includes('rel="preload" as="image" href="/covers/twin-peaks-fwwm-angel-1080.webp"') &&
+    indexHtml.includes('fetchpriority="high"') &&
+    indexHtml.includes('id="today-edition"') &&
+    indexHtml.includes('Curated NO. 002') &&
+    indexHtml.includes('本期共约') &&
+    indexHtml.includes('href="/editions/"') &&
+    indexHtml.includes('id="kw-load-more-btn"') &&
+    indexHtml.includes('data-feed-score="9.0-9.4"') &&
+    indexHtml.includes('data-feed-score="9.5+"') &&
+    indexHtml.includes('kw-dim-bars') &&
+    indexHtml.includes('kw-fresh-badge') &&
+    indexHtml.includes('data-pick-downvote') &&
+    indexHtml.includes('id="kw-scroll-progress-bar"') &&
+    !indexHtml.includes('swiss-grids-and-warm-paper') &&
+    !indexHtml.includes('notes-on-the-small-web-radar') &&
     indexHtml.includes('id="guestbook"') &&
-    indexHtml.includes('留言墙') &&
-    indexHtml.includes('id="kw-guestbook-form"') &&
-    indexHtml.includes('kw-sticky-note');
-  if (hasV7Homepage) {
-    pass('V7 Homepage Bento 3-column shell, live search, Twin Peaks 4K frame, alternating cards & bottom sticky-note 留言墙 verified');
+    indexHtml.includes('id="kw-guestbook-form"');
+  if (hasV8Homepage) {
+    pass('V8 Homepage verified: Today’s Edition + Archive Load More, 5D bars, freshness badges, downvote btn, hero preload & 0 sample posts on /');
   } else {
-    fail('V7 Homepage markup', 'Missing one or more V7 Bento/Search/Twin Peaks/Guestbook elements in dist/index.html');
+    fail('V8 Homepage markup', 'Missing one or more V8 elements or sample articles leaked onto dist/index.html');
+  }
+
+  // V8 Cloudflare Pages _headers cache policy verification
+  const headersPath = path.join(DIST, '_headers');
+  if (fs.existsSync(headersPath)) {
+    const hText = fs.readFileSync(headersPath, 'utf8');
+    const headersOk =
+      hText.includes('/_astro/*') &&
+      hText.includes('/covers/*') &&
+      hText.includes('/mural/*') &&
+      hText.includes('/vinyl/*') &&
+      hText.includes('/fonts/*') &&
+      hText.includes('public, max-age=31536000, immutable') &&
+      hText.includes('public, max-age=300, stale-while-revalidate=3600') &&
+      hText.includes('/studio') &&
+      hText.includes('/api/*') &&
+      hText.includes('Cache-Control: no-store');
+    if (headersOk) pass('Cloudflare Pages public/_headers edge cache & private no-store rules verified');
+    else fail('public/_headers rules', 'Missing required immutable or no-store directives');
+  } else {
+    fail('dist/_headers presence', 'Missing public/_headers in built dist/');
   }
 
   // V8 VINYL MOOD RYM/AOTY widget markup verification
@@ -571,9 +608,18 @@ function verifyDistBuild() {
     fail('VINYL MOOD HTML markup', 'Missing RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
   }
 
-  // Verify hidden backend feed endpoints remain valid & updated to 智站-Be wise up
-  for (const xmlRel of ['rss.xml', path.join('picks', 'rss.xml')]) {
+  // Verify hidden backend feed endpoints + all 8 domain RSS 2.0 feeds
+  const rssTargets = [
+    'rss.xml',
+    path.join('picks', 'rss.xml'),
+    ...EIGHT_DOMAINS.map((d) => path.join('rss', `${d}.xml`)),
+  ];
+  for (const xmlRel of rssTargets) {
     const p = path.join(DIST, xmlRel);
+    if (!fs.existsSync(p)) {
+      fail(`RSS 2.0 file present: /${xmlRel.replace(/\\/g, '/')}`, 'missing');
+      continue;
+    }
     const xml = fs.readFileSync(p, 'utf8');
     const valid =
       xml.startsWith('<?xml version="1.0"') &&
@@ -582,8 +628,17 @@ function verifyDistBuild() {
       /<item>[\s\S]*<\/item>/.test(xml) &&
       /<\/rss>\s*$/.test(xml) &&
       xml.includes('智站-Be wise up');
-    if (valid) pass(`Hidden backend RSS 2.0 valid & branded: /${xmlRel.replace(/\\/g, '/')}`);
-    else fail(`Hidden backend RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS or missing brand');
+    if (valid) pass(`RSS 2.0 valid & branded: /${xmlRel.replace(/\\/g, '/')}`);
+    else fail(`RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS or missing brand');
+  }
+
+  // Verify /about/ lists all 8 domain RSS feeds while keeping Header/Sidebar/Footer clean
+  const aboutHtml = fs.readFileSync(path.join(DIST, 'about', 'index.html'), 'utf8');
+  const all8FeedsListed = EIGHT_DOMAINS.every((d) => aboutHtml.includes(`/rss/${d}.xml`));
+  if (all8FeedsListed && aboutHtml.includes('/writing/swiss-grids-and-warm-paper/')) {
+    pass('/about/ lists all 8 domain RSS feeds & design-note essay links while keeping nav pure');
+  } else {
+    fail('/about/ feed & design-note links', 'Missing one or more /rss/<domain>.xml or design-note links');
   }
 
   try {
@@ -1006,16 +1061,29 @@ async function mapConcurrent(items, limit, fn) {
 }
 
 async function verifyLibraryPicks() {
-  console.log('\n[4/7] Curated Library 8×10 = 80 Articles Live HTTP 200 & Rubric Verification');
+  console.log('\n[4/7] Curated Library Editions (NO. 001 + NO. 002) Live HTTP 200 & Rubric Verification');
   const picksDir = path.join(ROOT, 'src', 'data', 'picks');
-  const files = fs.readdirSync(picksDir).filter((f) => f.endsWith('.json'));
-  assert.ok(files.length >= 1, 'At least one picks issue JSON required');
+  const DATE_JSON_RE = /^\d{4}-\d{2}-\d{2}\.json$/;
+  const files = fs.readdirSync(picksDir).filter((f) => DATE_JSON_RE.test(f)).sort();
+  assert.ok(files.length >= 2, 'At least two dated picks editions required (2026-12-05 + 2026-12-06)');
+
+  // Verify latest-index.json
+  const indexPath = path.join(picksDir, 'latest-index.json');
+  if (fs.existsSync(indexPath)) {
+    const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
+    if (idx.latestDate === '2026-12-06' && idx.totalPicks === 88 && Array.isArray(idx.historicalUrls) && idx.historicalUrls.length >= 88) {
+      pass('src/data/picks/latest-index.json valid single-fetch index', `latestDate=${idx.latestDate}, totalPicks=${idx.totalPicks}`);
+    } else {
+      fail('latest-index.json schema', JSON.stringify({ latestDate: idx.latestDate, totalPicks: idx.totalPicks }));
+    }
+  } else {
+    fail('latest-index.json missing');
+  }
 
   for (const file of files) {
     const issue = JSON.parse(fs.readFileSync(path.join(picksDir, file), 'utf8'));
     const picks = issue.picks || [];
 
-    // Check exact 8 x 10 = 80 + uniqueness + mainstream/indie balance
     const seen = new Set();
     const dupes = [];
     const perDomain = new Map(EIGHT_DOMAINS.map((d) => [d, { total: 0, mainstream: 0, indie: 0 }]));
@@ -1032,25 +1100,34 @@ async function verifyLibraryPicks() {
       }
     }
 
-    if (picks.length === 80 && dupes.length === 0) {
-      pass(`Issue ${file}: exact 80 unique articles (0 duplicate URLs)`);
-    } else {
-      fail(`Issue ${file} count/uniqueness`, `count=${picks.length}, dupes=${dupes.length}`);
-    }
-
-    let domainBalanceOk = true;
-    const summaryParts = [];
-    for (const d of EIGHT_DOMAINS) {
-      const b = perDomain.get(d);
-      summaryParts.push(`${d}:${b.total}(M${b.mainstream}/I${b.indie})`);
-      if (b.total !== 10 || b.mainstream < 1 || b.indie < 1) {
-        domainBalanceOk = false;
+    if (file === '2026-12-05.json') {
+      if (picks.length === 80 && dupes.length === 0) {
+        pass(`Issue ${file}: exact 80 unique articles (0 duplicate URLs)`);
+      } else {
+        fail(`Issue ${file} count/uniqueness`, `count=${picks.length}, dupes=${dupes.length}`);
       }
-    }
-    if (domainBalanceOk) {
-      pass('8 domains × exact 10 articles with mainstream+indie mix', summaryParts.join(', '));
-    } else {
-      fail('8 domains × 10 balance', summaryParts.join(', '));
+      let domainBalanceOk = true;
+      const summaryParts = [];
+      for (const d of EIGHT_DOMAINS) {
+        const b = perDomain.get(d);
+        summaryParts.push(`${d}:${b.total}(M${b.mainstream}/I${b.indie})`);
+        if (b.total !== 10 || b.mainstream < 1 || b.indie < 1) {
+          domainBalanceOk = false;
+        }
+      }
+      if (domainBalanceOk) {
+        pass('Founding issue 2026-12-05: 8 domains × exact 10 articles with mainstream+indie mix', summaryParts.join(', '));
+      } else {
+        fail('Founding issue 8 domains × 10 balance', summaryParts.join(', '));
+      }
+    } else if (file === '2026-12-06.json') {
+      const zhCount = picks.filter((p) => /[\u4e00-\u9fff]/.test(p.title)).length;
+      const enCount = picks.length - zhCount;
+      if (picks.length === 8 && dupes.length === 0 && zhCount >= 3 && enCount >= 4) {
+        pass(`Issue ${file} (NO. 002): exact 8 unique articles (${zhCount} ZH + ${enCount} EN)`);
+      } else {
+        fail(`Issue ${file} NO. 002 balance`, `count=${picks.length}, zh=${zhCount}, en=${enCount}, dupes=${dupes.length}`);
+      }
     }
 
     const results = await mapConcurrent(picks, 12, async (pick) => {
@@ -1067,10 +1144,10 @@ async function verifyLibraryPicks() {
     );
 
     if (failedLive.length === 0) {
-      pass(`Live external link & >9.0 Rubric verification: ${passedLive.length}/${picks.length} HTTP 200`);
+      pass(`Issue ${file} live external link & >9.0 Rubric verification: ${passedLive.length}/${picks.length} HTTP 200`);
     } else {
       fail(
-        `Live external link & >9.0 Rubric verification: ${passedLive.length}/${picks.length}`,
+        `Issue ${file} live external link & >9.0 Rubric verification: ${passedLive.length}/${picks.length}`,
         `${failedLive.length} failed`
       );
       for (const r of failedLive) {
@@ -1126,15 +1203,16 @@ async function verifySeedSources() {
     .join(', ');
   const rate = ((alive.length / results.length) * 100).toFixed(1);
 
-  if (alive.length >= 75 && Object.keys(dist).length === 8 && allDomainsMixed) {
+  const zhAlive = alive.filter((r) => r.src.lang === 'zh');
+  if (alive.length >= 90 && zhAlive.length >= 10 && Object.keys(dist).length === 8 && allDomainsMixed) {
     pass(
-      `Seed RSS survival: ${alive.length}/${results.length} (${rate}%) [mainstream=${tierDist.mainstream}, indie=${tierDist.indie}]`,
+      `Seed RSS survival: ${alive.length}/${results.length} (${rate}%) [mainstream=${tierDist.mainstream}, indie=${tierDist.indie}, zh=${zhAlive.length}]`,
       `8 mixed domains [${distStr}]`
     );
   } else {
     fail(
       `Seed RSS survival: ${alive.length}/${results.length} (${rate}%)`,
-      `domains=${Object.keys(dist).length} allMixed=${allDomainsMixed} [${distStr}]`
+      `domains=${Object.keys(dist).length} zhAlive=${zhAlive.length} allMixed=${allDomainsMixed} [${distStr}]`
     );
   }
   if (dead.length > 0) {
@@ -1471,7 +1549,8 @@ async function runUnitTests() {
     providerUsed: 'test',
   });
 
-  // Case 1: duplicate URL (with UTM tracking params) + below-9.0 + above-9.0-but-below-domain-floor => NO CHANGE
+  // Case 1: duplicate URL (with UTM tracking params) + below-9.0 => NO CHANGE;
+  // V8 admission rule: unseen >9.0 essay in a domain < 25 IS admitted directly (no deadlock!)
   const noChangeRes = mergeAndUpgradeLibrary({
     existingPicks: existing80,
     historicalUrls: new Set([existingUrl, 'https://historic.example/already-seen']),
@@ -1479,7 +1558,6 @@ async function runUnitTests() {
       makeCand('psychology', `${existingUrl}?utm_source=rss&ref=hn`, 'Dup Existing', 9.95),
       makeCand('psychology', 'http://historic.example/already-seen/', 'Dup Historical', 9.95),
       makeCand('psychology', 'https://new.example/sub9', 'Sub Nine Essay', 8.95),
-      makeCand('psychology', 'https://new.example/not-better', 'Not Better Than Domain Floor', Number((psychMinScore - 0.01).toFixed(2))),
     ],
     date: '2026-12-06',
     maxPerDomain: 25,
@@ -1490,15 +1568,14 @@ async function runUnitTests() {
   assert.equal(noChangeRes.mergedPicks.length, 80);
   assert.equal(noChangeRes.skippedDuplicate, 2);
   assert.equal(noChangeRes.skippedBelowThreshold, 1);
-  assert.equal(noChangeRes.skippedNotBetterThanDomainFloor, 1);
 
-  // Case 2: genuinely better unseen essay (>9.0 & >domain floor) gets appended without losing existing 80
-  const betterScore = Math.min(9.95, Number((psychMinScore + 0.15).toFixed(2)));
+  // Case 2: V8 unblocked admission — unseen >9.0 essay when domain has 10 (< 25) is admitted even if <= domain's lowest score!
+  const belowMinButAbove9 = Math.max(9.05, Number((psychMinScore - 0.05).toFixed(2)));
   const appendRes = mergeAndUpgradeLibrary({
     existingPicks: existing80,
     historicalUrls: new Set(existing80.map((p) => p.url)),
     candidates: [
-      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', betterScore),
+      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', belowMinButAbove9),
     ],
     date: '2026-12-06',
     maxPerDomain: 25,
@@ -2151,6 +2228,176 @@ async function runUnitTests() {
   assert.equal(silentVinylReport.changed, false);
   assert.equal(silentVinylReport.added.length, 0);
   pass('Worker vinyl-curator unit tests passed (dedupe, AOTY/RYM URLs, >9.0 threshold, 60-cap & silent skip)');
+
+  // 6i. V8 Pick Feedback API (POST /api/pick-feedback) + Studio Telemetry + Batch Gemini Scoring + Worker Dry-Run Self-Check
+  const v8Kv = createMockKV();
+  const pickFbEnv = { COMMUNITY_KV: v8Kv, PUBLISH_TOKEN: secret };
+
+  // Public middleware allows POST /api/pick-feedback without auth
+  const pickFbGateRes = await handleApiGate(
+    new Request('https://kraftwerk.site/api/pick-feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        id: '2026-12-06-07-ruanyifeng-com',
+        url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
+        domain: 'emerging',
+        title: 'Test Downvoted Essay',
+        sourceName: 'Test Source',
+      }),
+    }),
+    pickFbEnv,
+    () =>
+      handlePickFeedbackPost(
+        new Request('https://kraftwerk.site/api/pick-feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+          body: JSON.stringify({
+            id: '2026-12-06-07-ruanyifeng-com',
+            url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
+            domain: 'emerging',
+            title: 'Test Downvoted Essay',
+            sourceName: 'Test Source',
+          }),
+        }),
+        pickFbEnv
+      )
+  );
+  assert.equal(pickFbGateRes.status, 200);
+  assert.equal(pickFbGateRes.headers.get('Cache-Control'), 'no-store');
+  const pickFbData1 = await pickFbGateRes.json();
+  assert.equal(pickFbData1.ok, true);
+  assert.equal(pickFbData1.count, 1);
+
+  // Second downvote increments count to 2
+  const pickFbRes2 = await handlePickFeedbackPost(
+    new Request('https://kraftwerk.site/api/pick-feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({
+        id: '2026-12-06-07-ruanyifeng-com',
+        url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
+        domain: 'emerging',
+        title: 'Test Downvoted Essay',
+        sourceName: 'Test Source',
+      }),
+    }),
+    pickFbEnv
+  );
+  const pickFbData2 = await pickFbRes2.json();
+  assert.equal(pickFbData2.count, 2);
+
+  // Batch Gemini scoring: 6 candidates -> EXACTLY 1 API request + calibration prompt includes downvoted title
+  const batchCandidates = Array.from({ length: 6 }, (_, i) => ({
+    url: `https://example.org/essay-${i}`,
+    title: `Empirical Essay ${i}`,
+    author: 'Author',
+    sourceName: 'Journal',
+    domain: 'emerging',
+    tier: 'indie',
+    publishedAt: '2026-12-06',
+    text: 'Empirical longform analysis with primary archival data and rigorous methodology. '.repeat(25),
+  }));
+  const calibPrompt = buildBatchRubricPrompt(batchCandidates, [
+    { title: 'Test Downvoted Essay', sourceName: 'Test Source', domain: 'emerging', count: 2 },
+  ]);
+  assert.ok(calibPrompt.includes('Test Downvoted Essay'), 'Calibration prompt must inject downvoted pick sample');
+
+  let geminiCalls = 0;
+  const batchScoreOut = await scoreArticlesBatch(
+    batchCandidates,
+    { provider: 'gemini', apiKey: 'mock-key', model: 'gemini-2.5-flash' },
+    {
+      batchSize: 6,
+      calibrationSamples: [{ title: 'Test Downvoted Essay', count: 2 }],
+      fetchImpl: async () => {
+        geminiCalls += 1;
+        const arr = batchCandidates.map((_, idx) => ({
+          index: idx,
+          breakdown: { originality: 9.4, evidence: 9.5, precision: 9.3, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: `第 ${idx + 1} 篇深度导读。`,
+          excerpt: 'Primary empirical quote.',
+        }));
+        return new Response(
+          JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(arr) }] } }] }),
+          { status: 200 }
+        );
+      },
+    }
+  );
+  assert.equal(geminiCalls, 1, '6 candidates must consume exactly 1 Gemini batch API request');
+  assert.equal(batchScoreOut.scored.length, 6);
+  assert.ok(batchScoreOut.scored.every((s) => s.score > 9.0));
+  pass('V8 Batch Gemini scorer (6 essays -> 1 API call) & reader downvote calibration injection verified');
+
+  // Subrequest budget tracker strictly caps at 30
+  const budgetTracker = createBudgetedFetch(async () => new Response('ok'), 3);
+  await budgetTracker.fetch('https://example.com/1');
+  await budgetTracker.fetch('https://example.com/2');
+  await budgetTracker.fetch('https://example.com/3');
+  assert.equal(budgetTracker.getUsed(), 3);
+  await assert.rejects(() => budgetTracker.fetch('https://example.com/4'), /Subrequest budget exhausted/);
+
+  // Worker Dry-Run Self-Check (executes real 12-shard rolling pipeline with mocked HTTP + KV telemetry)
+  let mockFeedSeq = 0;
+  const dryRunResult = await executeContinuousCuration(
+    {
+      COMMUNITY_KV: v8Kv,
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '4',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+      SCORE_THRESHOLD: '9.0',
+    },
+    {
+      dryRun: true,
+      overrideShardIndex: 1,
+      nowMs: Date.parse('2026-12-06T01:00:00Z'),
+      fetchImpl: async () => {
+        mockFeedSeq += 1;
+        const body = 'Empirical archive manuscript dataset experiment ledger benchmark latency paradox counterintuitive hypothesis mechanism structural equilibrium taxonomy history economics cognitive philosophy consciousness cinema engineering governance sovereignty. '.repeat(26);
+        const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Journal ${mockFeedSeq}</title><item><title>Deep Empirical Monograph #${mockFeedSeq}: Quantum Cryptography &amp; Institutions</title><link>https://deep-${mockFeedSeq}.example.org/quantum-archive-2026</link><pubDate>Sat, 06 Dec 2026 02:00:00 GMT</pubDate><description>${body}</description></item></channel></rss>`;
+        return new Response(xml, { status: 200 });
+      },
+    }
+  );
+  assert.equal(dryRunResult.ok, true);
+  assert.equal(dryRunResult.committed, false);
+  assert.ok(dryRunResult.subrequestsUsed <= 30, `Dry-run subrequests exceeded 30: ${dryRunResult.subrequestsUsed}`);
+  assert.ok(dryRunResult.discovery.scannedSources >= 8 && dryRunResult.discovery.scannedSources <= 14);
+  assert.ok(dryRunResult.discovery.evaluatedCandidates >= 5, `Expected >=5 evaluated candidates, got ${dryRunResult.discovery.evaluatedCandidates}`);
+  assert.ok(dryRunResult.discovery.merge.added.length >= 1, 'Expected >=1 qualified candidate in dry-run');
+  const storedTelemetryRaw = await v8Kv.get(CURATOR_TELEMETRY_KEY);
+  assert.ok(storedTelemetryRaw, 'Worker must persist curator:last-run telemetry into COMMUNITY_KV');
+  const storedTelemetry = JSON.parse(storedTelemetryRaw);
+  assert.equal(storedTelemetry.ok, true);
+  assert.equal(storedTelemetry.subrequestsUsed, dryRunResult.subrequestsUsed);
+
+  // Studio moderation endpoint surfaces BOTH pickFeedbacks AND curatorTelemetry
+  const studioModRes = await handleStudioModerationGet(
+    new Request('https://kraftwerk.site/api/studio/moderation', {
+      headers: { Authorization: `Bearer ${secret}` },
+    }),
+    pickFbEnv
+  );
+  assert.equal(studioModRes.status, 200);
+  const studioModData = await studioModRes.json();
+  assert.equal(studioModData.pickFeedbacks.length, 1);
+  assert.equal(studioModData.pickFeedbacks[0].count, 2);
+  assert.equal(studioModData.curatorTelemetry.lastRun.ok, true);
+
+  // 07:30 Beijing watchdog check
+  assert.equal(getBeijingIsoDate(Date.parse('2026-12-05T23:30:00Z')), '2026-12-06');
+  const watchdogOk = await executeWatchdogCheck(
+    { COMMUNITY_KV: v8Kv, SHARD_COUNT: '12' },
+    { nowMs: Date.parse('2026-12-05T23:30:00Z'), fetchImpl: async () => new Response('{}', { status: 200 }) }
+  );
+  assert.equal(watchdogOk.ok, true);
+  assert.equal(watchdogOk.reason, 'watchdog-fresh-ok');
+
+  pass(
+    'V8 Worker Dry-Run self-check, KV telemetry, 07:30 Beijing watchdog & /api/pick-feedback -> /studio loop verified',
+    `scannedSources=${dryRunResult.discovery.scannedSources}, evaluated=${dryRunResult.discovery.evaluatedCandidates}, selected=${dryRunResult.discovery.merge.added.length}, subrequests=${dryRunResult.subrequestsUsed}/30`
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -2575,7 +2822,7 @@ async function verifyHeadlessBrowser() {
         );
       });
       const visibleWritings = Array.from(document.querySelectorAll('.kw-bento-writing:not([hidden])'));
-      const allWritingLinksValid = visibleWritings.length > 0 && visibleWritings.every((card) => {
+      const allWritingLinksValid = visibleWritings.every((card) => {
         const a = card.querySelector('a.kw-card-read-link');
         return Boolean(
           a &&
@@ -2670,53 +2917,41 @@ async function verifyHeadlessBrowser() {
     assert.equal(pickHoverRes.withinViewport, true, 'Hover card must stay strictly within viewport bounds');
     assert.ok(pickHoverRes.overflowX <= 0, `Hover card caused horizontal overflow: ${pickHoverRes.overflowX}px`);
 
-    // Hover a personal writing Bento card -> verify section structure bar + reading depth visualization
-    const writingHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('.kw-bento-writing[data-feed-kind="writing"][data-hover-preview]:not([hidden])');
-      if (!target) return { ok: false, reason: 'no writing trigger' };
-      target.scrollIntoView({ behavior: 'instant', block: 'center' });
-      await new Promise((res) => setTimeout(res, 80));
-      const r = target.getBoundingClientRect();
-      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 270));
-      const card = document.getElementById('kw-hover-preview');
-      const cardRect = card ? card.getBoundingClientRect() : null;
-      const visible = Boolean(card && card.classList.contains('is-visible'));
-      const hasStructSvg = Boolean(card && card.querySelector('.kw-struct-svg'));
-      const sectionsCount = card ? card.querySelectorAll('.kw-writing-sections li').length : 0;
-      const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
-      const withinViewport = Boolean(
-        cardRect &&
-          cardRect.left >= 0 &&
-          cardRect.right <= window.innerWidth &&
-          cardRect.top >= 0 &&
-          cardRect.bottom <= window.innerHeight
-      );
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      return { ok: true, visible, hasStructSvg, sectionsCount, hasThumb, withinViewport };
-    })()`);
-    assert.equal(writingHoverRes.ok, true);
-    assert.equal(writingHoverRes.visible, true, 'Writing hover card must appear after >180ms');
-    assert.equal(writingHoverRes.hasStructSvg, true, 'Writing hover card must render section structure SVG');
-    assert.ok(writingHoverRes.sectionsCount >= 1, 'Writing hover card must list section headings');
-    assert.equal(writingHoverRes.hasThumb, true, 'Writing hover card must render cover or editorial SVG visual');
-    assert.equal(writingHoverRes.withinViewport, true, 'Writing hover card must stay within viewport');
-    pass(
-      'Headless Chrome Zero-Conflict Hover Preview & Direct "阅读全文" Links on / (0 <details>, pointer-events:none, wheel/click hide)',
-      `score=${pickHoverRes.scoreBadge}, radarLabels=${pickHoverRes.radarLabels}, writingSections=${writingHoverRes.sectionsCount}`
-    );
-
-    // V7 Real-Time Search, Embedded 4K Twin Peaks Frame, Alternating Bento Cards & Bottom Sticky-Note Guestbook Audit
-    const v7DomRes = await cdp.evaluate(`(async () => {
+    // V8 Homepage Today's Edition (8 picks) + Archive (20 initial + Load More) + Score Band Filter + 5D bars + Search + Sticky-Note Guestbook
+    const v8DomRes = await cdp.evaluate(`(async () => {
       const cinemaImg = document.querySelector('#kw-cinema-hero img');
       const clockText = (document.getElementById('kw-live-clock')?.textContent || '').trim();
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const stickyCount = document.querySelectorAll('#kw-sticky-grid .kw-sticky-note').length;
       const gbForm = Boolean(document.getElementById('kw-guestbook-form'));
-      const rightMediaCards = document.querySelectorAll('.kw-bento-article:not([hidden]).is-media-right').length;
-      const searchEl = document.getElementById('kw-site-search');
+      const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
+      const todayDuration = Boolean(document.querySelector('.kw-today-duration')?.textContent?.includes('本期共约'));
+      const firstCardDimBars = document.querySelectorAll('#kw-today-stream .kw-bento-pick:first-child .kw-dim-item').length;
+      const hasFreshBadge = Boolean(document.querySelector('.kw-fresh-badge'));
+      const hasDownvoteBtn = Boolean(document.querySelector('[data-pick-downvote]'));
+      const hasScrollProgress = Boolean(document.getElementById('kw-scroll-progress-bar'));
+      const initialArchiveVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
+      const loadMoreBtn = document.getElementById('kw-load-more-btn');
+      if (loadMoreBtn) loadMoreBtn.click();
+      await new Promise((r) => setTimeout(r, 60));
+      const afterLoadMoreVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
+
+      // Test score band filter (9.5+)
       const countEl = document.getElementById('frontpage-visible-count');
       const beforeCount = Number(countEl?.textContent || '0');
+      const btn95 = document.querySelector('[data-feed-score="9.5+"]');
+      if (btn95) btn95.click();
+      await new Promise((r) => setTimeout(r, 60));
+      const count95 = Number(countEl?.textContent || '0');
+      const all95Valid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
+        (el) => parseFloat(el.getAttribute('data-pick-score') || '0') >= 9.5
+      );
+      const btnAllScore = document.querySelector('[data-feed-score="all"]');
+      if (btnAllScore) btnAllScore.click();
+      await new Promise((r) => setTimeout(r, 60));
+
+      // Test real-time search
+      const searchEl = document.getElementById('kw-site-search');
       if (searchEl) {
         searchEl.value = '电影';
         searchEl.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2735,26 +2970,82 @@ async function verifyHeadlessBrowser() {
         calTodayValid: /^\\d{1,2}$/.test(calToday),
         stickyCount,
         gbForm,
-        rightMediaCards,
+        todayCards,
+        todayDuration,
+        firstCardDimBars,
+        hasFreshBadge,
+        hasDownvoteBtn,
+        hasScrollProgress,
+        initialArchiveVisible,
+        afterLoadMoreVisible,
         beforeCount,
+        count95,
+        all95Valid,
         filteredCount,
         restoredCount,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
-    assert.equal(v7DomRes.cinemaLoaded, true, 'Embedded Twin Peaks 4K still must load');
-    assert.equal(v7DomRes.clockValid, true, 'Left sidebar live digital clock must render HH : MM : SS');
-    assert.equal(v7DomRes.calTodayValid, true, 'Right rail monthly calendar must highlight today');
-    assert.ok(v7DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v7DomRes.stickyCount}`);
-    assert.equal(v7DomRes.gbForm, true, 'Guestbook composer form must exist');
-    assert.ok(v7DomRes.rightMediaCards >= 1, 'Alternating left/right Bento article cards must render');
+    assert.equal(v8DomRes.cinemaLoaded, true, 'Embedded Twin Peaks 4K still must load');
+    assert.equal(v8DomRes.clockValid, true, 'Left sidebar live digital clock must render HH : MM : SS');
+    assert.equal(v8DomRes.calTodayValid, true, 'Right rail monthly calendar must highlight today');
+    assert.equal(v8DomRes.todayCards, 8, `Today’s Edition must show 8 curated picks, got ${v8DomRes.todayCards}`);
+    assert.equal(v8DomRes.todayDuration, true, 'Today’s Edition must show estimated reading time');
+    assert.equal(v8DomRes.firstCardDimBars, 5, 'Every pick card must render all 5 dimension micro-bars');
+    assert.equal(v8DomRes.hasFreshBadge, true, 'Freshness badge (新/经典重读) must render');
+    assert.equal(v8DomRes.hasDownvoteBtn, true, 'One-click downvote button must render');
+    assert.equal(v8DomRes.hasScrollProgress, true, 'Top 2px reading progress bar must exist');
+    assert.equal(v8DomRes.initialArchiveVisible, 20, `Archive must show 20 items initially, got ${v8DomRes.initialArchiveVisible}`);
+    assert.equal(v8DomRes.afterLoadMoreVisible, 40, `Clicking Load More must expand 20 -> 40, got ${v8DomRes.afterLoadMoreVisible}`);
+    assert.ok(v8DomRes.count95 > 0 && v8DomRes.count95 < v8DomRes.beforeCount && v8DomRes.all95Valid, '9.5+ score band filter must accurately filter');
+    assert.ok(v8DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v8DomRes.stickyCount}`);
+    assert.equal(v8DomRes.gbForm, true, 'Guestbook composer form must exist');
     assert.ok(
-      v7DomRes.filteredCount > 0 && v7DomRes.filteredCount < v7DomRes.beforeCount && v7DomRes.restoredCount === v7DomRes.beforeCount,
-      `Real-time search filter failed: before=${v7DomRes.beforeCount}, filtered=${v7DomRes.filteredCount}, restored=${v7DomRes.restoredCount}`
+      v8DomRes.filteredCount > 0 && v8DomRes.filteredCount < v8DomRes.beforeCount && v8DomRes.restoredCount === v8DomRes.beforeCount,
+      `Real-time search filter failed: before=${v8DomRes.beforeCount}, filtered=${v8DomRes.filteredCount}, restored=${v8DomRes.restoredCount}`
     );
+    assert.ok(v8DomRes.overflowX <= 0, `Homepage horizontal overflow: ${v8DomRes.overflowX}px`);
     pass(
-      'Headless Chrome V7 Bento widgets, Twin Peaks frame, live search & bottom sticky-note 留言墙 verified',
-      `search ${v7DomRes.beforeCount}->${v7DomRes.filteredCount}->${v7DomRes.restoredCount}, stickyNotes=${v7DomRes.stickyCount}`
+      'Headless Chrome V8 Homepage verified: Today’s Edition (8) + Archive (20->40 Load More) + Score Band (9.5+) + 5D bars + Search + 0 overflow',
+      `today=8, archive=20->40, 9.5+=${v8DomRes.count95}, search=${v8DomRes.beforeCount}->${v8DomRes.filteredCount}->${v8DomRes.restoredCount}`
     );
+
+    // Check /editions/ and /editions/2026-12-06/ render cleanly with 0 overflow
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/editions/` });
+    await new Promise((r) => setTimeout(r, 450));
+    const editionsCheck = await cdp.evaluate(`({
+      publishedLinks: document.querySelectorAll('.kw-edition-cal-cell.is-published').length,
+      hasNo2: document.body.textContent.includes('NO. 002'),
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    })`);
+    assert.ok(editionsCheck.publishedLinks >= 2, 'Editions calendar must highlight >=2 published dates');
+    assert.equal(editionsCheck.hasNo2, true);
+    assert.ok(editionsCheck.overflowX <= 0, `/editions/ horizontal overflow: ${editionsCheck.overflowX}px`);
+    pass('Headless Chrome /editions/ calendar & published date links verified with 0 overflow');
+
+    // Hover personal writing card on /writing/
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/writing/` });
+    await new Promise((r) => setTimeout(r, 450));
+    const writingHoverRes = await cdp.evaluate(`(async () => {
+      const target = document.querySelector('.lw-writing-item[data-hover-preview]');
+      if (!target) return { ok: false, reason: 'no writing trigger on /writing/' };
+      target.scrollIntoView({ behavior: 'instant', block: 'center' });
+      await new Promise((res) => setTimeout(res, 80));
+      const r = target.getBoundingClientRect();
+      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
+      await new Promise((res) => setTimeout(res, 270));
+      const card = document.getElementById('kw-hover-preview');
+      const visible = Boolean(card && card.classList.contains('is-visible'));
+      const hasStructSvg = Boolean(card && card.querySelector('.kw-struct-svg'));
+      const sectionsCount = card ? card.querySelectorAll('.kw-writing-sections li').length : 0;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return { ok: true, visible, hasStructSvg, sectionsCount };
+    })()`);
+    assert.equal(writingHoverRes.ok, true);
+    assert.equal(writingHoverRes.visible, true);
+    assert.equal(writingHoverRes.hasStructSvg, true);
+    assert.ok(writingHoverRes.sectionsCount >= 1);
+    pass('Headless Chrome /writing/ personal essay hover structure preview verified');
 
     // Check /library/ page: 0 <details> drawers, all "阅读全文 ↗" links valid, hover preview works with pointer-events:none, 0 overflow
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
@@ -2762,7 +3053,7 @@ async function verifyHeadlessBrowser() {
     const libraryCheck = await cdp.evaluate(`(async () => {
       const detailsCount = document.querySelectorAll('details').length;
       const items = Array.from(document.querySelectorAll('.lw-pick-item:not([hidden])'));
-      const allValid = items.length >= 80 && items.every((item) => {
+      const allValid = items.length === 20 && items.every((item) => {
         const a = item.querySelector('a.lw-read-link');
         return Boolean(
           a &&

@@ -3696,9 +3696,485 @@ html.kw-cover-leaving .kw-cover {
   .kw-vinyl-disc,
   .kw-sticky-note,
   .kw-bento-article,
+  .kw-scroll-progress-bar,
   .lw-workspace .lw-sidebar,
   .lw-workspace .lw-feed-column {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   V8 Upgrades: Top Reading Progress Bar, 5D Micro-Bars, Freshness Badges,
+   Pick Downvote Action, Today's Edition Split, Score Band Filter,
+   Load More Button & Editions Calendar Archive
+   ========================================================================== */
+
+.kw-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 95;
+  pointer-events: none;
+  background: transparent;
+}
+
+.kw-scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* Search Bar + Score Band Joint Row */
+.kw-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.kw-search-row .kw-search-box {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.kw-score-band-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.kw-score-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.kw-score-btn:hover {
+  color: var(--ink);
+  background: var(--surface-hover, rgba(66, 108, 70, 0.08));
+}
+
+.kw-score-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Today's Edition Header (Section 1 on Homepage) */
+.kw-today-section {
+  margin-top: 1.35rem;
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-today-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.kw-today-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.kw-today-duration {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(66, 108, 70, 0.1);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.kw-today-heading {
+  margin: 0;
+  font-size: clamp(1.32rem, 2.3vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.kw-today-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(66, 108, 70, 0.26);
+  background: var(--surface);
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.kw-today-calendar-link:hover {
+  background: rgba(66, 108, 70, 0.08);
+  border-color: var(--accent);
+}
+
+.kw-today-intro {
+  margin: 0 0 1.15rem;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.kw-archive-section {
+  margin-top: 1.6rem;
+}
+
+/* Freshness Badges: 新 (Sage) vs 经典重读 (Warm Archival Bronze) */
+.kw-fresh-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.kw-fresh-badge.is-new {
+  background: rgba(66, 108, 70, 0.13);
+  color: #2f5733;
+  border: 1px solid rgba(66, 108, 70, 0.28);
+}
+
+.kw-fresh-badge.is-classic {
+  background: rgba(154, 107, 63, 0.13);
+  color: #7c4f21;
+  border: 1px solid rgba(154, 107, 63, 0.3);
+}
+
+:root[data-theme='dark'] .kw-fresh-badge.is-new {
+  background: rgba(95, 155, 101, 0.18);
+  color: #9ed4a3;
+  border-color: rgba(95, 155, 101, 0.35);
+}
+
+:root[data-theme='dark'] .kw-fresh-badge.is-classic {
+  background: rgba(212, 163, 106, 0.16);
+  color: #e4bd8b;
+  border-color: rgba(212, 163, 106, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-fresh-badge.is-new {
+    background: rgba(95, 155, 101, 0.18);
+    color: #9ed4a3;
+    border-color: rgba(95, 155, 101, 0.35);
+  }
+  :root:not([data-theme='light']) .kw-fresh-badge.is-classic {
+    background: rgba(212, 163, 106, 0.16);
+    color: #e4bd8b;
+    border-color: rgba(212, 163, 106, 0.34);
+  }
+}
+
+/* 5-Dimension Compact Score Micro-Bars */
+.kw-dim-bars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.72rem;
+  margin: 0.48rem 0 0.62rem;
+  padding: 0.32rem 0;
+  border-top: 1px dashed rgba(128, 128, 120, 0.18);
+}
+
+.kw-dim-bars.is-compact {
+  margin: 0.36rem 0 0.45rem;
+  gap: 0.28rem 0.65rem;
+}
+
+.kw-dim-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.7rem;
+  color: var(--ink-muted, var(--ink-secondary));
+  line-height: 1.2;
+}
+
+.kw-dim-label {
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.kw-dim-track {
+  display: inline-block;
+  width: 30px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(128, 128, 120, 0.2);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.kw-dim-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.kw-dim-val {
+  font-size: 0.68rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card Footer Actions & Minimal "这篇不值 9 分" Button */
+.kw-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.kw-downvote-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted, var(--ink-secondary));
+  font-size: 0.72rem;
+  padding: 0.18rem 0.48rem;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0.78;
+  transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.kw-downvote-btn:hover:not(:disabled) {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--rule);
+  background: rgba(128, 128, 120, 0.08);
+}
+
+.kw-downvote-btn.is-voted,
+.kw-downvote-btn:disabled {
+  opacity: 0.92;
+  color: var(--accent);
+  border-color: rgba(66, 108, 70, 0.28);
+  background: rgba(66, 108, 70, 0.08);
+  cursor: default;
+}
+
+/* Load More Button */
+.kw-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.35rem;
+}
+
+.kw-load-more-wrap[hidden] {
+  display: none;
+}
+
+.kw-load-more-btn {
+  appearance: none;
+  padding: 0.62rem 1.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.kw-load-more-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(66, 108, 70, 0.06);
+  transform: translateY(-1px);
+}
+
+/* Right Rail Calendar Clickable Edition Links */
+.kw-cal-head a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.kw-cal-head a:hover {
+  color: var(--accent);
+}
+
+.kw-cal-day.is-edition {
+  position: relative;
+  text-decoration: none;
+  color: var(--accent);
+  font-weight: 700;
+  background: rgba(66, 108, 70, 0.14);
+  border-radius: 6px;
+}
+
+.kw-cal-day.is-edition:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.kw-cal-day.is-edition.is-today {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Editions Calendar Archive Page (/editions/) */
+.kw-editions-calendars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 1.2rem;
+}
+
+.kw-edition-cal-card {
+  padding: 1.05rem 1.15rem;
+}
+
+.kw-edition-cal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.kw-edition-cal-month {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.kw-edition-cal-weekdays,
+.kw-edition-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+  text-align: center;
+}
+
+.kw-edition-cal-weekdays {
+  font-size: 0.7rem;
+  color: var(--ink-muted, var(--ink-secondary));
+  margin-bottom: 0.35rem;
+}
+
+.kw-edition-cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  border: 1px solid transparent;
+}
+
+.kw-edition-cal-cell.is-empty {
+  visibility: hidden;
+}
+
+.kw-edition-cal-cell.is-published {
+  text-decoration: none;
+  background: rgba(66, 108, 70, 0.12);
+  border-color: rgba(66, 108, 70, 0.32);
+  color: var(--accent);
+  font-weight: 600;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.kw-edition-cal-cell.is-published:hover {
+  background: var(--accent);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.kw-edition-day-num {
+  line-height: 1.15;
+}
+
+.kw-edition-day-meta {
+  font-size: 0.56rem;
+  opacity: 0.86;
+  line-height: 1.1;
+}
+
+.kw-edition-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 1.35rem;
+}
+
+.kw-edition-pager .kw-page-btn {
+  text-decoration: none;
+}
+
+.kw-edition-pager .kw-page-btn.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 680px) {
+  .kw-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kw-score-band-group {
+    justify-content: space-between;
+  }
+
+  .kw-score-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .kw-dim-track {
+    width: 24px;
   }
 }

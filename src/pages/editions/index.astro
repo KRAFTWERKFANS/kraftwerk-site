@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { estimateIssueReadingMinutes, getAllPickIssues } from '../../lib/picks';
+import { SITE } from '../../lib/site';
+
+const issues = getAllPickIssues();
+const issueByDate = new Map(issues.map((i) => [i.date, i]));
+
+interface MonthCalendar {
+  key: string;
+  year: number;
+  monthIndex: number;
+  label: string;
+  leadingEmpty: number;
+  days: Array<{ day: number; iso: string; issue?: (typeof issues)[number] }>;
+}
+
+const monthKeys = Array.from(
+  new Set(issues.map((i) => i.date.slice(0, 7)))
+).sort((a, b) => b.localeCompare(a));
+
+const calendars: MonthCalendar[] = monthKeys.map((key) => {
+  const [yStr, mStr] = key.split('-');
+  const year = Number(yStr);
+  const monthIndex = Number(mStr) - 1;
+  const firstDow = (new Date(Date.UTC(year, monthIndex, 1)).getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+  const days: MonthCalendar['days'] = [];
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    days.push({ day: d, iso, issue: issueByDate.get(iso) });
+  }
+  return {
+    key,
+    year,
+    monthIndex,
+    label: `${year} 年 ${monthIndex + 1} 月`,
+    leadingEmpty: firstDow,
+    days,
+  };
+});
+---
+
+<BaseLayout
+  title={`往期日历 Editions — ${SITE.name}`}
+  description={`${SITE.name} 每日精选按期归档日历：高亮显示所有已发布刊期日期，点击直达对应期号完整列表。`}
+  showHistoryRail={true}
+>
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div style="margin-bottom: 0.6rem; font-size: 0.82rem;">
+        <a href="/" class="muted" style="text-decoration: none;">← 返回首页今日一期</a>
+      </div>
+
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span>往期日历 · Editions</span>
+          <span class="lw-section-sub">共 {issues.length} 期归档</span>
+        </h1>
+        <a class="lw-section-more" href="/library/">浏览全部精选文库 →</a>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1.2rem; font-size: 0.9rem; line-height: 1.65;">
+        日历中高亮标注的日期代表当日已产出新一期精选刊号，点击日期即可直达对应归档页查看当期全部高分文章与预计阅读时长。
+      </p>
+
+      <div class="kw-editions-calendars">
+        {
+          calendars.map((cal) => (
+            <section class="kw-bento-card kw-edition-cal-card" aria-label={`${cal.label} 刊期日历`}>
+              <div class="kw-edition-cal-head">
+                <h2 class="kw-edition-cal-month">{cal.label}</h2>
+                <span class="mono muted" style="font-size: 0.76rem;">
+                  {cal.days.filter((d) => Boolean(d.issue)).length} 期已发布
+                </span>
+              </div>
+
+              <div class="kw-edition-cal-weekdays mono" aria-hidden="true">
+                <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+              </div>
+
+              <div class="kw-edition-cal-grid mono">
+                {Array.from({ length: cal.leadingEmpty }).map(() => (
+                  <span class="kw-edition-cal-cell is-empty" aria-hidden="true" />
+                ))}
+                {cal.days.map((cell) =>
+                  cell.issue ? (
+                    <a
+                      class="kw-edition-cal-cell is-published"
+                      href={`/editions/${cell.iso}/`}
+                      title={`${cell.issue.issueNumber} · ${cell.iso}（${cell.issue.picks.length} 篇）`}
+                    >
+                      <span class="kw-edition-day-num">{cell.day}</span>
+                      <span class="kw-edition-day-meta">{cell.issue.issueNumber}</span>
+                    </a>
+                  ) : (
+                    <span class="kw-edition-cal-cell">{cell.day}</span>
+                  )
+                )}
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="lw-section" aria-labelledby="editions-list-heading">
+      <div class="lw-section-head">
+        <h2 id="editions-list-heading" class="lw-section-title">
+          <span>全部刊期目录 · All Issues</span>
+        </h2>
+      </div>
+
+      <div class="lw-list-box">
+        {
+          issues.map((issue) => {
+            const mins = estimateIssueReadingMinutes(issue);
+            return (
+              <a class="lw-row" href={`/editions/${issue.date}/`}>
+                <span class="lw-row-score">{issue.issueNumber}</span>
+                <span class="lw-row-title-wrap">
+                  <span class="lw-row-title">{issue.editionTitle}</span>
+                  <span class="lw-domain-chip">{issue.picks.length} 篇</span>
+                  <span class="lw-tier-chip is-indie">约 {mins} 分钟</span>
+                </span>
+                <span class="lw-row-meta mono">
+                  <time datetime={issue.date}>{issue.date}</time>
+                </span>
+              </a>
+            );
+          })
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

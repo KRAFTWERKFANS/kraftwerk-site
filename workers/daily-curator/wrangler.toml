@@ -2,9 +2,13 @@ name = "kraftwerk-daily-curator"
 main = "src/index.ts"
 compatibility_date = "2025-05-01"
 
-# V5 Continuous 24/7 Discovery: every 2 hours (12 rolling shard cycles/day)
+# V8 Continuous 24/7 Discovery (12 rolling shards/day) + 07:30 Beijing (23:30 UTC) freshness watchdog
 [triggers]
-crons = ["0 */2 * * *"]
+crons = ["0 */2 * * *", "30 23 * * *"]
+
+[[kv_namespaces]]
+binding = "COMMUNITY_KV"
+id = "949daac7fab049159fdc8377d6157984"
 
 [vars]
 GITHUB_REPO = "KRAFTWERKFANS/kraftwerk-site"
@@ -14,10 +18,12 @@ LLM_PROVIDER = "gemini"
 LLM_MODEL = "gemini-2.5-flash"
 LLM_BASE_URL = "https://api.openai.com/v1"
 SCORE_THRESHOLD = "9.0"
-SHARD_COUNT = "6"
+SHARD_COUNT = "12"
 MAX_PICKS_PER_DOMAIN = "25"
 MIN_PICKS_PER_DOMAIN = "10"
 MAX_CANDIDATES_PER_CYCLE = "12"
+MAX_HTML_FETCHES = "4"
+MAX_SUBREQUESTS_PER_CYCLE = "30"
 ENABLE_WIKIMEDIA_DISCOVERY = "false"
 
 # Configure secrets via `wrangler secret put`:

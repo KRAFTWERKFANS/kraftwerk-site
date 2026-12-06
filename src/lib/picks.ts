@@ -59,14 +59,17 @@ function canonicalizePickUrl(rawUrl: string): string {
   }
 }
 
+const DATE_ISSUE_PATH_RE = /\/\d{4}-\d{2}-\d{2}\.json$/;
+
 const issueModules = import.meta.glob<DailyPickIssue>('../data/picks/*.json', {
   eager: true,
   import: 'default',
 });
 
 export function getAllPickIssues(): DailyPickIssue[] {
-  return Object.values(issueModules)
-    .map((issue) => ({
+  return Object.entries(issueModules)
+    .filter(([filePath, issue]) => DATE_ISSUE_PATH_RE.test(filePath) && Array.isArray(issue?.picks))
+    .map(([, issue]) => ({
       ...issue,
       // Hard guard: only display items strictly > 9.0
       picks: issue.picks
@@ -74,6 +77,20 @@ export function getAllPickIssues(): DailyPickIssue[] {
         .sort((a, b) => b.score - a.score),
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function isClassicReread(publishedAt: string, referenceDate?: string): boolean {
+  const pubMs = Date.parse(`${String(publishedAt || '').slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(pubMs)) return false;
+  const refIso = referenceDate || getLatestPickIssue()?.date || new Date().toISOString().slice(0, 10);
+  const refMs = Date.parse(`${refIso.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(refMs)) return false;
+  const ageDays = (refMs - pubMs) / 86_400_000;
+  return ageDays > 30;
+}
+
+export function estimateIssueReadingMinutes(issue: Pick<DailyPickIssue, 'picks'>): number {
+  return issue.picks.reduce((sum, p) => sum + Math.max(3, Number(p.readingMinutes || 10)), 0);
 }
 
 export function getLatestPickIssue(): DailyPickIssue | undefined {

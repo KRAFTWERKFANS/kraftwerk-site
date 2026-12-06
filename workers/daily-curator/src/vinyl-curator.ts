@@ -99,6 +99,7 @@ export interface VinylDiscoveryOptions {
   minScore?: number;
   maxFeedsPerCycle?: number;
   maxVerificationsPerCycle?: number;
+  skipCoverHeadCheck?: boolean;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
   verifyAlbumFn?: (artist: string, album: string) => Promise<MusicBrainzVerification>;
@@ -402,7 +403,8 @@ export async function verifyAlbumOnMusicBrainz(
   artist: string,
   album: string,
   fetchImpl: typeof fetch = fetch,
-  timeoutMs = 10000
+  timeoutMs = 10000,
+  skipCoverHeadCheck = false
 ): Promise<MusicBrainzVerification> {
   const cleanArtist = artist.replace(/["']/g, '').trim();
   const cleanAlbum = album.replace(/["']/g, '').trim();
@@ -445,25 +447,27 @@ export async function verifyAlbumOnMusicBrainz(
     if (!matched?.id) return { verified: false };
 
     let coverUrl: string | undefined;
-    try {
-      const caaUrl = `https://coverartarchive.org/release-group/${matched.id}/front-250`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 5000));
+    if (!skipCoverHeadCheck) {
       try {
-        const caaRes = await fetchImpl(caaUrl, {
-          method: 'HEAD',
-          redirect: 'manual',
-          signal: controller.signal,
-          headers: { 'User-Agent': MUSICBRAINZ_USER_AGENT },
-        });
-        if (caaRes.ok || caaRes.status === 307 || caaRes.status === 302) {
-          coverUrl = caaUrl;
+        const caaUrl = `https://coverartarchive.org/release-group/${matched.id}/front-250`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 5000));
+        try {
+          const caaRes = await fetchImpl(caaUrl, {
+            method: 'HEAD',
+            redirect: 'manual',
+            signal: controller.signal,
+            headers: { 'User-Agent': MUSICBRAINZ_USER_AGENT },
+          });
+          if (caaRes.ok || caaRes.status === 307 || caaRes.status === 302) {
+            coverUrl = caaUrl;
+          }
+        } finally {
+          clearTimeout(timer);
         }
-      } finally {
-        clearTimeout(timer);
+      } catch {
+        // Optional cover lookup; MusicBrainz verification still succeeds
       }
-    } catch {
-      // Optional cover lookup; MusicBrainz verification still succeeds
     }
 
     return {
@@ -675,7 +679,8 @@ export async function runVinylDiscoveryPipeline(
   const verifiedEntries: VinylAlbumEntry[] = [];
   const verifyFn =
     opts.verifyAlbumFn ??
-    ((artist: string, album: string) => verifyAlbumOnMusicBrainz(artist, album, fetchImpl, timeoutMs));
+    ((artist: string, album: string) =>
+      verifyAlbumOnMusicBrainz(artist, album, fetchImpl, timeoutMs, Boolean(opts.skipCoverHeadCheck)));
 
   for (let i = 0; i < Math.min(qualified.length, maxVerifications); i += 1) {
     if (i > 0 && !opts.verifyAlbumFn) {

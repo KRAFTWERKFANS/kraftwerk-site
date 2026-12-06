@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PickRow from '../../components/PickRow.astro';
+import { estimateIssueReadingMinutes, getAllPickIssues, type DailyPickIssue } from '../../lib/picks';
+import { SITE } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const issues = getAllPickIssues(); // sorted newest -> oldest
+  return issues.map((issue, idx) => ({
+    params: { date: issue.date },
+    props: {
+      issue,
+      newerIssue: idx > 0 ? issues[idx - 1] : null,
+      olderIssue: idx < issues.length - 1 ? issues[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  issue: DailyPickIssue;
+  newerIssue: DailyPickIssue | null;
+  olderIssue: DailyPickIssue | null;
+}
+
+const { issue, newerIssue, olderIssue } = Astro.props;
+const totalMinutes = estimateIssueReadingMinutes(issue);
+---
+
+<BaseLayout
+  title={`Curated ${issue.issueNumber} · ${issue.date} — ${SITE.name}`}
+  description={issue.editorialIntro}
+  showHistoryRail={true}
+>
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div style="margin-bottom: 0.65rem; font-size: 0.82rem; display: flex; gap: 0.9rem; flex-wrap: wrap;">
+        <a href="/editions/" class="muted" style="text-decoration: none;">← 返回往期日历</a>
+        <a href="/" class="muted" style="text-decoration: none;">返回首页</a>
+      </div>
+
+      <div class="lw-section-head">
+        <h1 class="lw-section-title">
+          <span>Curated {issue.issueNumber} · {issue.date}</span>
+          <span class="lw-section-sub">
+            共 {issue.picks.length} 篇 · 本期共约 <span class="mono">{totalMinutes}</span> 分钟
+          </span>
+        </h1>
+        <span class="mono muted" style="font-size: 0.8rem;">{issue.date}</span>
+      </div>
+
+      <p class="secondary" style="margin: 0 0 1rem; font-size: 0.92rem; line-height: 1.68;">
+        {issue.editorialIntro}
+      </p>
+
+      <div class="lw-curated-box">
+        <div class="lw-curated-banner">
+          <span>
+            <span class="lw-curated-tag">{issue.issueNumber} · {issue.date}</span>
+            <span style="margin-left: 0.55rem;">
+              入选 {issue.picks.length} 篇 &gt;9.0 · 预计阅读约 {totalMinutes} 分钟
+            </span>
+          </span>
+          <a class="lw-section-more" href="/about/#rubric">评分细则 →</a>
+        </div>
+
+        {issue.picks.map((pick) => <PickRow pick={pick} referenceDate={issue.date} />)}
+      </div>
+
+      <nav class="kw-edition-pager" aria-label="期号上下篇导航">
+        {
+          olderIssue ? (
+            <a class="kw-page-btn" href={`/editions/${olderIssue.date}/`}>
+              ← 上一期：{olderIssue.issueNumber} ({olderIssue.date})
+            </a>
+          ) : (
+            <span class="kw-page-btn is-disabled">已是创刊首期</span>
+          )
+        }
+        <a class="kw-page-btn" href="/editions/">全部往期日历</a>
+        {
+          newerIssue ? (
+            <a class="kw-page-btn" href={`/editions/${newerIssue.date}/`}>
+              下一期：{newerIssue.issueNumber} ({newerIssue.date}) →
+            </a>
+          ) : (
+            <span class="kw-page-btn is-disabled">已是最新一期</span>
+          )
+        }
+      </nav>
+    </section>
+  </div>
+</BaseLayout>

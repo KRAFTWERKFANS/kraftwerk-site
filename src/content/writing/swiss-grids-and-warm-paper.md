@@ -25,7 +25,7 @@ sample: true
 3. **纸墨对比度与鼠尾草绿**：亮色模式采用 `#F8F8F8` / `#FFFFFF` 纸面与深墨 `#1F1F1F`（对比度高达 **15.4:1–16.4:1**）；暗色模式采用 `#141413` / `#1B1B19` 深墨与暖白 `#EBEAE4`（对比度 **13.4:1–14.5:1**），双模式正文与次级文本全部远超 **WCAG AAA（7:1）**，克制的鼠尾草学术绿（`#426C46` / `#5F9B65`）仅用于精选强调与评分标记。
 
 <figure>
-  <img src="/uploads/swiss-reading-grid.svg" alt="三栏学术阅读结构图：左侧 210px 粘性目录、居中 700px 书籍正文栏、宽屏 236px 右侧旁注" loading="lazy" />
+  <img src="/uploads/swiss-reading-grid.svg" alt="三栏学术阅读结构图：左侧 210px 粘性目录、居中 700px 书籍正文栏、宽屏 236px 右侧旁注" width="960" height="540" loading="lazy" decoding="async" />
   <figcaption>图 01：文章页采用经典三栏结构——左侧 210px 粘性目录轨实时追踪阅读章节与进度；居中 700px 书籍正文栏；当视口 ≥ 1320px 时，236px 右侧旁注自动展开且与左侧目录互不冲突。</figcaption>
 </figure>
 

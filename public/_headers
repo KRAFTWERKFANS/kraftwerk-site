@@ -1,0 +1,37 @@
+/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/_astro/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/covers/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/mural/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/vinyl/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/studio
+  ! Cache-Control
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/studio/*
+  ! Cache-Control
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/api/*
+  ! Cache-Control
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

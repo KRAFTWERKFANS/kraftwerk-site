@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "2.0",
-  "generatedAt": "2026-12-05T13:02:39.782Z",
-  "totalSources": 116,
+  "schemaVersion": "3.0",
+  "generatedAt": "2026-12-06T00:00:00.000Z",
+  "totalSources": 134,
   "tierDistribution": {
-    "mainstream": 59,
-    "indie": 57
+    "mainstream": 65,
+    "indie": 69
   },
   "domains": [
     {
@@ -49,47 +49,47 @@
     }
   ],
   "domainDistribution": {
-    "art-music": 16,
-    "film": 14,
-    "finance": 16,
-    "emerging": 14,
-    "psychology": 13,
-    "consciousness": 12,
-    "politics": 16,
-    "history": 15
+    "art-music": 18,
+    "film": 15,
+    "finance": 18,
+    "emerging": 19,
+    "psychology": 16,
+    "consciousness": 14,
+    "politics": 17,
+    "history": 17
   },
   "domainTierDistribution": {
     "art-music": {
-      "mainstream": 10,
-      "indie": 6
+      "mainstream": 11,
+      "indie": 7
     },
     "film": {
       "mainstream": 6,
-      "indie": 8
+      "indie": 9
     },
     "finance": {
-      "mainstream": 8,
+      "mainstream": 10,
       "indie": 8
     },
     "emerging": {
-      "mainstream": 9,
-      "indie": 5
+      "mainstream": 10,
+      "indie": 9
     },
     "psychology": {
       "mainstream": 6,
-      "indie": 7
+      "indie": 10
     },
     "consciousness": {
-      "mainstream": 5,
-      "indie": 7
+      "mainstream": 6,
+      "indie": 8
     },
     "politics": {
       "mainstream": 7,
-      "indie": 9
+      "indie": 10
     },
     "history": {
-      "mainstream": 8,
-      "indie": 7
+      "mainstream": 9,
+      "indie": 8
     }
   },
   "smallWebIndexes": [
@@ -1751,6 +1751,208 @@
       "verifiedHttpStatus": 200,
       "verifiedItemCount": 20,
       "lastVerifiedAt": "2026-12-05T13:02:39.782Z"
+    },
+    {
+      "id": "zh-ruanyifeng",
+      "title": "阮一峰的网络日志",
+      "author": "阮一峰",
+      "domain": "emerging",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://www.ruanyifeng.com/blog/",
+      "feedUrl": "https://www.ruanyifeng.com/blog/atom.xml",
+      "notes": "中文技术与互联网思想观察周刊与长文随笔"
+    },
+    {
+      "id": "zh-sspai",
+      "title": "少数派",
+      "author": "少数派编辑部",
+      "domain": "emerging",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://sspai.com/",
+      "feedUrl": "https://sspai.com/feed",
+      "notes": "数字生活、系统安全、效率工具与前沿科技深度特稿"
+    },
+    {
+      "id": "zh-gcores",
+      "title": "机核 GCORES",
+      "author": "机核编辑部",
+      "domain": "art-music",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://www.gcores.com/",
+      "feedUrl": "https://www.gcores.com/rss",
+      "notes": "电子游戏文化、音乐艺术与次文化深度专题"
+    },
+    {
+      "id": "zh-yufan",
+      "title": "且听书吟",
+      "author": "YuFan",
+      "domain": "art-music",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://yufan.me/",
+      "feedUrl": "https://yufan.me/feed/",
+      "notes": "独立书评、音乐美学与人文随笔"
+    },
+    {
+      "id": "zh-cinephilia",
+      "title": "Cinephilia 迷影",
+      "author": "迷影编辑部",
+      "domain": "film",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://cinephilia.net/",
+      "feedUrl": "https://cinephilia.net/feed/",
+      "notes": "中文权威艺术电影评论、影节直击与作者导演研究"
+    },
+    {
+      "id": "zh-etw-fm",
+      "title": "声东击西 (声动活泼)",
+      "author": "声动活泼",
+      "domain": "finance",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://etw.fm/",
+      "feedUrl": "https://etw.fm/rss",
+      "notes": "全球商业、金融制度与社会经济跨文化深度对谈"
+    },
+    {
+      "id": "zh-eeo",
+      "title": "经济观察网",
+      "author": "经济观察报",
+      "domain": "finance",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://www.eeo.com.cn/",
+      "feedUrl": "https://www.eeo.com.cn/rss.xml",
+      "notes": "宏观经济、金融政策与商业调查深度报道"
+    },
+    {
+      "id": "zh-reorx",
+      "title": "Reorx’s Forge",
+      "author": "Reorx",
+      "domain": "emerging",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://reorx.com/",
+      "feedUrl": "https://reorx.com/feed.xml",
+      "notes": "独立软件工程师关于 AI 工作流、工具哲学与系统的思考"
+    },
+    {
+      "id": "zh-baoyu",
+      "title": "宝玉的分享",
+      "author": "宝玉",
+      "domain": "emerging",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://baoyu.io/",
+      "feedUrl": "https://baoyu.io/feed.xml",
+      "notes": "AI 工程实践、独立开发与科技前沿深度笔记"
+    },
+    {
+      "id": "zh-xuanwo",
+      "title": "Xuanwo’s Blog",
+      "author": "Xuanwo",
+      "domain": "emerging",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://xuanwo.io/",
+      "feedUrl": "https://xuanwo.io/index.xml",
+      "notes": "开源基础设施、Rust 与分布式存储一线工程长文"
+    },
+    {
+      "id": "zh-lutaonan",
+      "title": "Randy’s Blog (卢涛南)",
+      "author": "Randy",
+      "domain": "psychology",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://lutaonan.com/",
+      "feedUrl": "https://lutaonan.com/rss.xml",
+      "notes": "独立生活、心智成长、创作与决策随笔"
+    },
+    {
+      "id": "zh-yufree",
+      "title": "于淼的独立博客",
+      "author": "于淼",
+      "domain": "psychology",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://yufree.cn/cn/",
+      "feedUrl": "https://yufree.cn/cn/index.xml",
+      "notes": "科学方法论、学术生态观察与深度非虚构写作"
+    },
+    {
+      "id": "zh-yihui-cn",
+      "title": "谢益辉的中文博客",
+      "author": "谢益辉",
+      "domain": "psychology",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://yihui.org/cn/",
+      "feedUrl": "https://yihui.org/cn/index.xml",
+      "notes": "统计学家关于认知、阅读、写作与个人生活的真诚散文"
+    },
+    {
+      "id": "zh-kexue-fm",
+      "title": "科学空间 (苏剑林)",
+      "author": "苏剑林",
+      "domain": "consciousness",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://kexue.fm/",
+      "feedUrl": "https://kexue.fm/feed",
+      "notes": "深度学习数学原理、信息论与智能表征的原创推导"
+    },
+    {
+      "id": "zh-pansci",
+      "title": "泛科学 PanSci",
+      "author": "PanSci",
+      "domain": "consciousness",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://pansci.asia/",
+      "feedUrl": "https://pansci.asia/feed",
+      "notes": "神经科学、认知实验与科学哲学的中文深度科普"
+    },
+    {
+      "id": "zh-owenyoung",
+      "title": "Owen’s Blog",
+      "author": "Owen Young",
+      "domain": "politics",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://www.owenyoung.com/",
+      "feedUrl": "https://www.owenyoung.com/atom.xml",
+      "notes": "独立思想随笔、公共文化与数字社区实践"
+    },
+    {
+      "id": "zh-storyfm",
+      "title": "故事FM",
+      "author": "爱哲",
+      "domain": "history",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://storyfm.cn/",
+      "feedUrl": "https://storyfm.cn/feed/episodes",
+      "notes": "亲历者口述当代中国与世界微观社会史"
+    },
+    {
+      "id": "zh-byvoid",
+      "title": "BYVoid (郭家宝)",
+      "author": "郭家宝",
+      "domain": "history",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://byvoid.com/zhs/",
+      "feedUrl": "https://byvoid.com/zhs/feed.xml",
+      "notes": "语言学、地理历史与技术史跨学科长文"
     }
-  ]
+  ],
+  "langDistribution": {
+    "en": 116,
+    "zh": 18
+  }
 }

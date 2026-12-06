@@ -64,9 +64,9 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
           本站绝不抓取展示任何第三方文章的正文全文，也不做全文镜像或翻译搬运。每条文库条目仅保留标题、作者、来源站点、发布日期、分项评分、简短中文策展导读、一句短摘录以及带 <code>rel="noopener noreferrer"</code> 的原文直链，把全部阅读流量归还给原作者与原刊物。
         </p>
 
-        <h2>实测验证的精选信源库（{seedData.totalSources} 个存活信源）</h2>
+        <h2>实测验证的中英文精选信源库（{seedData.totalSources} 个存活信源）</h2>
         <p>
-          当前信源库均匀覆盖 8 大板块，涵盖 <strong>{seedData.tierDistribution.mainstream} 个主流深度媒体与思想刊物</strong>及 <strong>{seedData.tierDistribution.indie} 个独立博客</strong>，全部经过实时 HTTP 200 可达性验证。
+          当前信源库均匀覆盖 8 大板块，涵盖 <strong>{seedData.tierDistribution.mainstream} 个主流深度媒体与思想刊物</strong>及 <strong>{seedData.tierDistribution.indie} 个独立博客</strong>（其中包含 <strong>{seedData.langDistribution?.zh ?? 18} 个高质量中文原创深度信源</strong>与 {seedData.langDistribution?.en ?? 116} 个英文信源），全部经过实时 HTTP 200 可达性验证。
         </p>
 
         <table>
@@ -99,8 +99,33 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
           </tbody>
         </table>
 
+        <h2>设计笔记与建站说明</h2>
         <p>
-          更多关于视觉排版、色彩对比度与静态技术栈的细节，请参阅 <a href="/colophon/">技术说明 (Colophon)</a>。
+          本站首页信息流保持纯粹高密度精选，两篇创刊设计说明文章保留在「个人写作」归档中，可供参考阅读：
+        </p>
+        <ul>
+          <li><a href="/writing/swiss-grids-and-warm-paper/">纸面、高密度单行与三栏长文：一种面向深度思考的排版系统</a></li>
+          <li><a href="/writing/notes-on-the-small-web-radar/">在算法噪音之外重建信号：精选文库与 &gt;9.0/10 评分尺的设计笔记</a></li>
+        </ul>
+
+        <h2 id="feeds">订阅说明（静默独立订阅源）</h2>
+        <p>
+          为保持导航克制，订阅入口不在顶栏与侧栏展示。若你使用阅读器订阅，可直接使用全站或 8 大板块独立 RSS 2.0 地址：
+        </p>
+        <ul>
+          <li>全站个人写作：<a href="/rss.xml"><code>/rss.xml</code></a></li>
+          <li>全部精选文库：<a href="/picks/rss.xml"><code>/picks/rss.xml</code></a></li>
+          {
+            DOMAINS.map((d) => (
+              <li>
+                {d.zh} ({d.en})：<a href={`/rss/${d.id}.xml`}><code>/rss/{d.id}.xml</code></a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p>
+          更多关于视觉排版、色彩对比度与静态技术栈的细节，请参阅 <a href="/colophon/">技术说明 (Colophon)</a>，或前往 <a href="/editions/">往期日历</a> 翻阅历次刊期。
         </p>
       </div>
     </article>

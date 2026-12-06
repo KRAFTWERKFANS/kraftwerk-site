@@ -18,12 +18,15 @@ import {
   type SourceTier,
 } from './filters.ts';
 import {
+  BATCH_SCORE_SIZE,
   DAILY_MAX_PICKS,
   EIGHT_DOMAINS,
   PICKS_PER_DOMAIN,
   scoreArticle,
+  scoreArticlesBatch,
   selectTopPicksByDomain,
   STRICT_SCORE_THRESHOLD,
+  type DownvotedPickSample,
   type LlmConfig,
   type ScoreBreakdown,
   type ScoredCandidate,
@@ -52,6 +55,7 @@ export interface SeedSource {
   author: string;
   domain: string;
   tier?: SourceTier;
+  lang?: 'zh' | 'en';
   siteUrl: string;
   feedUrl: string;
 }
@@ -103,11 +107,15 @@ export interface RawFeedEntry {
 
 const UA = 'Mozilla/5.0 (compatible; kraftwerk.site-daily-curator/2.0; +https://kraftwerk.site/about)';
 
-async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  timeoutMs: number,
+  fetchImpl: typeof fetch = fetch
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, {
+    return await fetchImpl(url, {
       redirect: 'follow',
       signal: controller.signal,
       headers: {
@@ -374,12 +382,13 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
 }
 
 // ===========================================================================
-// V5 Continuous 24/7 Discovery & Merge-Upgrade Engine
+// V8 Continuous 24/7 Discovery & Merge-Upgrade Engine (12 shards, <= 30 subrequests)
 // ===========================================================================
 
-export const DEFAULT_SHARD_COUNT = 6;
+export const DEFAULT_SHARD_COUNT = 12;
 export const DEFAULT_MAX_PICKS_PER_DOMAIN = 25;
 export const DEFAULT_MIN_PICKS_PER_DOMAIN = 10;
+export const DEFAULT_MAX_HTML_FETCHES = 4;
 
 /**
  * Deterministic rolling shard index derived from wall-clock timestamp so every
@@ -484,20 +493,18 @@ function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredP
 }
 
 /**
- * Merges newly discovered scored candidates into the existing curated library:
+ * Merges newly discovered scored candidates into the existing curated library (V8):
  * - Preserves all existing high-quality picks (zero data loss).
  * - Strictly deduplicates against all historical URLs (and normalized titles).
- * - Admits a new candidate ONLY if:
+ * - Admits a new candidate when:
  *   1. score > threshold (strictly > 9.0), AND
- *   2. once a domain has reached minPerDomainFloor (default 10), score is STRICTLY
- *      higher than that domain's current minimum entry score (genuinely better!).
- * - Caps each domain at maxPerDomain (default 25): when at cap, evicts ONLY the single
- *   lowest-scored existing entry in that domain so library quality only moves upward.
+ *   2. If the domain has fewer than `maxPerDomain` (25) picks -> admit directly!
+ *      Once the domain is at cap (>= 25) -> require score strictly higher than that
+ *      domain's current minimum entry score and evict ONLY the single lowest entry.
  */
 export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeResult {
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
-  const minPerDomainFloor = Math.max(0, opts.minPerDomainFloor ?? DEFAULT_MIN_PICKS_PER_DOMAIN);
   const domains = opts.domains ?? EIGHT_DOMAINS;
   const allowedDomains = new Set(domains);
 
@@ -570,6 +577,7 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
     const domainFloor = lowestExisting ? Math.max(threshold, lowestExisting.score) : threshold;
 
     if (domainList.length >= maxPerDomain) {
+      // Domain at cap (25): require strictly better score and replace only the lowest entry
       if (cand.score <= domainFloor) {
         skippedNotBetterThanDomainFloor += 1;
         continue;
@@ -582,19 +590,8 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
       if (normTitle.length >= 12) seenTitles.add(normTitle);
       added.push(stored);
       replaced.push({ domain, added: stored, evicted });
-    } else if (domainList.length >= minPerDomainFloor) {
-      // Domain already meets baseline count: admit ONLY genuinely better articles (> current lowest)
-      if (cand.score <= domainFloor) {
-        skippedNotBetterThanDomainFloor += 1;
-        continue;
-      }
-      const stored = toStoredPick(cand, opts.date, serial++);
-      domainList.push(stored);
-      sortDomainDesc(domainList);
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
-      added.push(stored);
     } else {
+      // Domain below cap (< 25): admit any unseen article strictly > threshold directly
       const stored = toStoredPick(cand, opts.date, serial++);
       domainList.push(stored);
       sortDomainDesc(domainList);
@@ -637,12 +634,15 @@ export interface ContinuousPipelineOptions {
   maxItemsPerFeed?: number;
   maxCandidatesToScore?: number;
   maxHtmlFetches?: number;
+  batchSize?: number;
   threshold?: number;
   maxPerDomain?: number;
   minPerDomainFloor?: number;
   concurrency?: number;
   timeoutMs?: number;
   llm: LlmConfig;
+  calibrationSamples?: readonly DownvotedPickSample[];
+  fetchImpl?: typeof fetch;
 }
 
 export interface ContinuousDiscoveryReport {
@@ -656,6 +656,9 @@ export interface ContinuousDiscoveryReport {
   passedRuleFilter: number;
   rejectedByRules: number;
   evaluatedCandidates: number;
+  htmlFetchesUsed: number;
+  llmApiCalls: number;
+  pipelineSubrequests: number;
   merge: MergeUpgradeResult;
   issueJson: Record<string, unknown>;
 }
@@ -670,21 +673,25 @@ export async function runContinuousDiscoveryPipeline(
   const shardSources = selectSourceShard(opts.sources, shardIndex, shardCount);
   const maxPerFeed = opts.maxItemsPerFeed ?? 4;
   const concurrency = opts.concurrency ?? 6;
-  const timeoutMs = opts.timeoutMs ?? 9000;
+  const timeoutMs = opts.timeoutMs ?? 8000;
   const maxToScore = opts.maxCandidatesToScore ?? 12;
-  const maxHtmlFetches = opts.maxHtmlFetches ?? 8;
+  const maxHtmlFetches = opts.maxHtmlFetches ?? DEFAULT_MAX_HTML_FETCHES;
+  const batchSize = opts.batchSize ?? BATCH_SCORE_SIZE;
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const maxPerDomain = opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN;
   const minPerDomainFloor = opts.minPerDomainFloor ?? DEFAULT_MIN_PICKS_PER_DOMAIN;
+  const fetchImpl = opts.fetchImpl ?? fetch;
 
   const historicalUrls = new Set<string>(opts.historicalUrls ? Array.from(opts.historicalUrls) : []);
   for (const p of opts.existingPicks) {
     if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
   }
 
+  let feedFetchesUsed = 0;
   const perSourceEntries = await mapConcurrent(shardSources, concurrency, async (src) => {
+    feedFetchesUsed += 1;
     try {
-      const res = await fetchWithTimeout(src.feedUrl, timeoutMs);
+      const res = await fetchWithTimeout(src.feedUrl, timeoutMs, fetchImpl);
       if (!res.ok) return [] as RawFeedEntry[];
       const xml = await res.text();
       const entries = parseFeedXml(xml, src.author, maxPerFeed);
@@ -720,7 +727,7 @@ export async function runContinuousDiscoveryPipeline(
     if (text.length < 900 && htmlFetchCount < maxHtmlFetches) {
       htmlFetchCount += 1;
       try {
-        const artRes = await fetchWithTimeout(entry.url, timeoutMs);
+        const artRes = await fetchWithTimeout(entry.url, timeoutMs, fetchImpl);
         if (artRes.ok) {
           const html = await artRes.text();
           const extracted = extractArticleTextFromHtml(html);
@@ -753,15 +760,13 @@ export async function runContinuousDiscoveryPipeline(
     passedCandidates.push(candidate);
   }
 
-  const scoredCandidates: ScoredCandidate[] = [];
-  for (const candidate of passedCandidates) {
-    try {
-      const scored = await scoreArticle(candidate, opts.llm);
-      scoredCandidates.push(scored);
-    } catch {
-      // Skip transient LLM failure
-    }
-  }
+  // Batch score up to 6 candidates per single Gemini API call (slashes 12 subrequests -> 1-2)
+  const batchResult = await scoreArticlesBatch(passedCandidates, opts.llm, {
+    batchSize,
+    calibrationSamples: opts.calibrationSamples,
+    fetchImpl,
+  });
+  const scoredCandidates = batchResult.scored;
 
   const merge = mergeAndUpgradeLibrary({
     existingPicks: opts.existingPicks,
@@ -776,7 +781,7 @@ export async function runContinuousDiscoveryPipeline(
   const tierDistribution = { mainstream: 0, indie: 0 };
   const domainDistribution: Record<string, number> = {};
   for (const d of EIGHT_DOMAINS) domainDistribution[d] = 0;
-  for (const p of merge.mergedPicks) {
+  for (const p of merge.added) {
     const t = p.tier === 'mainstream' ? 'mainstream' : 'indie';
     tierDistribution[t] += 1;
     domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
@@ -784,12 +789,12 @@ export async function runContinuousDiscoveryPipeline(
 
   const issueJson = {
     date,
-    mode: 'continuous',
-    issueNumber: `CONTINUOUS ${date}`,
-    editionTitle: `智站-Be wise up · 八大板块持续精选文库（累计 ${merge.mergedPicks.length} 篇）`,
-    editorialIntro: `由智站-Be wise up 全时段持续挖掘引擎滚动分片巡检 ${opts.sources.length} 个主流深度媒体与独立博客信源（本轮分片 ${shardIndex + 1}/${shardCount}，新增 ${merge.added.length} 篇、优胜劣汰替换 ${merge.replaced.length} 篇），仅收录严格高于 ${threshold.toFixed(1)}/10 且优于板块门槛的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    mode: 'daily',
+    issueNumber: `CURATED ${date}`,
+    editionTitle: `${date} 精选新刊 · 八大板块高分编选`,
+    editorialIntro: `由智站-Be wise up 自动策展引擎巡检 ${shardSources.length}/${opts.sources.length} 个实测信源（分片 ${shardIndex + 1}/${shardCount}，评估 ${scoredCandidates.length} 篇候选），收录 ${merge.added.length} 篇严格高于 ${threshold.toFixed(1)}/10 的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
     generatedAt: new Date(nowMs).toISOString(),
-    scannedSources: opts.sources.length,
+    scannedSources: shardSources.length,
     evaluatedCandidates: scoredCandidates.length,
     shardIndex,
     shardCount,
@@ -797,7 +802,7 @@ export async function runContinuousDiscoveryPipeline(
     replacedCount: merge.replaced.length,
     tierDistribution,
     domainDistribution,
-    picks: merge.mergedPicks,
+    picks: merge.added,
   };
 
   return {
@@ -811,6 +816,9 @@ export async function runContinuousDiscoveryPipeline(
     passedRuleFilter: passedCandidates.length,
     rejectedByRules,
     evaluatedCandidates: scoredCandidates.length,
+    htmlFetchesUsed: htmlFetchCount,
+    llmApiCalls: batchResult.apiCalls,
+    pipelineSubrequests: feedFetchesUsed + htmlFetchCount + batchResult.apiCalls,
     merge,
     issueJson,
   };

@@ -189,6 +189,29 @@ const today = new Date().toISOString().slice(0, 10);
           </div>
         </div>
       </div>
+
+      {/* V8 Curator Cron Telemetry & Pick Downvote Calibration Panel */}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; margin-top: 1.2rem;">
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>自动策展 Worker 实时遥测 (COMMUNITY_KV)</span>
+            <span id="curator-telemetry-badge" class="mono">--</span>
+          </div>
+          <div id="curator-telemetry-box" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.65rem; min-height: 120px;">
+            <p class="muted" style="margin: 0; font-size: 0.85rem;">加载遥测数据中...</p>
+          </div>
+        </div>
+
+        <div class="studio-pane">
+          <div class="studio-pane-head">
+            <span>读者踩分反馈（「这篇不值 9 分」校准回流）</span>
+            <span id="pick-feedback-count" class="mono">0 篇</span>
+          </div>
+          <div id="pick-feedback-list" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 120px;">
+            <p class="muted" style="margin: 0; font-size: 0.85rem;">加载中...</p>
+          </div>
+        </div>
+      </div>
     </section>
   </section>
 
@@ -239,6 +262,10 @@ const today = new Date().toISOString().slice(0, 10);
       var modFeedbackList = document.getElementById('mod-feedback-list');
       var modPendingCount = document.getElementById('mod-pending-count');
       var modFeedbackCount = document.getElementById('mod-feedback-count');
+      var curatorTelemetryBox = document.getElementById('curator-telemetry-box');
+      var curatorTelemetryBadge = document.getElementById('curator-telemetry-badge');
+      var pickFeedbackList = document.getElementById('pick-feedback-list');
+      var pickFeedbackCount = document.getElementById('pick-feedback-count');
       var modStatusEl = document.getElementById('mod-status');
       var refreshModBtn = document.getElementById('refresh-mod-btn');
 
@@ -338,6 +365,74 @@ const today = new Date().toISOString().slice(0, 10);
                 });
               });
             });
+          }
+
+          // Render Curator Telemetry
+          if (curatorTelemetryBox) {
+            var tel = data.curatorTelemetry || {};
+            var lr = tel.lastRun || null;
+            var hist = Array.isArray(tel.history) ? tel.history : [];
+            if (!lr) {
+              if (curatorTelemetryBadge) curatorTelemetryBadge.textContent = '暂无运行记录';
+              curatorTelemetryBox.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">Worker 尚未写入 curator:last-run 遥测（等待下一次 2h Cron 或 07:30 巡检触发）。</p>';
+            } else {
+              if (curatorTelemetryBadge) {
+                curatorTelemetryBadge.textContent = (lr.ok ? 'OK' : 'ERR') + ' · ' + (lr.subrequestsUsed || 0) + '/30 req';
+              }
+              var histRows = hist.slice(0, 6).map(function (h) {
+                return (
+                  '<div class="mono" style="font-size:0.74rem;display:flex;justify-content:space-between;gap:0.4rem;border-top:1px dashed var(--rule);padding-top:0.3rem;">' +
+                  '<span>' + escapeHtml((h.lastRunAt || '').slice(0, 16).replace('T', ' ')) + ' [' + escapeHtml(h.trigger || 'cron') + ']</span>' +
+                  '<span>' + (h.ok ? 'OK' : 'ERR') + ' · ' + escapeHtml(h.reason || '-') + ' · +' + (h.selectedPicksCount || 0) + ' · ' + (h.subrequestsUsed || 0) + 'req</span>' +
+                  '</div>'
+                );
+              }).join('');
+              curatorTelemetryBox.innerHTML =
+                '<div style="border:1px solid var(--rule);border-radius:8px;padding:0.7rem 0.8rem;background:var(--bg);font-size:0.84rem;line-height:1.6;">' +
+                '<div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">' +
+                '<strong>最近运行：' + escapeHtml((lr.lastRunAt || '').slice(0, 19).replace('T', ' ')) + ' UTC</strong>' +
+                '<span class="mono" style="color:' + (lr.ok ? 'var(--accent)' : '#B01A12') + ';">' + (lr.ok ? '正常' : '异常') + ' · ' + (lr.committed ? '已提交' : '未提交') + '</span>' +
+                '</div>' +
+                '<div class="mono muted" style="font-size:0.76rem;">' +
+                '期号日期: ' + escapeHtml(lr.editionDate || '-') + ' · 原因: ' + escapeHtml(lr.reason || '-') + '<br/>' +
+                '扫描信源: ' + (lr.scannedSources || 0) + ' · 评估候选: ' + (lr.evaluatedCandidates || 0) + ' · 新收录: ' + (lr.selectedPicksCount || 0) + ' · 子请求: ' + (lr.subrequestsUsed || 0) + '/30' +
+                (lr.error ? '<br/><span style="color:#B01A12;">错误: ' + escapeHtml(lr.error) + '</span>' : '') +
+                (lr.alertSent ? '<br/><span style="color:#B01A12;">已触发 07:30 告警邮件 (' + escapeHtml(lr.alertAt || '') + ')</span>' : '') +
+                '</div>' +
+                (histRows ? '<div style="margin-top:0.55rem;display:flex;flex-direction:column;gap:0.25rem;">' + histRows + '</div>' : '') +
+                '</div>';
+            }
+          }
+
+          // Render Downvoted Picks ("这篇不值 9 分")
+          if (pickFeedbackList) {
+            var pfb = Array.isArray(data.pickFeedbacks) ? data.pickFeedbacks : [];
+            if (pickFeedbackCount) pickFeedbackCount.textContent = pfb.length + ' 篇';
+            if (pfb.length === 0) {
+              pickFeedbackList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">暂无被标记「不值 9 分」的文章。</p>';
+            } else {
+              pickFeedbackList.innerHTML = pfb.map(function (item) {
+                return (
+                  '<div style="border:1px solid var(--rule);border-radius:8px;padding:0.7rem 0.8rem;background:var(--bg);">' +
+                  '<div style="display:flex;justify-content:space-between;gap:0.5rem;font-size:0.82rem;margin-bottom:0.3rem;">' +
+                  '<strong>' + escapeHtml(item.title) + '</strong>' +
+                  '<span class="mono" style="color:#B01A12;white-space:nowrap;">踩分 ×' + (item.count || 1) + '</span>' +
+                  '</div>' +
+                  '<div class="mono muted" style="font-size:0.72rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                  '<span>' + escapeHtml(item.domain || '-') + ' · ' + escapeHtml(item.sourceName || '') + ' · ' + escapeHtml((item.lastDownvotedAt || '').slice(0, 16).replace('T', ' ')) + '</span>' +
+                  '<button type="button" class="btn" data-del-pfb="' + escapeHtml(item.kvKey) + '" style="padding:0.18rem 0.5rem;font-size:0.72rem;">移除</button>' +
+                  '</div></div>'
+                );
+              }).join('');
+              pickFeedbackList.querySelectorAll('[data-del-pfb]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  runModAction({
+                    action: 'delete_pick_feedback',
+                    kvKey: btn.getAttribute('data-del-pfb'),
+                  });
+                });
+              });
+            }
           }
         } catch (err) {
           modPendingList.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">队列读取失败。</p>';

@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-06",
+  "mode": "daily",
+  "issueNumber": "NO. 002",
+  "editionTitle": "NO. 002 · 中英深度新刊：公共卫生史、形态空间、后量子密码与中文独立写作",
+  "editorialIntro": "本期新刊从 134 个实测验证的中英文深度媒体与独立博客信源中严选 8 篇严格高于 9.0/10 的长文（含 4 篇中文原创深度长文与 4 篇英文前沿精选），预计总阅读约 128 分钟。本站绝不搬运全文，请点击外链直达原作者站点阅读。",
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "scannedSources": 134,
+  "evaluatedCandidates": 24,
+  "adaptiveWindow": "7d",
+  "tierDistribution": {
+    "mainstream": 4,
+    "indie": 4
+  },
+  "domainDistribution": {
+    "history": 1,
+    "consciousness": 2,
+    "finance": 1,
+    "emerging": 2,
+    "film": 1,
+    "psychology": 1
+  },
+  "picks": [
+    {
+      "id": "2026-12-06-01-worksinprogress-co",
+      "title": "The best money ever spent",
+      "author": "Works in Progress",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.co",
+      "tier": "mainstream",
+      "url": "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox/",
+      "publishedAt": "2026-12-03",
+      "domain": "history",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.9,
+        "precision": 9.6,
+        "interdisciplinary": 9.5,
+        "longevity": 9.8
+      },
+      "curatorNote": "《Works in Progress》重磅历史长文，完整复盘人类如何在一无充裕预算、二无大国积极支持的条件下彻底根除天花：从环形接种策略的现场发明、冷战夹缝中的跨国疫苗调度到最后一例自然感染者的追踪，堪称公共卫生与制度执行史的范本。",
+      "excerpt": "Most people did not believe smallpox could be eradicated until a few years before it happened; budgets were tight and infrastructure was scarce, yet ring vaccination changed human history.",
+      "readingMinutes": 20,
+      "score": 9.67
+    },
+    {
+      "id": "2026-12-06-02-quantamagazine-org",
+      "title": "Does Behavior Emerge From Beyond the Physical World?",
+      "author": "Natalie Wolchover",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/",
+      "publishedAt": "2026-11-30",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.7,
+        "evidence": 9.5,
+        "precision": 9.6,
+        "interdisciplinary": 9.8,
+        "longevity": 9.6
+      },
+      "curatorNote": "《Quanta》主笔 Natalie Wolchover 深度追踪发育生物学家 Michael Levin 与物理学界正在争论的“柏拉图形态空间假说”：生物体与智能系统的行为究竟完全还原于局部物理因果，还是在某种数学结构空间中被持续“接入”？极具启发性的科学哲学长篇。",
+      "excerpt": "The Platonic space hypothesis raises a provocative question at the edge of physics and biology: do patterns of cognition and morphogenesis tap into non-physical mathematical structures?",
+      "readingMinutes": 16,
+      "score": 9.63
+    },
+    {
+      "id": "2026-12-06-03-aeon-co",
+      "title": "When I vanished",
+      "author": "Webb Wright",
+      "sourceName": "Aeon Essays",
+      "sourceDomain": "aeon.co",
+      "tier": "mainstream",
+      "url": "https://aeon.co/essays/what-altered-states-reveal-about-the-shape-of-the-mind",
+      "publishedAt": "2026-12-04",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.4,
+        "precision": 9.7,
+        "interdisciplinary": 9.5,
+        "longevity": 9.5
+      },
+      "curatorNote": "作者从自身一次癫痫发作中“自我感彻底瓦解但纯粹觉察依然存在”的亲历切入，结合心智哲学家对极简意识状态（MPE）与神经现象学的前沿研究，解剖“自我叙事”与“意识本身”之间令人震颤的断裂边界。",
+      "excerpt": "A seizure dissolved my sense of self, yet awareness remained. Years later, philosophy of mind helped map what that stripped-down altered state revealed about consciousness.",
+      "readingMinutes": 18,
+      "score": 9.54
+    },
+    {
+      "id": "2026-12-06-05-bitsaboutmoney-com",
+      "title": "One Regulation E, Two Very Different Regimes",
+      "author": "Patrick McKenzie (patio11)",
+      "sourceName": "Bits about Money",
+      "sourceDomain": "bitsaboutmoney.com",
+      "tier": "indie",
+      "url": "https://www.bitsaboutmoney.com/archive/regulation-e/",
+      "publishedAt": "2026-01-07",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.7,
+        "precision": 9.5,
+        "interdisciplinary": 9.2,
+        "longevity": 9.6
+      },
+      "curatorNote": "金融基础设施专家 patio11 的硬核法务与清算长文，细致拆解美国《电子资金转账法》E 条例（Regulation E）在银行卡欺诈赔付、即时支付与消费者保护之间如何分化出截然不同的两种风控体系，堪称金融科技制度史的典藏重读。",
+      "excerpt": "Regulation E sits quietly beneath American electronic payments, yet identical statutory text has evolved into two radically different liability regimes across cards and instant transfers.",
+      "readingMinutes": 24,
+      "score": 9.49
+    },
+    {
+      "id": "2026-12-06-04-sspai-com",
+      "title": "具透 Plus：向后量子密码学的提前迁移；Android 生态推进侧载应用身份验证",
+      "author": "少数派编辑部",
+      "sourceName": "少数派",
+      "sourceDomain": "sspai.com",
+      "tier": "mainstream",
+      "url": "https://sspai.com/prime/story/inside-release-notes-261205",
+      "publishedAt": "2026-12-05",
+      "domain": "emerging",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.6,
+        "precision": 9.5,
+        "interdisciplinary": 9.3,
+        "longevity": 9.4
+      },
+      "curatorNote": "少数派近万字中文技术深析，围绕“现在窃取、未来解密（HNDL）”威胁与 NIST 抗量子标准，完整拆解 TLS 协议栈、公钥基础设施为何被迫提前启动后量子密码学迁移，并同步评估 Android 侧载签名治理对开放生态的结构性影响。",
+      "excerpt": "过去一周中，后量子密码学（PQC）成为技术界讨论的焦点，原本预计需要数年完成的公钥密码算法迁移工作，正在全球协议栈底层被迫提前提速。",
+      "readingMinutes": 14,
+      "score": 9.4
+    },
+    {
+      "id": "2026-12-06-06-cinephilia-net",
+      "title": "让人头晕的真相：伊丽莎白·霍姆斯纪录片《你能看到一切》",
+      "author": "Richard Brody / Cinephilia 迷影",
+      "sourceName": "Cinephilia 迷影",
+      "sourceDomain": "cinephilia.net",
+      "tier": "indie",
+      "url": "https://cinephilia.net/94726/",
+      "publishedAt": "2026-12-06",
+      "domain": "film",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.5,
+        "interdisciplinary": 9.3,
+        "longevity": 9.2
+      },
+      "curatorNote": "迷影网译介的犀利影评，把内森·菲尔德冷面喜剧式的临床凝视与巴斯特·基顿的默片传统并置，剖析纪录片《你能看到一切》如何通过镜头调度与对话沉默，层层剥开硅谷骗局主角伊丽莎白·霍姆斯的自我表演与信任幻术。",
+      "excerpt": "内森·菲尔德以临床般的冷静探查别人的误解与妄想，当镜头对准 Theranos 创始人伊丽莎白·霍姆斯，纪录片化作一场关于操纵、怀疑与表面真诚的奇观。",
+      "readingMinutes": 11,
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-06-08-yufree-cn",
+      "title": "名教授柯北之老白干",
+      "author": "于淼",
+      "sourceName": "于淼的独立博客",
+      "sourceDomain": "yufree.cn",
+      "tier": "indie",
+      "url": "https://yufree.cn/cn/2026/11/25/kebei/",
+      "publishedAt": "2026-11-25",
+      "domain": "psychology",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.1,
+        "precision": 9.4,
+        "interdisciplinary": 9.2,
+        "longevity": 9.2
+      },
+      "curatorNote": "中文独立博客罕见的高密度非虚构/寓言叙事：一顿研究院后门烧烤摊上的老白干酒局，以精准的白描细节勾勒出学术职称评审、人情秩序与个体尊严之间微妙而残酷的心理博弈，文字克制、后劲十足。",
+      "excerpt": "周五晚上十一点，研究院后门的烧烤摊拼起两张塑料桌。几杯老白干之间，头衔、体面与学术江湖里的隐秘规则在不动声色中逐一显形。",
+      "readingMinutes": 13,
+      "score": 9.29
+    },
+    {
+      "id": "2026-12-06-07-ruanyifeng-com",
+      "title": "科技爱好者周刊（第 422 期）：Anthropic 员工如何看待 AI",
+      "author": "阮一峰",
+      "sourceName": "阮一峰的网络日志",
+      "sourceDomain": "ruanyifeng.com",
+      "tier": "indie",
+      "url": "https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html",
+      "publishedAt": "2026-12-04",
+      "domain": "emerging",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.3,
+        "precision": 9.4,
+        "interdisciplinary": 9.2,
+        "longevity": 9.1
+      },
+      "curatorNote": "阮一峰第 422 期深度观察聚焦一线大模型实验室内部视角：当代码生成与研究推理日渐自动化，AI 研发工程师如何重新校准自身不可替代的判断力、架构审美与职业护城河，兼具技术现场感与中文独立写作的克制锐度。",
+      "excerpt": "当一线实验室工程师亲身置身于高速迭代的 AI 协作流之中，真正被放大的并非机械编码速度，而是提出好问题与审视系统边界的判断力。",
+      "readingMinutes": 12,
+      "score": 9.25
+    }
+  ]
+}

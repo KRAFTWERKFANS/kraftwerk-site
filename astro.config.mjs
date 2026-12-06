@@ -134,6 +134,26 @@ function localStudioDevPlugin() {
           });
         }
 
+        if (req.method === 'POST' && url === '/api/pick-feedback') {
+          try {
+            const raw = await readRawBody(req);
+            const payload = JSON.parse(raw.toString('utf8') || '{}');
+            const id = String(payload.id || '').trim();
+            if (!id) {
+              return sendJson(res, 400, { ok: false, error: '缺少文章标识 id。' });
+            }
+            return sendJson(res, 200, {
+              ok: true,
+              id,
+              count: 1,
+              savedToKv: false,
+              message: '本地开发模式：已记录反馈。',
+            });
+          } catch {
+            return sendJson(res, 400, { ok: false, error: 'Invalid payload.' });
+          }
+        }
+
         if (req.method === 'GET' && url === '/api/studio/moderation') {
           return sendJson(res, 200, {
             ok: true,
@@ -142,6 +162,8 @@ function localStudioDevPlugin() {
             approvedCount: 0,
             approvedNotes: [],
             feedbacks: [],
+            pickFeedbacks: [],
+            curatorTelemetry: { lastRun: null, history: [], lastAlert: null },
           });
         }
 

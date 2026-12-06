@@ -33,6 +33,17 @@ export interface LlmConfig {
   baseUrl?: string;
 }
 
+export interface DownvotedPickSample {
+  id?: string;
+  title: string;
+  sourceName?: string;
+  domain?: string;
+  url?: string;
+  count: number;
+}
+
+export const BATCH_SCORE_SIZE = 6;
+
 export const STRICT_SCORE_THRESHOLD = 9.0;
 export const DAILY_MAX_PICKS = 80;
 export const PICKS_PER_DOMAIN = 10;
@@ -198,8 +209,30 @@ export function heuristicScoreArticle(article: CandidateArticle): {
   return { breakdown, score, curatorNote, excerpt };
 }
 
-function buildRubricPrompt(article: CandidateArticle): string {
+function formatCalibrationHint(samples?: readonly DownvotedPickSample[]): string {
+  if (!samples || samples.length === 0) return '';
+  const top = [...samples]
+    .filter((s) => s && s.title && Number(s.count) > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+  if (top.length === 0) return '';
+  const lines = top.map(
+    (s, i) =>
+      `  ${i + 1}. "${s.title}" (${s.sourceName || 'unknown'}, domain=${s.domain || 'general'}, downvoted ${s.count}x as NOT worth >9.0)`
+  );
+  return [
+    'Reader feedback calibration (CRITICAL): Readers flagged these previously high-scored pieces as overrated / NOT worth >9.0. Penalize similar fluff, shallow summaries, or generic takes below 8.5:',
+    ...lines,
+    '',
+  ].join('\n');
+}
+
+function buildRubricPrompt(
+  article: CandidateArticle,
+  calibrationSamples?: readonly DownvotedPickSample[]
+): string {
   const truncated = article.text.slice(0, 9000);
+  const calibHint = formatCalibrationHint(calibrationSamples);
   return [
     'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     'Grade the following independent blog article strictly on a 1.0–10.0 scale across 5 dimensions.',
@@ -210,6 +243,7 @@ function buildRubricPrompt(article: CandidateArticle): string {
     '- precision (20%): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
     '- interdisciplinary (15%): meaningful structural synthesis across disciplines.',
     '- longevity (15%): remains valuable 5+ years from now.',
+    calibHint,
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON object with keys:',
     '{ "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" }',
     '',
@@ -222,6 +256,88 @@ function buildRubricPrompt(article: CandidateArticle): string {
     'Article text (truncated for evaluation):',
     truncated,
   ].join('\n');
+}
+
+export function buildBatchRubricPrompt(
+  articles: readonly CandidateArticle[],
+  calibrationSamples?: readonly DownvotedPickSample[]
+): string {
+  const calibHint = formatCalibrationHint(calibrationSamples);
+  const perArticleLimit = articles.length > 4 ? 2600 : 3800;
+  const serialized = articles
+    .map((article, idx) =>
+      [
+        `=== ARTICLE [${idx}] ===`,
+        `Title: ${article.title}`,
+        `Author: ${article.author}`,
+        `Source: ${article.sourceName} (${article.url})`,
+        `Domain: ${article.domain}`,
+        `Published: ${article.publishedAt}`,
+        `Text:\n${(article.text || '').slice(0, perArticleLimit)}`,
+      ].join('\n')
+    )
+    .join('\n\n');
+
+  return [
+    'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
+    `Evaluate ALL ${articles.length} candidate articles below in a single batch on a 1.0–10.0 scale across 5 dimensions.`,
+    'Calibration rule: 7.0 = decent post; 8.5 = very good; >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2%). Do NOT inflate scores.',
+    'Dimensions and weights:',
+    '- originality (25%): non-obvious thesis, original mental model, zero news-rewrite.',
+    '- evidence (25%): primary sources, data, archives, experiments, or deep domain mechanics.',
+    '- precision (20%): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
+    '- interdisciplinary (15%): meaningful structural synthesis across disciplines.',
+    '- longevity (15%): remains valuable 5+ years from now.',
+    calibHint,
+    'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON array with one object per article in exact index order:',
+    '[ { "index": 0, "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article" } ]',
+    '',
+    serialized,
+  ].join('\n');
+}
+
+interface ParsedBatchItem {
+  index?: number;
+  breakdown: ScoreBreakdown;
+  curatorNote: string;
+  excerpt: string;
+}
+
+export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+    if (!arrMatch) throw new Error('Batch LLM response did not contain JSON array.');
+    parsed = JSON.parse(arrMatch[0]);
+  }
+  const items: unknown[] = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === 'object' && Array.isArray((parsed as { results?: unknown[] }).results)
+      ? (parsed as { results: unknown[] }).results
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { items?: unknown[] }).items)
+        ? (parsed as { items: unknown[] }).items
+        : [];
+
+  return items
+    .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+    .map((item, pos) => {
+      const b = (item.breakdown as Record<string, unknown>) || {};
+      return {
+        index: typeof item.index === 'number' ? item.index : pos,
+        breakdown: {
+          originality: clampScore(Number(b.originality || 5)),
+          evidence: clampScore(Number(b.evidence || 5)),
+          precision: clampScore(Number(b.precision || 5)),
+          interdisciplinary: clampScore(Number(b.interdisciplinary || 5)),
+          longevity: clampScore(Number(b.longevity || 5)),
+        },
+        curatorNote: String(item.curatorNote || '').slice(0, 260),
+        excerpt: String(item.excerpt || '').slice(0, 240),
+      };
+    });
 }
 
 function parseJsonFromLlm(raw: string): {
@@ -247,9 +363,82 @@ function parseJsonFromLlm(raw: string): {
   };
 }
 
+async function callLlmPrompt(
+  prompt: string,
+  config: LlmConfig,
+  fetchImpl: typeof fetch = fetch,
+  maxTokens = 2400
+): Promise<string> {
+  if (config.provider === 'openai') {
+    const base = (config.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const res = await fetchImpl(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: config.model || 'gpt-4.1-mini',
+        temperature: 0.1,
+        messages: [
+          { role: 'system', content: 'Return strict JSON only.' },
+          { role: 'user', content: prompt },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`OpenAI API error ${res.status}: ${await res.text()}`);
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    return data.choices?.[0]?.message?.content || '';
+  }
+
+  if (config.provider === 'gemini') {
+    const model = config.model || 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey || '')}`;
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${await res.text()}`);
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+
+  if (config.provider === 'anthropic') {
+    const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': config.apiKey || '',
+        'anthropic-version': '2023-06-01',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: config.model || 'claude-3-7-sonnet-latest',
+        max_tokens: maxTokens,
+        temperature: 0.1,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Anthropic API error ${res.status}: ${await res.text()}`);
+    const data = (await res.json()) as { content?: Array<{ text?: string }> };
+    return data.content?.[0]?.text || '';
+  }
+
+  return '';
+}
+
 export async function scoreArticle(
   article: CandidateArticle,
-  config: LlmConfig
+  config: LlmConfig,
+  opts?: { calibrationSamples?: readonly DownvotedPickSample[]; fetchImpl?: typeof fetch }
 ): Promise<ScoredCandidate> {
   const { effectiveWords } = countContentUnits(article.text || '');
   const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
@@ -268,69 +457,8 @@ export async function scoreArticle(
     };
   }
 
-  const prompt = buildRubricPrompt(article);
-  let rawText = '';
-
-  if (config.provider === 'openai') {
-    const base = (config.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
-    const res = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: config.model || 'gpt-4.1-mini',
-        temperature: 0.1,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: 'Return strict JSON only.' },
-          { role: 'user', content: prompt },
-        ],
-      }),
-    });
-    if (!res.ok) throw new Error(`OpenAI API error ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    rawText = data.choices?.[0]?.message?.content || '';
-  } else if (config.provider === 'gemini') {
-    const model = config.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  } else if (config.provider === 'anthropic') {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': config.apiKey,
-        'anthropic-version': '2023-06-01',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: config.model || 'claude-3-7-sonnet-latest',
-        max_tokens: 700,
-        temperature: 0.1,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-    if (!res.ok) throw new Error(`Anthropic API error ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as { content?: Array<{ text?: string }> };
-    rawText = data.content?.[0]?.text || '';
-  }
-
+  const prompt = buildRubricPrompt(article, opts?.calibrationSamples);
+  const rawText = await callLlmPrompt(prompt, config, opts?.fetchImpl ?? fetch, 700);
   const parsed = parseJsonFromLlm(rawText);
   const score = computeWeightedScore(parsed.breakdown);
 
@@ -344,4 +472,82 @@ export async function scoreArticle(
     passedThreshold: score > STRICT_SCORE_THRESHOLD,
     providerUsed: `${config.provider}:${config.model || 'default'}`,
   };
+}
+
+/**
+ * Batch scores up to `batchSize` (default 6) candidate articles per single LLM API call,
+ * slashing Worker subrequests from 12 down to 1-2 while injecting reader downvote calibration.
+ */
+export async function scoreArticlesBatch(
+  articles: readonly CandidateArticle[],
+  config: LlmConfig,
+  opts?: {
+    batchSize?: number;
+    calibrationSamples?: readonly DownvotedPickSample[];
+    fetchImpl?: typeof fetch;
+  }
+): Promise<{ scored: ScoredCandidate[]; apiCalls: number }> {
+  if (articles.length === 0) return { scored: [], apiCalls: 0 };
+
+  if (config.provider === 'heuristic' || !config.apiKey) {
+    const scored = articles.map((article) => {
+      const { effectiveWords } = countContentUnits(article.text || '');
+      const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
+      const h = heuristicScoreArticle(article);
+      return {
+        candidate: article,
+        score: h.score,
+        breakdown: h.breakdown,
+        curatorNote: h.curatorNote,
+        excerpt: h.excerpt,
+        readingMinutes,
+        passedThreshold: h.score > STRICT_SCORE_THRESHOLD,
+        providerUsed: 'heuristic',
+      };
+    });
+    return { scored, apiCalls: 0 };
+  }
+
+  const batchSize = Math.max(1, Math.min(BATCH_SCORE_SIZE, opts?.batchSize ?? BATCH_SCORE_SIZE));
+  const fetchImpl = opts?.fetchImpl ?? fetch;
+  const scored: ScoredCandidate[] = [];
+  let apiCalls = 0;
+
+  for (let offset = 0; offset < articles.length; offset += batchSize) {
+    const chunk = articles.slice(offset, offset + batchSize);
+    const prompt = buildBatchRubricPrompt(chunk, opts?.calibrationSamples);
+    apiCalls += 1;
+    try {
+      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 2600);
+      const parsedItems = parseBatchJsonFromLlm(rawText);
+      const byIndex = new Map<number, ParsedBatchItem>();
+      parsedItems.forEach((item, pos) => {
+        const idx = typeof item.index === 'number' && item.index >= 0 && item.index < chunk.length ? item.index : pos;
+        if (!byIndex.has(idx)) byIndex.set(idx, item);
+      });
+
+      for (let i = 0; i < chunk.length; i += 1) {
+        const article = chunk[i];
+        const parsed = byIndex.get(i);
+        if (!parsed) continue;
+        const { effectiveWords } = countContentUnits(article.text || '');
+        const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
+        const score = computeWeightedScore(parsed.breakdown);
+        scored.push({
+          candidate: article,
+          score,
+          breakdown: parsed.breakdown,
+          curatorNote: parsed.curatorNote,
+          excerpt: parsed.excerpt,
+          readingMinutes,
+          passedThreshold: score > STRICT_SCORE_THRESHOLD,
+          providerUsed: `${config.provider}:${config.model || 'default'}:batch`,
+        });
+      }
+    } catch {
+      // Skip transient batch error without bursting subrequests
+    }
+  }
+
+  return { scored, apiCalls };
 }
