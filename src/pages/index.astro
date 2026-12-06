@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PickRow from '../components/PickRow.astro';
 import { getAllPicksFlat, getLatestPickIssue } from '../lib/picks';
 import { DOMAINS } from '../lib/categories';
+import { SITE } from '../lib/site';
 import seedData from '../../data/seed-sources.json';
 
 const allPosts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
@@ -43,7 +44,7 @@ function estimateMinutes(body: string | undefined): number {
         <section class="lw-section" aria-labelledby="curated-heading">
           <div class="lw-section-head">
             <h1 id="curated-heading" class="lw-section-title">
-              <span>精选编选 · Curated</span>
+              <span>持续精选 · Curated</span>
               <span class="lw-section-sub">八大板块各取榜首 · 严格 &gt; 9.0/10</span>
             </h1>
             <a class="lw-section-more" href="/library/">
@@ -54,9 +55,9 @@ function estimateMinutes(body: string | undefined): number {
           <div class="lw-curated-box">
             <div class="lw-curated-banner">
               <span>
-                <span class="lw-curated-tag">{latestIssue.issueNumber}</span>
+                <span class="lw-curated-tag">持续挖掘</span>
                 <span style="margin-left: 0.55rem;">
-                  {latestIssue.date} · 覆盖 {latestIssue.scannedSources} 个主流深度媒体与独立博客信源 · 点击任意条目展开中文导读与 5 维评分
+                  更新于 {latestIssue.date} · 全网覆盖 {seedData.totalSources} 个主流深度媒体与独立博客信源 · 仅更优文章自动入库 · 点击条目展开导读与 5 维评分
                 </span>
               </span>
               <a class="lw-section-more mono" href="/library/">
@@ -127,7 +128,7 @@ function estimateMinutes(body: string | undefined): number {
                 {post.data.sample && <span class="lw-domain-chip">示例</span>}
               </span>
               <span class="lw-row-meta">
-                <span>Kraftwerk</span>
+                <span>{SITE.brandZh}</span>
                 <span class="mono">{estimateMinutes(post.body)} min</span>
                 <time class="mono" datetime={post.data.date.toISOString().slice(0, 10)}>
                   {formatShortDate(post.data.date)}

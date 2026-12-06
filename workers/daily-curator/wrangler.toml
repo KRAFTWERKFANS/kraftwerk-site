@@ -2,26 +2,26 @@ name = "kraftwerk-daily-curator"
 main = "src/index.ts"
 compatibility_date = "2025-05-01"
 
-# Daily at UTC 23:00 (Beijing Time 07:00)
+# V5 Continuous 24/7 Discovery: every 2 hours (12 rolling shard cycles/day)
 [triggers]
-crons = ["0 23 * * *"]
+crons = ["0 */2 * * *"]
 
 [vars]
 GITHUB_REPO = "KRAFTWERKFANS/kraftwerk-site"
 GITHUB_BRANCH = "main"
-CURATOR_MODE = "pr"
+CURATOR_MODE = "direct"
 LLM_PROVIDER = "gemini"
 LLM_MODEL = "gemini-2.5-flash"
 LLM_BASE_URL = "https://api.openai.com/v1"
 SCORE_THRESHOLD = "9.0"
-DAILY_MAX_PICKS = "80"
-PICKS_PER_DOMAIN = "10"
-MIN_CANDIDATES = "100"
-ENABLE_DAILY_MURAL_IMAGE_GEN = "false"
-MURAL_IMAGE_MODEL = "gemini-2.0-flash-preview-image-generation"
+SHARD_COUNT = "6"
+MAX_PICKS_PER_DOMAIN = "25"
+MIN_PICKS_PER_DOMAIN = "10"
+MAX_CANDIDATES_PER_CYCLE = "12"
 ENABLE_WIKIMEDIA_DISCOVERY = "false"
 
 # Configure secrets via `wrangler secret put`:
 # - GITHUB_TOKEN
 # - LLM_API_KEY
 # - CURATOR_TRIGGER_TOKEN (optional, for manual POST /run)
+# - PAGES_DEPLOY_HOOK_URL (optional, triggers Cloudflare Pages rebuild after commit)

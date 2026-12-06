@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
         summary: pick.curatorNote,
         content_text: `${pick.curatorNote}\n\n短摘：“${pick.excerpt}”\n原文直链：${pick.url}`,
         date_published: `${pick.publishedAt}T07:00:00Z`,
-        tags: ['每日雷达', domain.zh, domain.en],
+        tags: ['持续精选', domain.zh, domain.en],
         authors: [{ name: `${pick.author} (${pick.sourceName})` }],
       };
     }),
@@ -39,7 +39,7 @@ export const GET: APIRoute = async () => {
 
   const feed = {
     version: 'https://jsonfeed.org/version/1.1',
-    title: SITE.title,
+    title: SITE.name,
     home_page_url: SITE.url,
     feed_url: `${SITE.url}/feed.json`,
     description: SITE.description,

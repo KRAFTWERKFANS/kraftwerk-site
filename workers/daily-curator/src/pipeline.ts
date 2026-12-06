@@ -10,6 +10,7 @@
 
 import { extractArticleTextFromHtml, parseFeedXml } from './extractor.ts';
 import {
+  canonicalizeUrl,
   deduplicateCandidates,
   evaluateRuleFilter,
   extractRegistrableDomain,
@@ -24,8 +25,26 @@ import {
   selectTopPicksByDomain,
   STRICT_SCORE_THRESHOLD,
   type LlmConfig,
+  type ScoreBreakdown,
   type ScoredCandidate,
 } from './scorer.ts';
+
+export interface StoredPick {
+  id: string;
+  title: string;
+  author: string;
+  sourceName: string;
+  sourceDomain: string;
+  tier?: SourceTier;
+  url: string;
+  publishedAt: string;
+  domain: string;
+  score: number;
+  breakdown: ScoreBreakdown;
+  curatorNote: string;
+  excerpt: string;
+  readingMinutes?: number;
+}
 
 export interface SeedSource {
   id: string;
@@ -351,5 +370,448 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
     selectedPicksCount: selected.length,
     issueJson,
     allScored,
+  };
+}
+
+// ===========================================================================
+// V5 Continuous 24/7 Discovery & Merge-Upgrade Engine
+// ===========================================================================
+
+export const DEFAULT_SHARD_COUNT = 6;
+export const DEFAULT_MAX_PICKS_PER_DOMAIN = 25;
+export const DEFAULT_MIN_PICKS_PER_DOMAIN = 10;
+
+/**
+ * Deterministic rolling shard index derived from wall-clock timestamp so every
+ * 2-hour Cron cycle advances to the next slice across all 116 seed sources.
+ */
+export function computeShardIndex(nowMs: number, shardCount = DEFAULT_SHARD_COUNT, intervalHours = 2): number {
+  const safeCount = Math.max(1, Math.floor(shardCount));
+  const intervalMs = Math.max(1, intervalHours) * 3_600_000;
+  const bucket = Math.floor(nowMs / intervalMs);
+  return ((bucket % safeCount) + safeCount) % safeCount;
+}
+
+/**
+ * Interleaves sources evenly across all 8 domains and selects the exact shard slice.
+ * Guarantees:
+ * - Every shard covers all 8 domains and mixes mainstream + indie sources.
+ * - The disjoint union of shards 0..(shardCount-1) covers 100% of seed sources.
+ */
+export function selectSourceShard(
+  sources: readonly SeedSource[],
+  shardIndex: number,
+  shardCount = DEFAULT_SHARD_COUNT,
+  domains: readonly string[] = EIGHT_DOMAINS
+): SeedSource[] {
+  const safeCount = Math.max(1, Math.floor(shardCount));
+  const normIdx = ((Math.floor(shardIndex) % safeCount) + safeCount) % safeCount;
+
+  // Group by domain first so round-robin interleaving spreads every domain evenly across shards
+  const byDomain = new Map<string, SeedSource[]>();
+  const other: SeedSource[] = [];
+  for (const d of domains) byDomain.set(d, []);
+  for (const s of sources) {
+    const bucket = byDomain.get(s.domain);
+    if (bucket) bucket.push(s);
+    else other.push(s);
+  }
+
+  // Distribute each domain's sources evenly across all shards (with rotating domain offset)
+  // so every shard is guaranteed to cover all 8 domains with balanced total size.
+  const out: SeedSource[] = [];
+  domains.forEach((d, domainIdx) => {
+    const bucket = byDomain.get(d)!;
+    for (let i = 0; i < bucket.length; i++) {
+      if ((i + domainIdx) % safeCount === normIdx) {
+        out.push(bucket[i]);
+      }
+    }
+  });
+  for (let i = 0; i < other.length; i++) {
+    if (i % safeCount === normIdx) {
+      out.push(other[i]);
+    }
+  }
+  return out;
+}
+
+export interface MergeUpgradeOptions {
+  existingPicks: readonly StoredPick[];
+  historicalUrls?: ReadonlySet<string>;
+  candidates: readonly ScoredCandidate[];
+  date: string;
+  threshold?: number;
+  maxPerDomain?: number;
+  minPerDomainFloor?: number;
+  domains?: readonly string[];
+}
+
+export interface ReplacedPickPair {
+  domain: string;
+  added: StoredPick;
+  evicted: StoredPick;
+}
+
+export interface MergeUpgradeResult {
+  mergedPicks: StoredPick[];
+  added: StoredPick[];
+  replaced: ReplacedPickPair[];
+  skippedDuplicate: number;
+  skippedBelowThreshold: number;
+  skippedNotBetterThanDomainFloor: number;
+  changed: boolean;
+}
+
+function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredPick {
+  const slugHost = extractRegistrableDomain(s.candidate.url).replace(/[^a-z0-9]+/g, '-');
+  return {
+    id: `${date}-c${serial}-${slugHost}`,
+    title: s.candidate.title,
+    author: s.candidate.author,
+    sourceName: s.candidate.sourceName,
+    sourceDomain: extractRegistrableDomain(s.candidate.url),
+    tier: s.candidate.tier === 'mainstream' ? 'mainstream' : 'indie',
+    url: canonicalizeUrl(s.candidate.url),
+    publishedAt: s.candidate.publishedAt,
+    domain: s.candidate.domain,
+    score: s.score,
+    breakdown: s.breakdown,
+    curatorNote: s.curatorNote,
+    excerpt: s.excerpt,
+    readingMinutes: s.readingMinutes,
+  };
+}
+
+/**
+ * Merges newly discovered scored candidates into the existing curated library:
+ * - Preserves all existing high-quality picks (zero data loss).
+ * - Strictly deduplicates against all historical URLs (and normalized titles).
+ * - Admits a new candidate ONLY if:
+ *   1. score > threshold (strictly > 9.0), AND
+ *   2. once a domain has reached minPerDomainFloor (default 10), score is STRICTLY
+ *      higher than that domain's current minimum entry score (genuinely better!).
+ * - Caps each domain at maxPerDomain (default 25): when at cap, evicts ONLY the single
+ *   lowest-scored existing entry in that domain so library quality only moves upward.
+ */
+export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeResult {
+  const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
+  const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
+  const minPerDomainFloor = Math.max(0, opts.minPerDomainFloor ?? DEFAULT_MIN_PICKS_PER_DOMAIN);
+  const domains = opts.domains ?? EIGHT_DOMAINS;
+  const allowedDomains = new Set(domains);
+
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  if (opts.historicalUrls) {
+    for (const u of opts.historicalUrls) {
+      if (u) seenUrls.add(canonicalizeUrl(u));
+    }
+  }
+
+  const byDomain = new Map<string, StoredPick[]>();
+  for (const d of domains) byDomain.set(d, []);
+
+  // Load existing picks without dropping any valid item
+  for (const existing of opts.existingPicks) {
+    const canon = canonicalizeUrl(existing.url);
+    const normTitle = existing.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
+    seenUrls.add(canon);
+    if (normTitle.length >= 12) seenTitles.add(normTitle);
+    const list = byDomain.get(existing.domain);
+    if (list) {
+      list.push({ ...existing });
+    } else if (allowedDomains.has(existing.domain)) {
+      byDomain.set(existing.domain, [{ ...existing }]);
+    }
+  }
+
+  const sortDomainDesc = (list: StoredPick[]) => {
+    list.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.publishedAt.localeCompare(a.publishedAt);
+    });
+  };
+  for (const list of byDomain.values()) sortDomainDesc(list);
+
+  const sortedCandidates = [...opts.candidates].sort((a, b) => b.score - a.score);
+  const added: StoredPick[] = [];
+  const replaced: ReplacedPickPair[] = [];
+  let skippedDuplicate = 0;
+  let skippedBelowThreshold = 0;
+  let skippedNotBetterThanDomainFloor = 0;
+  let serial = 1;
+
+  for (const cand of sortedCandidates) {
+    const canon = canonicalizeUrl(cand.candidate.url);
+    const normTitle = cand.candidate.title
+      .toLowerCase()
+      .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '')
+      .trim();
+
+    if (seenUrls.has(canon) || (normTitle.length >= 12 && seenTitles.has(normTitle))) {
+      skippedDuplicate += 1;
+      continue;
+    }
+
+    if (cand.score <= threshold) {
+      skippedBelowThreshold += 1;
+      continue;
+    }
+
+    const domain = cand.candidate.domain;
+    const domainList = byDomain.get(domain);
+    if (!domainList) {
+      continue;
+    }
+
+    sortDomainDesc(domainList);
+    const lowestExisting = domainList.length > 0 ? domainList[domainList.length - 1] : undefined;
+    const domainFloor = lowestExisting ? Math.max(threshold, lowestExisting.score) : threshold;
+
+    if (domainList.length >= maxPerDomain) {
+      if (cand.score <= domainFloor) {
+        skippedNotBetterThanDomainFloor += 1;
+        continue;
+      }
+      const evicted = domainList.pop()!;
+      const stored = toStoredPick(cand, opts.date, serial++);
+      domainList.push(stored);
+      sortDomainDesc(domainList);
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      added.push(stored);
+      replaced.push({ domain, added: stored, evicted });
+    } else if (domainList.length >= minPerDomainFloor) {
+      // Domain already meets baseline count: admit ONLY genuinely better articles (> current lowest)
+      if (cand.score <= domainFloor) {
+        skippedNotBetterThanDomainFloor += 1;
+        continue;
+      }
+      const stored = toStoredPick(cand, opts.date, serial++);
+      domainList.push(stored);
+      sortDomainDesc(domainList);
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      added.push(stored);
+    } else {
+      const stored = toStoredPick(cand, opts.date, serial++);
+      domainList.push(stored);
+      sortDomainDesc(domainList);
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      added.push(stored);
+    }
+  }
+
+  const mergedPicks: StoredPick[] = [];
+  for (const d of domains) {
+    const list = byDomain.get(d) || [];
+    sortDomainDesc(list);
+    mergedPicks.push(...list);
+  }
+  mergedPicks.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+
+  return {
+    mergedPicks,
+    added,
+    replaced,
+    skippedDuplicate,
+    skippedBelowThreshold,
+    skippedNotBetterThanDomainFloor,
+    changed: added.length > 0,
+  };
+}
+
+export interface ContinuousPipelineOptions {
+  sources: readonly SeedSource[];
+  existingPicks: readonly StoredPick[];
+  historicalUrls?: ReadonlySet<string>;
+  date?: string;
+  nowMs?: number;
+  shardIndex?: number;
+  shardCount?: number;
+  maxItemsPerFeed?: number;
+  maxCandidatesToScore?: number;
+  maxHtmlFetches?: number;
+  threshold?: number;
+  maxPerDomain?: number;
+  minPerDomainFloor?: number;
+  concurrency?: number;
+  timeoutMs?: number;
+  llm: LlmConfig;
+}
+
+export interface ContinuousDiscoveryReport {
+  date: string;
+  shardIndex: number;
+  shardCount: number;
+  totalSeedSources: number;
+  scannedSources: number;
+  fetchedEntries: number;
+  unseenEntries: number;
+  passedRuleFilter: number;
+  rejectedByRules: number;
+  evaluatedCandidates: number;
+  merge: MergeUpgradeResult;
+  issueJson: Record<string, unknown>;
+}
+
+export async function runContinuousDiscoveryPipeline(
+  opts: ContinuousPipelineOptions
+): Promise<ContinuousDiscoveryReport> {
+  const nowMs = opts.nowMs ?? Date.now();
+  const date = opts.date || new Date(nowMs).toISOString().slice(0, 10);
+  const shardCount = opts.shardCount ?? DEFAULT_SHARD_COUNT;
+  const shardIndex = opts.shardIndex ?? computeShardIndex(nowMs, shardCount, 2);
+  const shardSources = selectSourceShard(opts.sources, shardIndex, shardCount);
+  const maxPerFeed = opts.maxItemsPerFeed ?? 4;
+  const concurrency = opts.concurrency ?? 6;
+  const timeoutMs = opts.timeoutMs ?? 9000;
+  const maxToScore = opts.maxCandidatesToScore ?? 12;
+  const maxHtmlFetches = opts.maxHtmlFetches ?? 8;
+  const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
+  const maxPerDomain = opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN;
+  const minPerDomainFloor = opts.minPerDomainFloor ?? DEFAULT_MIN_PICKS_PER_DOMAIN;
+
+  const historicalUrls = new Set<string>(opts.historicalUrls ? Array.from(opts.historicalUrls) : []);
+  for (const p of opts.existingPicks) {
+    if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
+  }
+
+  const perSourceEntries = await mapConcurrent(shardSources, concurrency, async (src) => {
+    try {
+      const res = await fetchWithTimeout(src.feedUrl, timeoutMs);
+      if (!res.ok) return [] as RawFeedEntry[];
+      const xml = await res.text();
+      const entries = parseFeedXml(xml, src.author, maxPerFeed);
+      return entries.map((e) => ({
+        url: e.url,
+        title: e.title,
+        author: e.author || src.author,
+        sourceName: src.title,
+        domain: src.domain,
+        tier: (src.tier === 'mainstream' ? 'mainstream' : 'indie') as SourceTier,
+        publishedAt: e.publishedAt,
+        summary: e.summary,
+      }));
+    } catch {
+      return [] as RawFeedEntry[];
+    }
+  });
+
+  const rawEntries = perSourceEntries.flat();
+  const unseen = deduplicateCandidates(rawEntries, historicalUrls).sort((a, b) =>
+    b.publishedAt.localeCompare(a.publishedAt)
+  );
+  const candidatePool = balanceByDomain(unseen, maxToScore * 2);
+
+  let htmlFetchCount = 0;
+  const passedCandidates: CandidateArticle[] = [];
+  let rejectedByRules = 0;
+
+  for (const entry of candidatePool) {
+    if (passedCandidates.length >= maxToScore) break;
+    let text = entry.summary || '';
+    let linkCount = 0;
+    if (text.length < 900 && htmlFetchCount < maxHtmlFetches) {
+      htmlFetchCount += 1;
+      try {
+        const artRes = await fetchWithTimeout(entry.url, timeoutMs);
+        if (artRes.ok) {
+          const html = await artRes.text();
+          const extracted = extractArticleTextFromHtml(html);
+          if (extracted.text.length > text.length) {
+            text = extracted.text;
+            linkCount = extracted.linkCount;
+          }
+        }
+      } catch {
+        // Fall back to feed excerpt
+      }
+    }
+
+    const candidate: CandidateArticle = {
+      url: entry.url,
+      title: entry.title,
+      author: entry.author,
+      sourceName: entry.sourceName,
+      domain: entry.domain,
+      tier: entry.tier,
+      publishedAt: entry.publishedAt,
+      text,
+      linkCount,
+    };
+    const rule = evaluateRuleFilter(candidate);
+    if (!rule.pass) {
+      rejectedByRules += 1;
+      continue;
+    }
+    passedCandidates.push(candidate);
+  }
+
+  const scoredCandidates: ScoredCandidate[] = [];
+  for (const candidate of passedCandidates) {
+    try {
+      const scored = await scoreArticle(candidate, opts.llm);
+      scoredCandidates.push(scored);
+    } catch {
+      // Skip transient LLM failure
+    }
+  }
+
+  const merge = mergeAndUpgradeLibrary({
+    existingPicks: opts.existingPicks,
+    historicalUrls,
+    candidates: scoredCandidates,
+    date,
+    threshold,
+    maxPerDomain,
+    minPerDomainFloor,
+  });
+
+  const tierDistribution = { mainstream: 0, indie: 0 };
+  const domainDistribution: Record<string, number> = {};
+  for (const d of EIGHT_DOMAINS) domainDistribution[d] = 0;
+  for (const p of merge.mergedPicks) {
+    const t = p.tier === 'mainstream' ? 'mainstream' : 'indie';
+    tierDistribution[t] += 1;
+    domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
+  }
+
+  const issueJson = {
+    date,
+    mode: 'continuous',
+    issueNumber: `CONTINUOUS ${date}`,
+    editionTitle: `智站-Be wise up · 八大板块持续精选文库（累计 ${merge.mergedPicks.length} 篇）`,
+    editorialIntro: `由智站-Be wise up 全时段持续挖掘引擎滚动分片巡检 ${opts.sources.length} 个主流深度媒体与独立博客信源（本轮分片 ${shardIndex + 1}/${shardCount}，新增 ${merge.added.length} 篇、优胜劣汰替换 ${merge.replaced.length} 篇），仅收录严格高于 ${threshold.toFixed(1)}/10 且优于板块门槛的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    generatedAt: new Date(nowMs).toISOString(),
+    scannedSources: opts.sources.length,
+    evaluatedCandidates: scoredCandidates.length,
+    shardIndex,
+    shardCount,
+    addedCount: merge.added.length,
+    replacedCount: merge.replaced.length,
+    tierDistribution,
+    domainDistribution,
+    picks: merge.mergedPicks,
+  };
+
+  return {
+    date,
+    shardIndex,
+    shardCount,
+    totalSeedSources: opts.sources.length,
+    scannedSources: shardSources.length,
+    fetchedEntries: rawEntries.length,
+    unseenEntries: unseen.length,
+    passedRuleFilter: passedCandidates.length,
+    rejectedByRules,
+    evaluatedCandidates: scoredCandidates.length,
+    merge,
+    issueJson,
   };
 }

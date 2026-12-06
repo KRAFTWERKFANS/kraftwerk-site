@@ -1,30 +1,31 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/site';
 ---
 
 <BaseLayout
-  title="技术说明 Colophon — kraftwerk.site"
-  description="kraftwerk.site 视觉排版体系、LessWrong 启发式布局、WCAG AAA 对比度色板与静态工程架构。"
+  title={`技术说明 Colophon — ${SITE.name}`}
+  description={`${SITE.name} (${SITE.domain}) 视觉排版体系、LessWrong 启发式可折叠布局、WCAG AAA 对比度色板与全时段持续精选架构。`}
 >
   <div class="lw-feed-column">
     <article class="lw-article-paper">
       <header class="lw-article-header">
         <div class="lw-article-meta">
-          <span>COLOPHON · TYPOGRAPHY &amp; ARCHITECTURE</span>
+          <span>COLOPHON · TYPOGRAPHY &amp; ARCHITECTURE · {SITE.name}</span>
         </div>
         <h1 class="lw-article-title">技术说明 (Colophon)</h1>
         <p class="lw-article-summary">
-          记录 kraftwerk.site 的信息架构、4K 艺术静态封面、文明史手绘插画轨、书籍衬线排版规格与 100% 静态预渲染工程约束。
+          记录 {SITE.name}（{SITE.domain}）的信息架构、中英独立品牌字体、可折叠沉浸阅读侧栏、4K 艺术静态封面、纯净纸面融合长卷与全时段持续挖掘工程约束。
         </p>
       </header>
 
       <div class="prose">
         <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">1. 信息架构与排版规划</h2>
         <ul>
-          <li><strong>三栏学术索引</strong>：参照 LessWrong 的经典结构，采用 56px 极简顶栏、左侧常驻 205px 导航与八大板块目录、740px 主栏单行条目流，以及宽屏右侧 240px 随滚轮推进的《The Edifice》文明与思想史手绘插画轨。</li>
-          <li><strong>4K 艺术静态封面</strong>：进入主页前以 Criterion Collection / 黑胶封套审美呈现 3840×2160 响应式 WebP 艺术静帧，支持 4 帧即时切换与会话级记忆，并保留完整静态 DOM 可读性。</li>
-          <li><strong>三栏长文阅读</strong>：文章页采用左侧 210px 粘性章节目录轨（含当前章节高亮与阅读进度）、居中 700px 书籍正文栏（<code>line-height: 1.82</code>）以及宽屏（<code>≥ 1320px</code>）右侧零 JS 旁注，中窄屏旁注自动折叠为内联注释。</li>
-          <li><strong>字体栈</strong>：站标、主标题与长文正文采用经典书籍衬线栈（ETBook / Newsreader / Georgia / Songti SC / Noto Serif SC）；界面导航与条目元数据使用无衬线栈；评分、日期与代码使用等宽体并开启 <code>tabular-nums</code>。</li>
+          <li><strong>可折叠三栏学术索引</strong>：参照 LessWrong 的经典结构，采用 56px 极简顶栏与一键折叠/展开的左侧板块导航栏（支持 <code>localStorage</code> 无闪烁状态记忆与快捷键 <code>[</code>），隐藏侧栏后居中主栏自动释放更充裕的阅读呼吸空间；宽屏右侧呈现零边框、零文字干扰的纯净纸面融合水彩钢笔长卷。</li>
+          <li><strong>中英双字体品牌字标</strong>：品牌名「<strong>{SITE.name}</strong>」将中文人文宋体字重与英文编辑部斜体衬线（ETBook / Newsreader / Georgia Italic）清晰分层，兼顾中文端庄与西文灵动。</li>
+          <li><strong>4K 艺术静态封面</strong>：进入主页前以 Criterion Collection / 黑胶封套审美呈现 3840×2160 响应式 WebP 艺术静帧，跨自然日自动轮换，并保留完整静态 DOM 可读性。</li>
+          <li><strong>三栏长文阅读</strong>：文章页采用左侧粘性章节目录轨（含当前章节高亮与阅读进度）、居中 700px 书籍正文栏（<code>line-height: 1.82</code>）以及宽屏（<code>≥ 1320px</code>）右侧零 JS 旁注，中窄屏旁注自动折叠为内联注释。</li>
         </ul>
 
         <h2>2. 纸墨色板与 WCAG AAA 对比度</h2>
@@ -77,10 +78,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </tbody>
         </table>
 
-        <h2>3. 工程栈与自动化编选</h2>
+        <h2>3. 工程栈与全时段持续精选</h2>
         <ul>
           <li><strong>静态预渲染</strong>：Astro 5 纯静态输出，全部公开页零前端框架依赖、零外部 JS 包，保持极低 HTML 体积与瞬时首屏。</li>
-          <li><strong>自动化精选流水线</strong>：由 Cloudflare Workers 每日 UTC 23:00（北京时间 07:00）Cron 巡检主流深度媒体与独立博客信源库，采用 48h→7d→30d 自适应时间窗初筛不少于 100 篇候选文章，经反内容农场过滤与 5 维 Rubric 校准后按八大板块每板块输出 Top 10 篇（共 80 篇）严格 <code>&gt; 9.0/10</code> 条目。</li>
+          <li><strong>全时段持续挖掘流水线</strong>：由 Cloudflare Workers 每 2 小时全天候滚动分片巡检 116 个主流深度媒体与独立博客信源库，执行跨轮 URL 去重、反内容农场过滤与 5 维 Rubric 评分；仅当发现严格 <code>&gt; 9.0/10</code> 且优于对应板块当前门槛的新文章时才自动追加并优胜劣汰直推上线，无更佳文章时静默结束、零无效提交。</li>
         </ul>
       </div>
     </article>

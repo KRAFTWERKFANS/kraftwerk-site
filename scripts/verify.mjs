@@ -13,7 +13,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -34,7 +36,12 @@ import {
   evaluateRuleFilter,
   isDomainBlocked,
 } from '../workers/daily-curator/src/filters.ts';
-import { selectCandidatesWithAdaptiveWindow } from '../workers/daily-curator/src/pipeline.ts';
+import {
+  computeShardIndex,
+  mergeAndUpgradeLibrary,
+  selectCandidatesWithAdaptiveWindow,
+  selectSourceShard,
+} from '../workers/daily-curator/src/pipeline.ts';
 import {
   computeWeightedScore,
   EIGHT_DOMAINS,
@@ -43,9 +50,10 @@ import {
   STRICT_SCORE_THRESHOLD,
 } from '../workers/daily-curator/src/scorer.ts';
 import {
-  generateDailyMuralEdition,
+  buildDailyEditionJson,
   selectDailyCover,
 } from '../workers/daily-curator/src/edition.ts';
+import { commitDailyPicksToGitHub } from '../workers/daily-curator/src/github.ts';
 import { runCalibration } from './calibrate-scorer.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -99,10 +107,16 @@ function extractCssVars(cssBlock) {
 }
 
 function verifyTokensContrast() {
-  console.log('\n[1/6] WCAG Contrast Check (src/styles/tokens.css)');
+  console.log('\n[1/7] WCAG Contrast & Bilingual Brand Tokens Check (src/styles/tokens.css)');
   const css = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'tokens.css'), 'utf8');
   const lightBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] || '';
   const darkBlock = css.match(/:root\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+
+  if (lightBlock.includes('--font-brand-zh:') && lightBlock.includes('--font-brand-en:')) {
+    pass('Bilingual brand font tokens present (--font-brand-zh & --font-brand-en)');
+  } else {
+    fail('Bilingual brand font tokens', 'Missing --font-brand-zh or --font-brand-en in tokens.css');
+  }
 
   const light = extractCssVars(lightBlock);
   const dark = extractCssVars(darkBlock);
@@ -160,7 +174,7 @@ function resolveDistInternalPath(href) {
 }
 
 function verifyDistBuild() {
-  console.log('\n[2/6] Built dist/ Audit (Links, Private /studio, Hidden RSS/雷达 UI & Feeds)');
+  console.log('\n[2/7] Built dist/ Audit (Links, Private /studio, Branding, Sidebar & Hidden Feeds)');
   if (!fs.existsSync(DIST)) {
     fail('dist/ exists', 'Run `npm run build` before `npm run verify`.');
     return;
@@ -292,7 +306,44 @@ function verifyDistBuild() {
   }
   pass('All key routes & 8 domain pages built with zero external JS bundles', `${keyRoutes.length} routes`);
 
-  // Verify hidden backend feed endpoints remain valid
+  const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const titleMatch = indexHtml.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
+  if (titleMatch === '智站-Be wise up') {
+    pass('Homepage <title> matches exact brand "智站-Be wise up"');
+  } else {
+    fail('Homepage <title>', `expected "智站-Be wise up", got "${titleMatch}"`);
+  }
+
+  const hasBrandSpans =
+    indexHtml.includes('<span class="brand-zh">智站</span>') &&
+    indexHtml.includes('<span class="brand-sep">-</span>') &&
+    indexHtml.includes('<span class="brand-en">Be wise up</span>') &&
+    indexHtml.includes('property="og:site_name" content="智站-Be wise up"');
+  if (hasBrandSpans) {
+    pass('Bilingual BrandMark spans (.brand-zh / .brand-sep / .brand-en) & OG site_name verified');
+  } else {
+    fail('Bilingual BrandMark spans', 'Missing .brand-zh/.brand-sep/.brand-en or og:site_name');
+  }
+
+  const hasSidebarToggle =
+    indexHtml.includes('id="sidebar-toggle"') &&
+    indexHtml.includes('kw_sidebar_collapsed') &&
+    indexHtml.includes("root.classList.add('sidebar-collapsed')");
+  if (hasSidebarToggle) {
+    pass('Collapsible sidebar toggle (#sidebar-toggle) & zero-FOUC localStorage script present');
+  } else {
+    fail('Collapsible sidebar controls', 'Missing #sidebar-toggle or kw_sidebar_collapsed zero-FOUC script');
+  }
+
+  for (const subPage of ['about/index.html', 'colophon/index.html', 'library/index.html', 'writing/index.html']) {
+    const subHtml = fs.readFileSync(path.join(DIST, subPage), 'utf8');
+    if (!subHtml.includes('智站-Be wise up')) {
+      fail(`Subpage brand title in ${subPage}`, 'Missing "智站-Be wise up"');
+    }
+  }
+  pass('All primary subpages (/about, /colophon, /library, /writing) carry "智站-Be wise up" branding');
+
+  // Verify hidden backend feed endpoints remain valid & updated to 智站-Be wise up
   for (const xmlRel of ['rss.xml', path.join('picks', 'rss.xml')]) {
     const p = path.join(DIST, xmlRel);
     const xml = fs.readFileSync(p, 'utf8');
@@ -301,16 +352,18 @@ function verifyDistBuild() {
       /<rss version="2\.0"/.test(xml) &&
       /<channel>[\s\S]*<\/channel>/.test(xml) &&
       /<item>[\s\S]*<\/item>/.test(xml) &&
-      /<\/rss>\s*$/.test(xml);
-    if (valid) pass(`Hidden backend RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`);
-    else fail(`Hidden backend RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS');
+      /<\/rss>\s*$/.test(xml) &&
+      xml.includes('智站-Be wise up');
+    if (valid) pass(`Hidden backend RSS 2.0 valid & branded: /${xmlRel.replace(/\\/g, '/')}`);
+    else fail(`Hidden backend RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS or missing brand');
   }
 
   try {
     const jf = JSON.parse(fs.readFileSync(path.join(DIST, 'feed.json'), 'utf8'));
     assert.equal(jf.version, 'https://jsonfeed.org/version/1.1');
+    assert.equal(jf.title, '智站-Be wise up');
     assert.ok(Array.isArray(jf.items) && jf.items.length >= 80);
-    pass('Hidden backend JSON Feed 1.1 valid: /feed.json', `${jf.items.length} items`);
+    pass('Hidden backend JSON Feed 1.1 valid & branded: /feed.json', `${jf.items.length} items`);
   } catch (err) {
     fail('Hidden backend JSON Feed 1.1 valid: /feed.json', String(err));
   }
@@ -323,7 +376,7 @@ function verifyDistBuild() {
 // 3. V4 11-Cover 4K Archival Pool, Daily Single Cover & Content-Synced Mural
 // ---------------------------------------------------------------------------
 async function verify4kCovers() {
-  console.log('\n[3/6] V4 11-Cover 4K Pool, Daily Single Cover & Content-Synced Paper Mural');
+  console.log('\n[3/7] V5 11-Cover 4K Pool, Daily Single Cover & Pure Paper-Fused Mural');
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'covers.json'), 'utf8')
   );
@@ -398,20 +451,13 @@ async function verify4kCovers() {
     }
   }
 
-  // Verify daily-edition.json schema, cover validity, and 12 annotations referencing real picks
+  // Verify daily-edition.json schema (V5: daily cover + pure 4-panel visual mural, 0 handwritten text annotations)
   const editionPath = path.join(ROOT, 'src', 'data', 'daily-edition.json');
   if (!fs.existsSync(editionPath)) {
     fail('src/data/daily-edition.json exists', 'missing');
     return;
   }
   const edition = JSON.parse(fs.readFileSync(editionPath, 'utf8'));
-  const issuePath = path.join(ROOT, 'src', 'data', 'picks', `${edition.date}.json`);
-  if (!fs.existsSync(issuePath)) {
-    fail('Matching picks JSON for daily-edition.json', `missing ${issuePath}`);
-    return;
-  }
-  const issue = JSON.parse(fs.readFileSync(issuePath, 'utf8'));
-  const pickMap = new Map((issue.picks || []).map((p) => [p.id, p]));
 
   const coverInPool = covers.some((c) => c.id === edition.cover?.id);
   if (coverInPool && Array.isArray(edition.recentCoverIds) && edition.recentCoverIds.includes(edition.cover.id)) {
@@ -421,20 +467,13 @@ async function verify4kCovers() {
   }
 
   const anns = edition.mural?.annotations || [];
-  const annDomains = new Set(anns.map((a) => a.relatedDomain));
-  const missingRefs = anns.filter((a) => {
-    const p = pickMap.get(a.relatedArticleId);
-    return !p || p.title !== a.relatedArticleTitle || p.domain !== a.relatedDomain;
-  });
-  if (anns.length === 12 && missingRefs.length === 0 && annDomains.size === 8) {
-    pass(
-      'daily-edition.json 12 mural annotations verified against real daily picks',
-      `12/12 real article refs covering all ${annDomains.size}/8 domains`
-    );
+  const editionPanels = edition.mural?.panels || [];
+  if (edition.schemaVersion === '5.0' && editionPanels.length === 4 && anns.length === 0) {
+    pass('daily-edition.json V5 schema verified: 4 pure mural panels & 0 handwritten text annotations');
   } else {
     fail(
-      'daily-edition.json mural annotations integrity',
-      `count=${anns.length}, missingRefs=${missingRefs.length}, domains=${annDomains.size}`
+      'daily-edition.json V5 pure mural check',
+      `schema=${edition.schemaVersion}, panels=${editionPanels.length}, annotations=${anns.length}`
     );
   }
 
@@ -462,7 +501,7 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + 4,240px+ frameless paper embedding
+  // Verify 4 vertical mural WebP panels (public/mural & dist/mural) + frameless paper embedding
   const muralPanels = ['edifice-01.webp', 'edifice-02.webp', 'edifice-03.webp', 'edifice-04.webp'];
   for (const name of muralPanels) {
     const pubM = path.join(ROOT, 'public', 'mural', name);
@@ -482,34 +521,39 @@ async function verify4kCovers() {
 
   const globalCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
   const hasPaperBlendCss =
-    globalCss.includes('min-height: 1060px') &&
     globalCss.includes('mix-blend-mode: multiply') &&
     globalCss.includes('mix-blend-mode: screen') &&
+    globalCss.includes('mask-image:') &&
     globalCss.includes('border: 0') &&
     globalCss.includes('box-shadow: none');
   if (hasPaperBlendCss) {
-    pass('Frameless 4,240px+ (4×1060px) LessWrong paper-blend CSS preserved');
+    pass('Pure frameless LessWrong paper-blend mural CSS verified (light multiply + dark screen + mask)');
   } else {
-    fail('Frameless paper-blend mural CSS', 'missing min-height/mix-blend-mode rules');
+    fail('Frameless paper-blend mural CSS', 'missing mix-blend-mode/mask-image rules');
   }
 
   for (const pageRel of ['index.html', path.join('library', 'index.html')]) {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
-    const hasAll4 = muralPanels.every((n) => html.includes(`/mural/${n}`));
-    const has12Eras = (html.match(/data-era-index="\d+"/g) || []).length === 12;
-    const hasEditionHeader =
-      html.includes(`${edition.editionNumber} · 随今日内容更新`) &&
-      html.includes(edition.mural.themeTitle);
-    const hasArticleEchoes = anns.every((a) => html.includes(`data-related-article="${a.relatedArticleId}"`));
-    if (hasAll4 && has12Eras && hasEditionHeader && hasArticleEchoes) {
+    const railMatch = html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
+    const railHtml = railMatch ? railMatch[1] : '';
+    const railVisibleText = railHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, '').trim();
+    const hasAll4 = muralPanels.every((n) => railHtml.includes(`/mural/${n}`));
+    const zeroAnnotations =
+      !html.includes('kw-mural-note') &&
+      !html.includes('data-era-index') &&
+      !html.includes('kw-mural-ruler') &&
+      !html.includes('kw-mural-mobile') &&
+      !html.includes('kw-mural-echo') &&
+      railVisibleText.length === 0;
+    if (hasAll4 && zeroAnnotations) {
       pass(
-        `Content-synced 4-panel / 12-annotation mural present in ${pageRel.replace(/\\/g, '/')}`,
-        edition.editionNumber
+        `Pure 4-panel paper mural with ZERO text annotations verified in ${pageRel.replace(/\\/g, '/')}`,
+        '0 text chars in #kw-mural-rail'
       );
     } else {
       fail(
-        `Embedded mural audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasAll4=${hasAll4} has12Eras=${has12Eras} hasEditionHeader=${hasEditionHeader} hasArticleEchoes=${hasArticleEchoes}`
+        `Pure mural audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasAll4=${hasAll4} zeroAnnotations=${zeroAnnotations} textLen=${railVisibleText.length}`
       );
     }
   }
@@ -565,7 +609,7 @@ async function mapConcurrent(items, limit, fn) {
 }
 
 async function verifyLibraryPicks() {
-  console.log('\n[4/6] Curated Library 8×10 = 80 Articles Live HTTP 200 & Rubric Verification');
+  console.log('\n[4/7] Curated Library 8×10 = 80 Articles Live HTTP 200 & Rubric Verification');
   const picksDir = path.join(ROOT, 'src', 'data', 'picks');
   const files = fs.readdirSync(picksDir).filter((f) => f.endsWith('.json'));
   assert.ok(files.length >= 1, 'At least one picks issue JSON required');
@@ -645,7 +689,7 @@ async function verifyLibraryPicks() {
 // 5. Live HTTP 200 + Valid RSS/Atom Verification of data/seed-sources.json
 // ---------------------------------------------------------------------------
 async function verifySeedSources() {
-  console.log('\n[5/6] Seed RSS Sources Live Survival & Mainstream/Indie Balance Check');
+  console.log('\n[5/7] Seed RSS Sources Live Survival & Mainstream/Indie Balance Check');
   const seedPath = path.join(ROOT, 'data', 'seed-sources.json');
   const opmlPath = path.join(ROOT, 'data', 'seed-sources.opml');
   const seed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
@@ -709,7 +753,7 @@ async function verifySeedSources() {
 // 6. Unit Tests (Curator V2 100+ -> 8x10, Auth/Studio Gate, Calibration)
 // ---------------------------------------------------------------------------
 async function runUnitTests() {
-  console.log('\n[6/6] Unit Tests (Curator V2 100+ -> 8x10, Private Auth/Studio Gate & Calibration)');
+  console.log('\n[6/7] Unit Tests (Curator V5 Continuous Discovery, Private Auth/Studio Gate & Calibration)');
 
   // 6a. Curator URL canonicalization, dedupe, filters, adaptive window & 8x10 selection
   const u1 = canonicalizeUrl('http://ACOUP.BLOG/2026/12/04/post/?utm_source=rss&ref=hn#top');
@@ -969,77 +1013,443 @@ async function runUnitTests() {
     `7 unique picks: [${pickedKinds.join(' -> ')}]`
   );
 
-  // 6f. V4 Worker unit tests: generateDailyMuralEdition LLM success + graceful fallback
-  const todayIssue = JSON.parse(
+  // 6f. V5 Continuous Discovery Worker Unit Tests:
+  //     - Rolling shard scan across all 116 sources (disjoint union, all 8 domains in every shard)
+  //     - Cross-round URL deduplication
+  //     - Only strictly better (>9.0 & >domain floor) articles admitted + cap replacement
+  //     - Zero-change silent exit when no better articles found + optional Pages Deploy Hook
+  const seedPayload = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data', 'seed-sources.json'), 'utf8')
+  );
+  const allSeeds = seedPayload.sources;
+  const shardCount = 6;
+  const seenShardIds = new Set();
+  for (let s = 0; s < shardCount; s++) {
+    const shard = selectSourceShard(allSeeds, s, shardCount);
+    assert.ok(shard.length >= 16 && shard.length <= 24, `Unexpected shard size ${shard.length}`);
+    const shardDomains = new Set(shard.map((x) => x.domain));
+    assert.equal(shardDomains.size, 8, `Shard ${s} should cover all 8 domains`);
+    for (const src of shard) {
+      assert.ok(!seenShardIds.has(src.id), `Duplicate source across shards: ${src.id}`);
+      seenShardIds.add(src.id);
+    }
+  }
+  assert.equal(seenShardIds.size, allSeeds.length, 'Shards must cover 100% of seed sources');
+
+  // Timestamp-driven shard rotation advances every 2 hours
+  const t0 = Date.parse('2026-12-06T00:00:00Z');
+  const indices = Array.from({ length: 6 }, (_, i) => computeShardIndex(t0 + i * 2 * 3600 * 1000, 6, 2));
+  assert.deepEqual(indices, [0, 1, 2, 3, 4, 5]);
+  pass(
+    'Worker V5 rolling 6-shard scan covers 100% of 116 seed sources & all 8 domains per cycle',
+    `shards=${shardCount}, 2h cadence`
+  );
+
+  // Merge & Upgrade tests
+  const baseIssue = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-05.json'), 'utf8')
   );
-  const samplePicks = todayIssue.picks;
+  const existing80 = baseIssue.picks;
+  const psychPicks = existing80.filter((p) => p.domain === 'psychology');
+  const psychMinScore = Math.min(...psychPicks.map((p) => p.score));
+  const existingUrl = psychPicks[0].url;
 
-  // Fallback on heuristic mode (no API key)
-  const heuristicMural = await generateDailyMuralEdition({
-    date: '2026-12-06',
-    picks: samplePicks,
-    llm: { provider: 'heuristic' },
+  const makeCand = (domain, url, title, score) => ({
+    candidate: {
+      url,
+      title,
+      author: 'Test Author',
+      sourceName: 'Test Journal',
+      domain,
+      tier: 'indie',
+      publishedAt: '2026-12-06',
+      text: 'Longform empirical analysis',
+    },
+    score,
+    breakdown: { originality: score, evidence: score, precision: score, interdisciplinary: score, longevity: score },
+    curatorNote: '测试导读',
+    excerpt: 'Test excerpt',
+    readingMinutes: 12,
+    passedThreshold: score > 9.0,
+    providerUsed: 'test',
   });
-  assert.equal(heuristicMural.mural.annotations.length, 12);
-  assert.equal(heuristicMural.mural.panels.length, 4);
-  assert.equal(heuristicMural.mural.generatedBy, 'fallback-heuristic');
-  assert.ok(heuristicMural.mural.annotations.every((a) => samplePicks.some((p) => p.id === a.relatedArticleId)));
 
-  // Fallback when live LLM fails (HTTP 500) + image gen enabled fails gracefully
-  const failingFetch = async () => new Response('Upstream error', { status: 500 });
-  const degradedMural = await generateDailyMuralEdition({
+  // Case 1: duplicate URL (with UTM tracking params) + below-9.0 + above-9.0-but-below-domain-floor => NO CHANGE
+  const noChangeRes = mergeAndUpgradeLibrary({
+    existingPicks: existing80,
+    historicalUrls: new Set([existingUrl, 'https://historic.example/already-seen']),
+    candidates: [
+      makeCand('psychology', `${existingUrl}?utm_source=rss&ref=hn`, 'Dup Existing', 9.95),
+      makeCand('psychology', 'http://historic.example/already-seen/', 'Dup Historical', 9.95),
+      makeCand('psychology', 'https://new.example/sub9', 'Sub Nine Essay', 8.95),
+      makeCand('psychology', 'https://new.example/not-better', 'Not Better Than Domain Floor', Number((psychMinScore - 0.01).toFixed(2))),
+    ],
     date: '2026-12-06',
-    picks: samplePicks,
-    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
-    enableImageGen: true,
-    fetchImpl: failingFetch,
+    maxPerDomain: 25,
+    minPerDomainFloor: 10,
   });
-  assert.equal(degradedMural.mural.annotations.length, 12);
-  assert.equal(degradedMural.mural.generatedBy, 'fallback-llm-error');
-  assert.equal(degradedMural.generatedAssets.length, 0);
-  assert.equal(degradedMural.mural.panels[0].image, '/mural/edifice-01.webp');
+  assert.equal(noChangeRes.changed, false);
+  assert.equal(noChangeRes.added.length, 0);
+  assert.equal(noChangeRes.mergedPicks.length, 80);
+  assert.equal(noChangeRes.skippedDuplicate, 2);
+  assert.equal(noChangeRes.skippedBelowThreshold, 1);
+  assert.equal(noChangeRes.skippedNotBetterThanDomainFloor, 1);
 
-  // Mock Gemini LLM success path
-  const mockLlmPayload = {
-    themeTitle: '从雅典吵架教堂到 AI 权利怪兽的纸面漫游',
-    subtitle: '模拟 Gemini 2.5 Flash 每日长卷测试',
-    connectorCaptions: ['测试一 → 桥', '测试二 → 桥', '测试三 → 桥'],
-    annotations: Array.from({ length: 12 }, (_, idx) => ({
-      id: `era-${String(idx + 1).padStart(2, '0')}`,
-      headline: `测试批注 ${idx + 1}`,
-      quip: `这是一条紧扣当日第 ${idx + 1} 篇精选文章的冷幽默长卷批注。`,
-      relatedArticleId: samplePicks[idx].id,
-    })),
+  // Case 2: genuinely better unseen essay (>9.0 & >domain floor) gets appended without losing existing 80
+  const betterScore = Math.min(9.95, Number((psychMinScore + 0.15).toFixed(2)));
+  const appendRes = mergeAndUpgradeLibrary({
+    existingPicks: existing80,
+    historicalUrls: new Set(existing80.map((p) => p.url)),
+    candidates: [
+      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', betterScore),
+    ],
+    date: '2026-12-06',
+    maxPerDomain: 25,
+    minPerDomainFloor: 10,
+  });
+  assert.equal(appendRes.changed, true);
+  assert.equal(appendRes.added.length, 1);
+  assert.equal(appendRes.replaced.length, 0);
+  assert.equal(appendRes.mergedPicks.length, 81);
+
+  // Case 3: domain at cap (25) — strictly better essay replaces ONLY the lowest-scored entry
+  const full25 = Array.from({ length: 25 }, (_, i) => ({
+    id: `hist-${i}`,
+    title: `History Monograph #${i}`,
+    author: 'Author',
+    sourceName: 'Journal',
+    sourceDomain: 'journal.example',
+    tier: 'indie',
+    url: `https://journal.example/history/${i}`,
+    publishedAt: '2026-12-05',
+    domain: 'history',
+    score: Number((9.1 + i * 0.02).toFixed(2)), // min = 9.10, max = 9.58
+    breakdown: { originality: 9.2, evidence: 9.2, precision: 9.2, interdisciplinary: 9.2, longevity: 9.2 },
+    curatorNote: 'note',
+    excerpt: 'excerpt',
+  }));
+  const capRes = mergeAndUpgradeLibrary({
+    existingPicks: full25,
+    candidates: [
+      makeCand('history', 'https://journal.example/history/weak', 'Weak New', 9.08),
+      makeCand('history', 'https://journal.example/history/masterwork', 'Masterwork Archive Study', 9.75),
+    ],
+    date: '2026-12-06',
+    maxPerDomain: 25,
+    minPerDomainFloor: 10,
+  });
+  assert.equal(capRes.changed, true);
+  assert.equal(capRes.mergedPicks.length, 25);
+  assert.equal(capRes.replaced.length, 1);
+  assert.equal(capRes.replaced[0].evicted.score, 9.1);
+  assert.equal(capRes.replaced[0].added.score, 9.75);
+  assert.ok(Math.min(...capRes.mergedPicks.map((p) => p.score)) > 9.1);
+
+  // Case 4: V5 daily-edition builder emits pure 4-panel mural with 0 annotations
+  const v5Edition = buildDailyEditionJson({
+    date: '2026-12-06',
+    cover: allCovers[0],
+    recentCoverIds: [allCovers[0].id],
+  });
+  assert.equal(v5Edition.schemaVersion, '5.0');
+  assert.equal(v5Edition.mural.panels.length, 4);
+  assert.equal(v5Edition.mural.annotations, undefined);
+
+  // Case 5: Zero-file commit skips all GitHub writes cleanly
+  let fetchCalled = 0;
+  const noopCommit = await commitDailyPicksToGitHub({
+    repo: 'KRAFTWERKFANS/kraftwerk-site',
+    baseBranch: 'main',
+    token: 'dummy',
+    mode: 'direct',
+    date: '2026-12-06',
+    pickCount: 80,
+    fetchImpl: async () => {
+      fetchCalled += 1;
+      return new Response('{}', { status: 200 });
+    },
+  });
+  assert.equal(fetchCalled, 0);
+  assert.equal(noopCommit.updatedPaths.length, 0);
+
+  pass('Worker V5 continuous merge-upgrade (dedupe, >domain floor, cap replacement, silent no-op)');
+}
+
+// ---------------------------------------------------------------------------
+// 7. Headless Chrome Real-Browser Layout & Interactive Verification (V5)
+// ---------------------------------------------------------------------------
+function findChromeExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  ].filter(Boolean);
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+const MIME_MAP = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function startStaticServer(rootDir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = (req.url || '/').split('?')[0];
+      const file = resolveDistInternalPath(reqPath);
+      if (!file || !fs.existsSync(file)) {
+        res.writeHead(404);
+        res.end('Not Found');
+        return;
+      }
+      const ext = path.extname(file).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_MAP[ext] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
+
+async function createCdpSession(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', reject, { once: true });
+  });
+  let idSeq = 1;
+  const pending = new Map();
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(String(ev.data));
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+      else resolve(msg.result);
+    }
+  });
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = idSeq++;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const evaluate = async (expression) => {
+    const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (res.exceptionDetails) {
+      throw new Error(res.exceptionDetails.text || 'JS eval error');
+    }
+    return res.result?.value;
   };
-  const okGeminiFetch = async () =>
-    new Response(
-      JSON.stringify({
-        candidates: [{ content: { parts: [{ text: JSON.stringify(mockLlmPayload) }] } }],
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+  return { send, evaluate, close: () => ws.close() };
+}
+
+async function verifyHeadlessBrowser() {
+  console.log('\n[7/7] Headless Chrome Layout, Brand Typography, Pure Mural & Collapsible Sidebar Audit');
+  const chromeBin = findChromeExecutable();
+  if (!chromeBin) {
+    fail('Headless Chrome available', 'No local Chrome/Edge binary found');
+    return;
+  }
+
+  const { server, port } = await startStaticServer(DIST);
+  const debugPort = 9222 + Math.floor(Math.random() * 500);
+  const tmpProfile = path.join(ROOT, '.tmp-chrome-verify');
+  fs.rmSync(tmpProfile, { recursive: true, force: true });
+
+  const chrome = spawn(
+    chromeBin,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-sandbox',
+      `--remote-debugging-port=${debugPort}`,
+      `--user-data-dir=${tmpProfile}`,
+      'about:blank',
+    ],
+    { stdio: 'ignore' }
+  );
+
+  let cdp = null;
+  try {
+    let wsUrl = null;
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
+        if (res.ok) {
+          const targets = await res.json();
+          const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+          if (page) {
+            wsUrl = page.webSocketDebuggerUrl;
+            break;
+          }
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!wsUrl) throw new Error('Timed out waiting for Chrome DevTools Protocol endpoint');
+
+    cdp = await createCdpSession(wsUrl);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    // Skip entry cover automatically for main workspace audit
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `try { sessionStorage.setItem('kw-cover-seen', '1'); } catch (e) {}`,
+    });
+
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 900));
+
+    const expanded = await cdp.evaluate(`(() => {
+      const zh = document.querySelector('.lw-header .brand-zh');
+      const en = document.querySelector('.lw-header .brand-en');
+      const zhCs = zh ? getComputedStyle(zh) : null;
+      const enCs = en ? getComputedStyle(en) : null;
+      const rail = document.getElementById('kw-mural-rail');
+      const imgs = rail ? Array.from(rail.querySelectorAll('img')) : [];
+      const sb = document.getElementById('lw-sidebar');
+      const main = document.getElementById('main-content');
+      const feed = document.querySelector('.lw-feed-column');
+      return {
+        title: document.title,
+        zhFont: zhCs ? zhCs.fontFamily : '',
+        zhWeight: zhCs ? zhCs.fontWeight : '',
+        enFont: enCs ? enCs.fontFamily : '',
+        enStyle: enCs ? enCs.fontStyle : '',
+        muralTextLen: rail ? rail.innerText.trim().length : -1,
+        muralImgCount: imgs.length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0).length,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
+        mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
+        feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
+        collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
+      };
+    })()`);
+
+    assert.equal(expanded.title, '智站-Be wise up');
+    assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
+    assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
+    assert.equal(expanded.muralTextLen, 0, 'Right mural rail must have 0 visible text chars');
+    assert.equal(expanded.muralImgCount, 4);
+    assert.ok(expanded.muralImgsLoaded >= 1, 'At least eager panel 1 must load immediately');
+    assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
+    assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
+    assert.equal(expanded.collapsedClass, false);
+    pass(
+      'Headless Chrome desktop expanded state',
+      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralText=0`
     );
-  const liveMural = await generateDailyMuralEdition({
-    date: '2026-12-06',
-    picks: samplePicks,
-    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
-    fetchImpl: okGeminiFetch,
-  });
-  assert.equal(liveMural.mural.annotations.length, 12);
-  assert.equal(liveMural.mural.generatedBy, 'gemini:gemini-2.5-flash');
-  assert.equal(liveMural.mural.themeTitle, mockLlmPayload.themeTitle);
-  assert.equal(liveMural.mural.annotations[0].relatedArticleId, samplePicks[0].id);
-  pass('Worker V4 generateDailyMuralEdition Gemini parsing & graceful fallback verified');
+
+    // Click #sidebar-toggle and verify collapsed state frees main/feed reading width
+    await cdp.evaluate(`document.getElementById('sidebar-toggle').click()`);
+    await new Promise((r) => setTimeout(r, 380));
+
+    const collapsed = await cdp.evaluate(`(() => {
+      const sb = document.getElementById('lw-sidebar');
+      const main = document.getElementById('main-content');
+      const feed = document.querySelector('.lw-feed-column');
+      return {
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
+        mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
+        feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
+        collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
+        stored: localStorage.getItem('kw_sidebar_collapsed'),
+        ariaExpanded: document.getElementById('sidebar-toggle')?.getAttribute('aria-expanded'),
+      };
+    })()`);
+
+    assert.equal(collapsed.collapsedClass, true);
+    assert.equal(collapsed.stored, '1');
+    assert.equal(collapsed.ariaExpanded, 'false');
+    assert.equal(collapsed.sidebarWidth, 0);
+    assert.ok(collapsed.overflowX <= 0, `Collapsed desktop horizontal overflow: ${collapsed.overflowX}px`);
+    assert.ok(
+      collapsed.mainWidth > expanded.mainWidth + 150,
+      `Main column should expand when sidebar hides (${expanded.mainWidth} -> ${collapsed.mainWidth})`
+    );
+    assert.ok(
+      collapsed.feedWidth > expanded.feedWidth + 60,
+      `Feed reading column should gain breathing space (${expanded.feedWidth} -> ${collapsed.feedWidth})`
+    );
+    pass(
+      'Headless Chrome desktop collapsed state frees reading space with 0 overflow',
+      `sidebar=${collapsed.sidebarWidth}px, main=${expanded.mainWidth}->${collapsed.mainWidth}px, feed=${expanded.feedWidth}->${collapsed.feedWidth}px, overflowX=${collapsed.overflowX}px`
+    );
+
+    // Reload page and confirm zero-FOUC localStorage persistence
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await new Promise((r) => setTimeout(r, 600));
+    const persisted = await cdp.evaluate(`({
+      collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
+      sidebarWidth: Math.round(document.getElementById('lw-sidebar').getBoundingClientRect().width),
+    })`);
+    assert.equal(persisted.collapsedClass, true);
+    assert.equal(persisted.sidebarWidth, 0);
+    pass('Headless Chrome zero-FOUC localStorage sidebar collapse persistence verified on reload');
+
+    // Mobile 390x844 check: 0 overflow, drawer opens on button click and closes on Escape
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 600));
+    const mobileRes = await cdp.evaluate(`(() => {
+      const overflow0 = document.documentElement.scrollWidth - window.innerWidth;
+      document.getElementById('sidebar-toggle').click();
+      const openAfterClick = document.documentElement.classList.contains('drawer-open');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const openAfterEsc = document.documentElement.classList.contains('drawer-open');
+      return { overflow0, openAfterClick, openAfterEsc };
+    })()`);
+    assert.ok(mobileRes.overflow0 <= 0, `Mobile horizontal overflow: ${mobileRes.overflow0}px`);
+    assert.equal(mobileRes.openAfterClick, true);
+    assert.equal(mobileRes.openAfterEsc, false);
+    pass('Headless Chrome mobile (390x844) 0 horizontal overflow & drawer open/Esc close verified');
+  } catch (err) {
+    fail('Headless Chrome audit', String(err?.message || err));
+  } finally {
+    if (cdp) try { cdp.close(); } catch {}
+    try { chrome.kill(); } catch {}
+    server.close();
+    await new Promise((r) => setTimeout(r, 300));
+    fs.rmSync(tmpProfile, { recursive: true, force: true });
+  }
 }
 
 async function main() {
-  console.log('=== kraftwerk.site V4 Automated Verification Suite ===');
+  console.log('=== 智站-Be wise up (kraftwerk.site) V5 Automated Verification Suite ===');
   verifyTokensContrast();
   verifyDistBuild();
   await verify4kCovers();
   await verifyLibraryPicks();
   await verifySeedSources();
   await runUnitTests();
+  await verifyHeadlessBrowser();
 
   console.log('\n===================================================');
   if (failures === 0) {

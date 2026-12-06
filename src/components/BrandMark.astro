@@ -1,0 +1,13 @@
+---
+import { SITE } from '../lib/site';
+
+interface Props {
+  variant?: 'header' | 'cover' | 'footer';
+}
+
+const { variant = 'header' } = Astro.props;
+---
+
+<span class:list={['kw-brand', `is-${variant}`]}>
+  <span class="brand-zh">{SITE.brandZh}</span><span class="brand-sep">-</span><span class="brand-en">{SITE.brandEn}</span>
+</span>

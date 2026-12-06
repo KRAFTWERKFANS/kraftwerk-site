@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "4.0",
+  "schemaVersion": "5.0",
   "date": "2026-12-05",
   "editionNumber": "EDITION 2026-12-05",
   "generatedAt": "2026-12-05T07:55:00.000Z",
@@ -21,217 +21,36 @@
     "image4k": "/covers/cover-08-solvay-1927-4k.webp",
     "image1080": "/covers/cover-08-solvay-1927-1080p.webp",
     "alt": "1927 年布鲁塞尔第五届索尔维物理学会议历史合影，爱因斯坦、玻尔、居里夫人与薛定谔等齐聚一堂",
-    "selectionReason": "V4 首发历史事件 4K 封面 (2026-12-05)"
+    "selectionReason": "V5 历史事件 4K 封面 (2026-12-05)"
   },
   "recentCoverIds": [
     "solvay-conference-1927"
   ],
   "mural": {
-    "themeTitle": "从献祭山羊、盐业垄断到 AI 权利怪兽与完美公平反例",
-    "subtitle": "随 2026-12-05 八大板块精选同步更新 · 12 处文明坐标批注",
-    "generatedBy": "editorial-v4:2026-12-05",
     "panels": [
       {
         "id": "mural-chapter-01",
         "panelNum": "I",
         "image": "/mural/edifice-01.webp",
-        "alt": "水彩钢笔长卷第一幕：原始人敲石取火烤长毛象尾巴、苏美尔泥板神塔与雅典哲学家及礼帽猫",
-        "spanLabel": "40,000 BC — 400 BC",
-        "connectorCaption": "仪式 → 盐税 → 教堂"
+        "alt": "水彩钢笔长卷第一幕：原始人敲石取火烤长毛象尾巴、苏美尔泥板神塔与雅典哲学家及礼帽猫"
       },
       {
         "id": "mural-chapter-02",
         "panelNum": "II",
         "image": "/mural/edifice-02.webp",
-        "alt": "水彩钢笔长卷第二幕：倒茶的罗马引水渠、中世纪学者高塔与云端压下的巨脚、喷涌书页的古腾堡印刷机与鹅毛笔鸽子",
-        "spanLabel": "100 AD — 1450 AD",
-        "connectorCaption": "程序 → 巨脚 → 活字"
+        "alt": "水彩钢笔长卷第二幕：倒茶的罗马引水渠、中世纪学者高塔与云端压下的巨脚、喷涌书页的古腾堡印刷机与鹅毛笔鸽子"
       },
       {
         "id": "mural-chapter-03",
         "panelNum": "III",
         "image": "/mural/edifice-03.webp",
-        "alt": "水彩钢笔长卷第三幕：瞄准月球自行车的望远镜、脚踩黑胶唱片的牛顿与郁金香曲线、维多利亚齿轮飞艇与化为 35mm 胶片的包豪斯三角",
-        "spanLabel": "1609 AD — 1927 AD",
-        "connectorCaption": "通语 → 折价 → 镜框"
+        "alt": "水彩钢笔长卷第三幕：瞄准月球自行车的望远镜、脚踩黑胶唱片的牛顿与郁金香曲线、维多利亚齿轮飞艇与化为 35mm 胶片的包豪斯三角"
       },
       {
         "id": "mural-chapter-04",
         "panelNum": "IV",
         "image": "/mural/edifice-04.webp",
-        "alt": "水彩钢笔长卷第四幕：飞出纸蝴蝶的模拟合成器示波器、戴耳机与飞鱼共处的思想者、由书本黑胶与胶片叠成的独立纸页巴别塔",
-        "spanLabel": "1974 AD — 2026 AD",
-        "connectorCaption": "电视 → 飞鱼 → 公平"
-      }
-    ],
-    "annotations": [
-      {
-        "id": "era-01",
-        "num": "01",
-        "panelIndex": 0,
-        "slot": "top",
-        "era": "40,000 BC",
-        "headline": "献祭山羊与文明点火",
-        "quip": "最初只打算把石头敲圆，顺手烤焦了长毛象尾巴；正如 Adam Mastroianni 今日所言，若把一切山羊献祭与郑重仪式都优化成无摩擦表单，部落的凝聚力就会在周五例会前彻底熄火。",
-        "relatedDomain": "psychology",
-        "relatedDomainZh": "心理学",
-        "relatedArticleId": "2026-12-05-41-experimental-history-com",
-        "relatedArticleTitle": "We need more goat sacrifices",
-        "relatedArticleAuthor": "Adam Mastroianni"
-      },
-      {
-        "id": "era-02",
-        "num": "02",
-        "panelIndex": 0,
-        "slot": "mid",
-        "era": "3000 BC",
-        "headline": "泥板盐业辛迪加",
-        "quip": "苏美尔人每块账本泥板重两公斤，砸脚极疼；要是十七世纪英国“盐业辛迪加”把王室专利也刻在泥板上，Anton Howes 今天翻完档案前得先练出举重运动员的腰。",
-        "relatedDomain": "history",
-        "relatedDomainZh": "历史",
-        "relatedArticleId": "2026-12-05-72-ageofinvention-xyz",
-        "relatedArticleTitle": "Age of Invention: Salt Syndicate, Part I",
-        "relatedArticleAuthor": "Anton Howes"
-      },
-      {
-        "id": "era-03",
-        "num": "03",
-        "panelIndex": 0,
-        "slot": "bot",
-        "era": "400 BC",
-        "headline": "礼帽猫与吵架教堂",
-        "quip": "一只戴礼帽的猫刚在雅典广场用三段论折叠完苏格拉底，转头就听见 1854 年的雅典新旧教堂在报纸上互相挖苦审美——Nikos Magouliotis 证实，连石头建筑都忍不住开匿名辩论楼。",
-        "relatedDomain": "art-music",
-        "relatedDomainZh": "艺术音乐",
-        "relatedArticleId": "2026-12-05-01-publicdomainreview-org",
-        "relatedArticleTitle": "Bickering Buildings: A Dialogue Between the Churches of Athens in 1854",
-        "relatedArticleAuthor": "Nikos Magouliotis"
-      },
-      {
-        "id": "era-04",
-        "num": "04",
-        "panelIndex": 1,
-        "slot": "top",
-        "era": "100 AD",
-        "headline": "倒茶渠与程序拜物教",
-        "quip": "罗马人修通八十公里引水渠只为稳稳续满下午茶；若按 Nick Bagley 今日剖析的“程序拜物教”先跑完环评听证与复议流程，拱桥尚未奠基，凯撒的红茶早已凉透三百年。",
-        "relatedDomain": "politics",
-        "relatedDomainZh": "政治",
-        "relatedArticleId": "2026-12-05-62-niskanencenter-org",
-        "relatedArticleTitle": "Why we can’t have nice things, with Nick Bagley",
-        "relatedArticleAuthor": "Jacob Mitchell"
-      },
-      {
-        "id": "era-05",
-        "num": "05",
-        "panelIndex": 1,
-        "slot": "mid",
-        "era": "1250 AD",
-        "headline": "经院巨脚与城邦宇宙",
-        "quip": "每当经院高塔里的大部头试图用单线条解释整座文明，云端就会按惯例降下一只巨脚——John Psmith 今日长文细读特诺奇蒂特兰城邦史，礼貌地把廉价猎奇标签踩成了纸屑。",
-        "relatedDomain": "history",
-        "relatedDomainZh": "历史",
-        "relatedArticleId": "2026-12-05-73-thepsmiths-com",
-        "relatedArticleTitle": "REVIEW: Aztecs, by Inga Clendinnen",
-        "relatedArticleAuthor": "John Psmith"
-      },
-      {
-        "id": "era-06",
-        "num": "06",
-        "panelIndex": 1,
-        "slot": "bot",
-        "era": "1450 AD",
-        "headline": "鸽子校稿与超现实纸页",
-        "quip": "古腾堡活字机轰鸣着吐出每小时四十页油墨，叼鹅毛笔的鸽子冷漠划掉废话；五百年后 Ara H. Merjian 逛完超现实主义书籍展仍感叹，唯有纸页装帧的触感能拯救屏幕倦怠。",
-        "relatedDomain": "art-music",
-        "relatedDomainZh": "艺术音乐",
-        "relatedArticleId": "2026-12-05-02-artnews-com",
-        "relatedArticleTitle": "Two Surrealist Book Shows Set the Pleasure of Print Against Our Digital Doldrums",
-        "relatedArticleAuthor": "Ara H. Merjian"
-      },
-      {
-        "id": "era-07",
-        "num": "07",
-        "panelIndex": 2,
-        "slot": "top",
-        "era": "1609 AD",
-        "headline": "月球自行车与通用语言树",
-        "quip": "把望远镜抬高三度看见环形山停着自行车后，十七世纪威尔金斯主教立刻试图给它编进万物无歧义符号树——今日 Asterisk 长文提醒我们，这正是三百年前的大模型词表狂想。",
-        "relatedDomain": "emerging",
-        "relatedDomainZh": "新事物",
-        "relatedArticleId": "2026-12-05-34-asteriskmag-com",
-        "relatedArticleTitle": "In Search of the Universal Language",
-        "relatedArticleAuthor": "Asterisk Magazine"
-      },
-      {
-        "id": "era-08",
-        "num": "08",
-        "panelIndex": 2,
-        "slot": "mid",
-        "era": "1687 AD",
-        "headline": "黑胶牛顿与稳如磐石折价率",
-        "quip": "What if 苹果掉得比郁金香泡沫还快？牛顿脚踩 33 转黑胶唱片推完引力定律，顺手翻开今日美联储回购市场微观数据，惊叹对冲基金国债折价率竟比万有引力常数还稳。",
-        "relatedDomain": "finance",
-        "relatedDomainZh": "金融",
-        "relatedArticleId": "2026-12-05-22-federalreserve-gov",
-        "relatedArticleTitle": "FEDS Note: The Surprising Stability of Hedge Fund Repo Haircuts",
-        "relatedArticleAuthor": "Samuel J. Hempel, R. Jay Kahn, Mia R. Kurta & Ioana Neamtu"
-      },
-      {
-        "id": "era-09",
-        "num": "09",
-        "panelIndex": 2,
-        "slot": "bot",
-        "era": "1927 AD",
-        "headline": "包豪斯胶片与之字形山径",
-        "quip": "齿轮、飞艇与包豪斯三角融进每秒 24 格的 35mm 胶片里；正如 Molly Cooper 二十年十余次重看阿巴斯《何处是我朋友的家》，一条伊朗山村之字形小径就足够留住整个人生午后。",
-        "relatedDomain": "film",
-        "relatedDomainZh": "电影",
-        "relatedArticleId": "2026-12-05-11-brightwalldarkroom-com",
-        "relatedArticleTitle": "Finding a Friend’s House",
-        "relatedArticleAuthor": "Molly Cooper"
-      },
-      {
-        "id": "era-10",
-        "num": "10",
-        "panelIndex": 3,
-        "slot": "top",
-        "era": "1974 AD",
-        "headline": "示波器蝴蝶与电视台风云",
-        "quip": "旋开模拟合成器并调准绿色示波器，三只纸蝴蝶顺着正弦波飞过 1976 年的演播室——五十周年重读《电视台风云》，帕迪·查耶夫斯基写下的荒诞预言早已准时变成晚间头条。",
-        "relatedDomain": "film",
-        "relatedDomainZh": "电影",
-        "relatedArticleId": "2026-12-05-12-cinephiliabeyond-org",
-        "relatedArticleTitle": "‘Network’: Sidney Lumet and Paddy Chayefsky’s Gruesome Prophecy Turned Reality—Revisiting a Masterpiece on Its 50th Anniversary",
-        "relatedArticleAuthor": "cinephiliabeyond"
-      },
-      {
-        "id": "era-11",
-        "num": "11",
-        "panelIndex": 3,
-        "slot": "mid",
-        "era": "1999 AD",
-        "headline": "耳机、飞鱼与 AI 权利怪兽",
-        "quip": "戴着厚重监听耳机思考感质时，一条毫无波澜的飞鱼从眼前游过；Erik Hoel 今日警告，若连飞鱼和聊天机器人的意识都未分清就仓促授以道德主体地位，我们只会亲手养出“AI 权利怪兽”。",
-        "relatedDomain": "consciousness",
-        "relatedDomainZh": "意识",
-        "relatedArticleId": "2026-12-05-52-theintrinsicperspective-com",
-        "relatedArticleTitle": "Here on the threshold of an AI “rights monster”",
-        "relatedArticleAuthor": "Erik Hoel"
-      },
-      {
-        "id": "era-12",
-        "num": "12",
-        "panelIndex": 3,
-        "slot": "bot",
-        "era": "2026 AD",
-        "headline": "独立纸页塔与不公平反例",
-        "quip": "由旧书、黑胶与胶片叠成的巴别塔依然安静立在纸面上；尽管《Quanta》今日报道数学家刚刚用反例严格证明“完美公平分配”并不存在，但把八大板块的好文章端平，我们姑且再试一次。",
-        "relatedDomain": "emerging",
-        "relatedDomainZh": "新事物",
-        "relatedArticleId": "2026-12-05-33-quantamagazine-org",
-        "relatedArticleTitle": "With a Counterexample, Mathematicians Show That It’s an Unfair World",
-        "relatedArticleAuthor": "Erica Klarreich"
+        "alt": "水彩钢笔长卷第四幕：飞出纸蝴蝶的模拟合成器示波器、戴耳机与飞鱼共处的思想者、由书本黑胶与胶片叠成的独立纸页巴别塔"
       }
     ]
   }

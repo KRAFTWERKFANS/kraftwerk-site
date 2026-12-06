@@ -34,12 +34,28 @@ export interface DailyPickIssue {
   editionTitle: string;
   editorialIntro: string;
   generatedAt: string;
+  mode?: 'daily' | 'continuous';
   scannedSources: number;
   evaluatedCandidates: number;
   adaptiveWindow?: string;
   tierDistribution?: { mainstream: number; indie: number };
   domainDistribution?: Record<string, number>;
   picks: CuratedPick[];
+}
+
+function canonicalizePickUrl(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl.trim());
+    u.protocol = 'https:';
+    u.hash = '';
+    u.hostname = u.hostname.toLowerCase();
+    if (u.pathname.length > 1 && u.pathname.endsWith('/')) {
+      u.pathname = u.pathname.slice(0, -1);
+    }
+    return u.toString();
+  } catch {
+    return rawUrl.trim();
+  }
 }
 
 const issueModules = import.meta.glob<DailyPickIssue>('../data/picks/*.json', {
@@ -68,18 +84,30 @@ export function getPickIssueByDate(date: string): DailyPickIssue | undefined {
 }
 
 export function getAllPicksFlat(): Array<CuratedPick & { issueDate: string; issueNumber: string }> {
-  const out: Array<CuratedPick & { issueDate: string; issueNumber: string }> = [];
-  for (const issue of getAllPickIssues()) {
+  const issues = getAllPickIssues();
+  if (issues.length === 0) return [];
+
+  // If the latest issue is a continuous cumulative library snapshot, use it directly
+  // so replaced lower-score items do not reappear from older archived snapshots.
+  const latest = issues[0];
+  const sourceIssues = latest.mode === 'continuous' ? [latest] : issues;
+
+  const byUrl = new Map<string, CuratedPick & { issueDate: string; issueNumber: string }>();
+  for (const issue of sourceIssues) {
     for (const pick of issue.picks) {
-      out.push({
-        ...pick,
-        tier: pick.tier ?? 'indie',
-        issueDate: issue.date,
-        issueNumber: issue.issueNumber,
-      });
+      const canon = canonicalizePickUrl(pick.url);
+      const existing = byUrl.get(canon);
+      if (!existing || pick.score > existing.score) {
+        byUrl.set(canon, {
+          ...pick,
+          tier: pick.tier ?? 'indie',
+          issueDate: issue.date,
+          issueNumber: issue.issueNumber,
+        });
+      }
     }
   }
-  return out;
+  return Array.from(byUrl.values()).sort((a, b) => b.score - a.score);
 }
 
 export function getPicksByDomain(

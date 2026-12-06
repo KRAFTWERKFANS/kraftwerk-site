@@ -1,9 +1,14 @@
 /**
- * github.ts (V4) — Atomically commit copyright-safe daily picks JSON,
- * daily-edition.json (daily single cover + content-synced mural), and any
- * optional generated daily mural assets to GitHub in ONE commit via Git Data API.
- * Supports Pull Request mode (CURATOR_MODE=pr, default) or direct commit (direct).
+ * github.ts (V5) — GitHub Git Data API integration for continuous discovery:
+ * 1. Read existing curated library files under `src/data/picks/*.json` to preserve all
+ *    existing high-score essays and build a complete historical URL deduplication set.
+ * 2. Atomically commit only changed files (picks JSON and/or daily-edition.json) in ONE
+ *    commit (default `direct` to main, or `pr`).
+ * 3. Optionally trigger a Cloudflare Pages Deploy Hook (`PAGES_DEPLOY_HOOK_URL`) after commit.
  */
+
+import { canonicalizeUrl } from './filters.ts';
+import type { StoredPick } from './pipeline.ts';
 
 export interface ExtraCommitFile {
   path: string;
@@ -17,12 +22,30 @@ export interface CommitPicksOptions {
   token: string;
   mode: 'pr' | 'direct';
   date: string;
-  jsonContent: string;
+  jsonContent?: string;
+  picksPath?: string;
   pickCount: number;
+  addedCount?: number;
+  replacedCount?: number;
   dailyEditionJsonContent?: string;
   coverTitle?: string;
-  muralThemeTitle?: string;
   extraFiles?: ExtraCommitFile[];
+  pagesDeployHookUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+export interface ExistingLibraryState {
+  picks: StoredPick[];
+  historicalUrls: Set<string>;
+  latestFilePath?: string;
+  latestDate?: string;
+  filesLoaded: number;
+}
+
+interface PicksFilePayload {
+  date?: string;
+  mode?: 'daily' | 'continuous';
+  picks?: StoredPick[];
 }
 
 function decodeBase64Utf8(base64: string): string {
@@ -40,14 +63,13 @@ function githubHeaders(token: string) {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
     'Content-Type': 'application/json',
-    'User-Agent': 'kraftwerk-daily-curator/4.0',
+    'User-Agent': 'kraftwerk-daily-curator/5.0',
     'X-GitHub-Api-Version': '2022-11-28',
   };
 }
 
 /**
- * Fetches and parses a JSON file from the target GitHub repo branch
- * (e.g. `src/data/daily-edition.json` to read recentCoverIds, or `src/data/covers.json`).
+ * Fetches and parses a JSON file from the target GitHub repo branch.
  * Returns null gracefully if missing or inaccessible.
  */
 export async function fetchRepoJsonFile<T>(opts: {
@@ -55,10 +77,12 @@ export async function fetchRepoJsonFile<T>(opts: {
   branch: string;
   path: string;
   token: string;
+  fetchImpl?: typeof fetch;
 }): Promise<T | null> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
   try {
     const apiBase = `https://api.github.com/repos/${opts.repo}`;
-    const res = await fetch(
+    const res = await fetchImpl(
       `${apiBase}/contents/${opts.path}?ref=${encodeURIComponent(opts.branch || 'main')}`,
       { headers: githubHeaders(opts.token) }
     );
@@ -72,6 +96,112 @@ export async function fetchRepoJsonFile<T>(opts: {
   }
 }
 
+/**
+ * Lists and loads existing JSON snapshots from `src/data/picks/*.json` in GitHub.
+ * - Preserves all active picks from the latest snapshot (or union of legacy daily files).
+ * - Aggregates every URL ever recorded across all snapshots into `historicalUrls` for strict dedupe.
+ */
+export async function fetchExistingPicksFromGitHub(opts: {
+  repo: string;
+  branch: string;
+  token: string;
+  fallbackPicks?: readonly StoredPick[];
+  fetchImpl?: typeof fetch;
+}): Promise<ExistingLibraryState> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const historicalUrls = new Set<string>();
+  const seedFallback = (opts.fallbackPicks || []).map((p) => ({ ...p }));
+  for (const p of seedFallback) {
+    if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
+  }
+
+  try {
+    const apiBase = `https://api.github.com/repos/${opts.repo}`;
+    const listRes = await fetchImpl(
+      `${apiBase}/contents/src/data/picks?ref=${encodeURIComponent(opts.branch || 'main')}`,
+      { headers: githubHeaders(opts.token) }
+    );
+    if (!listRes.ok) {
+      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+    }
+    const entries = (await listRes.json()) as Array<{ name?: string; path?: string; type?: string }>;
+    const jsonFiles = entries
+      .filter((e) => e.type === 'file' && e.name && e.name.endsWith('.json') && e.path)
+      .sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+
+    if (jsonFiles.length === 0) {
+      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+    }
+
+    // Load newest snapshots (cap at 12 files to stay comfortably inside subrequest limits)
+    const toLoad = jsonFiles.slice(0, 12);
+    const loadedPayloads = await Promise.all(
+      toLoad.map(async (f) => ({
+        path: f.path!,
+        payload: await fetchRepoJsonFile<PicksFilePayload>({
+          repo: opts.repo,
+          branch: opts.branch,
+          path: f.path!,
+          token: opts.token,
+          fetchImpl,
+        }),
+      }))
+    );
+
+    const validLoaded = loadedPayloads.filter((x) => x.payload && Array.isArray(x.payload.picks));
+    if (validLoaded.length === 0) {
+      return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+    }
+
+    // Collect EVERY historical URL from all loaded snapshots
+    for (const item of validLoaded) {
+      for (const p of item.payload!.picks || []) {
+        if (p.url) historicalUrls.add(canonicalizeUrl(p.url));
+      }
+    }
+
+    const latest = validLoaded[0];
+    const isContinuousLatest = latest.payload!.mode === 'continuous';
+    const activeSources = isContinuousLatest ? [latest] : validLoaded;
+
+    const byUrl = new Map<string, StoredPick>();
+    for (const src of activeSources) {
+      for (const p of src.payload!.picks || []) {
+        const canon = canonicalizeUrl(p.url);
+        const existing = byUrl.get(canon);
+        if (!existing || p.score > existing.score) {
+          byUrl.set(canon, { ...p, url: p.url });
+        }
+      }
+    }
+
+    return {
+      picks: Array.from(byUrl.values()).sort((a, b) => b.score - a.score),
+      historicalUrls,
+      latestFilePath: latest.path,
+      latestDate: latest.payload!.date,
+      filesLoaded: validLoaded.length,
+    };
+  } catch {
+    return { picks: seedFallback, historicalUrls, filesLoaded: 0 };
+  }
+}
+
+export async function triggerPagesDeployHook(
+  hookUrl: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<boolean> {
+  if (!hookUrl || !/^https:\/\/api\.cloudflare\.com\//i.test(hookUrl.trim())) {
+    return false;
+  }
+  try {
+    const res = await fetchImpl(hookUrl.trim(), { method: 'POST' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promise<{
   mode: 'pr' | 'direct';
   branch: string;
@@ -79,14 +209,17 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   updatedPaths: string[];
   commitUrl?: string;
   prUrl?: string;
+  deployHookTriggered: boolean;
 }> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
   const apiBase = `https://api.github.com/repos/${opts.repo}`;
-  const picksPath = `src/data/picks/${opts.date}.json`;
+  const picksPath = opts.picksPath || `src/data/picks/${opts.date}.json`;
   const headers = githubHeaders(opts.token);
 
-  const filesToCommit: ExtraCommitFile[] = [
-    { path: picksPath, content: opts.jsonContent, encoding: 'utf-8' },
-  ];
+  const filesToCommit: ExtraCommitFile[] = [];
+  if (opts.jsonContent) {
+    filesToCommit.push({ path: picksPath, content: opts.jsonContent, encoding: 'utf-8' });
+  }
   if (opts.dailyEditionJsonContent) {
     filesToCommit.push({
       path: 'src/data/daily-edition.json',
@@ -99,7 +232,17 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   }
 
   const baseBranch = opts.baseBranch || 'main';
-  const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(baseBranch)}`, {
+  if (filesToCommit.length === 0) {
+    return {
+      mode: opts.mode,
+      branch: baseBranch,
+      path: picksPath,
+      updatedPaths: [],
+      deployHookTriggered: false,
+    };
+  }
+
+  const refRes = await fetchImpl(`${apiBase}/git/ref/heads/${encodeURIComponent(baseBranch)}`, {
     headers,
   });
   if (!refRes.ok) {
@@ -108,8 +251,7 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   const refJson = (await refRes.json()) as { object: { sha: string } };
   const baseCommitSha = refJson.object.sha;
 
-  // Read base commit to obtain its tree SHA
-  const commitInfoRes = await fetch(`${apiBase}/git/commits/${baseCommitSha}`, { headers });
+  const commitInfoRes = await fetchImpl(`${apiBase}/git/commits/${baseCommitSha}`, { headers });
   if (!commitInfoRes.ok) {
     throw new Error(`GitHub commit lookup failed (${commitInfoRes.status}): ${await commitInfoRes.text()}`);
   }
@@ -118,7 +260,7 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   let targetBranch = baseBranch;
   if (opts.mode === 'pr') {
     const newBranch = `curator/${opts.date}-${Date.now().toString(36)}`;
-    const createRes = await fetch(`${apiBase}/git/refs`, {
+    const createRes = await fetchImpl(`${apiBase}/git/refs`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -132,10 +274,9 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     targetBranch = newBranch;
   }
 
-  // Create Git blobs for each file so all files land in ONE atomic commit
   const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; sha: string }> = [];
   for (const file of filesToCommit) {
-    const blobRes = await fetch(`${apiBase}/git/blobs`, {
+    const blobRes = await fetchImpl(`${apiBase}/git/blobs`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -155,7 +296,7 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     });
   }
 
-  const treeRes = await fetch(`${apiBase}/git/trees`, {
+  const treeRes = await fetchImpl(`${apiBase}/git/trees`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -168,11 +309,18 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   }
   const treeJson = (await treeRes.json()) as { sha: string };
 
-  const commitMessage = opts.dailyEditionJsonContent
-    ? `curate(edition): ${opts.date} (${opts.pickCount} picks >9.0 + daily cover & mural)`
-    : `curate(picks): ${opts.date} (${opts.pickCount} picks >9.0)`;
+  const addedCount = opts.addedCount ?? 0;
+  const replacedCount = opts.replacedCount ?? 0;
+  let commitMessage: string;
+  if (opts.jsonContent && opts.dailyEditionJsonContent) {
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount} + daily cover)`;
+  } else if (opts.jsonContent) {
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount})`;
+  } else {
+    commitMessage = `curate(cover): ${opts.date} rotate daily 4K archival cover${opts.coverTitle ? ` (${opts.coverTitle})` : ''}`;
+  }
 
-  const newCommitRes = await fetch(`${apiBase}/git/commits`, {
+  const newCommitRes = await fetchImpl(`${apiBase}/git/commits`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -186,7 +334,7 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   }
   const newCommitJson = (await newCommitRes.json()) as { sha: string; html_url?: string };
 
-  const updateRefRes = await fetch(`${apiBase}/git/refs/heads/${encodeURIComponent(targetBranch)}`, {
+  const updateRefRes = await fetchImpl(`${apiBase}/git/refs/heads/${encodeURIComponent(targetBranch)}`, {
     method: 'PATCH',
     headers,
     body: JSON.stringify({
@@ -203,20 +351,19 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   let prUrl: string | undefined;
   if (opts.mode === 'pr') {
     const prLines = [
-      `Automated daily edition run for **${opts.date}**.`,
+      `Automated continuous discovery update for **${opts.date}**.`,
       '',
       `- Updated files: ${updatedPaths.map((p) => `\`${p}\``).join(', ')}`,
-      `- Selected essays: **${opts.pickCount}** (8 domains × Top 10, strictly > 9.0/10, copyright-safe summaries + direct links only)`,
+      `- Library size: **${opts.pickCount}** (+${addedCount} new >9.0 essays, ${replacedCount} replaced lower-scored entries)`,
     ];
     if (opts.coverTitle) prLines.push(`- Daily 4K Cover: **${opts.coverTitle}**`);
-    if (opts.muralThemeTitle) prLines.push(`- Daily Mural Theme: **${opts.muralThemeTitle}**`);
     prLines.push('- Merge this PR to trigger Cloudflare Pages rebuild.');
 
-    const prRes = await fetch(`${apiBase}/pulls`, {
+    const prRes = await fetchImpl(`${apiBase}/pulls`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        title: `Daily Edition Update — ${opts.date} (${opts.pickCount} essays + cover & mural)`,
+        title: `Continuous Discovery Update — ${opts.date} (+${addedCount} essays)`,
         head: targetBranch,
         base: baseBranch,
         body: prLines.join('\n'),
@@ -229,6 +376,11 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     prUrl = prJson.html_url;
   }
 
+  let deployHookTriggered = false;
+  if (opts.mode === 'direct' && opts.pagesDeployHookUrl) {
+    deployHookTriggered = await triggerPagesDeployHook(opts.pagesDeployHookUrl, fetchImpl);
+  }
+
   return {
     mode: opts.mode,
     branch: targetBranch,
@@ -236,5 +388,6 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     updatedPaths,
     commitUrl: newCommitJson.html_url,
     prUrl,
+    deployHookTriggered,
   };
 }

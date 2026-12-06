@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site';
 
 const posts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime()
@@ -17,8 +18,8 @@ function estimateMinutes(body: string | undefined): number {
 ---
 
 <BaseLayout
-  title="个人写作 Essays — kraftwerk.site"
-  description="kraftwerk.site 个人原创文章归档：学术书籍排版、粘性章节目录与响应式旁注。"
+  title={`个人写作 Essays — ${SITE.name}`}
+  description={`${SITE.name} 个人原创文章归档：学术书籍排版、粘性章节目录与响应式旁注。`}
 >
   <div class="lw-feed-column">
     <section class="lw-section">

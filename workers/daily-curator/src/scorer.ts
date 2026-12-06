@@ -201,7 +201,7 @@ export function heuristicScoreArticle(article: CandidateArticle): {
 function buildRubricPrompt(article: CandidateArticle): string {
   const truncated = article.text.slice(0, 9000);
   return [
-    'You are the chief editor of kraftwerk.site, an ultra-selective independent blog radar.',
+    'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     'Grade the following independent blog article strictly on a 1.0–10.0 scale across 5 dimensions.',
     'Calibration rule: 7.0 = decent blog post; 8.5 = very good; >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2% of independent writing). Do NOT inflate scores.',
     'Dimensions and weights:',

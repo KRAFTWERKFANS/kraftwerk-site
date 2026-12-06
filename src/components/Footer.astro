@@ -1,13 +1,15 @@
 ---
+import BrandMark from './BrandMark.astro';
 import { SITE } from '../lib/site';
 ---
 
 <footer class="lw-footer">
   <div class="lw-footer-inner">
     <div>
-      <strong class="serif" style="color: var(--ink); letter-spacing: 0.08em;">{SITE.name}</strong>
+      <BrandMark variant="footer" />
+      <span class="mono muted" style="margin-left: 0.45rem; font-size: 0.72rem;">{SITE.domain}</span>
       <span style="margin-left: 0.55rem;">
-        个人独立写作与八大板块精选文库（仅提供中文导读与原文直链，绝不搬运全文）。
+        个人独立写作与八大板块持续精选文库（全天候自动挖掘 &gt;9.0 深度长文，仅提供中文导读与原文直链，绝不搬运全文）。
       </span>
     </div>
 

@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { DOMAINS, type DomainMeta } from '../../lib/categories';
 import { getPicksByDomain } from '../../lib/picks';
+import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   return DOMAINS.map((domain) => ({
@@ -22,8 +23,8 @@ const indieCount = domainPicks.length - mainstreamCount;
 ---
 
 <BaseLayout
-  title={`${domain.zh} (${domain.en}) — 精选文库 — kraftwerk.site`}
-  description={`${domain.zh}板块精选 ${domainPicks.length} 篇严格高于 9.0/10 的深度长文：${domain.description}`}
+  title={`${domain.zh} (${domain.en}) — 精选文库 — ${SITE.name}`}
+  description={`${domain.zh}板块持续精选 ${domainPicks.length} 篇严格高于 9.0/10 的深度长文：${domain.description}`}
   showHistoryRail={false}
 >
   <div class="lw-feed-column">

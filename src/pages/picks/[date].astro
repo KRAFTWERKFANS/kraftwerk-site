@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { getAllPickIssues } from '../../lib/picks';
+import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   const issues = getAllPickIssues();
@@ -15,7 +16,7 @@ const { issue } = Astro.props;
 ---
 
 <BaseLayout
-  title={`${issue.issueNumber} (${issue.date}) — 精选文库 — kraftwerk.site`}
+  title={`${issue.issueNumber} (${issue.date}) — 精选文库 — ${SITE.name}`}
   description={issue.editorialIntro}
   showHistoryRail={true}
 >

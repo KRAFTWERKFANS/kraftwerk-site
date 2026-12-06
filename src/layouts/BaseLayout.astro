@@ -53,15 +53,25 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
       )
     }
     <slot name="head" />
-    <script is:inline define:vars={{ hasEntryCover }}>
+    <script is:inline define:vars={{ hasEntryCover, layoutMode }}>
       (function () {
         var root = document.documentElement;
         var themeKey = 'kw-theme';
+        var sidebarKey = 'kw_sidebar_collapsed';
         function applyTheme(t) {
           if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
           else root.removeAttribute('data-theme');
         }
         try { applyTheme(localStorage.getItem(themeKey)); } catch (e) {}
+
+        // Zero-FOUC sidebar state restoration before first paint
+        if (layoutMode === 'sidebar') {
+          try {
+            if (localStorage.getItem(sidebarKey) === '1') {
+              root.classList.add('sidebar-collapsed');
+            }
+          } catch (e) {}
+        }
 
         // Synchronously activate full-bleed 4K cover before paint when appropriate
         if (hasEntryCover) {
@@ -98,21 +108,85 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             });
           }
 
-          // 2. Mobile/reading drawer sidebar toggle
-          var drawerBtn = document.getElementById('drawer-toggle');
+          // 2. Collapsible left sidebar (desktop collapse + persistent localStorage + mobile/reading drawer + '[' shortcut)
+          var sidebarBtn = document.getElementById('sidebar-toggle');
+          var sidebarEl = document.getElementById('lw-sidebar');
           var backdrop = document.getElementById('drawer-backdrop');
-          function setDrawer(open) {
-            root.classList.toggle('drawer-open', open);
-            if (drawerBtn) drawerBtn.setAttribute('aria-expanded', String(open));
+
+          function isDesktopSidebarMode() {
+            return layoutMode === 'sidebar' && window.innerWidth >= 1080;
           }
-          if (drawerBtn) {
-            drawerBtn.addEventListener('click', function () {
-              setDrawer(!root.classList.contains('drawer-open'));
-            });
+
+          function syncSidebarUi() {
+            if (!sidebarBtn) return;
+            if (isDesktopSidebarMode()) {
+              root.classList.remove('drawer-open');
+              var collapsed = root.classList.contains('sidebar-collapsed');
+              sidebarBtn.setAttribute('aria-expanded', String(!collapsed));
+              sidebarBtn.setAttribute('aria-label', collapsed ? '展开板块栏' : '隐藏板块栏');
+              sidebarBtn.setAttribute('title', collapsed ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)');
+              sidebarBtn.classList.toggle('is-collapsed', collapsed);
+              if (sidebarEl) {
+                if (collapsed) sidebarEl.setAttribute('inert', '');
+                else sidebarEl.removeAttribute('inert');
+              }
+            } else {
+              var open = root.classList.contains('drawer-open');
+              sidebarBtn.setAttribute('aria-expanded', String(open));
+              sidebarBtn.setAttribute('aria-label', open ? '收起板块栏' : '展开板块栏');
+              sidebarBtn.setAttribute('title', open ? '收起板块栏 (Esc)' : '展开板块栏 (快捷键 [)');
+              sidebarBtn.classList.toggle('is-collapsed', !open);
+              if (sidebarEl) sidebarEl.removeAttribute('inert');
+            }
+          }
+
+          function toggleSidebar() {
+            if (isDesktopSidebarMode()) {
+              var nextCollapsed = !root.classList.contains('sidebar-collapsed');
+              root.classList.toggle('sidebar-collapsed', nextCollapsed);
+              try { localStorage.setItem(sidebarKey, nextCollapsed ? '1' : '0'); } catch (e) {}
+              syncSidebarUi();
+            } else {
+              root.classList.toggle('drawer-open');
+              syncSidebarUi();
+            }
+          }
+
+          function closeDrawer() {
+            if (!root.classList.contains('drawer-open')) return;
+            root.classList.remove('drawer-open');
+            syncSidebarUi();
+          }
+
+          syncSidebarUi();
+          window.requestAnimationFrame(function () {
+            root.classList.add('sidebar-ready');
+          });
+
+          if (sidebarBtn) {
+            sidebarBtn.addEventListener('click', toggleSidebar);
           }
           if (backdrop) {
-            backdrop.addEventListener('click', function () { setDrawer(false); });
+            backdrop.addEventListener('click', closeDrawer);
           }
+          window.addEventListener('resize', syncSidebarUi, { passive: true });
+          document.addEventListener('keydown', function (ev) {
+            if (root.classList.contains('kw-cover-open')) return;
+            if (ev.key === 'Escape' && root.classList.contains('drawer-open')) {
+              ev.preventDefault();
+              closeDrawer();
+              return;
+            }
+            if (ev.key === '[' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+              var active = document.activeElement;
+              var tag = active && active.tagName ? active.tagName.toLowerCase() : '';
+              if (tag === 'input' || tag === 'textarea' || tag === 'select' || (active && active.isContentEditable)) {
+                return;
+              }
+              ev.preventDefault();
+              toggleSidebar();
+            }
+          });
 
           // 3. Full-bleed Daily Single 4K Entry Cover controller (zero manual switcher)
           var coverEl = document.getElementById('kw-entry-cover');
@@ -365,146 +439,20 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             applyLibraryFilters();
           }
 
-          // 6. Paper-Embedded Full-Page Continuous Vertical Mural (IntersectionObserver + rAF)
+          // 6. Pure Paper-Embedded Vertical Mural (gentle scroll-based visual reveal, zero text overlays)
           var muralRail = document.getElementById('kw-mural-rail');
           if (muralRail) {
             var chapters = Array.from(muralRail.querySelectorAll('.kw-mural-chapter'));
-            var eraNotes = Array.from(muralRail.querySelectorAll('.kw-mural-note'));
-            var rulerDots = Array.from(muralRail.querySelectorAll('.kw-mural-ruler-dot'));
-            var rulerYear = document.getElementById('kw-mural-ruler-year');
-            var rulerFill = document.getElementById('kw-mural-ruler-fill');
-            var rulerPct = document.getElementById('kw-mural-ruler-pct');
-            var mobileYear = document.getElementById('kw-mural-mobile-year');
-            var mobileTitle = document.getElementById('kw-mural-mobile-title');
-            var mobileFill = document.getElementById('kw-mural-mobile-fill');
-            var mobileToggle = document.getElementById('kw-mural-mobile-toggle');
-            var mobileClose = document.getElementById('kw-mural-mobile-close');
-            var mobileDrawer = document.getElementById('kw-mural-mobile-drawer');
-
             if ('IntersectionObserver' in window) {
               var chapterObserver = new IntersectionObserver(function (entries) {
                 entries.forEach(function (entry) {
                   entry.target.classList.toggle('is-visible', entry.isIntersecting);
                 });
-              }, { rootMargin: '-8% 0px -12% 0px', threshold: 0.06 });
+              }, { rootMargin: '-6% 0px -10% 0px', threshold: 0.08 });
               chapters.forEach(function (ch) { chapterObserver.observe(ch); });
-
-              var noteObserver = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                  if (entry.isIntersecting) {
-                    entry.target.classList.add('is-active');
-                  } else {
-                    entry.target.classList.remove('is-active');
-                  }
-                });
-              }, { rootMargin: '-14% 0px -24% 0px', threshold: 0.1 });
-              eraNotes.forEach(function (note) { noteObserver.observe(note); });
             } else {
               chapters.forEach(function (ch) { ch.classList.add('is-visible'); });
-              eraNotes.forEach(function (note) { note.classList.add('is-active'); });
             }
-
-            var muralTicking = false;
-            function syncMuralProgress() {
-              muralTicking = false;
-              var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-              var ratio = Math.max(0, Math.min(1, window.scrollY / docH));
-              var pct = Math.round(ratio * 100);
-              if (rulerFill) rulerFill.style.height = pct + '%';
-              if (rulerPct) rulerPct.textContent = pct + '%';
-              if (mobileFill) mobileFill.style.width = pct + '%';
-
-              var activeIdx = Math.min(eraNotes.length - 1, Math.floor(ratio * eraNotes.length * 0.999));
-              // On desktop where eraNotes have layout geometry, pick the note closest to viewport reading line
-              if (window.innerWidth >= 1180 && eraNotes.length) {
-                var focusY = window.innerHeight * 0.36;
-                var bestDist = Infinity;
-                for (var i = 0; i < eraNotes.length; i++) {
-                  var r = eraNotes[i].getBoundingClientRect();
-                  var dist = Math.abs((r.top + r.height * 0.5) - focusY);
-                  if (dist < bestDist) {
-                    bestDist = dist;
-                    activeIdx = i;
-                  }
-                }
-              }
-
-              var activeNote = eraNotes[activeIdx];
-              if (activeNote) {
-                var yr = activeNote.getAttribute('data-era-year') || '';
-                var tt = activeNote.getAttribute('data-era-title') || '';
-                if (rulerYear) rulerYear.textContent = yr;
-                if (mobileYear) mobileYear.textContent = yr;
-                if (mobileTitle) mobileTitle.textContent = tt;
-              }
-              rulerDots.forEach(function (dot, i) {
-                dot.classList.toggle('is-active', i === activeIdx);
-                dot.classList.toggle('is-passed', i < activeIdx);
-              });
-            }
-
-            window.addEventListener('scroll', function () {
-              if (!muralTicking) {
-                muralTicking = true;
-                window.requestAnimationFrame(syncMuralProgress);
-              }
-            }, { passive: true });
-            window.addEventListener('resize', syncMuralProgress, { passive: true });
-
-            rulerDots.forEach(function (dot) {
-              dot.addEventListener('click', function () {
-                var targetId = dot.getAttribute('data-ruler-target');
-                var el = targetId && document.getElementById(targetId);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              });
-            });
-
-            function setMobileDrawer(open) {
-              if (!mobileDrawer || !mobileToggle) return;
-              mobileDrawer.hidden = !open;
-              mobileToggle.setAttribute('aria-expanded', String(open));
-            }
-            if (mobileToggle) {
-              mobileToggle.addEventListener('click', function () {
-                setMobileDrawer(Boolean(mobileDrawer && mobileDrawer.hidden));
-              });
-            }
-            if (mobileClose) {
-              mobileClose.addEventListener('click', function () { setMobileDrawer(false); });
-            }
-
-            // Clicking a frameless mural echo smoothly locates & highlights today's referenced essay
-            var echoButtons = document.querySelectorAll('[data-echo-article]');
-            echoButtons.forEach(function (btn) {
-              btn.addEventListener('click', function () {
-                var articleId = btn.getAttribute('data-echo-article') || '';
-                var domain = btn.getAttribute('data-echo-domain') || '';
-                if (!articleId) return;
-                var candidates = Array.from(document.querySelectorAll('details[data-pick-id="' + articleId + '"]'));
-                var target = candidates.find(function (el) { return !el.hidden; }) || candidates[0];
-                if (!target) {
-                  if (domain) window.location.href = '/library/' + encodeURIComponent(domain) + '/';
-                  return;
-                }
-                if (target.hidden) {
-                  var allTab = document.querySelector('[data-feed-tab="all"], [data-domain-filter="all"]');
-                  if (allTab && allTab.click) allTab.click();
-                  var allTier = document.querySelector('[data-feed-tier="all"], [data-tier-filter="all"]');
-                  if (allTier && allTier.click) allTier.click();
-                }
-                setMobileDrawer(false);
-                target.open = true;
-                target.classList.remove('is-mural-flash');
-                void target.offsetWidth;
-                target.classList.add('is-mural-flash');
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                setTimeout(function () {
-                  target.classList.remove('is-mural-flash');
-                }, 2400);
-              });
-            });
-
-            syncMuralProgress();
           }
 
           // 7. Longform reading sticky ToC active section + progress bar
@@ -547,7 +495,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     {hasEntryCover && <EntryCover />}
     {layoutMode !== 'bare' && (
       <Header
-        showDrawerOnDesktop={layoutMode === 'reading'}
+        layoutMode={layoutMode}
         hasEntryCover={hasEntryCover}
       />
     )}

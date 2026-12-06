@@ -50,8 +50,8 @@ export interface DailyMuralPanel {
   panelNum: string;
   image: string;
   alt: string;
-  spanLabel: string;
-  connectorCaption: string;
+  spanLabel?: string;
+  connectorCaption?: string;
 }
 
 export interface DailyMuralAnnotation {
@@ -70,11 +70,11 @@ export interface DailyMuralAnnotation {
 }
 
 export interface DailyMuralEdition {
-  themeTitle: string;
-  subtitle: string;
-  generatedBy: string;
+  themeTitle?: string;
+  subtitle?: string;
+  generatedBy?: string;
   panels: DailyMuralPanel[];
-  annotations: DailyMuralAnnotation[];
+  annotations?: DailyMuralAnnotation[];
 }
 
 export interface DailyEditionData {
@@ -700,11 +700,12 @@ export async function generateDailyMuralEdition(
       }
 
       const fallback = buildFallbackMuralEdition(opts.date, picks, 'fallback-merge');
+      const fallbackAnnotations = fallback.annotations || [];
       const usedIds = new Set<string>();
 
       const annotations: DailyMuralAnnotation[] = MURAL_ERA_SCAFFOLD.map((sc, idx) => {
         const rawItem = rawAnns.find((a) => a.id === sc.id) || rawAnns[idx];
-        const fallbackItem = fallback.annotations[idx];
+        const fallbackItem = fallbackAnnotations[idx];
         const matchedPick =
           (rawItem?.relatedArticleId && pickById.get(rawItem.relatedArticleId)) ||
           matchPickForScaffold(sc, picks, usedIds);
@@ -733,12 +734,15 @@ export async function generateDailyMuralEdition(
       const captions = Array.isArray(parsed.connectorCaptions) ? parsed.connectorCaptions : [];
       const panels = DEFAULT_MURAL_PANELS.map((p, i) => ({
         ...p,
-        connectorCaption: sanitizePublicCopy(captions[i] || p.connectorCaption) || p.connectorCaption,
+        connectorCaption:
+          sanitizePublicCopy(captions[i] || p.connectorCaption || '') || p.connectorCaption || '',
       }));
 
       mural = {
-        themeTitle: sanitizePublicCopy(parsed.themeTitle || fallback.themeTitle) || fallback.themeTitle,
-        subtitle: sanitizePublicCopy(parsed.subtitle || fallback.subtitle) || fallback.subtitle,
+        themeTitle:
+          sanitizePublicCopy(parsed.themeTitle || fallback.themeTitle || '') || fallback.themeTitle || '',
+        subtitle:
+          sanitizePublicCopy(parsed.subtitle || fallback.subtitle || '') || fallback.subtitle || '',
         generatedBy: `${opts.llm.provider}:${opts.llm.model || 'default'}`,
         panels,
         annotations,
@@ -752,8 +756,8 @@ export async function generateDailyMuralEdition(
   if (opts.enableImageGen && opts.llm.provider === 'gemini' && opts.llm.apiKey) {
     const imgResult = await tryGenerateDailyMuralImages({
       date: opts.date,
-      themeTitle: mural.themeTitle,
-      annotations: mural.annotations,
+      themeTitle: mural.themeTitle || '',
+      annotations: mural.annotations || [],
       apiKey: opts.llm.apiKey,
       imageModel: opts.imageModel,
       fetchImpl,
@@ -770,20 +774,34 @@ export async function generateDailyMuralEdition(
   return { mural, generatedAssets };
 }
 
+export function buildPureMuralPanels(): DailyMuralPanel[] {
+  return DEFAULT_MURAL_PANELS.map(({ id, panelNum, image, alt }) => ({
+    id,
+    panelNum,
+    image,
+    alt,
+  }));
+}
+
 export function buildDailyEditionJson(opts: {
   date: string;
   editionNumber?: string;
   cover: ArchivalCover;
   recentCoverIds: string[];
-  mural: DailyMuralEdition;
+  mural?: DailyMuralEdition;
 }): DailyEditionData {
+  const panels = opts.mural?.panels?.length
+    ? opts.mural.panels.map(({ id, panelNum, image, alt }) => ({ id, panelNum, image, alt }))
+    : buildPureMuralPanels();
   return {
-    schemaVersion: '4.0',
+    schemaVersion: '5.0',
     date: opts.date,
     editionNumber: opts.editionNumber || `EDITION ${opts.date}`,
     generatedAt: new Date().toISOString(),
     cover: opts.cover,
     recentCoverIds: opts.recentCoverIds,
-    mural: opts.mural,
+    mural: {
+      panels,
+    },
   };
 }

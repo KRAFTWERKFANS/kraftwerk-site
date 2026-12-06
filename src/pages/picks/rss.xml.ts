@@ -36,9 +36,9 @@ export const GET: APIRoute = async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(`${SITE.name} — 每日独立博客 >9.0 精选雷达`)}</title>
-    <link>${SITE.url}/picks</link>
-    <description>${escapeXml('全网独立博客每日 >9.0/10 精选雷达：仅提供中文策展导读、评分与原文直链，绝不搬运全文。')}</description>
+    <title>${escapeXml(`${SITE.name} — 持续精选文库 (>9.0)`)}</title>
+    <link>${SITE.url}/library/</link>
+    <description>${escapeXml(`${SITE.name} 全网主流深度媒体与独立博客持续精选文库：仅提供中文导读、评分与原文直链，绝不搬运全文。`)}</description>
     <language>zh-CN</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${SITE.url}/picks/rss.xml" rel="self" type="application/rss+xml" />

@@ -99,7 +99,8 @@ img {
   gap: 0.7rem;
 }
 
-.lw-drawer-btn {
+.lw-drawer-btn,
+.lw-sidebar-toggle {
   appearance: none;
   background: transparent;
   border: 1px solid transparent;
@@ -110,33 +111,39 @@ img {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border-radius: 3px;
-  font-size: 1.15rem;
+  border-radius: 4px;
   line-height: 1;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.lw-drawer-btn:hover {
+.lw-drawer-btn:hover,
+.lw-sidebar-toggle:hover {
   background: var(--bg-elevated);
+  border-color: var(--rule);
   color: var(--ink);
 }
 
-@media (min-width: 1080px) {
-  .lw-drawer-btn.hide-desktop {
-    display: none;
-  }
+.lw-sidebar-toggle.is-collapsed {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--rule);
 }
 
 .lw-wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.52rem;
   text-decoration: none;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-size: 1.16rem;
   color: var(--ink);
-  text-transform: uppercase;
+}
+
+.lw-wordmark:hover {
+  color: var(--ink);
+}
+
+.lw-wordmark:hover .brand-en {
+  color: var(--accent);
 }
 
 .lw-wordmark-pip {
@@ -145,6 +152,66 @@ img {
   background: var(--accent);
   border-radius: 1px;
   flex-shrink: 0;
+}
+
+/* Bilingual Brand Mark: Humanist Songti (ZH) + Editorial Italic Serif (EN) */
+.kw-brand {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1.15;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.kw-brand .brand-zh {
+  font-family: var(--font-brand-zh);
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.12em;
+  padding-right: 0.04em;
+  color: var(--ink);
+}
+
+.kw-brand .brand-sep {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-style: normal;
+  font-size: 0.88em;
+  color: var(--accent);
+  opacity: 0.82;
+  margin-inline: 0.24em;
+}
+
+.kw-brand .brand-en {
+  font-family: var(--font-brand-en);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.94em;
+  letter-spacing: 0.025em;
+  color: var(--ink-secondary);
+  transition: color 140ms ease;
+}
+
+.kw-brand.is-footer {
+  font-size: 0.96rem;
+}
+
+.kw-brand.is-cover {
+  font-size: 1.08rem;
+}
+
+.kw-brand.is-cover .brand-zh {
+  color: #ffffff;
+}
+
+.kw-brand.is-cover .brand-sep {
+  color: #9dd5a2;
+  opacity: 0.9;
+}
+
+.kw-brand.is-cover .brand-en {
+  color: rgba(246, 244, 238, 0.95);
 }
 
 .lw-header-right {
@@ -309,6 +376,40 @@ img {
   width: 100%;
   max-width: var(--feed-max);
   margin: 0 auto;
+}
+
+@media (min-width: 1080px) {
+  html.sidebar-ready .lw-workspace .lw-sidebar {
+    transition:
+      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      padding 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+  }
+
+  html.sidebar-ready .lw-workspace .lw-feed-column {
+    transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.sidebar-collapsed .lw-workspace .lw-sidebar {
+    width: 0;
+    flex-basis: 0;
+    padding-inline: 0;
+    border-right-width: 0;
+    border-right-color: transparent;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  html.sidebar-collapsed .lw-workspace .lw-feed-column {
+    max-width: 840px;
+  }
+
+  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-main {
+    padding-inline: clamp(1.5rem, 3.6vw, 3rem);
+  }
 }
 
 /* ==========================================================================
@@ -1255,8 +1356,8 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 }
 
 /* ==========================================================================
-   7. V3 LessWrong-Style Paper-Embedded Full-Page Continuous Vertical Mural
-      Zero card/border/box-shadow/background — fused directly into page paper
+   7. V5 Pure LessWrong-Style Paper-Fused Continuous Vertical Mural Scroll
+      Zero card/border/box-shadow/background/text — seamlessly fused into paper
    ========================================================================== */
 
 .lw-workspace.has-history-rail {
@@ -1273,7 +1374,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   flex: 0 0 var(--history-rail-width);
   display: flex;
   flex-direction: column;
-  padding: 1.7rem 0.35rem 4rem 0.65rem;
+  padding: 1.5rem 0.55rem 3.5rem 0.55rem;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -1300,171 +1401,24 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   }
 }
 
-.kw-mural-intro {
-  padding: 0 1.8rem 1rem 0.25rem;
-}
-
-.kw-mural-kicker {
-  font-size: 0.64rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.kw-mural-sub {
-  font-size: 0.92rem;
-  font-style: italic;
-  color: var(--ink-muted);
-  margin-top: 0.2rem;
-}
-
-.kw-mural-body {
-  flex: 1 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 26px;
-  gap: 0.3rem;
-  align-items: stretch;
-}
-
 .kw-mural-stream {
   display: flex;
   flex-direction: column;
+  gap: 0;
   min-width: 0;
 }
 
+/* Paper-fused artwork figure (ZERO frame, border, shadow, box, or text overlay) */
 .kw-mural-chapter {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 1060px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-/* Frameless handwritten era marginalia */
-.kw-mural-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  padding: 0.35rem 0.45rem 0.95rem 0.2rem;
-}
-
-.kw-mural-note {
-  position: relative;
-  padding-left: 0.72rem;
-  opacity: 0.68;
-  transition: opacity 360ms ease, transform 360ms ease;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.kw-mural-note.is-slot-mid {
-  margin-left: 0.45rem;
-}
-
-.kw-mural-note.is-slot-bot {
-  margin-left: 0.15rem;
-}
-
-.kw-mural-note.is-active {
-  opacity: 1;
-}
-
-.kw-mural-note-tick {
-  position: absolute;
-  left: 0;
-  top: 0.34rem;
-  bottom: 0.2rem;
-  width: 1px;
-  background: var(--rule-strong);
-  opacity: 0.65;
-  transition: background-color 280ms ease, opacity 280ms ease;
-}
-
-.kw-mural-note.is-active .kw-mural-note-tick {
-  background: var(--accent);
-  opacity: 1;
-}
-
-.kw-mural-note-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.48rem;
-  flex-wrap: wrap;
-}
-
-.kw-mural-note-year {
-  font-size: 0.67rem;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.kw-mural-note-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.kw-mural-note-text {
-  margin: 0.16rem 0 0;
-  font-style: italic;
-  font-size: 0.79rem;
-  line-height: 1.54;
-  color: var(--ink-secondary);
-}
-
-.kw-mural-echo {
-  appearance: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  margin-top: 0.28rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-size: 0.69rem;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  transition: color 180ms ease;
-}
-
-.kw-mural-echo:hover,
-.kw-mural-echo:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.kw-mural-echo-arrow {
-  color: var(--accent);
-  font-size: 0.66rem;
-}
-
-.kw-mural-echo-inline {
-  margin-left: 0.45rem;
-  margin-top: 0;
-}
-
-.lw-pick-details.is-mural-flash {
-  background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent);
-  transition: background-color 480ms ease, box-shadow 480ms ease;
-}
-
-/* Paper-fused artwork figure (ZERO frame, border, shadow, or box) */
-.kw-mural-art {
   margin: 0;
   padding: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+
+.kw-mural-chapter + .kw-mural-chapter {
+  margin-top: -0.65rem;
 }
 
 .kw-mural-img {
@@ -1514,273 +1468,9 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   opacity: 0.86;
 }
 
-/* Delicate vertical ink-pen connecting trail between chapters */
-.kw-mural-bridge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0.6rem 0 0.85rem;
-  color: var(--ink-muted);
-}
-
-.kw-mural-thread {
-  width: 52px;
-  height: 102px;
-  display: block;
-  opacity: 0.72;
-}
-
-.kw-mural-bridge-label {
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  margin-top: 0.15rem;
-}
-
-.kw-mural-fin {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 1.5rem 0 0.5rem;
-  font-size: 0.63rem;
-  letter-spacing: 0.12em;
-  color: var(--ink-muted);
-}
-
-.kw-mural-fin-line {
-  width: 44px;
-  height: 1px;
-  background: var(--rule-strong);
-}
-
-/* Whisper-thin sticky civilization year progress ruler on the outer right edge */
-.kw-mural-ruler {
-  position: relative;
-}
-
-.kw-mural-ruler-inner {
-  position: sticky;
-  top: calc(var(--header-height) + 1.5rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.kw-mural-ruler-year {
-  writing-mode: vertical-rl;
-  font-size: 0.62rem;
-  letter-spacing: 0.09em;
-  color: var(--accent);
-  font-weight: 700;
-  min-height: 4.8rem;
-  text-align: center;
-}
-
-.kw-mural-ruler-track {
-  position: relative;
-  width: 14px;
-  height: 224px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 2px 0;
-}
-
-.kw-mural-ruler-track::before {
-  content: '';
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 50%;
-  width: 1px;
-  transform: translateX(-50%);
-  background: var(--rule-strong);
-  opacity: 0.7;
-}
-
-.kw-mural-ruler-fill {
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  width: 1.5px;
-  height: 0%;
-  max-height: calc(100% - 8px);
-  transform: translateX(-50%);
-  background: var(--accent);
-  pointer-events: none;
-}
-
-.kw-mural-ruler-dot {
-  position: relative;
-  z-index: 2;
-  appearance: none;
-  width: 6px;
-  height: 6px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--rule-strong);
-  background: var(--bg);
-  cursor: pointer;
-  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.kw-mural-ruler-dot:hover,
-.kw-mural-ruler-dot.is-passed {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.kw-mural-ruler-dot.is-active {
-  border-color: var(--accent);
-  background: var(--accent);
-  transform: scale(1.45);
-}
-
-.kw-mural-ruler-pct {
-  font-size: 0.62rem;
-  color: var(--ink-muted);
-}
-
-/* Mobile / Medium viewport (< 1180px): collapsible mural gallery bar */
-.kw-mural-mobile {
-  display: none;
-}
-
 @media (max-width: 1179px) {
   .kw-mural-rail {
     display: none;
-  }
-
-  .kw-mural-mobile {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 48;
-    background: var(--bg-surface);
-    border-top: 1px solid var(--rule);
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
-  }
-
-  .lw-workspace.has-history-rail {
-    padding-bottom: 2.75rem;
-  }
-
-  .kw-mural-mobile-bar {
-    appearance: none;
-    width: 100%;
-    background: transparent;
-    border: 0;
-    padding: 0.5rem 0.95rem;
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    color: var(--ink);
-    cursor: pointer;
-    font-size: 0.78rem;
-  }
-
-  .kw-mural-mobile-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.42rem;
-    white-space: nowrap;
-  }
-
-  .kw-mural-mobile-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-
-  .kw-mural-mobile-track {
-    flex: 1 1 auto;
-    height: 3px;
-    background: var(--rule);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .kw-mural-mobile-fill {
-    display: block;
-    height: 100%;
-    width: 0%;
-    background: var(--accent);
-    transition: width 120ms linear;
-  }
-
-  .kw-mural-mobile-hint {
-    font-size: 0.7rem;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-
-  .kw-mural-mobile-drawer {
-    max-height: 68vh;
-    overflow-y: auto;
-    padding: 0.85rem 0.95rem 1.1rem;
-    border-top: 1px solid var(--rule);
-    background: var(--bg);
-  }
-
-  .kw-mural-mobile-drawer-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    font-size: 0.7rem;
-  }
-
-  .kw-mural-mobile-close {
-    appearance: none;
-    background: transparent;
-    border: 1px solid var(--rule);
-    color: var(--ink-secondary);
-    font-size: 0.68rem;
-    padding: 0.16rem 0.45rem;
-    border-radius: 2px;
-    cursor: pointer;
-  }
-
-  .kw-mural-mobile-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem;
-  }
-
-  .kw-mural-mobile-card {
-    margin: 0;
-  }
-
-  .kw-mural-img-mobile {
-    opacity: 1;
-    max-height: 320px;
-    object-fit: contain;
-    margin: 0 auto;
-  }
-
-  .kw-mural-mobile-cap {
-    margin-top: 0.45rem;
-  }
-
-  .kw-mural-mobile-span {
-    font-size: 0.68rem;
-    color: var(--accent);
-    margin-bottom: 0.3rem;
-  }
-
-  .kw-mural-mobile-note {
-    margin: 0.25rem 0;
-    font-size: 0.78rem;
-    line-height: 1.48;
-    color: var(--ink-secondary);
   }
 }
 
@@ -1863,12 +1553,14 @@ html.kw-cover-leaving .kw-cover {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
   color: #f6f4ee;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.48);
+}
+
+.kw-cover-brand-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
 }
 
 .kw-cover-pip {
@@ -1995,8 +1687,8 @@ html.kw-cover-leaving .kw-cover {
   .kw-cover,
   .kw-cover-img,
   .kw-mural-img,
-  .kw-mural-note,
-  .kw-mural-mobile-fill {
+  .lw-workspace .lw-sidebar,
+  .lw-workspace .lw-feed-column {
     transition: none !important;
   }
 }

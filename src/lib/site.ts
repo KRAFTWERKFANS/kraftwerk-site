@@ -1,15 +1,18 @@
 export const SITE = {
-  name: 'KRAFTWERK',
+  name: '智站-Be wise up',
+  brandZh: '智站',
+  brandEn: 'Be wise up',
   domain: 'kraftwerk.site',
   url: 'https://kraftwerk.site',
-  title: 'kraftwerk.site — 独立写作与精选文库',
+  title: '智站-Be wise up',
   description:
-    '安静、克制、高信息密度的个人独立写作站与八大板块深度阅读文库：横跨主流深度媒体与独立博客，仅收录 >9.0/10 一手洞察。',
-  author: 'Kraftwerk',
+    '安静、克制、高信息密度的个人独立写作站与八大板块持续精选文库：横跨主流深度媒体与独立博客，全天候自动挖掘，仅收录 >9.0/10 一手洞察。',
+  author: '智站-Be wise up',
   language: 'zh-CN',
   picksThreshold: 9.0,
-  picksDailyLimit: 80,
+  picksDailyLimit: 200,
   picksPerDomain: 10,
+  picksPerDomainCap: 25,
 } as const;
 
 export const SIDEBAR_PRIMARY_ITEMS = [

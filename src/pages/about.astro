@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { RUBRIC_DIMENSIONS } from '../lib/site';
+import { RUBRIC_DIMENSIONS, SITE } from '../lib/site';
 import { DOMAINS } from '../lib/categories';
 import seedData from '../../data/seed-sources.json';
 
@@ -10,8 +10,8 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
 ---
 
 <BaseLayout
-  title="关于与评分标准 — kraftwerk.site"
-  description="kraftwerk.site 站点宣言、10 分制 5 维加权评分标准与八大板块精选文库说明。"
+  title={`关于与评分标准 — ${SITE.name}`}
+  description={`${SITE.name} (${SITE.domain}) 站点宣言、10 分制 5 维加权评分标准与八大板块全天候持续精选文库说明。`}
 >
   <div class="lw-feed-column">
     <article class="lw-article-paper">
@@ -19,27 +19,27 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
         <div class="lw-article-meta">
           <span>ABOUT &amp; SCORING RUBRIC</span>
           <span>·</span>
-          <span>KRAFTWERK.SITE</span>
+          <span>{SITE.name} ({SITE.domain})</span>
         </div>
         <h1 class="lw-article-title">关于与评分标准</h1>
         <p class="lw-article-summary">
-          一个拒绝信息流噪音、回归经典书籍排版的个人写作空间，以及一座横跨世界一流主流深度媒体与独立博客、按八大板块每板块严选 10 篇高分长文的精选文库。
+          一个拒绝信息流噪音、回归经典书籍排版的个人写作空间，以及一座横跨世界一流主流深度媒体与独立博客、后台全时段持续挖掘并优胜劣汰的八大板块精选文库。
         </p>
       </header>
 
       <div class="prose">
         <h2 style="margin-top: 0; border-top: 0; padding-top: 0;">站点宣言</h2>
         <p>
-          开放网络（Open Web）最有价值的思考散落在世界一流深度刊物与由研究者、批评家、工程师、作家独立维护的个人站点之中。<code>kraftwerk.site</code> 只做两件克制的事：
+          开放网络（Open Web）最有价值的思考散落在世界一流深度刊物与由研究者、批评家、工程师、作家独立维护的个人站点之中。<strong>{SITE.name}</strong>（<code>{SITE.domain}</code>）只做两件克制的事：
         </p>
         <ul>
           <li><strong>个人长文写作</strong>：以纯文本 Markdown 存档，专注书籍感长文阅读体验、粘性章节目录与宽屏旁注。</li>
-          <li><strong>八大板块精选文库</strong>：每日从主流深度媒体与独立博客信源池中初筛不少于 100 篇候选文章，宁缺毋滥，按八大板块每板块严选 10 篇加权分 &gt; 9.0/10 的深度长文。</li>
+          <li><strong>八大板块持续精选文库</strong>：不设僵化的固定日更配额，由后台引擎全时段自动巡检主流深度媒体与独立博客信源池；只有发现库中尚不存在、且 5 维加权分严格 &gt; 9.0/10 并优于该板块当前入库门槛的更佳长文时，才自动追加收录。</li>
         </ul>
 
-        <h2 id="rubric">10 分制 5 维加权评分标准（仅 &gt; 9.0 入选）</h2>
+        <h2 id="rubric">10 分制 5 维加权评分标准（仅 &gt; 9.0 且优中选优入库）</h2>
         <p>
-          自动化编选流水线先完成 URL 规范化、历史去重、域名黑名单与反内容农场规则筛除，再按以下 5 个正交维度独立打分。加权总分严格高于 <code>9.00 / 10</code> 方可进入精选文库，每个板块精选 Top 10 篇（总计 80 篇）。
+          全时段持续挖掘流水线先完成 URL 规范化、跨轮历史去重、域名黑名单与反内容农场规则筛除，再按以下 5 个正交维度独立打分。加权总分严格高于 <code>9.00 / 10</code> 且优于该板块当前入库门槛方可进入精选文库；每板块上限 25 篇，超限时仅替换该板块最低分条目，确保持续进化、永不降质。
         </p>
       </div>
 

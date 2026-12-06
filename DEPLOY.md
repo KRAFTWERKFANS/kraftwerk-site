@@ -1,6 +1,6 @@
-# kraftwerk.site 部署与上线操作手册 (DEPLOY.md)
+# 智站-Be wise up (kraftwerk.site) 部署与上线操作手册 (DEPLOY.md)
 
-本手册提供将 `kraftwerk.site` 静态博客、私密写作门禁 Cloudflare Pages Functions 以及 `workers/daily-curator` 每日精选 Worker 部署到生产环境的精确步骤。
+本手册提供将 **智站-Be wise up**（`kraftwerk.site`）静态博客、私密写作门禁 Cloudflare Pages Functions 以及 `workers/daily-curator` 全时段持续精选 Worker 部署到生产环境的精确步骤。
 
 > **上线前提醒**：本地仓库已完成全部构建、静态校验与单元测试，**尚未**推送到 GitHub、**尚未**改动 Spaceship DNS、**尚未**部署到 Cloudflare。请按以下步骤确认并执行。
 
@@ -99,23 +99,20 @@ git push -u origin main
 
 ---
 
-## 五、部署每日精选 Worker (`workers/daily-curator`)
+## 五、部署全时段持续精选 Worker (`workers/daily-curator`) 与自动重建闭环
 
-1. 编辑 `workers/daily-curator/wrangler.toml`，将 `GITHUB_REPO` 替换为 `<your-github-username>/kraftwerk-site`，并按需配置 `CURATOR_MODE`（默认 `"pr"`）、`LLM_PROVIDER`（`openai` / `gemini` / `anthropic`）与 `LLM_MODEL`。
-2. 写入 Secrets 并部署：
+1. `workers/daily-curator/wrangler.toml` 已配置为 V5 全时段持续挖掘模式：
+   - **Cron 轮巡**：`crons = ["0 */2 * * *"]`（每 2 小时滚动分片扫描 116 个主流深度媒体与独立博客种子源，一天 12 轮持续巡检）。
+   - **直推上线**：`CURATOR_MODE = "direct"`，仅当发现库中尚不存在、且 5 维 Rubric 严格 `> 9.0` 并优于该板块当前门槛的更佳文章（或跨自然日轮换今日唯一 4K 封面）时，原子提交到 `KRAFTWERKFANS/kraftwerk-site` 的 `main` 分支；无更佳文章时静默结束、零无效 commit。
+   - **模型与密钥**：沿用远端 `LLM_PROVIDER = "gemini"` 与 `LLM_MODEL = "gemini-2.5-flash"`，并通过 `wrangler secret put` 维护 `GITHUB_TOKEN`、`LLM_API_KEY`、`CURATOR_TRIGGER_TOKEN`。
+2. **Worker 提交 → Cloudflare Pages 自动重建闭环**：
+   - `kraftwerk-site` Cloudflare Pages 项目已关联 GitHub（`Git Provider: Yes`），因此 Worker 直推 `main` 分支后会自动触发 Pages 构建并更新 `https://kraftwerk.site`。
+   - 此外 Worker 原生支持可选 `PAGES_DEPLOY_HOOK_URL` Secret：如需双保险或后续切回 Direct Upload，可在 Cloudflare Pages → **Settings → Builds & deployments → Deploy hooks** 创建 `main` 分支 Hook 并执行 `npx wrangler secret put PAGES_DEPLOY_HOOK_URL`，每次 commit 成功后 Worker 将自动 POST 触发重建。
+3. 部署与手动演练：
 
 ```powershell
 cd C:\Users\admin\kraftwerk-site\workers\daily-curator
-npx wrangler login
-npx wrangler secret put GITHUB_TOKEN
-npx wrangler secret put LLM_API_KEY
-npx wrangler secret put CURATOR_TRIGGER_TOKEN
 npx wrangler deploy
-```
-
-3. 手动演练一次 Dry-Run：
-
-```powershell
 curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/run?dry=1" `
   -H "Authorization: Bearer <YOUR_CURATOR_TRIGGER_TOKEN>"
 ```

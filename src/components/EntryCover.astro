@@ -1,6 +1,8 @@
 ---
+import BrandMark from './BrandMark.astro';
 import coversManifest from '../data/covers.json';
 import dailyEdition from '../data/daily-edition.json';
+import { SITE } from '../lib/site';
 
 const pool = coversManifest.covers;
 const editionCover =
@@ -13,7 +15,7 @@ const editionDate = dailyEdition.date;
   class="kw-cover"
   role="dialog"
   aria-modal="true"
-  aria-label={`kraftwerk.site 今日 4K 艺术静态封面 (${editionDate})`}
+  aria-label={`${SITE.name} 今日 4K 艺术静态封面 (${editionDate})`}
   data-edition-date={editionDate}
   data-edition-cover-id={editionCover.id}
   data-cover-pool={JSON.stringify(pool)}
@@ -38,8 +40,8 @@ const editionDate = dailyEdition.date;
     <div class="kw-cover-top">
       <div class="kw-cover-brand">
         <span class="kw-cover-pip" aria-hidden="true"></span>
-        <span>
-          KRAFTWERK.SITE
+        <span class="kw-cover-brand-wrap">
+          <BrandMark variant="cover" />
           <span class="kw-cover-brand-sep" aria-hidden="true">·</span>
           <span class="kw-cover-today">今日封面 <time id="kw-cover-date" class="mono" datetime={editionDate}>{editionDate}</time></span>
         </span>

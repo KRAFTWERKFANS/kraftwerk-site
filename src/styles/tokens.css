@@ -1,5 +1,6 @@
 /* ==========================================================================
-   kraftwerk.site Design Tokens — LessWrong-Inspired Academic Paper System
+   智站-Be wise up (kraftwerk.site) Design Tokens — LessWrong-Inspired Paper System
+   Bilingual Brand Typography: Humanist Songti (ZH) + Editorial Italic Serif (EN)
    ETBook Classic Book Serif + Crisp UI Sans + Tabular Mono
    Surface: #F8F8F8 / #FFFFFF + #E6E6E6 Hairlines + Sage Academic Green (#426C46 / #5F9B65)
    Body & Secondary contrast strictly >= 7:1 (WCAG AAA) in both Light & Dark.
@@ -30,6 +31,8 @@
   --accent-ink: #FFFFFF;
 
   /* Typography */
+  --font-brand-zh: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  --font-brand-en: 'ETBook', 'Newsreader', 'Palatino Linotype', 'Georgia', serif;
   --font-serif: 'ETBook', 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
