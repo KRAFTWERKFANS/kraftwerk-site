@@ -63,6 +63,16 @@ import {
   selectDailyCover,
 } from '../workers/daily-curator/src/edition.ts';
 import { commitDailyPicksToGitHub } from '../workers/daily-curator/src/github.ts';
+import {
+  buildAotySearchUrl,
+  buildRymSearchUrl,
+  mergeDiscoveredVinylAlbums,
+  normalizeAlbumKey,
+  passesVinylThreshold,
+  runVinylDiscoveryPipeline,
+  slugifyAlbumId,
+  toVinylAlbumEntry,
+} from '../workers/daily-curator/src/vinyl-curator.ts';
 import { runCalibration } from './calibrate-scorer.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -544,6 +554,23 @@ function verifyDistBuild() {
     fail('V7 Homepage markup', 'Missing one or more V7 Bento/Search/Twin Peaks/Guestbook elements in dist/index.html');
   }
 
+  // V8 VINYL MOOD RYM/AOTY widget markup verification
+  const hasVinylMarkup =
+    indexHtml.includes('VINYL MOOD') &&
+    indexHtml.includes('id="kw-vinyl-cover"') &&
+    indexHtml.includes('id="kw-vinyl-rym"') &&
+    indexHtml.includes('id="kw-vinyl-aoty"') &&
+    indexHtml.includes('id="kw-vinyl-aoty-link"') &&
+    indexHtml.includes('id="kw-vinyl-rym-link"') &&
+    indexHtml.includes('https://www.albumoftheyear.org/search/albums/?q=') &&
+    indexHtml.includes('https://rateyourmusic.com/search?searchterm=') &&
+    indexHtml.includes('换一张 ↻');
+  if (hasVinylMarkup) {
+    pass('VINYL MOOD HTML verified: real cover img, RYM/AOTY badges, direct AOTY/RYM links & switch button');
+  } else {
+    fail('VINYL MOOD HTML markup', 'Missing RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
+  }
+
   // Verify hidden backend feed endpoints remain valid & updated to 智站-Be wise up
   for (const xmlRel of ['rss.xml', path.join('picks', 'rss.xml')]) {
     const p = path.join(DIST, xmlRel);
@@ -878,6 +905,54 @@ async function verify4kCovers() {
         `hasHeader=${hasHeader} figures=${figureBlocks.length} oneToOneValid=${oneToOneValid} noLegacy=${noLegacyQuipResidue}`
       );
     }
+  }
+
+  // Verify Vinyl Albums Catalog (`src/data/vinyl-albums.json`) & all local 320x320 WebP covers
+  try {
+    const vinylJsonPath = path.join(ROOT, 'src', 'data', 'vinyl-albums.json');
+    const vinylData = JSON.parse(fs.readFileSync(vinylJsonPath, 'utf8'));
+    const albums = Array.isArray(vinylData.albums) ? vinylData.albums : [];
+    assert.ok(albums.length >= 24, `Expected >=24 vinyl albums in src/data/vinyl-albums.json, got ${albums.length}`);
+    const seenIds = new Set();
+    const seenKeys = new Set();
+    let localVerified = 0;
+    for (const a of albums) {
+      assert.ok(a.id && !seenIds.has(a.id), `Duplicate or missing vinyl album id: ${a.id}`);
+      seenIds.add(a.id);
+      const key = normalizeAlbumKey(a.artist, a.album);
+      assert.ok(!seenKeys.has(key), `Duplicate vinyl album artist/title: ${a.artist} - ${a.album}`);
+      seenKeys.add(key);
+      assert.ok(a.artist && a.album && a.year, `Missing core fields on ${a.id}`);
+      assert.ok(Array.isArray(a.genres) && a.genres.length >= 1, `Missing genres on ${a.id}`);
+      assert.ok(a.rymScore && a.aotyScore, `Missing RYM/AOTY score on ${a.id}`);
+      assert.ok(a.note && a.note.length >= 8, `Missing concise Chinese note on ${a.id}`);
+      assert.ok(
+        String(a.aotyUrl || '').startsWith('https://www.albumoftheyear.org/search/albums/?q='),
+        `Invalid aotyUrl on ${a.id}: ${a.aotyUrl}`
+      );
+      assert.ok(
+        String(a.rymUrl || '').startsWith('https://rateyourmusic.com/search?searchterm='),
+        `Invalid rymUrl on ${a.id}: ${a.rymUrl}`
+      );
+      if (String(a.cover || '').startsWith('/vinyl/')) {
+        const pubPath = path.join(ROOT, 'public', a.cover.replace(/^\//, ''));
+        const distPath = path.join(DIST, a.cover.replace(/^\//, ''));
+        assert.ok(fs.existsSync(pubPath), `Missing public vinyl cover: ${pubPath}`);
+        assert.ok(fs.existsSync(distPath), `Missing dist vinyl cover: ${distPath}`);
+        if (pubPath.endsWith('.webp')) {
+          const meta = await sharp(pubPath).metadata();
+          assert.equal(meta.format, 'webp', `Vinyl cover must be WebP: ${a.cover}`);
+          assert.equal(meta.width, 320, `Vinyl cover width must be 320: ${a.cover}`);
+          assert.equal(meta.height, 320, `Vinyl cover height must be 320: ${a.cover}`);
+          localVerified += 1;
+        }
+      }
+    }
+    pass(
+      `Vinyl Album Catalog verified: ${albums.length} curated RYM/AOTY albums & ${localVerified} local 320x320 WebP covers`
+    );
+  } catch (err) {
+    fail('Vinyl Album Catalog & local covers', String(err));
   }
 }
 
@@ -1878,6 +1953,204 @@ async function runUnitTests() {
     assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
   }
   pass('V7 Guestbook (register/pending 403/HMAC moderate/approved 200/zero email leak) & strict 401 isolation');
+
+  // 6f. Vinyl Curator Worker Unit Tests (dedupe, URL generation, threshold filtering & pipeline)
+  assert.equal(
+    normalizeAlbumKey('Björk', 'Vespertine'),
+    normalizeAlbumKey('bjork', 'Vespertine!'),
+    'normalizeAlbumKey should ignore diacritics, punctuation, and case'
+  );
+  assert.equal(
+    slugifyAlbumId('Sweet Trip', 'Velocity : Design : Comfort.'),
+    'sweet-trip-velocity-design-comfort'
+  );
+  const aotyLink = buildAotySearchUrl('Ichiko Aoba', 'Windswept Adan');
+  const rymLink = buildRymSearchUrl('Ichiko Aoba', 'Windswept Adan');
+  assert.equal(
+    aotyLink,
+    'https://www.albumoftheyear.org/search/albums/?q=Ichiko+Aoba+Windswept+Adan'
+  );
+  assert.equal(
+    rymLink,
+    'https://rateyourmusic.com/search?searchterm=Ichiko+Aoba+Windswept+Adan&searchtype=l'
+  );
+
+  // Threshold filtering: strictly > 9.0, valid year & concise note
+  assert.equal(
+    passesVinylThreshold({
+      artist: 'Cindy Lee',
+      album: 'Diamond Jubilee',
+      year: '2024',
+      genres: ['Hypnagogic Pop', 'Psychedelic Rock'],
+      note: '两小时失真车库怀旧广播剧，以斑驳磁带质感封存北美午夜电台幽灵。',
+      estimatedScore: 9.25,
+    }),
+    true
+  );
+  assert.equal(
+    passesVinylThreshold({
+      artist: 'Average Band',
+      album: 'Exactly Nine',
+      year: '2025',
+      genres: ['Indie'],
+      note: '刚好九分的专辑不满足严格大于九分的收录门槛要求。',
+      estimatedScore: 9.0,
+    }),
+    false,
+    'Score == 9.0 must be rejected (strict > 9.0 required)'
+  );
+  assert.equal(
+    passesVinylThreshold({
+      artist: 'Low Score',
+      album: 'Mid Record',
+      year: '2025',
+      genres: ['Pop'],
+      note: '低于门槛的常规发行专辑应该被自动过滤。',
+      estimatedScore: 8.4,
+    }),
+    false
+  );
+  assert.equal(
+    passesVinylThreshold({
+      artist: 'Bad Year',
+      album: 'Future Void',
+      year: '1890',
+      genres: ['Ambient'],
+      note: '年份超出有效范围的候选记录应该被过滤。',
+      estimatedScore: 9.5,
+    }),
+    false
+  );
+
+  // Deduplication & 60-album cap maintenance
+  const baseVinylEntry = toVinylAlbumEntry(
+    {
+      artist: 'Fishmans',
+      album: 'Long Season',
+      year: '1996',
+      genres: ['Dream Pop', 'Dub'],
+      note: '三十五分钟的季节绵延，把湿润贝斯与夏末云雾缝成永不散场的梦。',
+      estimatedScore: 9.5,
+    },
+    { verified: true, mbid: 'test-mbid-1', coverUrl: '/vinyl/fishmans-long-season.webp' },
+    '2026-12-05'
+  );
+  const dupVinylEntry = { ...baseVinylEntry, id: 'fishmans-long-season-reissue', artist: 'FISHMANS', album: 'LONG SEASON!' };
+  const freshVinylEntry = toVinylAlbumEntry(
+    {
+      artist: 'Cindy Lee',
+      album: 'Diamond Jubilee',
+      year: '2024',
+      genres: ['Hypnagogic Pop', 'Psychedelic Rock'],
+      note: '两小时失真车库怀旧广播剧，以斑驳磁带质感封存北美午夜电台幽灵。',
+      estimatedScore: 9.3,
+    },
+    { verified: true, mbid: 'test-mbid-2', coverUrl: 'https://coverartarchive.org/release-group/test-mbid-2/front-250' },
+    '2026-12-05'
+  );
+  const vinylMergeRes = mergeDiscoveredVinylAlbums([baseVinylEntry], [dupVinylEntry, freshVinylEntry], 60);
+  assert.equal(vinylMergeRes.changed, true);
+  assert.equal(vinylMergeRes.added.length, 1);
+  assert.equal(vinylMergeRes.skippedDuplicates, 1);
+  assert.equal(vinylMergeRes.merged.length, 2);
+
+  // Enforce 60-album hard cap
+  const fullCatalog = Array.from({ length: 60 }, (_, idx) => ({
+    ...baseVinylEntry,
+    id: `album-${idx}`,
+    artist: `Artist ${idx}`,
+    album: `Record ${idx}`,
+  }));
+  const cappedMerge = mergeDiscoveredVinylAlbums(fullCatalog, [freshVinylEntry], 60);
+  assert.equal(cappedMerge.changed, false);
+  assert.equal(cappedMerge.merged.length, 60);
+
+  // End-to-end vinyl discovery pipeline (mocked RSS + mocked LLM + mocked MusicBrainz)
+  const mockRssXml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Pitchfork Reviews</title><item><title>Cindy Lee: Diamond Jubilee</title><link>https://pitchfork.com/reviews/albums/cindy-lee-diamond-jubilee/</link><pubDate>Fri, 05 Dec 2026 10:00:00 GMT</pubDate><description>Best New Music review of Diamond Jubilee.</description></item></channel></rss>`;
+  const vinylPipeReport = await runVinylDiscoveryPipeline({
+    sources: [
+      {
+        id: 'pitchfork-reviews',
+        title: 'Pitchfork — Album Reviews',
+        author: 'Pitchfork',
+        domain: 'art-music',
+        tier: 'mainstream',
+        siteUrl: 'https://pitchfork.com/reviews/albums/',
+        feedUrl: 'https://pitchfork.com/feed/feed-album-reviews/rss',
+      },
+    ],
+    existingCatalog: {
+      schemaVersion: '1.0',
+      description: 'test',
+      updatedAt: '2026-12-05T00:00:00.000Z',
+      albums: [baseVinylEntry],
+    },
+    shardIndex: 0,
+    shardCount: 6,
+    date: '2026-12-05',
+    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    maxFeedsPerCycle: 1,
+    fetchImpl: async () => new Response(mockRssXml, { status: 200 }),
+    extractAlbumsFn: async () => [
+      {
+        artist: 'Fishmans',
+        album: 'Long Season',
+        year: '1996',
+        genres: ['Dream Pop'],
+        note: '重复的经典专辑，应在去重阶段被跳过。',
+        estimatedScore: 9.6,
+      },
+      {
+        artist: 'Below Bar',
+        album: 'Meh LP',
+        year: '2026',
+        genres: ['Rock'],
+        note: '未达到九分门槛的专辑应该被直接过滤。',
+        estimatedScore: 8.7,
+      },
+      {
+        artist: 'Cindy Lee',
+        album: 'Diamond Jubilee',
+        year: '2024',
+        genres: ['Hypnagogic Pop', 'Psychedelic Rock'],
+        note: '两小时失真车库怀旧广播剧，以斑驳磁带质感封存北美午夜电台幽灵。',
+        estimatedScore: 9.35,
+      },
+    ],
+    verifyAlbumFn: async (artist, album) =>
+      artist === 'Cindy Lee' && album === 'Diamond Jubilee'
+        ? {
+            verified: true,
+            mbid: 'mbid-cindy-lee',
+            coverUrl: 'https://coverartarchive.org/release-group/mbid-cindy-lee/front-250',
+          }
+        : { verified: false },
+  });
+  assert.equal(vinylPipeReport.changed, true);
+  assert.equal(vinylPipeReport.added.length, 1);
+  assert.equal(vinylPipeReport.added[0].id, 'cindy-lee-diamond-jubilee');
+  assert.ok(vinylPipeReport.added[0].aotyUrl.startsWith('https://www.albumoftheyear.org/search/albums/?q='));
+  assert.ok(vinylPipeReport.added[0].rymUrl.startsWith('https://rateyourmusic.com/search?searchterm='));
+  assert.equal(vinylPipeReport.totalAlbums, 2);
+
+  // Silent skip when no qualified new album is discovered
+  const silentVinylReport = await runVinylDiscoveryPipeline({
+    sources: [],
+    existingCatalog: {
+      schemaVersion: '1.0',
+      description: 'test',
+      updatedAt: '2026-12-05T00:00:00.000Z',
+      albums: [baseVinylEntry],
+    },
+    shardIndex: 0,
+    shardCount: 6,
+    date: '2026-12-05',
+    llm: { provider: 'heuristic' },
+    fetchImpl: async () => new Response('<rss><channel></channel></rss>', { status: 200 }),
+  });
+  assert.equal(silentVinylReport.changed, false);
+  assert.equal(silentVinylReport.added.length, 0);
+  pass('Worker vinyl-curator unit tests passed (dedupe, AOTY/RYM URLs, >9.0 threshold, 60-cap & silent skip)');
 }
 
 // ---------------------------------------------------------------------------
@@ -2121,6 +2394,96 @@ async function verifyHeadlessBrowser() {
     pass(
       'Headless Chrome desktop expanded state',
       `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralEras=12×12 (1:1 above/below, frameless, height=${expanded.railHeight}px, loaded=${expanded.muralImgsLoaded})`
+    );
+
+    // Interactive VINYL MOOD widget audit: real cover loaded, RYM/AOTY badges, direct links, click "换一张 ↻" cycles cleanly with 0 overflow
+    const vinylAudit = await cdp.evaluate(`(async () => {
+      const widget = document.getElementById('kw-vinyl-widget');
+      const nextBtn = document.getElementById('kw-vinyl-next');
+      const albumEl = document.getElementById('kw-vinyl-album');
+      const artistEl = document.getElementById('kw-vinyl-artist');
+      const rymEl = document.getElementById('kw-vinyl-rym');
+      const aotyEl = document.getElementById('kw-vinyl-aoty');
+      const noteEl = document.getElementById('kw-vinyl-note');
+      const coverEl = document.getElementById('kw-vinyl-cover');
+      const aotyLink = document.getElementById('kw-vinyl-aoty-link');
+      const rymLink = document.getElementById('kw-vinyl-rym-link');
+      const rail = document.getElementById('kw-mural-rail');
+
+      const before = {
+        album: albumEl ? albumEl.textContent.trim() : '',
+        artist: artistEl ? artistEl.textContent.trim() : '',
+        rym: rymEl ? rymEl.textContent.trim() : '',
+        aoty: aotyEl ? aotyEl.textContent.trim() : '',
+        note: noteEl ? noteEl.textContent.trim() : '',
+        coverSrc: coverEl ? coverEl.getAttribute('src') : '',
+        coverLoaded: Boolean(coverEl && coverEl.complete && coverEl.naturalWidth >= 100),
+        aotyHref: aotyLink ? aotyLink.getAttribute('href') : '',
+        aotyTarget: aotyLink ? aotyLink.getAttribute('target') : '',
+        rymHref: rymLink ? rymLink.getAttribute('href') : '',
+        rymTarget: rymLink ? rymLink.getAttribute('target') : '',
+      };
+
+      nextBtn.click();
+      await new Promise((r) => setTimeout(r, 260));
+
+      const after = {
+        album: albumEl ? albumEl.textContent.trim() : '',
+        artist: artistEl ? artistEl.textContent.trim() : '',
+        rym: rymEl ? rymEl.textContent.trim() : '',
+        aoty: aotyEl ? aotyEl.textContent.trim() : '',
+        coverSrc: coverEl ? coverEl.getAttribute('src') : '',
+        aotyHref: aotyLink ? aotyLink.getAttribute('href') : '',
+        rymHref: rymLink ? rymLink.getAttribute('href') : '',
+        widgetRight: widget ? Math.round(widget.getBoundingClientRect().right) : 0,
+        railRight: rail ? Math.round(rail.getBoundingClientRect().right) : 0,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+
+      return { before, after };
+    })()`);
+
+    assert.equal(vinylAudit.before.coverLoaded, true, 'Initial VINYL MOOD album cover <img> must load cleanly');
+    assert.ok(vinylAudit.before.rym && vinylAudit.before.aoty, 'VINYL MOOD must show RYM and AOTY scores');
+    assert.ok(vinylAudit.before.note.length >= 8, 'VINYL MOOD must display concise Chinese listening note');
+    assert.ok(
+      vinylAudit.before.aotyHref.startsWith('https://www.albumoftheyear.org/search/albums/?q=') &&
+        vinylAudit.before.aotyTarget === '_blank',
+      'VINYL MOOD AOTY link must point to albumoftheyear.org in new tab'
+    );
+    assert.ok(
+      vinylAudit.before.rymHref.startsWith('https://rateyourmusic.com/search?searchterm=') &&
+        vinylAudit.before.rymTarget === '_blank',
+      'VINYL MOOD RYM link must point to rateyourmusic.com in new tab'
+    );
+    assert.notEqual(
+      vinylAudit.after.album,
+      vinylAudit.before.album,
+      'Clicking "换一张 ↻" must switch to the next album'
+    );
+    assert.notEqual(
+      vinylAudit.after.aotyHref,
+      vinylAudit.before.aotyHref,
+      'Clicking "换一张 ↻" must update AOTY URL'
+    );
+    assert.notEqual(
+      vinylAudit.after.rymHref,
+      vinylAudit.before.rymHref,
+      'Clicking "换一张 ↻" must update RYM URL'
+    );
+    assert.notEqual(
+      vinylAudit.after.coverSrc,
+      vinylAudit.before.coverSrc,
+      'Clicking "换一张 ↻" must update album cover image'
+    );
+    assert.ok(
+      vinylAudit.after.widgetRight <= vinylAudit.after.railRight + 2,
+      `VINYL MOOD widget overflowed right rail: widgetRight=${vinylAudit.after.widgetRight}, railRight=${vinylAudit.after.railRight}`
+    );
+    assert.ok(vinylAudit.after.overflowX <= 0, `Horizontal overflow after vinyl switch: ${vinylAudit.after.overflowX}px`);
+    pass(
+      'Headless Chrome VINYL MOOD interactive audit: real cover loaded, RYM/AOTY badges, "换一张 ↻" switches album & links with 0 overflow',
+      `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}"`
     );
 
     // Click #sidebar-toggle and verify collapsed state frees main/feed reading width

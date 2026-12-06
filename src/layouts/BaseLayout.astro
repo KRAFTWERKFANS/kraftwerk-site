@@ -513,22 +513,79 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var vinylWidget = document.getElementById('kw-vinyl-widget');
           var vinylNextBtn = document.getElementById('kw-vinyl-next');
           if (vinylWidget && vinylNextBtn) {
-            var moods = [];
-            try { moods = JSON.parse(vinylWidget.getAttribute('data-moods') || '[]'); } catch (e) {}
-            var moodIdx = new Date().getDate() % Math.max(1, moods.length);
-            vinylNextBtn.addEventListener('click', function () {
-              if (!moods.length) return;
-              moodIdx = (moodIdx + 1) % moods.length;
-              var m = moods[moodIdx];
-              var artistEl = document.getElementById('kw-vinyl-artist');
-              var trackEl = document.getElementById('kw-vinyl-track');
-              var yearEl = document.getElementById('kw-vinyl-year');
-              var labelCircle = document.getElementById('kw-vinyl-label');
-              if (artistEl) artistEl.textContent = m.artist;
-              if (trackEl) trackEl.textContent = m.track;
-              if (yearEl) yearEl.textContent = m.year;
-              if (labelCircle) labelCircle.setAttribute('fill', m.label);
-            });
+            var albums = [];
+            try { albums = JSON.parse(vinylWidget.getAttribute('data-albums') || '[]'); } catch (e) {}
+            if (albums.length > 0) {
+              var todayNow = new Date();
+              var localDayNum = Math.floor(
+                Date.UTC(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate()) / 86400000
+              );
+              var albumIdx = ((localDayNum % albums.length) + albums.length) % albums.length;
+
+              function preloadVinylCover(idx) {
+                var target = albums[idx % albums.length];
+                if (target && target.cover) {
+                  var pre = new Image();
+                  pre.src = target.cover;
+                }
+              }
+
+              function renderVinylAlbum(a, animate) {
+                if (!a) return;
+                var yearEl = document.getElementById('kw-vinyl-year');
+                var genreEl = document.getElementById('kw-vinyl-genre');
+                var albumEl = document.getElementById('kw-vinyl-album');
+                var artistEl = document.getElementById('kw-vinyl-artist');
+                var rymEl = document.getElementById('kw-vinyl-rym');
+                var aotyEl = document.getElementById('kw-vinyl-aoty');
+                var noteEl = document.getElementById('kw-vinyl-note');
+                var coverEl = document.getElementById('kw-vinyl-cover');
+                var aotyLink = document.getElementById('kw-vinyl-aoty-link');
+                var rymLink = document.getElementById('kw-vinyl-rym-link');
+
+                if (yearEl) yearEl.textContent = String(a.year || '');
+                if (genreEl) {
+                  var genres = Array.isArray(a.genres) ? a.genres : [];
+                  genreEl.textContent = genres[0] || '';
+                  genreEl.setAttribute('title', genres.join(' · '));
+                }
+                if (albumEl) {
+                  albumEl.textContent = a.album || '';
+                  albumEl.setAttribute('title', a.album || '');
+                }
+                if (artistEl) {
+                  artistEl.textContent = a.artist || '';
+                  artistEl.setAttribute('title', a.artist || '');
+                }
+                if (rymEl) rymEl.textContent = String(a.rymScore || '');
+                if (aotyEl) aotyEl.textContent = String(a.aotyScore || '');
+                if (noteEl) noteEl.textContent = a.note || '';
+                if (aotyLink && a.aotyUrl) aotyLink.setAttribute('href', a.aotyUrl);
+                if (rymLink && a.rymUrl) rymLink.setAttribute('href', a.rymUrl);
+                if (a.accentColor) {
+                  vinylWidget.style.setProperty('--vinyl-accent', a.accentColor);
+                }
+                if (coverEl && a.cover) {
+                  if (animate) {
+                    vinylWidget.classList.add('is-switching');
+                    setTimeout(function () {
+                      vinylWidget.classList.remove('is-switching');
+                    }, 220);
+                  }
+                  coverEl.setAttribute('src', a.cover);
+                  coverEl.setAttribute('alt', (a.artist || '') + ' — ' + (a.album || ''));
+                }
+              }
+
+              renderVinylAlbum(albums[albumIdx], false);
+              preloadVinylCover(albumIdx + 1);
+
+              vinylNextBtn.addEventListener('click', function () {
+                albumIdx = (albumIdx + 1) % albums.length;
+                renderVinylAlbum(albums[albumIdx], true);
+                preloadVinylCover(albumIdx + 1);
+              });
+            }
           }
 
           var calGrid = document.getElementById('kw-cal-grid');

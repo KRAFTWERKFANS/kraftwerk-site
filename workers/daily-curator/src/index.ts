@@ -20,6 +20,7 @@ import seedSourcesData from '../../../data/seed-sources.json';
 import coversManifestData from '../../../src/data/covers.json';
 import bundledDailyEdition from '../../../src/data/daily-edition.json';
 import bundledBasePicks from '../../../src/data/picks/2026-12-05.json';
+import bundledVinylCatalog from '../../../src/data/vinyl-albums.json';
 import {
   buildDailyEditionJson,
   buildPureMuralPanels,
@@ -33,6 +34,7 @@ import {
   commitDailyPicksToGitHub,
   fetchExistingPicksFromGitHub,
   fetchRepoJsonFile,
+  type ExtraCommitFile,
 } from './github.ts';
 import {
   computeShardIndex,
@@ -43,6 +45,12 @@ import {
   type SeedSource,
   type StoredPick,
 } from './pipeline.ts';
+import {
+  MAX_VINYL_ALBUMS,
+  runVinylDiscoveryPipeline,
+  type VinylCatalogFile,
+  type VinylDiscoveryReport,
+} from './vinyl-curator.ts';
 
 export interface Env {
   GITHUB_REPO?: string;
@@ -95,10 +103,11 @@ async function executeContinuousCuration(
   let historicalUrls = new Set<string>(bundledPicks.map((p) => p.url));
   let prevEdition: Partial<DailyEditionData> = bundledDailyEdition as unknown as DailyEditionData;
   let coverPool: ArchivalCover[] = (coversManifestData.covers || []) as ArchivalCover[];
+  let existingVinylCatalog: VinylCatalogFile = bundledVinylCatalog as unknown as VinylCatalogFile;
 
-  // Stage 1: Load live library state + previous edition from GitHub
+  // Stage 1: Load live library state + previous edition + vinyl catalog from GitHub
   if (env.GITHUB_REPO && env.GITHUB_TOKEN) {
-    const [libraryState, remoteEdition, remoteCovers] = await Promise.all([
+    const [libraryState, remoteEdition, remoteCovers, remoteVinyl] = await Promise.all([
       fetchExistingPicksFromGitHub({
         repo: env.GITHUB_REPO,
         branch: baseBranch,
@@ -117,11 +126,18 @@ async function executeContinuousCuration(
         path: 'src/data/covers.json',
         token: env.GITHUB_TOKEN,
       }),
+      fetchRepoJsonFile<VinylCatalogFile>({
+        repo: env.GITHUB_REPO,
+        branch: baseBranch,
+        path: 'src/data/vinyl-albums.json',
+        token: env.GITHUB_TOKEN,
+      }),
     ]);
     if (libraryState.picks.length > 0) existingPicks = libraryState.picks;
     if (libraryState.historicalUrls.size > 0) historicalUrls = libraryState.historicalUrls;
     if (remoteEdition) prevEdition = remoteEdition;
     if (remoteCovers?.covers?.length) coverPool = remoteCovers.covers;
+    if (remoteVinyl?.albums?.length) existingVinylCatalog = remoteVinyl;
   }
 
   // Stage 2: Rolling shard scan, strict dedupe, 5-dim scoring & merge-upgrade
@@ -142,6 +158,35 @@ async function executeContinuousCuration(
     concurrency: 6,
     llm: llmConfig,
   });
+
+  // Stage 2b: Compliant indie/cult vinyl discovery via music journalism RSS + MusicBrainz
+  let vinylDiscovery: VinylDiscoveryReport = {
+    scannedFeeds: 0,
+    fetchedItems: 0,
+    extractedCandidates: 0,
+    qualifiedCandidates: 0,
+    verifiedCount: 0,
+    added: [],
+    totalAlbums: existingVinylCatalog.albums.length,
+    changed: false,
+    catalogJson: existingVinylCatalog,
+  };
+  try {
+    vinylDiscovery = await runVinylDiscoveryPipeline({
+      sources,
+      existingCatalog: existingVinylCatalog,
+      shardIndex,
+      shardCount,
+      date: todayDate,
+      llm: llmConfig,
+      maxAlbums: MAX_VINYL_ALBUMS,
+      minScore: threshold,
+      maxFeedsPerCycle: 2,
+      maxVerificationsPerCycle: 2,
+    });
+  } catch {
+    // Non-fatal: never interrupt the core essay curation cycle
+  }
 
   // Stage 3: Daily unique 4K cover rotation ONLY when crossing into a new calendar date
   const coverNeedsRotation = prevEdition.date !== todayDate;
@@ -177,29 +222,40 @@ async function executeContinuousCuration(
     });
   }
 
-  // Stage 4: Zero-waste commit guard — silent exit when no better articles & cover already today
+  // Stage 4: Zero-waste commit guard — silent exit when no better articles, no new vinyl & cover already today
   if (dryRun) {
     return {
       committed: false,
       reason: 'dry-run',
       coverRotated: coverNeedsRotation,
       discovery,
+      vinylDiscovery,
       dailyEdition: updatedEdition ?? (prevEdition as DailyEditionData),
     };
   }
 
-  if (!discovery.merge.changed && !coverNeedsRotation) {
+  if (!discovery.merge.changed && !coverNeedsRotation && !vinylDiscovery.changed) {
     return {
       committed: false,
       reason: 'no-better-articles',
       coverRotated: false,
       discovery,
+      vinylDiscovery,
       dailyEdition: prevEdition as DailyEditionData,
     };
   }
 
   if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) {
     throw new Error('Missing GITHUB_REPO or GITHUB_TOKEN worker secret.');
+  }
+
+  const extraFiles: ExtraCommitFile[] = [];
+  if (vinylDiscovery.changed) {
+    extraFiles.push({
+      path: 'src/data/vinyl-albums.json',
+      content: JSON.stringify(vinylDiscovery.catalogJson, null, 2) + '\n',
+      encoding: 'utf-8',
+    });
   }
 
   const commit = await commitDailyPicksToGitHub({
@@ -220,15 +276,23 @@ async function executeContinuousCuration(
     coverTitle: updatedEdition
       ? `${updatedEdition.cover.title} (${updatedEdition.cover.kind})`
       : undefined,
+    extraFiles: extraFiles.length > 0 ? extraFiles : undefined,
     pagesDeployHookUrl: env.PAGES_DEPLOY_HOOK_URL,
   });
 
+  const reason = discovery.merge.changed
+    ? 'library-upgraded'
+    : vinylDiscovery.changed
+      ? 'vinyl-catalog-updated'
+      : 'daily-cover-rotated';
+
   return {
     committed: true,
-    reason: discovery.merge.changed ? 'library-upgraded' : 'daily-cover-rotated',
+    reason,
     coverRotated: coverNeedsRotation,
     commit,
     discovery,
+    vinylDiscovery,
     dailyEdition: updatedEdition ?? (prevEdition as DailyEditionData),
   };
 }
@@ -245,10 +309,12 @@ export default {
         ok: true,
         service: 'kraftwerk-daily-curator',
         siteName: '智站-Be wise up',
-        version: '5.0',
+        version: '5.1',
         schedule: '0 */2 * * *',
         mode: env.CURATOR_MODE || 'direct',
         continuousDiscovery: true,
+        vinylDiscovery: true,
+        vinylCatalogCount: (bundledVinylCatalog.albums || []).length,
         seedCount: seedSourcesData.sources.length,
         shardCount: Number(env.SHARD_COUNT || String(DEFAULT_SHARD_COUNT)),
         maxPicksPerDomain: Number(env.MAX_PICKS_PER_DOMAIN || String(DEFAULT_MAX_PICKS_PER_DOMAIN)),
@@ -284,6 +350,9 @@ export default {
         addedCount: result.discovery.merge.added.length,
         replacedCount: result.discovery.merge.replaced.length,
         totalLibraryPicks: result.discovery.merge.mergedPicks.length,
+        vinylScannedFeeds: result.vinylDiscovery.scannedFeeds,
+        vinylAddedCount: result.vinylDiscovery.added.length,
+        vinylTotalAlbums: result.vinylDiscovery.totalAlbums,
         deployHookTriggered: 'commit' in result ? result.commit?.deployHookTriggered : false,
       });
     }

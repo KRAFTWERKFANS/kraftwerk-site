@@ -311,13 +311,20 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
 
   const addedCount = opts.addedCount ?? 0;
   const replacedCount = opts.replacedCount ?? 0;
+  const hasVinylUpdate = Boolean(
+    opts.extraFiles?.some((f) => f.path === 'src/data/vinyl-albums.json')
+  );
   let commitMessage: string;
   if (opts.jsonContent && opts.dailyEditionJsonContent) {
-    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount} + daily cover)`;
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount} + daily cover${hasVinylUpdate ? ' + vinyl' : ''})`;
   } else if (opts.jsonContent) {
-    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount})`;
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount}${hasVinylUpdate ? ' + vinyl' : ''})`;
+  } else if (opts.dailyEditionJsonContent) {
+    commitMessage = `curate(cover): ${opts.date} rotate daily 4K archival cover${opts.coverTitle ? ` (${opts.coverTitle})` : ''}${hasVinylUpdate ? ' + vinyl' : ''}`;
+  } else if (hasVinylUpdate) {
+    commitMessage = `curate(vinyl): ${opts.date} append verified high-acclaim cult vinyl album`;
   } else {
-    commitMessage = `curate(cover): ${opts.date} rotate daily 4K archival cover${opts.coverTitle ? ` (${opts.coverTitle})` : ''}`;
+    commitMessage = `curate(v5): ${opts.date} update catalog`;
   }
 
   const newCommitRes = await fetchImpl(`${apiBase}/git/commits`, {

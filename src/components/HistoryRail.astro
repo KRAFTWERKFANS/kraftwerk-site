@@ -114,15 +114,29 @@ const CHRONICLE_ERAS: ChronicleEra[] = [
   },
 ];
 
-const VINYL_MOODS = [
-  { artist: 'Angelo Badalamenti', track: 'Twin Peaks · The Voice of Love', year: '1992', label: '#8E3538' },
-  { artist: 'Joni Mitchell', track: 'Blue · A Case of You', year: '1971', label: '#4A6D8C' },
-  { artist: 'Aphex Twin', track: 'Selected Ambient Works 85–92', year: '1992', label: '#426C46' },
-  { artist: 'The Strokes', track: 'Is This It · Someday', year: '2001', label: '#9A6B3F' },
-];
+import vinylCatalog from '../data/vinyl-albums.json';
 
+interface VinylAlbum {
+  id: string;
+  artist: string;
+  album: string;
+  year: string;
+  genres: string[];
+  rymScore: string;
+  aotyScore: string;
+  note: string;
+  aotyUrl: string;
+  rymUrl: string;
+  cover: string;
+  accentColor: string;
+}
+
+const VINYL_ALBUMS: VinylAlbum[] = (vinylCatalog.albums || []) as VinylAlbum[];
 const now = new Date();
-const defaultMood = VINYL_MOODS[now.getUTCDate() % VINYL_MOODS.length];
+const utcDayNumber = Math.floor(
+  Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000
+);
+const defaultAlbum = VINYL_ALBUMS[utcDayNumber % Math.max(1, VINYL_ALBUMS.length)];
 ---
 
 {/* Desktop (>= 1180px): Top Ambient Bento Cards + 12-Era Paper-Fused Vertical Scroll */}
@@ -132,29 +146,93 @@ const defaultMood = VINYL_MOODS[now.getUTCDate() % VINYL_MOODS.length];
   aria-label="右栏氛围与人类思想进程纸面长卷"
 >
   <div class="kw-rail-widgets">
-    {/* Mini Bento Card 1: Vinyl Ambient Mood */}
+    {/* Mini Bento Card 1: Vinyl Mood (RYM / AOTY Cult Album Recommendations) */}
     <section
       class="kw-bento-card kw-vinyl-card"
       id="kw-vinyl-widget"
-      aria-label="今日黑胶氛围"
-      data-moods={JSON.stringify(VINYL_MOODS)}
+      aria-label="今日黑胶推荐 · RYM & AOTY 高分小众专辑"
+      data-albums={JSON.stringify(VINYL_ALBUMS)}
+      style={`--vinyl-accent: ${defaultAlbum.accentColor};`}
     >
-      <div class="kw-vinyl-disc-wrap" aria-hidden="true">
-        <svg class="kw-vinyl-disc" viewBox="0 0 88 88" width="68" height="68">
-          <circle cx="44" cy="44" r="41" fill="#1F1D1B" stroke="#3B3733" stroke-width="1.5" />
-          <circle cx="44" cy="44" r="34" fill="none" stroke="#34302C" stroke-width="0.8" />
-          <circle cx="44" cy="44" r="28" fill="none" stroke="#302C28" stroke-width="0.8" />
-          <circle cx="44" cy="44" r="22" fill="none" stroke="#36322D" stroke-width="0.8" />
-          <path d="M16 32 A32 32 0 0 1 32 16" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" stroke-linecap="round" />
-          <circle id="kw-vinyl-label" cx="44" cy="44" r="14" fill={defaultMood.label} />
-          <circle cx="44" cy="44" r="3.4" fill="#F6EFE8" />
-        </svg>
+      <div class="kw-vinyl-top">
+        <div class="kw-vinyl-disc-wrap" aria-hidden="true">
+          <div class="kw-vinyl-disc">
+            <svg class="kw-vinyl-platter" viewBox="0 0 88 88" width="76" height="76">
+              <circle cx="44" cy="44" r="42" fill="#1C1A18" stroke="#3B3733" stroke-width="1.2" />
+              <circle cx="44" cy="44" r="36.5" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.7" />
+              <circle cx="44" cy="44" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.7" />
+              <circle cx="44" cy="44" r="27.5" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.7" />
+              <path d="M14 33 A33 33 0 0 1 33 14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round" />
+              <path d="M74 55 A33 33 0 0 1 55 74" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <img
+              id="kw-vinyl-cover"
+              class="kw-vinyl-cover"
+              src={defaultAlbum.cover}
+              alt={`${defaultAlbum.artist} — ${defaultAlbum.album}`}
+              width="46"
+              height="46"
+              loading="eager"
+              decoding="async"
+            />
+            <span class="kw-vinyl-spindle"></span>
+          </div>
+        </div>
+
+        <div class="kw-vinyl-info">
+          <div class="kw-vinyl-kicker-row">
+            <span class="kw-vinyl-kicker mono">
+              VINYL MOOD · <span id="kw-vinyl-year">{defaultAlbum.year}</span>
+            </span>
+            <span
+              id="kw-vinyl-genre"
+              class="kw-vinyl-genre"
+              title={defaultAlbum.genres.join(' · ')}
+            >
+              {defaultAlbum.genres[0]}
+            </span>
+          </div>
+          <div id="kw-vinyl-album" class="kw-vinyl-album" title={defaultAlbum.album}>
+            {defaultAlbum.album}
+          </div>
+          <div id="kw-vinyl-artist" class="kw-vinyl-artist" title={defaultAlbum.artist}>
+            {defaultAlbum.artist}
+          </div>
+          <div class="kw-vinyl-scores" aria-label="RYM 与 AOTY 评分">
+            <span class="kw-vinyl-badge is-rym mono">
+              RYM <strong id="kw-vinyl-rym">{defaultAlbum.rymScore}</strong>
+            </span>
+            <span class="kw-vinyl-badge is-aoty mono">
+              AOTY <strong id="kw-vinyl-aoty">{defaultAlbum.aotyScore}</strong>
+            </span>
+          </div>
+        </div>
       </div>
-      <div class="kw-vinyl-info">
-        <div class="kw-vinyl-kicker mono">VINYL MOOD · <span id="kw-vinyl-year">{defaultMood.year}</span></div>
-        <div id="kw-vinyl-artist" class="kw-vinyl-artist">{defaultMood.artist}</div>
-        <div id="kw-vinyl-track" class="kw-vinyl-track">{defaultMood.track}</div>
-        <button id="kw-vinyl-next" type="button" class="kw-vinyl-switch">换一张唱片 ↻</button>
+
+      <p id="kw-vinyl-note" class="kw-vinyl-note">{defaultAlbum.note}</p>
+
+      <div class="kw-vinyl-actions">
+        <div class="kw-vinyl-links">
+          <a
+            id="kw-vinyl-aoty-link"
+            class="kw-vinyl-ext-link mono"
+            href={defaultAlbum.aotyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            AOTY ↗
+          </a>
+          <a
+            id="kw-vinyl-rym-link"
+            class="kw-vinyl-ext-link mono"
+            href={defaultAlbum.rymUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            RYM ↗
+          </a>
+        </div>
+        <button id="kw-vinyl-next" type="button" class="kw-vinyl-switch">换一张 ↻</button>
       </div>
     </section>
 
