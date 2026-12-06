@@ -13,10 +13,12 @@ export interface ApiGateEnv {
  *  - POST /api/guestbook/register (visitor email registration + pending note submission)
  *  - POST /api/guestbook/notes (approved-email visitor posting — 403 if not whitelisted)
  *  - GET /api/guestbook/moderate (HMAC-SHA256 signed one-click email moderation link)
+ *  - POST /api/telegram/webhook (Telegram Bot webhook — gated internally by constant-time
+ *    X-Telegram-Bot-Api-Secret-Token header + TELEGRAM_ALLOWED_USER_ID whitelist)
  *
  * All other endpoints (GET /api/auth, GET /api/feedback, POST /api/publish,
- * POST /api/upload-image, GET/POST /api/studio/moderation, etc.) require a valid
- * signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>, else HTTP 401 no-store.
+ * POST /api/upload-image, GET/POST /api/studio/moderation, GET /api/telegram/webhook, etc.)
+ * require a valid signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>, else HTTP 401 no-store.
  */
 export async function handleApiGate(
   request: Request,
@@ -33,7 +35,8 @@ export async function handleApiGate(
     (path === '/api/pick-feedback' && method === 'POST') ||
     (path === '/api/guestbook/notes' && (method === 'GET' || method === 'POST')) ||
     (path === '/api/guestbook/register' && method === 'POST') ||
-    (path === '/api/guestbook/moderate' && method === 'GET');
+    (path === '/api/guestbook/moderate' && method === 'GET') ||
+    (path === '/api/telegram/webhook' && method === 'POST');
 
   if (!isPublicAllowed) {
     const auth = await verifyRequestAuth(request, undefined, env.PUBLISH_TOKEN);

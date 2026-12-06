@@ -1002,17 +1002,79 @@ img {
   color: var(--ink-secondary);
 }
 
-/* Academic Book Prose */
-.prose {
-  font-family: var(--font-serif);
+/* Academic Book Prose & Personal Writing Editorial Typography */
+.prose,
+.article-body {
+  font-family: 'ETBook', 'Newsreader', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'Iowan Old Style', 'Palatino Linotype', 'Georgia', serif;
   font-size: 1.08rem;
-  line-height: var(--line-height-reading);
+  line-height: 1.85;
+  letter-spacing: 0.012em;
   color: var(--ink);
   overflow-wrap: break-word;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
 }
 
-.prose p {
-  margin: 0 0 1.38em;
+.prose p,
+.article-body p {
+  margin: 0 0 1.4em;
+}
+
+.prose strong,
+.article-body strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* Editorial Keyword Underlines (<u class="kw-key">) — Calm Sage Accent */
+.prose u,
+.prose u.kw-key,
+.article-body u,
+.article-body u.kw-key {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1.6px;
+  text-decoration-skip-ink: auto;
+  font-weight: 500;
+  color: inherit;
+  padding: 0 0.06em;
+}
+
+/* Key Insight Bold Paragraphs (p.kw-key-para / p > strong:only-child) — Paper Margin Rule */
+.prose p.kw-key-para,
+.article-body p.kw-key-para {
+  margin: 1.55em 0;
+  padding: 0.14rem 0 0.14rem 0.95rem;
+  border-left: 2.5px solid var(--accent);
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: 0.015em;
+}
+
+.prose p.kw-key-para > strong:only-child,
+.article-body p.kw-key-para > strong:only-child,
+.prose p > strong:only-child,
+.article-body p > strong:only-child {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.prose img,
+.article-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  display: block;
+  margin: 1.5rem auto;
+}
+
+.prose figure img,
+.article-body figure img {
+  margin: 0 auto;
+  border: 0;
+  border-radius: 2px;
 }
 
 .prose h2 {

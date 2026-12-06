@@ -334,6 +334,7 @@ export interface GitHubCommitOptions {
   prTitle?: string;
   prBody?: string;
   branchPrefix?: string;
+  fetchImpl?: typeof fetch;
 }
 
 export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
@@ -343,6 +344,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
   commitUrl?: string;
   prUrl?: string;
 }> {
+  const fetcher = opts.fetchImpl ?? fetch;
   const apiBase = `https://api.github.com/repos/${opts.repo}`;
   const headers = {
     Authorization: `Bearer ${opts.token}`,
@@ -355,7 +357,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
   let targetBranch = opts.baseBranch || 'main';
 
   if (opts.mode === 'pr') {
-    const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(targetBranch)}`, {
+    const refRes = await fetcher(`${apiBase}/git/ref/heads/${encodeURIComponent(targetBranch)}`, {
       headers,
     });
     if (!refRes.ok) {
@@ -363,7 +365,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
     }
     const refData = (await refRes.json()) as { object: { sha: string } };
     const newBranch = `${opts.branchPrefix || 'studio'}/${Date.now().toString(36)}`;
-    const createRefRes = await fetch(`${apiBase}/git/refs`, {
+    const createRefRes = await fetcher(`${apiBase}/git/refs`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -378,7 +380,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
   }
 
   let existingSha: string | undefined;
-  const checkRes = await fetch(
+  const checkRes = await fetcher(
     `${apiBase}/contents/${opts.filePath}?ref=${encodeURIComponent(targetBranch)}`,
     { headers }
   );
@@ -387,7 +389,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
     existingSha = existing.sha;
   }
 
-  const putRes = await fetch(`${apiBase}/contents/${opts.filePath}`, {
+  const putRes = await fetcher(`${apiBase}/contents/${opts.filePath}`, {
     method: 'PUT',
     headers,
     body: JSON.stringify({
@@ -404,7 +406,7 @@ export async function commitFileToGitHub(opts: GitHubCommitOptions): Promise<{
 
   let prUrl: string | undefined;
   if (opts.mode === 'pr') {
-    const prRes = await fetch(`${apiBase}/pulls`, {
+    const prRes = await fetcher(`${apiBase}/pulls`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

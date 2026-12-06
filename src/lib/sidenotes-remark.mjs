@@ -69,6 +69,32 @@ export function remarkSidenotes() {
       node.children = nextChildren;
     }
 
+    function markStandaloneBoldParagraphs(node) {
+      if (!node || !Array.isArray(node.children)) return;
+      for (const child of node.children) {
+        if (child.type === 'paragraph' && Array.isArray(child.children)) {
+          const meaningful = child.children.filter(
+            (c) => !(c.type === 'text' && typeof c.value === 'string' && c.value.trim() === '')
+          );
+          if (meaningful.length === 1 && meaningful[0].type === 'strong') {
+            child.data = child.data || {};
+            child.data.hProperties = child.data.hProperties || {};
+            const existing = child.data.hProperties.className;
+            const classes = Array.isArray(existing)
+              ? existing
+              : typeof existing === 'string'
+                ? existing.split(/\s+/).filter(Boolean)
+                : [];
+            if (!classes.includes('kw-key-para')) classes.push('kw-key-para');
+            child.data.hProperties.className = classes;
+          }
+        } else if (child.type !== 'blockquote' && child.type !== 'code') {
+          markStandaloneBoldParagraphs(child);
+        }
+      }
+    }
+
     transformChildren(tree);
+    markStandaloneBoldParagraphs(tree);
   };
 }

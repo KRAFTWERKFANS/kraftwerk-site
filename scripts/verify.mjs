@@ -40,6 +40,13 @@ import {
 } from '../functions/api/studio/moderation.ts';
 import { createModerationSignature } from '../src/lib/community-core.ts';
 import { handleStudioGate } from '../functions/studio/_middleware.ts';
+import { handleTelegramWebhookPost } from '../functions/api/telegram/webhook.ts';
+import {
+  arrangeThoughtDeterministic,
+  arrangeThoughtToArticle,
+  classifyThoughtDomain,
+  sanitizeEditorialMarkdown,
+} from '../src/lib/telegram-editorial.ts';
 import {
   canonicalizeUrl,
   deduplicateCandidates,
@@ -765,6 +772,38 @@ function verifyDistBuild() {
 
   if (fs.existsSync(path.join(DIST, 'sitemap-index.xml'))) pass('Asset /sitemap-index.xml present');
   else fail('Asset /sitemap-index.xml present', 'missing');
+
+  // Verify /writing/ article Markdown renders unescaped <u class="kw-key"> & bold key paragraph rules in CSS
+  const sampleEssayHtml = fs.readFileSync(
+    path.join(DIST, 'writing', 'swiss-grids-and-warm-paper', 'index.html'),
+    'utf8'
+  );
+  const rendersUnescapedU =
+    sampleEssayHtml.includes('<u class="kw-key">') &&
+    !sampleEssayHtml.includes('&lt;u class=&quot;kw-key&quot;&gt;') &&
+    sampleEssayHtml.includes('class="kw-key-para"') &&
+    sampleEssayHtml.includes('class="prose article-body"');
+  if (rendersUnescapedU) {
+    pass('Astro Markdown renders unescaped <u class="kw-key"> & .kw-key-para in /writing/ article HTML');
+  } else {
+    fail(
+      'Astro Markdown <u> rendering',
+      'Missing unescaped <u class="kw-key"> or .kw-key-para in dist/writing/swiss-grids-and-warm-paper/index.html'
+    );
+  }
+
+  const cssFiles = allFiles.filter((f) => f.endsWith('.css'));
+  const combinedCss = cssFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const hasEditorialCss =
+    combinedCss.includes('u.kw-key') &&
+    combinedCss.includes('text-decoration-color') &&
+    combinedCss.includes('kw-key-para') &&
+    combinedCss.includes('strong:only-child');
+  if (hasEditorialCss) {
+    pass('Built CSS includes u.kw-key sage underline & key bold paragraph (.kw-key-para / strong:only-child) rules');
+  } else {
+    fail('Editorial writing CSS rules', 'Missing u.kw-key, kw-key-para, or strong:only-child in built CSS');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2583,6 +2622,354 @@ async function runUnitTests() {
   pass(
     'V8 Worker Dry-Run self-check, KV telemetry, 07:30 Beijing watchdog & /api/pick-feedback -> /studio loop verified',
     `scannedSources=${dryRunResult.discovery.scannedSources}, evaluated=${dryRunResult.discovery.evaluatedCandidates}, selected=${dryRunResult.discovery.merge.added.length}, subrequests=${dryRunResult.subrequestsUsed}/30`
+  );
+
+  // 6g. Private Telegram Bot Webhook, Security Gates, Buffer Mode, Editorial Engine & XSS Sanitization
+  const tgSecret = 'tg-super-secret-webhook-token-2026';
+  const tgOwnerId = 99887766;
+  const tgStrangerId = 11223344;
+  const tgKvStore = new Map();
+  const tgKv = {
+    async get(k) {
+      return tgKvStore.has(k) ? tgKvStore.get(k).value : null;
+    },
+    async put(k, value, opts) {
+      tgKvStore.set(k, { value, opts });
+    },
+    async delete(k) {
+      tgKvStore.delete(k);
+    },
+    async list() {
+      return { keys: Array.from(tgKvStore.keys()).map((name) => ({ name })), list_complete: true };
+    },
+  };
+
+  // Middleware gate: POST /api/telegram/webhook allowed through to webhook handler, GET blocked 401 no-store
+  const tgGetGate = await handleApiGate(
+    new Request('https://kraftwerk.site/api/telegram/webhook', { method: 'GET' }),
+    env,
+    async () => new Response('should-not-pass')
+  );
+  assert.equal(tgGetGate.status, 401);
+  assert.equal(tgGetGate.headers.get('Cache-Control'), 'no-store');
+
+  const tgPostGate = await handleApiGate(
+    new Request('https://kraftwerk.site/api/telegram/webhook', { method: 'POST' }),
+    env,
+    async () => new Response('passed-to-webhook', { status: 401 })
+  );
+  assert.equal(tgPostGate.status, 401);
+  assert.equal(tgPostGate.headers.get('Cache-Control'), 'no-store');
+
+  // Other private /api/* routes remain strictly 401 no-store
+  for (const [m, p] of [
+    ['GET', '/api/auth'],
+    ['POST', '/api/publish'],
+    ['POST', '/api/upload-image'],
+    ['GET', '/api/studio/moderation'],
+  ]) {
+    const blocked = await handleApiGate(
+      new Request(`https://kraftwerk.site${p}`, { method: m }),
+      env,
+      async () => new Response('ok')
+    );
+    assert.equal(blocked.status, 401, `${m} ${p} must remain 401`);
+    assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
+  }
+
+  // Webhook Gate 1: missing or wrong X-Telegram-Bot-Api-Secret-Token -> HTTP 401 no-store
+  const tgEnv = {
+    TELEGRAM_BOT_TOKEN: '123456:MOCK_BOT_TOKEN',
+    TELEGRAM_WEBHOOK_SECRET: tgSecret,
+    TELEGRAM_ALLOWED_USER_ID: `${tgOwnerId},55443322`,
+    COMMUNITY_KV: tgKv,
+    GITHUB_TOKEN: 'ghp_mock_token',
+    GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+    GITHUB_BRANCH: 'main',
+    PUBLISH_MODE: 'direct',
+  };
+
+  const makeTgReq = (update, secretHeader) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (secretHeader !== undefined) headers['X-Telegram-Bot-Api-Secret-Token'] = secretHeader;
+    return new Request('https://kraftwerk.site/api/telegram/webhook', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(update),
+    });
+  };
+
+  const noSecretRes = await handleTelegramWebhookPost(
+    makeTgReq({ message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: 'hello' } }),
+    tgEnv
+  );
+  assert.equal(noSecretRes.status, 401);
+  assert.equal(noSecretRes.headers.get('Cache-Control'), 'no-store');
+
+  const wrongSecretRes = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: 'hello' } },
+      'wrong-secret-value-0000'
+    ),
+    tgEnv
+  );
+  assert.equal(wrongSecretRes.status, 401);
+  assert.equal(wrongSecretRes.headers.get('Cache-Control'), 'no-store');
+
+  // Webhook Gate 2a: unconfigured whitelist + /id replies numeric user_id and NEVER writes GitHub
+  const bootstrapReplies = [];
+  let bootstrapGhCalls = 0;
+  const bootstrapRes = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '/id' } },
+      tgSecret
+    ),
+    { ...tgEnv, TELEGRAM_ALLOWED_USER_ID: '' },
+    {
+      fetchImpl: async (url, init) => {
+        if (String(url).includes('api.github.com')) bootstrapGhCalls += 1;
+        if (String(url).includes('/sendMessage')) {
+          bootstrapReplies.push(JSON.parse(String(init?.body || '{}')));
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        return new Response('{}', { status: 200 });
+      },
+    }
+  );
+  assert.equal(bootstrapRes.status, 200);
+  assert.equal(bootstrapGhCalls, 0);
+  assert.equal(bootstrapReplies.length, 1);
+  assert.ok(bootstrapReplies[0].text.includes(String(tgOwnerId)));
+
+  // Webhook Gate 2b: stranger user_id silently ignored (HTTP 200, 0 GitHub, 0 LLM, 0 Telegram calls)
+  let strangerOutboundCalls = 0;
+  const strangerRes = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgStrangerId }, chat: { id: tgStrangerId }, text: '我要注入文章' } },
+      tgSecret
+    ),
+    tgEnv,
+    {
+      fetchImpl: async () => {
+        strangerOutboundCalls += 1;
+        return new Response('{}', { status: 200 });
+      },
+    }
+  );
+  assert.equal(strangerRes.status, 200);
+  assert.equal(strangerOutboundCalls, 0, 'Non-whitelisted user must trigger zero external API calls');
+
+  // Shared mock recorder for whitelisted owner flows
+  const ghCommits = [];
+  const tgMessages = [];
+  const mockOwnerFetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('api.telegram.org/bot') && u.includes('/sendMessage')) {
+      tgMessages.push(JSON.parse(String(init?.body || '{}')));
+      return new Response(JSON.stringify({ ok: true, result: { message_id: tgMessages.length } }), { status: 200 });
+    }
+    if (u.includes('api.telegram.org/bot') && u.includes('/getFile')) {
+      return new Response(JSON.stringify({ ok: true, result: { file_path: 'photos/file_42.jpg' } }), { status: 200 });
+    }
+    if (u.includes('api.telegram.org/file/bot')) {
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), { status: 200 });
+    }
+    if (u.includes('api.github.com/repos/') && u.includes('/contents/') && (!init?.method || init.method === 'GET')) {
+      return new Response('Not Found', { status: 404 });
+    }
+    if (u.includes('api.github.com/repos/') && u.includes('/contents/') && init?.method === 'PUT') {
+      const parsedBody = JSON.parse(String(init.body || '{}'));
+      const filePath = u.split('/contents/')[1];
+      const decoded = Buffer.from(parsedBody.content, 'base64').toString('utf8');
+      ghCommits.push({ filePath, message: parsedBody.message, content: decoded, rawBase64: parsedBody.content });
+      return new Response(
+        JSON.stringify({ commit: { html_url: `https://github.com/KRAFTWERKFANS/kraftwerk-site/commit/abc${ghCommits.length}` } }),
+        { status: 201 }
+      );
+    }
+    return new Response('{}', { status: 200 });
+  };
+
+  // Whitelisted owner normal thought -> auto-arranged + committed + Telegram receipt
+  const thoughtText = [
+    '为什么软件架构里过度抽象反而增加认知负荷',
+    '很多人写代码时迷信高度抽象的设计模式，但在真实工程演进中，每一层多余的接口都会拉长排查链路。',
+    '本质上，软件架构的核心在于控制变更的边界，而不是提前为永不发生的扩展性付费。当团队需要跨越五个间接层才能看懂一次数据流时，系统的演化速度就已经被锁死了。',
+    '真正耐用的设计往往保持克制，先让核心路径直观透明，等重复模式自然涌现再提炼抽象。',
+  ].join('\n\n');
+
+  const pubRes = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: thoughtText } },
+      tgSecret
+    ),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T08:00:00Z') }
+  );
+  assert.equal(pubRes.status, 200);
+  const pubData = await pubRes.json();
+  assert.equal(pubData.ok, true);
+  assert.equal(pubData.action, 'published');
+  assert.equal(pubData.domainId, 'tech');
+  assert.ok(pubData.keywordCount >= 2, `Expected keyword underlines >= 2, got ${pubData.keywordCount}`);
+  assert.ok(pubData.boldParagraphCount >= 1, `Expected bold key paragraphs >= 1, got ${pubData.boldParagraphCount}`);
+  assert.equal(ghCommits.length, 1);
+  assert.ok(ghCommits[0].filePath.startsWith('src/content/writing/') && ghCommits[0].filePath.endsWith('.md'));
+  assert.ok(ghCommits[0].content.includes('<u class="kw-key">'));
+  assert.ok(ghCommits[0].content.includes('**'));
+  assert.ok(ghCommits[0].content.includes('draft: false'));
+  assert.ok(ghCommits[0].content.includes('category: "科技"'));
+  assert.ok(tgMessages[tgMessages.length - 1].text.includes(`https://kraftwerk.site/writing/${pubData.slug}/`));
+  assert.ok(tgMessages[tgMessages.length - 1].text.includes('https://github.com/KRAFTWERKFANS/kraftwerk-site/commit/'));
+
+  // Whitelisted owner photo + /draft command -> uploads public/uploads/tg-*.jpg + commits draft: true
+  const draftRes = await handleTelegramWebhookPost(
+    makeTgReq(
+      {
+        message: {
+          from: { id: tgOwnerId },
+          chat: { id: tgOwnerId },
+          caption: '/draft 关于感质与主观体验的一点未完笔记。意识是什么不能仅靠神经相关性来消解，第一人称体验的不可还原性才是心身问题的核心。',
+          photo: [
+            { file_id: 'small_1', width: 160, height: 120, file_size: 4000 },
+            { file_id: 'large_2', width: 1280, height: 960, file_size: 180000 },
+          ],
+        },
+      },
+      tgSecret
+    ),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T08:10:00Z') }
+  );
+  const draftData = await draftRes.json();
+  assert.equal(draftData.ok, true);
+  assert.equal(draftData.action, 'published_draft');
+  assert.equal(draftData.domainId, 'consciousness');
+  assert.equal(ghCommits.length, 3); // 1 prev + 1 image + 1 draft md
+  assert.match(ghCommits[1].filePath, /^public\/uploads\/tg-\d+-[a-z0-9]+\.jpg$/);
+  assert.ok(ghCommits[2].content.includes('draft: true'));
+  assert.ok(ghCommits[2].content.includes(ghCommits[1].filePath.replace(/^public/, '')));
+
+  // Multi-message buffer mode: /start_essay -> 2 messages -> /publish -> clears KV buffer
+  const startBufRes = await handleTelegramWebhookPost(
+    makeTgReq({ message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '/start_essay' } }, tgSecret),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T09:00:00Z') }
+  );
+  assert.equal((await startBufRes.json()).action, 'buffer_started');
+  assert.equal(tgKvStore.get(`tg:buffer:${tgOwnerId}`)?.opts?.expirationTtl, 86400);
+
+  const append1 = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '认知偏差之所以顽固，是因为人类大脑的决策机制优先节省能量而不是追求绝对理性。' } },
+      tgSecret
+    ),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T09:01:00Z') }
+  );
+  assert.equal((await append1.json()).count, 1);
+
+  const append2 = await handleTelegramWebhookPost(
+    makeTgReq(
+      { message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '本质上，建立外部检查清单与延迟反馈机制，比空谈意志力更能对抗行为惯性与记忆偏差。' } },
+      tgSecret
+    ),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T09:02:00Z') }
+  );
+  assert.equal((await append2.json()).count, 2);
+  assert.equal(ghCommits.length, 3, 'Buffered messages must NOT commit to GitHub before /publish');
+
+  const flushRes = await handleTelegramWebhookPost(
+    makeTgReq({ message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '/publish' } }, tgSecret),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch, nowMs: Date.parse('2026-12-06T09:05:00Z') }
+  );
+  const flushData = await flushRes.json();
+  assert.equal(flushData.ok, true);
+  assert.equal(flushData.action, 'published');
+  assert.equal(flushData.domainId, 'psychology');
+  assert.equal(ghCommits.length, 4);
+  assert.equal(await tgKv.get(`tg:buffer:${tgOwnerId}`), null, 'KV buffer must be cleared after /publish');
+  assert.ok(ghCommits[3].content.includes('认知偏差') && ghCommits[3].content.includes('外部检查清单'));
+
+  // /cancel clears an active buffer
+  await handleTelegramWebhookPost(
+    makeTgReq({ message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '/start_essay 临时片段' } }, tgSecret),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch }
+  );
+  assert.ok(await tgKv.get(`tg:buffer:${tgOwnerId}`));
+  const cancelRes = await handleTelegramWebhookPost(
+    makeTgReq({ message: { from: { id: tgOwnerId }, chat: { id: tgOwnerId }, text: '/cancel' } }, tgSecret),
+    tgEnv,
+    { fetchImpl: mockOwnerFetch }
+  );
+  assert.equal((await cancelRes.json()).action, 'buffer_cancelled');
+  assert.equal(await tgKv.get(`tg:buffer:${tgOwnerId}`), null);
+
+  // Domain boundaries (tech vs science, psychology vs consciousness) + Gemini primary + fallback + XSS sanitization
+  assert.equal(classifyThoughtDomain('量子力学与热力学熵增实验揭示基础物理的可证伪性').domainId, 'science');
+  assert.equal(classifyThoughtDomain('软件架构和分布式系统编译器里的开源生态').domainId, 'tech');
+  assert.equal(classifyThoughtDomain('实验心理表明多巴胺回路与认知偏差决定了人的习惯机制').domainId, 'psychology');
+  assert.equal(classifyThoughtDomain('感质 qualia 与主观体验本身是心身问题和现象学的核心').domainId, 'consciousness');
+
+  const xssRaw =
+    '关于边界的笔记\n\n<script>alert("xss")</script><iframe src="https://evil.test"></iframe><img src=x onerror=alert(1)> [bad](javascript:alert(1)) 真正核心的是保留 <u class="kw-key">纯文本资产</u> 与清晰边界。';
+  const xssArranged = arrangeThoughtDeterministic({ rawText: xssRaw, nowMs: Date.parse('2026-12-06T10:00:00Z') });
+  assert.ok(!/<script/i.test(xssArranged.body), 'Must strip <script> tags');
+  assert.ok(!/<iframe/i.test(xssArranged.body), 'Must strip <iframe> tags');
+  assert.ok(!/onerror=/i.test(xssArranged.body), 'Must strip inline event handlers');
+  assert.ok(!/javascript:/i.test(xssArranged.body), 'Must neutralize javascript: links');
+  assert.ok(xssArranged.body.includes('<u class="kw-key">'), 'Must preserve safe <u class="kw-key"> annotations');
+  assert.ok(!/<script/i.test(sanitizeEditorialMarkdown('<script>1</script><u class="kw-key">安全词</u>')));
+
+  // Gemini engine primary + fallback on error
+  const geminiArranged = await arrangeThoughtToArticle({
+    rawText: '测试 Gemini 编排引擎能否保留原意并自动标划关键字。',
+    llmApiKey: 'mock-gemini-key',
+    nowMs: Date.parse('2026-12-06T11:00:00Z'),
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      title: '保留原意的编辑系统',
+                      slugHint: 'faithful-editorial',
+                      domain: 'tech',
+                      tags: ['科技', '排版'],
+                      summary: '探讨自动编排系统如何忠实保留作者语感。',
+                      body: '好的工具应当忠实保留 <u class="kw-key">个人语感</u> 与 <u class="kw-key">原始结构</u>。\n\n**本质上，排版系统的职责是放大清晰度，而不是替作者发明陈词滥调。**<script>alert(9)</script>',
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      ),
+  });
+  assert.equal(geminiArranged.engine, 'gemini');
+  assert.ok(geminiArranged.keywordCount >= 2);
+  assert.equal(geminiArranged.boldParagraphCount, 1);
+  assert.ok(!/<script/i.test(geminiArranged.body), 'LLM output must also pass XSS sanitizer');
+
+  const fallbackArranged = await arrangeThoughtToArticle({
+    rawText: '当远端 LLM 接口超时时，确定性编排器应当无缝接管并保持排版质量与关键字下划线。',
+    llmApiKey: 'mock-gemini-key',
+    fetchImpl: async () => new Response('Upstream error', { status: 503 }),
+  });
+  assert.equal(fallbackArranged.engine, 'deterministic');
+  assert.ok(fallbackArranged.keywordCount >= 1);
+  assert.ok(fallbackArranged.boldParagraphCount >= 1);
+
+  pass(
+    'Private Telegram Bot webhook (401 secret gate, whitelist, auto-editorial, /draft, /start_essay->/publish KV buffer, photo upload, Gemini+fallback & XSS sanitizer) verified'
   );
 }
 
