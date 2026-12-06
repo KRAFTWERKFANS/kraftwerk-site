@@ -59,6 +59,8 @@ const writingPalette = getDomainPalette('writing');
     rel="preload"
     as="image"
     href="/covers/twin-peaks-fwwm-angel-1080.webp"
+    imagesrcset="/covers/twin-peaks-fwwm-angel-960.webp 960w, /covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
+    imagesizes="(max-width: 900px) 100vw, 820px"
     fetchpriority="high"
   />
 
@@ -111,7 +113,7 @@ const writingPalette = getDomainPalette('writing');
       <img
         class="kw-cinema-img"
         src="/covers/twin-peaks-fwwm-angel-1080.webp"
-        srcset="/covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
+        srcset="/covers/twin-peaks-fwwm-angel-960.webp 960w, /covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
         sizes="(max-width: 900px) 100vw, 820px"
         alt="Twin Peaks: Fire Walk with Me (1992) 结局红房间白衣天使静帧"
         width="1920"
@@ -158,6 +160,7 @@ const writingPalette = getDomainPalette('writing');
                   index={idx}
                   feedItem={false}
                   referenceDate={latestIssue.date}
+                  headingTag="h2"
                 />
               ))
             }
@@ -189,7 +192,7 @@ const writingPalette = getDomainPalette('writing');
         </div>
       </div>
 
-      <div class="lw-filter-bar kw-bento-pills" role="tablist" aria-label="按板块快速筛选">
+      <div class="lw-filter-bar kw-bento-pills" role="toolbar" aria-label="按板块快速筛选">
         <button class="lw-pill" type="button" data-feed-tab="all" aria-pressed="true">
           全部 ({homepagePosts.length + archivePicks.length})
         </button>

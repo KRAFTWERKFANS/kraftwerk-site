@@ -256,9 +256,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
             }
 
-            // Use daily-edition.json cover when built today; deterministically rotate by YYYY-MM-DD if unbuilt on a new day
+            // Use daily-edition.json cover when built today; only rotate if local calendar is strictly newer than editionDate (prevents UTC-offset CLS flicker)
             var todayIso = getLocalIsoDate();
-            if (editionDate && todayIso !== editionDate && coverPool.length > 0) {
+            if (editionDate && todayIso > editionDate && coverPool.length > 0) {
               var fallbackCover = pickDeterministicCoverForDate(todayIso, coverPool);
               if (fallbackCover) applyCoverData(fallbackCover, todayIso);
             }

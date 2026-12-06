@@ -9,9 +9,10 @@ interface Props {
   index: number;
   feedItem?: boolean;
   referenceDate?: string;
+  headingTag?: 'h2' | 'h3';
 }
 
-const { pick, index, feedItem = true, referenceDate } = Astro.props;
+const { pick, index, feedItem = true, referenceDate, headingTag = 'h3' } = Astro.props;
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
@@ -98,7 +99,7 @@ const searchBlob = [
       <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
     </div>
 
-    <h3 class="kw-card-title">{pick.title}</h3>
+    {headingTag === 'h2' ? <h2 class="kw-card-title">{pick.title}</h2> : <h3 class="kw-card-title">{pick.title}</h3>}
     <p class="kw-card-summary">{pick.curatorNote}</p>
 
     <div class="kw-dim-bars" aria-label="五维评分明细">

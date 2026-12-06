@@ -685,11 +685,11 @@ async function verify4kCovers() {
     );
   }
 
-  // Ensure legacy AI covers were completely deleted (22 daily archival + 2 Twin Peaks FWWM Angel = 24 WebP files)
+  // Ensure legacy AI covers were completely deleted (22 daily archival + 3 Twin Peaks FWWM Angel 4K/1080p/960w = 25 WebP files)
   const pubCoverFiles = fs.readdirSync(path.join(ROOT, 'public', 'covers'));
   const legacyAi = pubCoverFiles.filter((f) => /electronic|folk-rock/i.test(f));
-  if (legacyAi.length === 0 && pubCoverFiles.length === 24) {
-    pass('Legacy AI covers absent from public/covers/', `${pubCoverFiles.length} real WebP files (11×2 daily + Twin Peaks Angel 4K/1080p)`);
+  if (legacyAi.length === 0 && pubCoverFiles.length === 25) {
+    pass('Legacy AI covers absent from public/covers/', `${pubCoverFiles.length} real WebP files (11×2 daily + Twin Peaks Angel 4K/1080p/960w)`);
   } else {
     fail('public/covers/ hygiene', `files=${pubCoverFiles.length}, legacy=${legacyAi.join(', ')}`);
   }

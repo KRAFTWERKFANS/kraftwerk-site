@@ -326,6 +326,9 @@ function localStudioDevPlugin() {
 export default defineConfig({
   site: 'https://kraftwerk.site',
   output: 'static',
+  build: {
+    inlineStylesheets: 'always',
+  },
   integrations: [
     sitemap({
       filter: (page) => !page.endsWith('/studio/') && !page.endsWith('/studio'),
