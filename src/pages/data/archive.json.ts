@@ -7,7 +7,7 @@ export const prerender = true;
 export const GET: APIRoute = () => {
   const latestIssue = getLatestPickIssue();
   const allPicks = getAllPicksFlat();
-  const todayPicks = latestIssue ? latestIssue.picks.slice(0, 10) : [];
+  const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
   const todayUrlSet = new Set(todayPicks.map((p) => p.url));
   const referenceDate = latestIssue?.date || new Date().toISOString().slice(0, 10);
 

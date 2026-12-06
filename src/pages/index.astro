@@ -22,7 +22,7 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 const latestIssue = getLatestPickIssue();
 const allPicks = getAllPicksFlat();
 
-const todayPicks = latestIssue ? latestIssue.picks.slice(0, 10) : [];
+const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
 const todayUrlSet = new Set(todayPicks.map((p) => p.url));
 const todayMinutes = latestIssue ? estimateIssueReadingMinutes({ picks: todayPicks }) : 0;
 
@@ -329,11 +329,11 @@ const writingPalette = getDomainPalette('writing');
       </div>
     </section>
 
-    {/* 5. Eight Domains Bento Directory */}
+    {/* 5. Nine Domains Bento Directory */}
     <section class="lw-section" aria-labelledby="topics-heading">
       <div class="lw-section-head">
         <h2 id="topics-heading" class="lw-section-title">
-          <span>八大板块 · Domains</span>
+          <span>九大板块 · Domains</span>
           <span class="lw-section-sub">
             {allPicks.length} 篇高分精选 · {seedData.totalSources} 个实测验证信源
           </span>

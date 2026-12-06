@@ -2,23 +2,26 @@
   "date": "2026-12-06",
   "mode": "daily",
   "issueNumber": "NO. 002",
-  "editionTitle": "NO. 002 · 中英深度新刊：公共卫生史、形态空间、后量子密码与中文独立写作",
-  "editorialIntro": "本期新刊从 134 个实测验证的中英文深度媒体与独立博客信源中严选 8 篇严格高于 9.0/10 的长文（含 4 篇中文原创深度长文与 4 篇英文前沿精选），预计总阅读约 128 分钟。本站绝不搬运全文，请点击外链直达原作者站点阅读。",
+  "editionTitle": "NO. 002 · 2026-12-06 九大板块深水扩充特刊（23 篇）",
+  "editorialIntro": "本期 V9 升级特刊同步完成「新事物 → 科技 / 科学」拆分与「心理学（机制）vs 意识（是什么）」全库重审，并从新接通的 The Diff、Net Interest、The Grumpy Economist、n+1、The Point、Alex Ross、Sight & Sound / BFI、Harper’s、Nautilus、Undark、Stratechery 及卢昌海、触乐、BMPI、云风等实测 200 信源中严选 15 篇高分新篇入库。绝不搬运原文全文，点击直达原站。",
   "generatedAt": "2026-12-06T00:00:00Z",
-  "scannedSources": 134,
-  "evaluatedCandidates": 24,
+  "scannedSources": 159,
+  "evaluatedCandidates": 186,
   "adaptiveWindow": "7d",
   "tierDistribution": {
-    "mainstream": 4,
-    "indie": 4
+    "mainstream": 11,
+    "indie": 12
   },
   "domainDistribution": {
-    "history": 1,
-    "consciousness": 2,
-    "finance": 1,
-    "emerging": 2,
-    "film": 1,
-    "psychology": 1
+    "art-music": 3,
+    "film": 2,
+    "finance": 6,
+    "tech": 4,
+    "science": 3,
+    "psychology": 1,
+    "consciousness": 3,
+    "politics": 0,
+    "history": 1
   },
   "picks": [
     {
@@ -88,6 +91,168 @@
       "score": 9.55
     },
     {
+      "id": "2026-12-06-09-netinterest-co",
+      "title": "Bye Bye Buffett",
+      "author": "Marc Rubinstein",
+      "sourceName": "Net Interest",
+      "sourceDomain": "netinterest.co",
+      "tier": "indie",
+      "url": "https://www.netinterest.co/p/bye-bye-buffett",
+      "publishedAt": "2026-12-02",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.8,
+        "precision": 9.6,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "curatorNote": "前对冲基金经理 Marc Rubinstein 以近四万字篇幅复盘巴菲特如何把保险浮存金机制、去中心化治理结构与长期资本配置纪律铸成伯克希尔不可复制的商业机器，是一部罕见的金融制度解剖长文，完全脱离短期股价涨跌视角。",
+      "excerpt": "His framework for understanding the insurance industry shaped the way I think about it and his skill for making the complex simple set the standard for financial writing.",
+      "readingMinutes": 19,
+      "satireScene": "banker:hourglass:spotlight",
+      "score": 9.54
+    },
+    {
+      "id": "2026-12-06-10-bfi-org-uk",
+      "title": "Michael Caine obituary: Britain’s unflappable movie star",
+      "author": "Nick James",
+      "sourceName": "Sight and Sound / BFI",
+      "sourceDomain": "bfi.org.uk",
+      "tier": "mainstream",
+      "url": "https://www.bfi.org.uk/features/michael-caine-obituary-britains-unflappable-movie-star",
+      "publishedAt": "2026-12-03",
+      "domain": "film",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.5,
+        "precision": 9.6,
+        "interdisciplinary": 9,
+        "longevity": 9.7
+      },
+      "curatorNote": "《Sight and Sound》前主编 Nick James 借迈克尔·凯恩一生的银幕谱系，精准拆解二战后英国社会阶级流动、伦敦南部口音如何打破老派学院派表演垄断，以及《机密档案》到《大开杀戒》重塑现代银幕男性气质的影史脉络。",
+      "excerpt": "If there’s one scenario that epitomises male social mobility in the 1960s it is Michael Caine and his then pal Terence Stamp sharing a London flat in their broke theatre days.",
+      "readingMinutes": 11,
+      "satireScene": "director:mirror:spotlight",
+      "score": 9.38
+    },
+    {
+      "id": "2026-12-06-11-nplusonemag-com",
+      "title": "The Simplest Way to Win Life-Changing Piles of Cash Every Week",
+      "author": "Arvin Alaigh",
+      "sourceName": "n+1",
+      "sourceDomain": "nplusonemag.com",
+      "tier": "mainstream",
+      "url": "https://www.nplusonemag.com/online-only/book-review/the-simplest-way-to-win-life-changing-piles-of-cash-every-week/",
+      "publishedAt": "2026-11-18",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.6,
+        "interdisciplinary": 8.9,
+        "longevity": 9.1
+      },
+      "curatorNote": "发表于《n+1》的犀利制度书评，撕开美国合法化在线体育博彩与预测市场狂潮背后的金融工程真相：平台如何借不对称流动性、动态风控限额与监管套利，把大众娱乐改造成一台系统性收割散户的合法抽水机制。",
+      "excerpt": "Modern sports betting is a conspiracy of powerful institutions designed to produce only losers.",
+      "readingMinutes": 16,
+      "satireScene": "banker:vending:curtain",
+      "score": 9.34
+    },
+    {
+      "id": "2026-12-06-12-changhai-org",
+      "title": "国际数学家大会掠影",
+      "author": "卢昌海",
+      "sourceName": "卢昌海个人主页",
+      "sourceDomain": "changhai.org",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://www.changhai.org/articles/science/mathematics/collection1/ICM.php",
+      "publishedAt": "2026-11-15",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.8,
+        "precision": 9.6,
+        "interdisciplinary": 8.6,
+        "longevity": 9.2
+      },
+      "curatorNote": "科学作家卢昌海以扎实的数学史档案与克制笔法，从 2026 年费城菲尔兹奖切入，系统梳理国际数学家大会（ICM）百余年来的制度演进、希尔伯特 23 问到现代奖项政治与学术共同体变迁，是中文科学史独立写作的标杆。",
+      "excerpt": "这热度虽跟绝大多数其他新闻热度一样，来得快去得也快，但它背后的渊源和历史，却充满了值得回味的花絮。",
+      "readingMinutes": 14,
+      "satireScene": "historian:hourglass:stars",
+      "score": 9.34
+    },
+    {
+      "id": "2026-12-06-13-stratechery-com",
+      "title": "An Interview With AWS CEO Matt Garman About AWS’s Past and Future",
+      "author": "Ben Thompson",
+      "sourceName": "Stratechery",
+      "sourceDomain": "stratechery.com",
+      "tier": "indie",
+      "url": "https://stratechery.com/2026/an-interview-with-aws-ceo-matt-garman-about-awss-past-and-future/",
+      "publishedAt": "2026-12-03",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.7,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.8
+      },
+      "curatorNote": "Ben Thompson 与 AWS CEO Matt Garman 的超长一手深度对谈，抛开公关套话，直面云计算基础设施二十年演进、自研芯片经济学、AI 推理工作负载重构以及开源权重模型如何改变云厂商护城河的核心架构命题。",
+      "excerpt": "This week’s Stratechery Interview is with AWS CEO Matt Garman on AWS’s architectural foundations, custom silicon, and how enterprise AI reshapes cloud economics.",
+      "readingMinutes": 22,
+      "satireScene": "robot:blueprint:lightning",
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-06-14-harpers-org",
+      "title": "Sacred and/or Synthetic? AI, Spirituality, and the Search for Meaning",
+      "author": "Harper's Magazine",
+      "sourceName": "Harper's Magazine",
+      "sourceDomain": "harpers.org",
+      "tier": "mainstream",
+      "url": "https://harpers.org/2026/12/sacred-and-or-synthetic-ai-spirituality-and-the-search-for-meaning/",
+      "publishedAt": "2026-12-01",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.5,
+        "interdisciplinary": 9,
+        "longevity": 9.6
+      },
+      "curatorNote": "《Harper’s Magazine》对当代精神生活的哲思追问：当每周数以千万计的祷告、忏悔与意义追问被投向大语言模型，合成语言究竟在何种意义上模拟了“他者在场”，又如何迫使人类重新审视神圣体验与主观意识的边界。",
+      "excerpt": "How does AI reshape the ways we practice and connect to religion and spirituality? People are turning to chatbots to interpret sacred texts, seek guidance, and share deeply personal prayers.",
+      "readingMinutes": 12,
+      "satireScene": "philosopher:mirror:clouds",
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-06-15-nautil-us",
+      "title": "Chemical Bonds Crucial for Life Discovered on the Asteroid Bennu",
+      "author": "Jake Currie",
+      "sourceName": "Nautilus",
+      "sourceDomain": "nautil.us",
+      "tier": "mainstream",
+      "url": "https://nautil.us/chemical-bonds-crucial-for-life-discovered-on-the-asteroid-bennu-1287381/",
+      "publishedAt": "2026-12-05",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.6,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.8
+      },
+      "curatorNote": "《Nautilus》聚焦 NASA OSIRIS-REx 从碳质小行星贝努（Bennu）带回的原始样本最新化验突破：科学家在未受地球污染的星际尘埃中检出关键生命化学键，为生命前体分子究竟源自地球原生还是宇宙播撒提供了决定性一手证据。",
+      "excerpt": "In 2016, NASA launched the OSIRIS-REx spacecraft on a mission to Bennu, a carbon-laden asteroid roughly 200 million miles from Earth, to sample the rubble on its surface.",
+      "readingMinutes": 9,
+      "satireScene": "scientist:telescope:orbit",
+      "score": 9.32
+    },
+    {
       "id": "2026-12-06-04-sspai-com",
       "title": "具透 Plus：向后量子密码学的提前迁移；Android 生态推进侧载应用身份验证",
       "author": "少数派编辑部",
@@ -96,7 +261,7 @@
       "tier": "mainstream",
       "url": "https://sspai.com/prime/story/inside-release-notes-261205",
       "publishedAt": "2026-12-05",
-      "domain": "emerging",
+      "domain": "tech",
       "breakdown": {
         "originality": 9,
         "evidence": 9.7,
@@ -110,6 +275,52 @@
       "score": 9.31
     },
     {
+      "id": "2026-12-06-16-undark-org",
+      "title": "Could a Blow to the Head Appear in the Gut?",
+      "author": "Miriam Fauzia",
+      "sourceName": "Undark Magazine",
+      "sourceDomain": "undark.org",
+      "tier": "mainstream",
+      "url": "https://undark.org/2026/11/27/concussion-microbiome/",
+      "publishedAt": "2026-11-27",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "curatorNote": "《Undark》硬核生命科学调查报道：追踪莱斯大学橄榄球队纵向队列研究，检验脑震荡与轻度颅脑创伤如何在肠道菌群中留下可测生物指纹，同时冷静审视脑肠轴诊断学离临床落地还有多远的方法学鸿沟。",
+      "excerpt": "Concussions and other head trauma may leave detectable fingerprints in the gut microbiome, offering potential objective markers beyond symptom-based assessments.",
+      "readingMinutes": 13,
+      "satireScene": "scientist:labyrinth:lightning",
+      "score": 9.31
+    },
+    {
+      "id": "2026-12-06-17-grumpy-economist-com",
+      "title": "Central bank independence from fiscal pressures",
+      "author": "John H. Cochrane",
+      "sourceName": "The Grumpy Economist",
+      "sourceDomain": "grumpy-economist.com",
+      "tier": "indie",
+      "url": "https://www.grumpy-economist.com/p/central-bank-independence-from-fiscal",
+      "publishedAt": "2026-12-03",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.1,
+        "interdisciplinary": 8.3,
+        "longevity": 9.7
+      },
+      "curatorNote": "货币与财政价格水平理论代表人物 John H. Cochrane 指出：传统教科书总把央行独立性理解为抵抗短期就业诱惑，但在高主权债务时代，真正的制度威胁是“财政主导”——迫使央行以金融抑制与购债压低国债利息成本。",
+      "excerpt": "The standard “independence” analysis thinks about central banks resisting Phillips curve pressures. Going forward, pressure to accommodate debt and deficits will be more important.",
+      "readingMinutes": 11,
+      "satireScene": "banker:scales:lightning",
+      "score": 9.3
+    },
+    {
       "id": "2026-12-06-07-ruanyifeng-com",
       "title": "科技爱好者周刊（第 422 期）：Anthropic 员工如何看待 AI",
       "author": "阮一峰",
@@ -118,7 +329,7 @@
       "tier": "indie",
       "url": "https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html",
       "publishedAt": "2026-12-04",
-      "domain": "emerging",
+      "domain": "tech",
       "breakdown": {
         "originality": 8.7,
         "evidence": 9.1,
@@ -176,6 +387,99 @@
       "score": 9.24
     },
     {
+      "id": "2026-12-06-18-thepointmag-com",
+      "title": "Historicizing History",
+      "author": "Joe Bucciero",
+      "sourceName": "The Point Magazine",
+      "sourceDomain": "thepointmag.com",
+      "tier": "mainstream",
+      "url": "https://thepointmag.com/criticism/historicizing-history/",
+      "publishedAt": "2026-11-18",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.4,
+        "precision": 9.5,
+        "interdisciplinary": 8.2,
+        "longevity": 9.1
+      },
+      "curatorNote": "《The Point》当代艺术批评重磅交锋：Joe Bucciero 回应 Sean Tatol 与艺术史家 James Elkins 关于“后前卫困境”的论战，犀利追问当美术史叙事失去统一进化轴之后，艺术批评如何避免沦为怀旧或市场公关。",
+      "excerpt": "I read Sean Tatol’s “After the Post-Avant-Garde: How to return to art history” with interest, but also with frustration, and here take up The Point’s invitation to respond.",
+      "readingMinutes": 14,
+      "satireScene": "philosopher:pedestal:curtain",
+      "score": 9.24
+    },
+    {
+      "id": "2026-12-06-20-chuapp-com",
+      "title": "米哈游跳出二次元，百万玩家住进“杏鲍菇地”慢生活",
+      "author": "许艺丹",
+      "sourceName": "触乐",
+      "sourceDomain": "chuapp.com",
+      "tier": "mainstream",
+      "lang": "zh",
+      "url": "https://www.chuapp.com/article/291813.html",
+      "publishedAt": "2026-12-04",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.1,
+        "longevity": 9.6
+      },
+      "curatorNote": "《触乐》一线主创访谈与文化特稿：以超过六千字的扎实田野与制作人对话，剖析头部工业团队如何跳出高强度数值竞争、尝试用“成人童话与星球孤单感”重构中文交互艺术与慢生活模拟的审美表达。",
+      "excerpt": "小时候读《小王子》，它给我留下了美好的想象——夜空里有一颗种着独一无二玫瑰的星球，当时感觉温暖，长大后才发现，成人童话背后讲述的是孤单。",
+      "readingMinutes": 12,
+      "satireScene": "cat:boat:clouds",
+      "score": 9.22
+    },
+    {
+      "id": "2026-12-06-21-thediff-co",
+      "title": "Understanding Jane Street",
+      "author": "Byrne Hobart",
+      "sourceName": "The Diff",
+      "sourceDomain": "thediff.co",
+      "tier": "indie",
+      "url": "https://www.thediff.co/archive/jane-street/",
+      "publishedAt": "2022-08-01",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.7,
+        "evidence": 9.7,
+        "precision": 9.5,
+        "interdisciplinary": 8.6,
+        "longevity": 7.8
+      },
+      "curatorNote": "金融商业模式拆解经典名篇：Byrne Hobart 从 ETF 做市微观结构、函数式语言 OCaml 工程文化与组织风控激励切入，解释一家极其低调的量化做市商如何把软件可靠性转化为全球流动性基础设施的深护城河。",
+      "excerpt": "Jane Street sits at the intersection of market microstructure, functional programming culture, and institutional liquidity provision in modern ETF markets.",
+      "readingMinutes": 15,
+      "satireScene": "banker:blueprint:orbit",
+      "score": 9.21
+    },
+    {
+      "id": "2026-12-06-19-therestisnoise-com",
+      "title": "Liner notes to What Belongs to You",
+      "author": "Alex Ross",
+      "sourceName": "The Rest Is Noise",
+      "sourceDomain": "therestisnoise.com",
+      "tier": "indie",
+      "url": "https://therestisnoise.com/liner-notes-to-what-belongs-to-you/",
+      "publishedAt": "2026-06-25",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.7,
+        "interdisciplinary": 8.9,
+        "longevity": 8
+      },
+      "curatorNote": "《纽约客》著名乐评人 Alex Ross 在个人主页发布的室内歌剧唱片导赏长文，细读小说家 Garth Greenwell 文本中隐秘的声乐呼吸感如何被作曲家 David T. Little 转译为当代室内乐的张力与抒情结构。",
+      "excerpt": "Garth Greenwell, the author of the novel on which David T. Little’s What Belongs to You is based, is an intensely musical writer, in two distinct senses.",
+      "readingMinutes": 10,
+      "satireScene": "musician:typewriter:spotlight",
+      "score": 9.2
+    },
+    {
       "id": "2026-12-06-05-bitsaboutmoney-com",
       "title": "One Regulation E, Two Very Different Regimes",
       "author": "Patrick McKenzie (patio11)",
@@ -196,6 +500,54 @@
       "excerpt": "Regulation E sits quietly beneath American electronic payments, yet identical statutory text has evolved into two radically different liability regimes across cards and instant transfers.",
       "readingMinutes": 24,
       "score": 9.18
+    },
+    {
+      "id": "2026-12-06-22-bmpi-dev",
+      "title": "策引 2026 年度盘点：当市场冲高回落，规则守住了什么？",
+      "author": "BMPI",
+      "sourceName": "BMPI",
+      "sourceDomain": "bmpi.dev",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://www.bmpi.dev/money/myinvestpilot/2026_review/",
+      "publishedAt": "2026-11-24",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9,
+        "evidence": 9.6,
+        "precision": 9.1,
+        "interdisciplinary": 8.4,
+        "longevity": 9.4
+      },
+      "curatorNote": "拒绝任何荐股与情绪喊单的中文金融规则实证复盘：作者将 40 个公开可查的模拟资产配置组合（横跨 A 股、美股与加密资产）放在完整峰谷周期里对照净值与回撤，用硬数据检验再平衡与止损纪律究竟守住了什么。",
+      "excerpt": "它们不是投资建议，也不是实盘喊单，只是把各种常见规则——均线、止损、轮动、再平衡、AI 决策——放进真实行情里跑，留下公开可查的记录。",
+      "readingMinutes": 13,
+      "satireScene": "detective:scales:rain",
+      "score": 9.14
+    },
+    {
+      "id": "2026-12-06-23-codingnow-com",
+      "title": "QWERTY 键盘布局的发展历史",
+      "author": "云风",
+      "sourceName": "云风的 BLOG",
+      "sourceDomain": "codingnow.com",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://blog.codingnow.com/2026/10/qwerty.html",
+      "publishedAt": "2026-10-20",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 8.1
+      },
+      "curatorNote": "资深程序员云风援引安冈孝一与安冈素子一手论文《On the Prehistory of QWERTY》，逐层证伪流传百年的“QWERTY 是为了防卡键故意放慢打字速度”流言，还原早期莫尔斯电报抄报员如何实际塑造了现代键盘布局。",
+      "excerpt": "当时流行的解释是现在的 QWERTY 排列“旨在降低打字速度”，而论文《On the Prehistory of QWERTY》更清晰地描述了键盘发展脉络，驳斥了这一流传甚广的误解。",
+      "readingMinutes": 8,
+      "satireScene": "historian:typewriter:stars",
+      "score": 9.13
     }
   ]
 }

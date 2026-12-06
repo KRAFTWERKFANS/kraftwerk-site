@@ -46,18 +46,29 @@ export interface DownvotedPickSample {
 export const BATCH_SCORE_SIZE = 6;
 
 export const STRICT_SCORE_THRESHOLD = 9.0;
-export const DAILY_MAX_PICKS = 80;
+export const DAILY_MAX_PICKS = 90;
 export const PICKS_PER_DOMAIN = 10;
-export const EIGHT_DOMAINS = [
+export const NINE_DOMAINS = [
   'art-music',
   'film',
   'finance',
-  'emerging',
+  'tech',
+  'science',
   'psychology',
   'consciousness',
   'politics',
   'history',
 ] as const;
+
+const NINE_DOMAINS_SET = new Set<string>(NINE_DOMAINS);
+
+export function sanitizeDomain(raw: unknown, fallback: string): string {
+  if (typeof raw === 'string') {
+    const clean = raw.trim().toLowerCase();
+    if (NINE_DOMAINS_SET.has(clean)) return clean;
+  }
+  return NINE_DOMAINS_SET.has(fallback) ? fallback : 'tech';
+}
 
 export function computeWeightedScore(b: ScoreBreakdown): number {
   const raw =
@@ -82,13 +93,13 @@ export function selectTopPicks(
 
 /**
  * Selects top `perDomainMax` (default 10) high-score articles for each of the
- * 8 domains (total up to 80), strictly preferring articles above `threshold` (> 9.0).
+ * 9 domains (total up to 90), strictly preferring articles above `threshold` (> 9.0).
  */
 export function selectTopPicksByDomain(
   scored: ScoredCandidate[],
   threshold = STRICT_SCORE_THRESHOLD,
   perDomainMax = PICKS_PER_DOMAIN,
-  domains: readonly string[] = EIGHT_DOMAINS
+  domains: readonly string[] = NINE_DOMAINS
 ): ScoredCandidate[] {
   const byDomain = new Map<string, ScoredCandidate[]>();
   for (const d of domains) byDomain.set(d, []);
@@ -321,18 +332,23 @@ function buildRubricPrompt(
     '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
     '- interdisciplinary (15%, 可读性): clarity, narrative accessibility, and reader flow across domains (penalize overly dense jargon to 7.6–8.6).',
     '- longevity (15%, 时效): timeliness & topical immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
+    'DOMAIN CLASSIFICATION RULES (MANDATORY — choose exact 1 of the 9 domains: art-music | film | finance | tech | science | psychology | consciousness | politics | history):',
+    '  * HARD BOUNDARY — psychology vs consciousness: 讲机制的放心理学 (psychology: 认知偏差、行为机制、实验心理、记忆决策、神经行为学与社会心理机制); 讲“是什么”的放意识 (consciousness: 主观体验、感质 qualia、心身问题、意识本体论、自我本质与现象学追问).',
+    '  * BOUNDARY — tech vs science: AI/软件工程/计算架构/产品生态/技术趋势放 tech; 基础物理/生命科学/数学/天体生物/科研方法论与科学史放 science.',
+    '  * POSITIONING — finance: 仅限商业模式、金融制度、清算架构、经济史与产业政策，坚决拒绝炒股行情、个股荐股与短期价格波动噪音。',
+    '  * Cross-domain general longform magazines (The Point, n+1, Harper\'s, Aeon, etc.) MUST be routed by each article\'s actual subject matter rather than source default.',
     calibHint,
     'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" choosing the most witty, absurdly fitting combination from:',
     '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
     '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
     '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON object with keys:',
-    '{ "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" }',
+    '{ "domain": "one of the 9 domain IDs", "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" }',
     '',
     `Title: ${article.title}`,
     `Author: ${article.author}`,
     `Source: ${article.sourceName} (${article.url})`,
-    `Domain: ${article.domain}`,
+    `Suggested Domain: ${article.domain}`,
     `Published: ${article.publishedAt}`,
     '',
     'Article text (truncated for evaluation):',
@@ -353,7 +369,7 @@ export function buildBatchRubricPrompt(
         `Title: ${article.title}`,
         `Author: ${article.author}`,
         `Source: ${article.sourceName} (${article.url})`,
-        `Domain: ${article.domain}`,
+        `Suggested Domain: ${article.domain}`,
         `Published: ${article.publishedAt}`,
         `Text:\n${(article.text || '').slice(0, perArticleLimit)}`,
       ].join('\n')
@@ -375,13 +391,18 @@ export function buildBatchRubricPrompt(
     '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
     '- interdisciplinary (15%, 可读性): narrative accessibility and reader flow (dense academic/technical prose scores 7.6–8.6).',
     '- longevity (15%, 时效): timeliness & immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
+    'DOMAIN CLASSIFICATION RULES (MANDATORY — choose exact 1 of the 9 domains: art-music | film | finance | tech | science | psychology | consciousness | politics | history):',
+    '  * HARD BOUNDARY — psychology vs consciousness: 讲机制的放心理学 (psychology: 认知偏差、行为机制、实验心理、记忆决策、神经行为学与社会心理机制); 讲“是什么”的放意识 (consciousness: 主观体验、感质 qualia、心身问题、意识本体论、自我本质与现象学追问).',
+    '  * BOUNDARY — tech vs science: AI/软件工程/计算架构/产品生态/技术趋势放 tech; 基础物理/生命科学/数学/天体生物/科研方法论与科学史放 science.',
+    '  * POSITIONING — finance: 仅限商业模式、金融制度、清算架构、经济史与产业政策，坚决拒绝炒股行情、个股荐股与短期价格波动噪音。',
+    '  * Cross-domain general longform magazines (The Point, n+1, Harper\'s, Aeon, etc.) MUST be routed by each article\'s actual subject matter rather than source default.',
     calibHint,
     'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" picking the wittiest absurd visual metaphor from:',
     '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
     '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
     '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
     'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON array with one object per article in exact index order:',
-    '[ { "index": 0, "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" } ]',
+    '[ { "index": 0, "domain": "one of the 9 domain IDs", "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" } ]',
     '',
     serialized,
   ].join('\n');
@@ -389,6 +410,7 @@ export function buildBatchRubricPrompt(
 
 interface ParsedBatchItem {
   index?: number;
+  domain?: string;
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
@@ -419,6 +441,7 @@ export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
       const b = (item.breakdown as Record<string, unknown>) || {};
       return {
         index: typeof item.index === 'number' ? item.index : pos,
+        domain: typeof item.domain === 'string' ? item.domain.trim().toLowerCase() : undefined,
         breakdown: {
           originality: clampScore(Number(b.originality || 5)),
           evidence: clampScore(Number(b.evidence || 5)),
@@ -434,6 +457,7 @@ export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
 }
 
 function parseJsonFromLlm(raw: string): {
+  domain?: string;
   breakdown: ScoreBreakdown;
   curatorNote: string;
   excerpt: string;
@@ -451,6 +475,7 @@ function parseJsonFromLlm(raw: string): {
     longevity: clampScore(Number(b.longevity || 5)),
   };
   return {
+    domain: typeof parsed.domain === 'string' ? parsed.domain.trim().toLowerCase() : undefined,
     breakdown,
     curatorNote: String(parsed.curatorNote || '').slice(0, 260),
     excerpt: String(parsed.excerpt || '').slice(0, 240),
@@ -558,8 +583,9 @@ export async function scoreArticle(
   const parsed = parseJsonFromLlm(rawText);
   const score = computeWeightedScore(parsed.breakdown);
 
+  const resolvedDomain = sanitizeDomain(parsed.domain, article.domain);
   return {
-    candidate: article,
+    candidate: { ...article, domain: resolvedDomain },
     score,
     breakdown: parsed.breakdown,
     curatorNote: parsed.curatorNote,
@@ -631,8 +657,9 @@ export async function scoreArticlesBatch(
         const { effectiveWords } = countContentUnits(article.text || '');
         const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
         const score = computeWeightedScore(parsed.breakdown);
+        const resolvedDomain = sanitizeDomain(parsed.domain, article.domain);
         scored.push({
-          candidate: article,
+          candidate: { ...article, domain: resolvedDomain },
           score,
           breakdown: parsed.breakdown,
           curatorNote: parsed.curatorNote,

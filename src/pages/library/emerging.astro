@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site';
+---
+
+<BaseLayout
+  title={`新事物板块已升级拆分为「科技」与「科学」 — ${SITE.name}`}
+  description="原「新事物 (emerging)」板块已正式升级拆分为「科技 (tech)」与「科学 (science)」，正在为您自动前往科技板块。"
+  canonicalPath="/library/tech/"
+  showHistoryRail={false}
+>
+  <meta slot="head" http-equiv="refresh" content="0;url=/library/tech/" />
+  <div class="lw-feed-column">
+    <section class="lw-section">
+      <div class="lw-article-paper">
+        <h1 class="lw-article-title">板块已升级：新事物 → 科技 &amp; 科学</h1>
+        <p class="secondary" style="line-height: 1.7;">
+          原「新事物 (<code>emerging</code>)」板块现已正式拆分为两个独立板块，正在为您自动跳转至「科技」板块：
+        </p>
+        <div class="lw-filter-bar" style="margin-top: 1rem;">
+          <a class="lw-pill" href="/library/tech/" aria-pressed="true" style="text-decoration: none;">
+            04 科技 · Tech →
+          </a>
+          <a class="lw-pill" href="/library/science/" style="text-decoration: none;">
+            05 科学 · Science →
+          </a>
+          <a class="lw-pill" href="/library/" style="text-decoration: none;">
+            全部九大板块文库
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script is:inline>
+    try {
+      window.location.replace('/library/tech/');
+    } catch (e) {}
+  </script>
+</BaseLayout>

@@ -11,7 +11,7 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
 
 <BaseLayout
   title={`关于与评分标准 — ${SITE.name}`}
-  description={`${SITE.name} (${SITE.domain}) 站点宣言、10 分制 5 维加权评分标准与八大板块全天候持续精选文库说明。`}
+  description={`${SITE.name} (${SITE.domain}) 站点宣言、10 分制 5 维加权评分标准与九大板块全天候持续精选文库说明。`}
 >
   <div class="lw-feed-column">
     <article class="lw-article-paper">
@@ -23,7 +23,7 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
         </div>
         <h1 class="lw-article-title">关于与评分标准</h1>
         <p class="lw-article-summary">
-          一个拒绝信息流噪音、回归经典书籍排版的个人写作空间，以及一座横跨世界一流主流深度媒体与独立博客、后台全时段持续挖掘并优胜劣汰的八大板块精选文库。
+          一个拒绝信息流噪音、回归经典书籍排版的个人写作空间，以及一座横跨世界一流主流深度媒体与独立博客、后台全时段持续挖掘并优胜劣汰的九大板块精选文库。
         </p>
       </header>
 
@@ -34,7 +34,7 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
         </p>
         <ul>
           <li><strong>个人长文写作</strong>：以纯文本 Markdown 存档，专注书籍感长文阅读体验、粘性章节目录与宽屏旁注。</li>
-          <li><strong>八大板块持续精选文库</strong>：不设僵化的固定日更配额，由后台引擎全时段自动巡检主流深度媒体与独立博客信源池；只有发现库中尚不存在、且 5 维加权分严格 &gt; 9.0/10 并优于该板块当前入库门槛的更佳长文时，才自动追加收录。</li>
+          <li><strong>九大板块持续精选文库</strong>：不设僵化的固定日更配额，由后台引擎全时段自动巡检主流深度媒体与独立博客信源池；只有发现库中尚不存在、且 5 维加权分严格 &gt; 9.0/10 并优于该板块当前入库门槛的更佳长文时，才自动追加收录。</li>
         </ul>
 
         <h2 id="rubric">10 分制 5 维加权评分标准（仅 &gt; 9.0 且优中选优入库）</h2>
@@ -66,8 +66,16 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
 
         <h2>实测验证的中英文精选信源库（{seedData.totalSources} 个存活信源）</h2>
         <p>
-          当前信源库均匀覆盖 8 大板块，涵盖 <strong>{seedData.tierDistribution.mainstream} 个主流深度媒体与思想刊物</strong>及 <strong>{seedData.tierDistribution.indie} 个独立博客</strong>（其中包含 <strong>{seedData.langDistribution?.zh ?? 18} 个高质量中文原创深度信源</strong>与 {seedData.langDistribution?.en ?? 116} 个英文信源），全部经过实时 HTTP 200 可达性验证。
+          当前信源库均匀覆盖 9 大板块，涵盖 <strong>{seedData.tierDistribution.mainstream} 个主流深度媒体与思想刊物</strong>及 <strong>{seedData.tierDistribution.indie} 个独立博客</strong>（其中包含 <strong>{seedData.langDistribution?.zh ?? 18} 个高质量中文原创深度信源</strong>与 {seedData.langDistribution?.en ?? 116} 个英文信源），全部经过实时 HTTP 200 可达性验证。
         </p>
+        <p>
+          <strong>核心分类硬界线（公开透明）</strong>：
+        </p>
+        <ul>
+          <li><strong>心理学（<code>psychology</code>）vs 意识（<code>consciousness</code>）</strong>：<strong>讲机制的放心理学，讲“是什么”的放意识</strong>——认知偏差、行为机制、实验心理、记忆决策与神经行为学归入心理学；主观体验、感质（Qualia）、心身问题、意识本体论与现象学追问归入意识。</li>
+          <li><strong>科技（<code>tech</code>）vs 科学（<code>science</code>）</strong>：AI 工程、软件架构、产品生态与技术趋势归入科技；基础物理、生命科学、数学前沿与科研方法论归入科学。</li>
+          <li><strong>金融（<code>finance</code>）定位</strong>：严格聚焦商业模式、金融制度、清算基础设施、经济史与产业结构，坚决排除短期炒股行情与 K 线噪音。</li>
+        </ul>
 
         <table>
           <thead>
@@ -110,7 +118,7 @@ const domainTierDist: Record<string, { mainstream: number; indie: number }> =
 
         <h2 id="feeds">订阅说明（静默独立订阅源）</h2>
         <p>
-          为保持导航克制，订阅入口不在顶栏与侧栏展示。若你使用阅读器订阅，可直接使用全站或 8 大板块独立 RSS 2.0 地址：
+          为保持导航克制，订阅入口不在顶栏与侧栏展示。若你使用阅读器订阅，可直接使用全站或 9 大板块独立 RSS 2.0 地址：
         </p>
         <ul>
           <li>全站个人写作：<a href="/rss.xml"><code>/rss.xml</code></a></li>

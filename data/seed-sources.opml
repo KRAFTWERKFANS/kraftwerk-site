@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
   <head>
-    <title>智站-Be wise up (kraftwerk.site) — Verified Curated RSS Sources (134)</title>
-    <dateCreated>Sun, 06 Dec 2026 00:00:00 GMT</dateCreated>
+    <title>智站-Be wise up (kraftwerk.site) — 9-Domain Verified Deep Media &amp; Independent Blog Seed Sources</title>
+    <dateCreated>Sun, 06 Dec 2026 11:57:50 GMT</dateCreated>
   </head>
   <body>
-    <outline text="艺术音乐 (Art &amp; Music)" title="艺术音乐">
+    <outline text="艺术音乐 (Art &amp; Music)" title="艺术音乐 (Art &amp; Music)">
       <outline type="rss" text="Pitchfork — Features" title="Pitchfork — Features" xmlUrl="https://pitchfork.com/feed/feed-features/rss" htmlUrl="https://pitchfork.com/features/" />
       <outline type="rss" text="Pitchfork — Album Reviews" title="Pitchfork — Album Reviews" xmlUrl="https://pitchfork.com/feed/feed-album-reviews/rss" htmlUrl="https://pitchfork.com/reviews/albums/" />
       <outline type="rss" text="NPR Music" title="NPR Music" xmlUrl="https://feeds.npr.org/1039/rss.xml" htmlUrl="https://www.npr.org/music/" />
@@ -24,8 +24,13 @@
       <outline type="rss" text="Austin Kleon" title="Austin Kleon" xmlUrl="https://austinkleon.com/feed/" htmlUrl="https://austinkleon.com/" />
       <outline type="rss" text="机核 GCORES" title="机核 GCORES" xmlUrl="https://www.gcores.com/rss" htmlUrl="https://www.gcores.com/" />
       <outline type="rss" text="且听书吟" title="且听书吟" xmlUrl="https://yufan.me/feed/" htmlUrl="https://yufan.me/" />
+      <outline type="rss" text="Artforum" title="Artforum" xmlUrl="https://www.artforum.com/feed/" htmlUrl="https://www.artforum.com" />
+      <outline type="rss" text="The Rest Is Noise" title="The Rest Is Noise" xmlUrl="https://therestisnoise.com/feed/" htmlUrl="https://therestisnoise.com" />
+      <outline type="rss" text="n+1" title="n+1" xmlUrl="https://www.nplusonemag.com/feed/" htmlUrl="https://www.nplusonemag.com" />
+      <outline type="rss" text="触乐" title="触乐" xmlUrl="https://www.chuapp.com/feed" htmlUrl="https://www.chuapp.com" />
+      <outline type="rss" text="游研社" title="游研社" xmlUrl="https://www.yystv.cn/rss/feed" htmlUrl="https://www.yystv.cn" />
     </outline>
-    <outline text="电影 (Film)" title="电影">
+    <outline text="电影 (Film)" title="电影 (Film)">
       <outline type="rss" text="Film Comment" title="Film Comment" xmlUrl="https://www.filmcomment.com/feed/" htmlUrl="https://www.filmcomment.com/" />
       <outline type="rss" text="IndieWire" title="IndieWire" xmlUrl="https://www.indiewire.com/feed/" htmlUrl="https://www.indiewire.com/" />
       <outline type="rss" text="Variety — Film" title="Variety — Film" xmlUrl="https://variety.com/v/film/feed/" htmlUrl="https://variety.com/v/film/" />
@@ -41,8 +46,9 @@
       <outline type="rss" text="Crooked Marquee" title="Crooked Marquee" xmlUrl="https://crookedmarquee.com/feed/" htmlUrl="https://crookedmarquee.com/" />
       <outline type="rss" text="Classic Film &amp; TV Cafe" title="Classic Film &amp; TV Cafe" xmlUrl="https://www.classicfilmtvcafe.com/feeds/posts/default" htmlUrl="https://www.classicfilmtvcafe.com/" />
       <outline type="rss" text="Cinephilia 迷影" title="Cinephilia 迷影" xmlUrl="https://cinephilia.net/feed/" htmlUrl="https://cinephilia.net/" />
+      <outline type="rss" text="Sight and Sound / BFI" title="Sight and Sound / BFI" xmlUrl="https://www.bfi.org.uk/rss-feed" htmlUrl="https://www.bfi.org.uk/sight-and-sound" />
     </outline>
-    <outline text="金融 (Finance)" title="金融">
+    <outline text="金融 (Finance)" title="金融 (Finance)">
       <outline type="rss" text="The Wall Street Journal — Markets" title="The Wall Street Journal — Markets" xmlUrl="https://feeds.content.dowjones.io/public/rss/RSSMarketsMain" htmlUrl="https://www.wsj.com/finance" />
       <outline type="rss" text="Liberty Street Economics (NY Fed)" title="Liberty Street Economics (NY Fed)" xmlUrl="https://libertystreeteconomics.newyorkfed.org/feed/" htmlUrl="https://libertystreeteconomics.newyorkfed.org/" />
       <outline type="rss" text="Federal Reserve — FEDS Notes" title="Federal Reserve — FEDS Notes" xmlUrl="https://www.federalreserve.gov/feeds/feds_notes.xml" htmlUrl="https://www.federalreserve.gov/econres/notes/feds-notes/default.htm" />
@@ -61,18 +67,20 @@
       <outline type="rss" text="BIG by Matt Stoller" title="BIG by Matt Stoller" xmlUrl="https://www.thebignewsletter.com/feed" htmlUrl="https://www.thebignewsletter.com/" />
       <outline type="rss" text="声东击西 (声动活泼)" title="声东击西 (声动活泼)" xmlUrl="https://etw.fm/rss" htmlUrl="https://etw.fm/" />
       <outline type="rss" text="经济观察网" title="经济观察网" xmlUrl="https://www.eeo.com.cn/rss.xml" htmlUrl="https://www.eeo.com.cn/" />
+      <outline type="rss" text="Apricitas Economics" title="Apricitas Economics" xmlUrl="https://www.apricitas.io/feed" htmlUrl="https://www.apricitas.io" />
+      <outline type="rss" text="The Grumpy Economist" title="The Grumpy Economist" xmlUrl="https://www.grumpy-economist.com/feed" htmlUrl="https://www.grumpy-economist.com" />
+      <outline type="rss" text="BIS Working Papers" title="BIS Working Papers" xmlUrl="https://www.bis.org/doclist/wppubls.rss" htmlUrl="https://www.bis.org/wpapers/" />
+      <outline type="rss" text="NBER New Working Papers" title="NBER New Working Papers" xmlUrl="https://back.nber.org/rss/new.xml" htmlUrl="https://www.nber.org/papers" />
+      <outline type="rss" text="Not Boring" title="Not Boring" xmlUrl="https://www.notboring.co/feed" htmlUrl="https://www.notboring.co" />
+      <outline type="rss" text="BMPI" title="BMPI" xmlUrl="https://www.bmpi.dev/index.xml" htmlUrl="https://www.bmpi.dev" />
     </outline>
-    <outline text="新事物 (Emerging &amp; Ideas)" title="新事物">
-      <outline type="rss" text="Quanta Magazine" title="Quanta Magazine" xmlUrl="https://www.quantamagazine.org/feed/" htmlUrl="https://www.quantamagazine.org/" />
-      <outline type="rss" text="Works in Progress" title="Works in Progress" xmlUrl="https://www.worksinprogress.news/feed" htmlUrl="https://www.worksinprogress.news/" />
+    <outline text="科技 (Tech)" title="科技 (Tech)">
       <outline type="rss" text="MIT Technology Review" title="MIT Technology Review" xmlUrl="https://www.technologyreview.com/feed/" htmlUrl="https://www.technologyreview.com/" />
       <outline type="rss" text="Ars Technica" title="Ars Technica" xmlUrl="https://feeds.arstechnica.com/arstechnica/index" htmlUrl="https://arstechnica.com/" />
-      <outline type="rss" text="Asimov Press" title="Asimov Press" xmlUrl="https://www.asimov.press/feed" htmlUrl="https://www.asimov.press/" />
-      <outline type="rss" text="Asterisk Magazine" title="Asterisk Magazine" xmlUrl="https://asteriskmag.com/feed" htmlUrl="https://asteriskmag.com/" />
       <outline type="rss" text="IEEE Spectrum" title="IEEE Spectrum" xmlUrl="https://spectrum.ieee.org/feeds/feed.rss" htmlUrl="https://spectrum.ieee.org/" />
       <outline type="rss" text="The New Atlantis" title="The New Atlantis" xmlUrl="https://www.thenewatlantis.com/feed" htmlUrl="https://www.thenewatlantis.com/" />
       <outline type="rss" text="WIRED" title="WIRED" xmlUrl="https://www.wired.com/feed/rss" htmlUrl="https://www.wired.com/" />
-      <outline type="rss" text="Simon Willison's Weblog" title="Simon Willison's Weblog" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net/" />
+      <outline type="rss" text="Simon Willison&apos;s Weblog" title="Simon Willison&apos;s Weblog" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net/" />
       <outline type="rss" text="Construction Physics" title="Construction Physics" xmlUrl="https://www.construction-physics.com/feed" htmlUrl="https://www.construction-physics.com/" />
       <outline type="rss" text="Escaping Flatland" title="Escaping Flatland" xmlUrl="https://www.henrikkarlsson.xyz/feed" htmlUrl="https://www.henrikkarlsson.xyz/" />
       <outline type="rss" text="Robin Sloan" title="Robin Sloan" xmlUrl="https://www.robinsloan.com/feed.xml" htmlUrl="https://www.robinsloan.com/" />
@@ -82,8 +90,27 @@
       <outline type="rss" text="Reorx’s Forge" title="Reorx’s Forge" xmlUrl="https://reorx.com/feed.xml" htmlUrl="https://reorx.com/" />
       <outline type="rss" text="宝玉的分享" title="宝玉的分享" xmlUrl="https://baoyu.io/feed.xml" htmlUrl="https://baoyu.io/" />
       <outline type="rss" text="Xuanwo’s Blog" title="Xuanwo’s Blog" xmlUrl="https://xuanwo.io/index.xml" htmlUrl="https://xuanwo.io/" />
+      <outline type="rss" text="Stratechery" title="Stratechery" xmlUrl="https://stratechery.com/feed/" htmlUrl="https://stratechery.com" />
+      <outline type="rss" text="云风的 BLOG" title="云风的 BLOG" xmlUrl="https://blog.codingnow.com/atom.xml" htmlUrl="https://blog.codingnow.com" />
+      <outline type="rss" text="Tw93 潮流周刊" title="Tw93 潮流周刊" xmlUrl="https://tw93.fun/feed.xml" htmlUrl="https://tw93.fun" />
     </outline>
-    <outline text="心理学 (Psychology)" title="心理学">
+    <outline text="科学 (Science)" title="科学 (Science)">
+      <outline type="rss" text="Quanta Magazine" title="Quanta Magazine" xmlUrl="https://www.quantamagazine.org/feed/" htmlUrl="https://www.quantamagazine.org/" />
+      <outline type="rss" text="Works in Progress" title="Works in Progress" xmlUrl="https://www.worksinprogress.news/feed" htmlUrl="https://www.worksinprogress.news/" />
+      <outline type="rss" text="Asimov Press" title="Asimov Press" xmlUrl="https://www.asimov.press/feed" htmlUrl="https://www.asimov.press/" />
+      <outline type="rss" text="Asterisk Magazine" title="Asterisk Magazine" xmlUrl="https://asteriskmag.com/feed" htmlUrl="https://asteriskmag.com/" />
+      <outline type="rss" text="科学空间 (苏剑林)" title="科学空间 (苏剑林)" xmlUrl="https://kexue.fm/feed" htmlUrl="https://kexue.fm/" />
+      <outline type="rss" text="泛科学 PanSci" title="泛科学 PanSci" xmlUrl="https://pansci.asia/feed" htmlUrl="https://pansci.asia/" />
+      <outline type="rss" text="Undark Magazine" title="Undark Magazine" xmlUrl="https://undark.org/feed/" htmlUrl="https://undark.org" />
+      <outline type="rss" text="Sapiens" title="Sapiens" xmlUrl="https://www.sapiens.org/feed/" htmlUrl="https://www.sapiens.org" />
+      <outline type="rss" text="What&apos;s new (Terence Tao)" title="What&apos;s new (Terence Tao)" xmlUrl="https://terrytao.wordpress.com/feed/" htmlUrl="https://terrytao.wordpress.com" />
+      <outline type="rss" text="Shtetl-Optimized" title="Shtetl-Optimized" xmlUrl="https://scottaaronson.blog/?feed=rss2" htmlUrl="https://scottaaronson.blog" />
+      <outline type="rss" text="Azimuth" title="Azimuth" xmlUrl="https://johncarlosbaez.wordpress.com/feed/" htmlUrl="https://johncarlosbaez.wordpress.com" />
+      <outline type="rss" text="Not Even Wrong" title="Not Even Wrong" xmlUrl="https://www.math.columbia.edu/~woit/wordpress/?feed=rss2" htmlUrl="https://www.math.columbia.edu/~woit/wordpress/" />
+      <outline type="rss" text="Seeds of Science" title="Seeds of Science" xmlUrl="https://www.theseedsofscience.pub/feed" htmlUrl="https://www.theseedsofscience.pub" />
+      <outline type="rss" text="卢昌海个人主页" title="卢昌海个人主页" xmlUrl="https://www.changhai.org/feed.xml" htmlUrl="https://www.changhai.org" />
+    </outline>
+    <outline text="心理学 (Psychology)" title="心理学 (Psychology)">
       <outline type="rss" text="Psyche (Aeon)" title="Psyche (Aeon)" xmlUrl="https://psyche.co/feed.rss" htmlUrl="https://psyche.co/" />
       <outline type="rss" text="Nautilus" title="Nautilus" xmlUrl="https://nautil.us/feed" htmlUrl="https://nautil.us/" />
       <outline type="rss" text="Knowable Magazine" title="Knowable Magazine" xmlUrl="https://knowablemagazine.org/rss" htmlUrl="https://knowablemagazine.org/" />
@@ -101,7 +128,7 @@
       <outline type="rss" text="于淼的独立博客" title="于淼的独立博客" xmlUrl="https://yufree.cn/cn/index.xml" htmlUrl="https://yufree.cn/cn/" />
       <outline type="rss" text="谢益辉的中文博客" title="谢益辉的中文博客" xmlUrl="https://yihui.org/cn/index.xml" htmlUrl="https://yihui.org/cn/" />
     </outline>
-    <outline text="意识 (Consciousness)" title="意识">
+    <outline text="意识 (Consciousness)" title="意识 (Consciousness)">
       <outline type="rss" text="Aeon" title="Aeon" xmlUrl="https://aeon.co/feed.rss" htmlUrl="https://aeon.co/" />
       <outline type="rss" text="Philosophy Now" title="Philosophy Now" xmlUrl="https://philosophynow.org/rss" htmlUrl="https://philosophynow.org/" />
       <outline type="rss" text="3 Quarks Daily" title="3 Quarks Daily" xmlUrl="https://3quarksdaily.com/feed" htmlUrl="https://3quarksdaily.com/" />
@@ -114,10 +141,9 @@
       <outline type="rss" text="Daily Nous" title="Daily Nous" xmlUrl="https://dailynous.com/feed/" htmlUrl="https://dailynous.com/" />
       <outline type="rss" text="Conscience and Consciousness" title="Conscience and Consciousness" xmlUrl="https://conscienceandconsciousness.com/feed/" htmlUrl="https://conscienceandconsciousness.com/" />
       <outline type="rss" text="Blog of the APA" title="Blog of the APA" xmlUrl="https://blog.apaonline.org/feed/" htmlUrl="https://blog.apaonline.org/" />
-      <outline type="rss" text="科学空间 (苏剑林)" title="科学空间 (苏剑林)" xmlUrl="https://kexue.fm/feed" htmlUrl="https://kexue.fm/" />
-      <outline type="rss" text="泛科学 PanSci" title="泛科学 PanSci" xmlUrl="https://pansci.asia/feed" htmlUrl="https://pansci.asia/" />
+      <outline type="rss" text="The Point Magazine" title="The Point Magazine" xmlUrl="https://thepointmag.com/feed/" htmlUrl="https://thepointmag.com" />
     </outline>
-    <outline text="政治 (Politics)" title="政治">
+    <outline text="政治 (Politics)" title="政治 (Politics)">
       <outline type="rss" text="ProPublica" title="ProPublica" xmlUrl="https://www.propublica.org/feeds/propublica/main" htmlUrl="https://www.propublica.org/" />
       <outline type="rss" text="RAND Corporation — Commentary" title="RAND Corporation — Commentary" xmlUrl="https://www.rand.org/pubs/commentary.xml" htmlUrl="https://www.rand.org/pubs/commentary.html" />
       <outline type="rss" text="American Affairs" title="American Affairs" xmlUrl="https://americanaffairsjournal.org/feed/" htmlUrl="https://americanaffairsjournal.org/" />
@@ -126,21 +152,21 @@
       <outline type="rss" text="Niskanen Center" title="Niskanen Center" xmlUrl="https://www.niskanencenter.org/feed/" htmlUrl="https://www.niskanencenter.org/" />
       <outline type="rss" text="Responsible Statecraft" title="Responsible Statecraft" xmlUrl="https://responsiblestatecraft.org/feeds/feed.rss" htmlUrl="https://responsiblestatecraft.org/" />
       <outline type="rss" text="Slow Boring" title="Slow Boring" xmlUrl="https://www.slowboring.com/feed" htmlUrl="https://www.slowboring.com/" />
-      <outline type="rss" text="The Scholar's Stage" title="The Scholar's Stage" xmlUrl="https://scholars-stage.org/feed/" htmlUrl="https://scholars-stage.org/" />
+      <outline type="rss" text="The Scholar&apos;s Stage" title="The Scholar&apos;s Stage" xmlUrl="https://scholars-stage.org/feed/" htmlUrl="https://scholars-stage.org/" />
       <outline type="rss" text="Programmable Mutter" title="Programmable Mutter" xmlUrl="https://www.programmablemutter.com/feed" htmlUrl="https://www.programmablemutter.com/" />
       <outline type="rss" text="Crooked Timber" title="Crooked Timber" xmlUrl="https://crookedtimber.org/feed/" htmlUrl="https://crookedtimber.org/" />
       <outline type="rss" text="Overcoming Bias" title="Overcoming Bias" xmlUrl="https://www.overcomingbias.com/feed" htmlUrl="https://www.overcomingbias.com/" />
       <outline type="rss" text="Duck of Minerva" title="Duck of Minerva" xmlUrl="https://www.duckofminerva.com/feed" htmlUrl="https://www.duckofminerva.com/" />
       <outline type="rss" text="Persuasion" title="Persuasion" xmlUrl="https://www.persuasion.community/feed" htmlUrl="https://www.persuasion.community/" />
       <outline type="rss" text="The UnPopulist" title="The UnPopulist" xmlUrl="https://www.theunpopulist.net/feed" htmlUrl="https://www.theunpopulist.net/" />
-      <outline type="rss" text="People's Policy Project" title="People's Policy Project" xmlUrl="https://www.peoplespolicyproject.org/feed/" htmlUrl="https://www.peoplespolicyproject.org/" />
+      <outline type="rss" text="People&apos;s Policy Project" title="People&apos;s Policy Project" xmlUrl="https://www.peoplespolicyproject.org/feed/" htmlUrl="https://www.peoplespolicyproject.org/" />
       <outline type="rss" text="Owen’s Blog" title="Owen’s Blog" xmlUrl="https://www.owenyoung.com/atom.xml" htmlUrl="https://www.owenyoung.com/" />
     </outline>
-    <outline text="历史 (History)" title="历史">
+    <outline text="历史 (History)" title="历史 (History)">
       <outline type="rss" text="History Today" title="History Today" xmlUrl="https://www.historytoday.com/feed/rss.xml" htmlUrl="https://www.historytoday.com/" />
       <outline type="rss" text="Smithsonian Magazine — History" title="Smithsonian Magazine — History" xmlUrl="https://www.smithsonianmag.com/rss/history/" htmlUrl="https://www.smithsonianmag.com/history/" />
       <outline type="rss" text="History Workshop" title="History Workshop" xmlUrl="https://www.historyworkshop.org.uk/feed/" htmlUrl="https://www.historyworkshop.org.uk/" />
-      <outline type="rss" text="Lapham's Quarterly" title="Lapham's Quarterly" xmlUrl="https://www.laphamsquarterly.org/rss.xml" htmlUrl="https://www.laphamsquarterly.org/" />
+      <outline type="rss" text="Lapham&apos;s Quarterly" title="Lapham&apos;s Quarterly" xmlUrl="https://www.laphamsquarterly.org/rss.xml" htmlUrl="https://www.laphamsquarterly.org/" />
       <outline type="rss" text="Medievalists.net" title="Medievalists.net" xmlUrl="https://www.medievalists.net/feed/" htmlUrl="https://www.medievalists.net/" />
       <outline type="rss" text="World History Encyclopedia" title="World History Encyclopedia" xmlUrl="https://www.worldhistory.org/rss/" htmlUrl="https://www.worldhistory.org/" />
       <outline type="rss" text="Atlas Obscura" title="Atlas Obscura" xmlUrl="https://www.atlasobscura.com/feeds/latest" htmlUrl="https://www.atlasobscura.com/" />
@@ -149,11 +175,12 @@
       <outline type="rss" text="Age of Invention" title="Age of Invention" xmlUrl="https://www.ageofinvention.xyz/feed" htmlUrl="https://www.ageofinvention.xyz/" />
       <outline type="rss" text="Ex Urbe" title="Ex Urbe" xmlUrl="https://www.exurbe.com/feed/" htmlUrl="https://www.exurbe.com/" />
       <outline type="rss" text="Sententiae Antiquae" title="Sententiae Antiquae" xmlUrl="https://sententiaeantiquae.com/feed/" htmlUrl="https://sententiaeantiquae.com/" />
-      <outline type="rss" text="Mr. and Mrs. Psmith's Bookshelf" title="Mr. and Mrs. Psmith's Bookshelf" xmlUrl="https://www.thepsmiths.com/feed" htmlUrl="https://www.thepsmiths.com/" />
+      <outline type="rss" text="Mr. and Mrs. Psmith&apos;s Bookshelf" title="Mr. and Mrs. Psmith&apos;s Bookshelf" xmlUrl="https://www.thepsmiths.com/feed" htmlUrl="https://www.thepsmiths.com/" />
       <outline type="rss" text="The Junto" title="The Junto" xmlUrl="https://earlyamericanists.com/feed/" htmlUrl="https://earlyamericanists.com/" />
       <outline type="rss" text="The Ruffian" title="The Ruffian" xmlUrl="https://www.ian-leslie.com/feed" htmlUrl="https://www.ian-leslie.com/" />
       <outline type="rss" text="故事FM" title="故事FM" xmlUrl="https://storyfm.cn/feed/episodes" htmlUrl="https://storyfm.cn/" />
       <outline type="rss" text="BYVoid (郭家宝)" title="BYVoid (郭家宝)" xmlUrl="https://byvoid.com/zhs/feed.xml" htmlUrl="https://byvoid.com/zhs/" />
+      <outline type="rss" text="Harper&apos;s Magazine" title="Harper&apos;s Magazine" xmlUrl="https://harpers.org/feed/" htmlUrl="https://harpers.org" />
     </outline>
   </body>
 </opml>

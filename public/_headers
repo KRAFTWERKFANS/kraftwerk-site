@@ -9,6 +9,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
+/avatars/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 /mural/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

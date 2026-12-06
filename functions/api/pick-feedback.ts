@@ -10,7 +10,8 @@ const ALLOWED_DOMAINS = new Set([
   'art-music',
   'film',
   'finance',
-  'emerging',
+  'tech',
+  'science',
   'psychology',
   'consciousness',
   'politics',
@@ -78,7 +79,8 @@ export async function handlePickFeedbackPost(
   if (!title || title.length < 2) {
     return jsonNoStore({ ok: false, error: '缺少文章标题 title。' }, 400);
   }
-  const domain = ALLOWED_DOMAINS.has(rawDomain) ? rawDomain : 'emerging';
+  const normalizedDomain = rawDomain === 'emerging' || rawDomain === 'new-things' ? 'tech' : rawDomain;
+  const domain = ALLOWED_DOMAINS.has(normalizedDomain) ? normalizedDomain : 'tech';
 
   const result = await recordPickDownvote(env.COMMUNITY_KV, {
     id,

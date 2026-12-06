@@ -442,11 +442,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               'art-music': { i: '01', z: '艺术音乐', e: 'Art & Music', b: '#F7ECE6', a: '#A85D44' },
               film: { i: '02', z: '电影', e: 'Film', b: '#F4EAE8', a: '#8E4348' },
               finance: { i: '03', z: '金融', e: 'Finance', b: '#EAF1EC', a: '#3F6A4A' },
-              emerging: { i: '04', z: '新事物', e: 'Emerging', b: '#EBF0F6', a: '#3F6085' },
-              psychology: { i: '05', z: '心理学', e: 'Psychology', b: '#F3ECF6', a: '#6F5284' },
-              consciousness: { i: '06', z: '意识', e: 'Consciousness', b: '#EBF3F2', a: '#3B6F6C' },
-              politics: { i: '07', z: '政治', e: 'Politics', b: '#F5EFE5', a: '#8B683B' },
-              history: { i: '08', z: '历史', e: 'History', b: '#F4ECE2', a: '#7D5A3C' }
+              tech: { i: '04', z: '科技', e: 'Tech', b: '#EBF0F6', a: '#3F6085' },
+              science: { i: '05', z: '科学', e: 'Science', b: '#E8F3F5', a: '#2D6872' },
+              psychology: { i: '06', z: '心理学', e: 'Psychology', b: '#F3ECF6', a: '#6F5284' },
+              consciousness: { i: '07', z: '意识', e: 'Consciousness', b: '#EBF3F2', a: '#3B6F6C' },
+              politics: { i: '08', z: '政治', e: 'Politics', b: '#F5EFE5', a: '#8B683B' },
+              history: { i: '09', z: '历史', e: 'History', b: '#F4ECE2', a: '#7D5A3C' }
             };
 
             function escHtml(str) {
@@ -459,7 +460,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
 
             function normalizeDomain(d) {
-              return d === 'new-things' ? 'emerging' : d;
+              return (d === 'new-things' || d === 'emerging') ? 'tech' : d;
             }
 
             function scaleDimPct(val) {
@@ -1084,7 +1085,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             try {
               var rawDomain = new URLSearchParams(window.location.search).get('domain');
-              var qDomain = rawDomain === 'new-things' ? 'emerging' : rawDomain;
+              var qDomain = (rawDomain === 'new-things' || rawDomain === 'emerging') ? 'tech' : rawDomain;
               if (qDomain && domainPills.length) {
                 var targetBtn = document.querySelector('[data-domain-filter="' + qDomain + '"]');
                 if (targetBtn) {
@@ -1304,7 +1305,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
 
             var PREVIEW_ACCENTS = {
-              'art-music': '#A85D44', film: '#8E4348', finance: '#3F6A4A', emerging: '#3F6085',
+              'art-music': '#A85D44', film: '#8E4348', finance: '#3F6A4A', tech: '#3F6085', science: '#2D6872',
               psychology: '#6F5284', consciousness: '#3B6F6C', politics: '#8B683B', history: '#7D5A3C', writing: '#426C46'
             };
 
@@ -1481,16 +1482,17 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               try { data = JSON.parse(raw); } catch (e) { return; }
 
               if (data.k === 'p') {
-                var domId = triggerEl.getAttribute('data-pick-domain') || 'emerging';
+                var domId = triggerEl.getAttribute('data-pick-domain') || 'tech';
                 var domMeta = {
                   'art-music': ['01', '艺术音乐', 'Art & Music'],
                   film: ['02', '电影', 'Film'],
                   finance: ['03', '金融', 'Finance'],
-                  emerging: ['04', '新事物', 'Emerging'],
-                  psychology: ['05', '心理学', 'Psychology'],
-                  consciousness: ['06', '意识', 'Consciousness'],
-                  politics: ['07', '政治', 'Politics'],
-                  history: ['08', '历史', 'History'],
+                  tech: ['04', '科技', 'Tech'],
+                  science: ['05', '科学', 'Science'],
+                  psychology: ['06', '心理学', 'Psychology'],
+                  consciousness: ['07', '意识', 'Consciousness'],
+                  politics: ['08', '政治', 'Politics'],
+                  history: ['09', '历史', 'History'],
                 }[domId] || ['00', domId, domId];
                 var tierVal = triggerEl.getAttribute('data-pick-tier') === 'mainstream' ? 'mainstream' : 'indie';
                 var metaSpans = triggerEl.querySelectorAll('.kw-card-author span, .lw-row-meta span');

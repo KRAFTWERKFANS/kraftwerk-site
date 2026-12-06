@@ -20,7 +20,7 @@ import {
 import {
   BATCH_SCORE_SIZE,
   DAILY_MAX_PICKS,
-  EIGHT_DOMAINS,
+  NINE_DOMAINS,
   PICKS_PER_DOMAIN,
   scoreArticle,
   scoreArticlesBatch,
@@ -156,7 +156,7 @@ export function selectCandidatesWithAdaptiveWindow<T extends { publishedAt: stri
   referenceDateIso: string,
   minCandidates = 100,
   minPerDomain = PICKS_PER_DOMAIN,
-  domains: readonly string[] = EIGHT_DOMAINS
+  domains: readonly string[] = NINE_DOMAINS
 ): { entries: T[]; windowUsed: AdaptiveWindow } {
   const refMs = Date.parse(`${referenceDateIso.slice(0, 10)}T23:59:59Z`) || Date.now();
   const windows: Array<{ label: AdaptiveWindow; maxAgeDays: number }> = [
@@ -199,7 +199,7 @@ export function selectCandidatesWithAdaptiveWindow<T extends { publishedAt: stri
 function balanceByDomain<T extends { domain: string }>(
   entries: readonly T[],
   maxTotal: number,
-  domains: readonly string[] = EIGHT_DOMAINS
+  domains: readonly string[] = NINE_DOMAINS
 ): T[] {
   const buckets = new Map<string, T[]>();
   for (const d of domains) buckets.set(d, []);
@@ -330,7 +330,7 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
 
   const tierDistribution = { mainstream: 0, indie: 0 };
   const domainDistribution: Record<string, number> = {};
-  for (const d of EIGHT_DOMAINS) domainDistribution[d] = 0;
+  for (const d of NINE_DOMAINS) domainDistribution[d] = 0;
   for (const s of selected) {
     const t = s.candidate.tier === 'mainstream' ? 'mainstream' : 'indie';
     tierDistribution[t] += 1;
@@ -340,8 +340,8 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
   const issueJson = {
     date,
     issueNumber: `AUTO ${date}`,
-    editionTitle: `${date} 精选文库 · 八大板块高分编选`,
-    editorialIntro: `本期由 kraftwerk.site 自动策展引擎扫描 ${sourcesToScan.length} 个主流深度媒体与独立博客信源（自适应时间窗：${windowUsed}），初筛评估 ${allScored.length} 篇候选文章，按 8 大板块每板块严选 Top ${picksPerDomain} 篇严格高于 ${threshold.toFixed(1)}/10 的作品，共收录 ${selected.length} 篇。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    editionTitle: `${date} 精选文库 · 九大板块高分编选`,
+    editorialIntro: `本期由 kraftwerk.site 自动策展引擎扫描 ${sourcesToScan.length} 个主流深度媒体与独立博客信源（自适应时间窗：${windowUsed}），初筛评估 ${allScored.length} 篇候选文章，按 9 大板块每板块严选 Top ${picksPerDomain} 篇严格高于 ${threshold.toFixed(1)}/10 的作品，共收录 ${selected.length} 篇。绝不搬运全文，请点击外链直达原作者站点阅读。`,
     generatedAt: new Date().toISOString(),
     scannedSources: sourcesToScan.length,
     evaluatedCandidates: allScored.length,
@@ -412,7 +412,7 @@ export function selectSourceShard(
   sources: readonly SeedSource[],
   shardIndex: number,
   shardCount = DEFAULT_SHARD_COUNT,
-  domains: readonly string[] = EIGHT_DOMAINS
+  domains: readonly string[] = NINE_DOMAINS
 ): SeedSource[] {
   const safeCount = Math.max(1, Math.floor(shardCount));
   const normIdx = ((Math.floor(shardIndex) % safeCount) + safeCount) % safeCount;
@@ -507,7 +507,7 @@ function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredP
 export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeResult {
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
-  const domains = opts.domains ?? EIGHT_DOMAINS;
+  const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
 
   const seenUrls = new Set<string>();
@@ -782,7 +782,7 @@ export async function runContinuousDiscoveryPipeline(
 
   const tierDistribution = { mainstream: 0, indie: 0 };
   const domainDistribution: Record<string, number> = {};
-  for (const d of EIGHT_DOMAINS) domainDistribution[d] = 0;
+  for (const d of NINE_DOMAINS) domainDistribution[d] = 0;
   for (const p of merge.added) {
     const t = p.tier === 'mainstream' ? 'mainstream' : 'indie';
     tierDistribution[t] += 1;
@@ -793,7 +793,7 @@ export async function runContinuousDiscoveryPipeline(
     date,
     mode: 'daily',
     issueNumber: `CURATED ${date}`,
-    editionTitle: `${date} 精选新刊 · 八大板块高分编选`,
+    editionTitle: `${date} 精选新刊 · 九大板块高分编选`,
     editorialIntro: `由智站-Be wise up 自动策展引擎巡检 ${shardSources.length}/${opts.sources.length} 个实测信源（分片 ${shardIndex + 1}/${shardCount}，评估 ${scoredCandidates.length} 篇候选），收录 ${merge.added.length} 篇严格高于 ${threshold.toFixed(1)}/10 的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
     generatedAt: new Date(nowMs).toISOString(),
     scannedSources: shardSources.length,

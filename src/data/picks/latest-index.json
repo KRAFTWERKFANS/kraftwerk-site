@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "8.0",
+  "schemaVersion": "9.0",
   "latestDate": "2026-12-06",
   "latestEditionNumber": "NO. 002",
-  "updatedAt": "2026-12-06T00:00:00.000Z",
+  "updatedAt": "2026-12-06T11:57:50.933Z",
   "editions": [
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 88,
+  "totalPicks": 103,
   "recentCoverIds": [
     "in-the-mood-for-love",
     "solvay-conference-1927"
@@ -101,7 +101,22 @@
     "https://pitchfork.com/story/the-30-best-pop-albums-of-2026",
     "https://aquariumdrunkard.com/2026/12/04/boris-with-michio-kurihara-live-at-fever-20181229",
     "https://www.hollywoodreporter.com/movies/movie-news/2026-ida-documentary-awards-winners-list-1236770037",
-    "https://www.filminquiry.com/los-angeles-fantasy-fest-2026"
+    "https://www.filminquiry.com/los-angeles-fantasy-fest-2026",
+    "https://www.netinterest.co/p/bye-bye-buffett",
+    "https://www.bfi.org.uk/features/michael-caine-obituary-britains-unflappable-movie-star",
+    "https://www.nplusonemag.com/online-only/book-review/the-simplest-way-to-win-life-changing-piles-of-cash-every-week/",
+    "https://www.changhai.org/articles/science/mathematics/collection1/ICM.php",
+    "https://stratechery.com/2026/an-interview-with-aws-ceo-matt-garman-about-awss-past-and-future/",
+    "https://harpers.org/2026/12/sacred-and-or-synthetic-ai-spirituality-and-the-search-for-meaning/",
+    "https://nautil.us/chemical-bonds-crucial-for-life-discovered-on-the-asteroid-bennu-1287381/",
+    "https://undark.org/2026/11/27/concussion-microbiome/",
+    "https://www.grumpy-economist.com/p/central-bank-independence-from-fiscal",
+    "https://thepointmag.com/criticism/historicizing-history/",
+    "https://www.chuapp.com/article/291813.html",
+    "https://www.thediff.co/archive/jane-street/",
+    "https://therestisnoise.com/liner-notes-to-what-belongs-to-you/",
+    "https://www.bmpi.dev/money/myinvestpilot/2026_review/",
+    "https://blog.codingnow.com/2026/10/qwerty.html"
   ],
   "picks": [
     {
@@ -157,7 +172,7 @@
       "tier": "mainstream",
       "url": "https://www.worksinprogress.news/p/how-the-world-wiped-out-smallpox",
       "publishedAt": "2026-12-04",
-      "domain": "emerging",
+      "domain": "science",
       "score": 9.62,
       "breakdown": {
         "originality": 9.5,
@@ -179,7 +194,7 @@
       "tier": "indie",
       "url": "https://www.construction-physics.com/p/why-did-big-pharmaceutical-companies",
       "publishedAt": "2026-12-04",
-      "domain": "emerging",
+      "domain": "science",
       "score": 9.61,
       "breakdown": {
         "originality": 9.6,
@@ -201,7 +216,7 @@
       "tier": "mainstream",
       "url": "https://www.quantamagazine.org/with-a-counterexample-mathematicians-show-that-its-an-unfair-world-20261202",
       "publishedAt": "2026-12-02",
-      "domain": "emerging",
+      "domain": "science",
       "score": 9.6,
       "breakdown": {
         "originality": 9.7,
@@ -303,6 +318,29 @@
       "readingMinutes": 16
     },
     {
+      "id": "2026-12-06-09-netinterest-co",
+      "title": "Bye Bye Buffett",
+      "author": "Marc Rubinstein",
+      "sourceName": "Net Interest",
+      "sourceDomain": "netinterest.co",
+      "tier": "indie",
+      "url": "https://www.netinterest.co/p/bye-bye-buffett",
+      "publishedAt": "2026-12-02",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.8,
+        "precision": 9.6,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "curatorNote": "前对冲基金经理 Marc Rubinstein 以近四万字篇幅复盘巴菲特如何把保险浮存金机制、去中心化治理结构与长期资本配置纪律铸成伯克希尔不可复制的商业机器，是一部罕见的金融制度解剖长文，完全脱离短期股价涨跌视角。",
+      "excerpt": "His framework for understanding the insurance industry shaped the way I think about it and his skill for making the complex simple set the standard for financial writing.",
+      "readingMinutes": 19,
+      "satireScene": "banker:hourglass:spotlight",
+      "score": 9.54
+    },
+    {
       "id": "2026-12-05-62-niskanencenter-org",
       "title": "Why we can’t have nice things, with Nick Bagley",
       "author": "Jacob Mitchell",
@@ -377,7 +415,7 @@
       "tier": "mainstream",
       "url": "https://asteriskmag.com/issues/16/in-search-of-the-universal-language",
       "publishedAt": "2026-11-30",
-      "domain": "emerging",
+      "domain": "tech",
       "score": 9.52,
       "breakdown": {
         "originality": 9.6,
@@ -399,7 +437,7 @@
       "tier": "mainstream",
       "url": "https://www.quantamagazine.org/they-should-be-dead-how-snow-insects-survive-freezing-temps-20261204",
       "publishedAt": "2026-12-04",
-      "domain": "emerging",
+      "domain": "science",
       "score": 9.45,
       "breakdown": {
         "originality": 9.1,
@@ -457,6 +495,29 @@
       "readingMinutes": 9
     },
     {
+      "id": "2026-12-06-10-bfi-org-uk",
+      "title": "Michael Caine obituary: Britain’s unflappable movie star",
+      "author": "Nick James",
+      "sourceName": "Sight and Sound / BFI",
+      "sourceDomain": "bfi.org.uk",
+      "tier": "mainstream",
+      "url": "https://www.bfi.org.uk/features/michael-caine-obituary-britains-unflappable-movie-star",
+      "publishedAt": "2026-12-03",
+      "domain": "film",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.5,
+        "precision": 9.6,
+        "interdisciplinary": 9,
+        "longevity": 9.7
+      },
+      "curatorNote": "《Sight and Sound》前主编 Nick James 借迈克尔·凯恩一生的银幕谱系，精准拆解二战后英国社会阶级流动、伦敦南部口音如何打破老派学院派表演垄断，以及《机密档案》到《大开杀戒》重塑现代银幕男性气质的影史脉络。",
+      "excerpt": "If there’s one scenario that epitomises male social mobility in the 1960s it is Michael Caine and his then pal Terence Stamp sharing a London flat in their broke theatre days.",
+      "readingMinutes": 11,
+      "satireScene": "director:mirror:spotlight",
+      "score": 9.38
+    },
+    {
       "id": "2026-12-05-52-theintrinsicperspective-com",
       "title": "Here on the threshold of an AI “rights monster”",
       "author": "Erik Hoel",
@@ -509,7 +570,7 @@
       "tier": "mainstream",
       "url": "https://aeon.co/essays/programming-existed-before-code-it-will-survive-ai-too",
       "publishedAt": "2026-12-01",
-      "domain": "consciousness",
+      "domain": "tech",
       "score": 9.35,
       "breakdown": {
         "originality": 9.6,
@@ -543,6 +604,53 @@
       "curatorNote": "艺术史家 Ara H. Merjian 并置评述 MoMA 与波士顿美术馆的两场超现实主义书籍展，提醒读者超现实主义最初并非绘画风格而是一场文字与印刷出版运动，并将纸页装帧的触感快感对照当下数字媒介的审美倦怠。",
       "excerpt": "In the beginning of Surrealism were the words. Well before its association with Magritte or Dalí, the movement began as a literary and print phenomenon.",
       "readingMinutes": 10
+    },
+    {
+      "id": "2026-12-06-11-nplusonemag-com",
+      "title": "The Simplest Way to Win Life-Changing Piles of Cash Every Week",
+      "author": "Arvin Alaigh",
+      "sourceName": "n+1",
+      "sourceDomain": "nplusonemag.com",
+      "tier": "mainstream",
+      "url": "https://www.nplusonemag.com/online-only/book-review/the-simplest-way-to-win-life-changing-piles-of-cash-every-week/",
+      "publishedAt": "2026-11-18",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.6,
+        "interdisciplinary": 8.9,
+        "longevity": 9.1
+      },
+      "curatorNote": "发表于《n+1》的犀利制度书评，撕开美国合法化在线体育博彩与预测市场狂潮背后的金融工程真相：平台如何借不对称流动性、动态风控限额与监管套利，把大众娱乐改造成一台系统性收割散户的合法抽水机制。",
+      "excerpt": "Modern sports betting is a conspiracy of powerful institutions designed to produce only losers.",
+      "readingMinutes": 16,
+      "satireScene": "banker:vending:curtain",
+      "score": 9.34
+    },
+    {
+      "id": "2026-12-06-12-changhai-org",
+      "title": "国际数学家大会掠影",
+      "author": "卢昌海",
+      "sourceName": "卢昌海个人主页",
+      "sourceDomain": "changhai.org",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://www.changhai.org/articles/science/mathematics/collection1/ICM.php",
+      "publishedAt": "2026-11-15",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.8,
+        "precision": 9.6,
+        "interdisciplinary": 8.6,
+        "longevity": 9.2
+      },
+      "curatorNote": "科学作家卢昌海以扎实的数学史档案与克制笔法，从 2026 年费城菲尔兹奖切入，系统梳理国际数学家大会（ICM）百余年来的制度演进、希尔伯特 23 问到现代奖项政治与学术共同体变迁，是中文科学史独立写作的标杆。",
+      "excerpt": "这热度虽跟绝大多数其他新闻热度一样，来得快去得也快，但它背后的渊源和历史，却充满了值得回味的花絮。",
+      "readingMinutes": 14,
+      "satireScene": "historian:hourglass:stars",
+      "score": 9.34
     },
     {
       "id": "2026-12-05-61-americanaffairsjournal-org",
@@ -641,7 +749,7 @@
       "tier": "mainstream",
       "url": "https://www.asimov.press/p/cystic-fibrosis",
       "publishedAt": "2026-11-03",
-      "domain": "emerging",
+      "domain": "science",
       "score": 9.33,
       "breakdown": {
         "originality": 9.7,
@@ -655,6 +763,75 @@
       "readingMinutes": 19
     },
     {
+      "id": "2026-12-06-13-stratechery-com",
+      "title": "An Interview With AWS CEO Matt Garman About AWS’s Past and Future",
+      "author": "Ben Thompson",
+      "sourceName": "Stratechery",
+      "sourceDomain": "stratechery.com",
+      "tier": "indie",
+      "url": "https://stratechery.com/2026/an-interview-with-aws-ceo-matt-garman-about-awss-past-and-future/",
+      "publishedAt": "2026-12-03",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.7,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.8
+      },
+      "curatorNote": "Ben Thompson 与 AWS CEO Matt Garman 的超长一手深度对谈，抛开公关套话，直面云计算基础设施二十年演进、自研芯片经济学、AI 推理工作负载重构以及开源权重模型如何改变云厂商护城河的核心架构命题。",
+      "excerpt": "This week’s Stratechery Interview is with AWS CEO Matt Garman on AWS’s architectural foundations, custom silicon, and how enterprise AI reshapes cloud economics.",
+      "readingMinutes": 22,
+      "satireScene": "robot:blueprint:lightning",
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-06-14-harpers-org",
+      "title": "Sacred and/or Synthetic? AI, Spirituality, and the Search for Meaning",
+      "author": "Harper's Magazine",
+      "sourceName": "Harper's Magazine",
+      "sourceDomain": "harpers.org",
+      "tier": "mainstream",
+      "url": "https://harpers.org/2026/12/sacred-and-or-synthetic-ai-spirituality-and-the-search-for-meaning/",
+      "publishedAt": "2026-12-01",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.5,
+        "interdisciplinary": 9,
+        "longevity": 9.6
+      },
+      "curatorNote": "《Harper’s Magazine》对当代精神生活的哲思追问：当每周数以千万计的祷告、忏悔与意义追问被投向大语言模型，合成语言究竟在何种意义上模拟了“他者在场”，又如何迫使人类重新审视神圣体验与主观意识的边界。",
+      "excerpt": "How does AI reshape the ways we practice and connect to religion and spirituality? People are turning to chatbots to interpret sacred texts, seek guidance, and share deeply personal prayers.",
+      "readingMinutes": 12,
+      "satireScene": "philosopher:mirror:clouds",
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-06-15-nautil-us",
+      "title": "Chemical Bonds Crucial for Life Discovered on the Asteroid Bennu",
+      "author": "Jake Currie",
+      "sourceName": "Nautilus",
+      "sourceDomain": "nautil.us",
+      "tier": "mainstream",
+      "url": "https://nautil.us/chemical-bonds-crucial-for-life-discovered-on-the-asteroid-bennu-1287381/",
+      "publishedAt": "2026-12-05",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.6,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.8
+      },
+      "curatorNote": "《Nautilus》聚焦 NASA OSIRIS-REx 从碳质小行星贝努（Bennu）带回的原始样本最新化验突破：科学家在未受地球污染的星际尘埃中检出关键生命化学键，为生命前体分子究竟源自地球原生还是宇宙播撒提供了决定性一手证据。",
+      "excerpt": "In 2016, NASA launched the OSIRIS-REx spacecraft on a mission to Bennu, a carbon-laden asteroid roughly 200 million miles from Earth, to sample the rubble on its surface.",
+      "readingMinutes": 9,
+      "satireScene": "scientist:telescope:orbit",
+      "score": 9.32
+    },
+    {
       "id": "2026-12-05-36-worksinprogress-news",
       "title": "The internet killed original fiction",
       "author": "Aria Schrecker",
@@ -663,7 +840,7 @@
       "tier": "mainstream",
       "url": "https://www.worksinprogress.news/p/why-is-pop-culture-dying",
       "publishedAt": "2026-12-02",
-      "domain": "emerging",
+      "domain": "tech",
       "score": 9.32,
       "breakdown": {
         "originality": 9.6,
@@ -685,7 +862,7 @@
       "tier": "mainstream",
       "url": "https://plato.stanford.edu/entries/epistemology-naturalized",
       "publishedAt": "2026-12-05",
-      "domain": "consciousness",
+      "domain": "psychology",
       "score": 9.32,
       "breakdown": {
         "originality": 9.6,
@@ -773,7 +950,7 @@
       "tier": "mainstream",
       "url": "https://sspai.com/prime/story/inside-release-notes-261205",
       "publishedAt": "2026-12-05",
-      "domain": "emerging",
+      "domain": "tech",
       "breakdown": {
         "originality": 9,
         "evidence": 9.7,
@@ -784,6 +961,29 @@
       "curatorNote": "少数派近万字中文技术深析，围绕“现在窃取、未来解密（HNDL）”威胁与 NIST 抗量子标准，完整拆解 TLS 协议栈、公钥基础设施为何被迫提前启动后量子密码学迁移，并同步评估 Android 侧载签名治理对开放生态的结构性影响。",
       "excerpt": "过去一周中，后量子密码学（PQC）成为技术界讨论的焦点，原本预计需要数年完成的公钥密码算法迁移工作，正在全球协议栈底层被迫提前提速。",
       "readingMinutes": 14,
+      "score": 9.31
+    },
+    {
+      "id": "2026-12-06-16-undark-org",
+      "title": "Could a Blow to the Head Appear in the Gut?",
+      "author": "Miriam Fauzia",
+      "sourceName": "Undark Magazine",
+      "sourceDomain": "undark.org",
+      "tier": "mainstream",
+      "url": "https://undark.org/2026/11/27/concussion-microbiome/",
+      "publishedAt": "2026-11-27",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "curatorNote": "《Undark》硬核生命科学调查报道：追踪莱斯大学橄榄球队纵向队列研究，检验脑震荡与轻度颅脑创伤如何在肠道菌群中留下可测生物指纹，同时冷静审视脑肠轴诊断学离临床落地还有多远的方法学鸿沟。",
+      "excerpt": "Concussions and other head trauma may leave detectable fingerprints in the gut microbiome, offering potential objective markers beyond symptom-based assessments.",
+      "readingMinutes": 13,
+      "satireScene": "scientist:labyrinth:lightning",
       "score": 9.31
     },
     {
@@ -851,6 +1051,29 @@
       "curatorNote": "在大众一致追颂巴菲特投资传奇之际，BIG 通讯引用一手能源监管与反垄断调查记录，反观伯克希尔旗下能源与管道业务的市场支配力与定价博弈，提供了跳出财经造神叙事的冷峻对照视角。",
       "excerpt": "Beneath the consensus reverence for value investing lies an unexamined industrial reality: how regulated utility monopolies and energy subsidiaries exercise regional pricing power.",
       "readingMinutes": 13
+    },
+    {
+      "id": "2026-12-06-17-grumpy-economist-com",
+      "title": "Central bank independence from fiscal pressures",
+      "author": "John H. Cochrane",
+      "sourceName": "The Grumpy Economist",
+      "sourceDomain": "grumpy-economist.com",
+      "tier": "indie",
+      "url": "https://www.grumpy-economist.com/p/central-bank-independence-from-fiscal",
+      "publishedAt": "2026-12-03",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.1,
+        "interdisciplinary": 8.3,
+        "longevity": 9.7
+      },
+      "curatorNote": "货币与财政价格水平理论代表人物 John H. Cochrane 指出：传统教科书总把央行独立性理解为抵抗短期就业诱惑，但在高主权债务时代，真正的制度威胁是“财政主导”——迫使央行以金融抑制与购债压低国债利息成本。",
+      "excerpt": "The standard “independence” analysis thinks about central banks resisting Phillips curve pressures. Going forward, pressure to accommodate debt and deficits will be more important.",
+      "readingMinutes": 11,
+      "satireScene": "banker:scales:lightning",
+      "score": 9.3
     },
     {
       "id": "2026-12-05-74-medievalists-net",
@@ -927,7 +1150,7 @@
       "tier": "indie",
       "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
       "publishedAt": "2026-11-30",
-      "domain": "emerging",
+      "domain": "tech",
       "score": 9.29,
       "breakdown": {
         "originality": 9,
@@ -949,7 +1172,7 @@
       "tier": "indie",
       "url": "https://www.henrikkarlsson.xyz/p/four-useful-questions",
       "publishedAt": "2026-11-03",
-      "domain": "emerging",
+      "domain": "tech",
       "score": 9.29,
       "breakdown": {
         "originality": 9.6,
@@ -1081,7 +1304,7 @@
       "tier": "indie",
       "url": "https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html",
       "publishedAt": "2026-12-04",
-      "domain": "emerging",
+      "domain": "tech",
       "breakdown": {
         "originality": 8.7,
         "evidence": 9.1,
@@ -1235,7 +1458,7 @@
       "tier": "mainstream",
       "url": "https://plato.stanford.edu/entries/sport",
       "publishedAt": "2026-12-04",
-      "domain": "consciousness",
+      "domain": "psychology",
       "score": 9.25,
       "breakdown": {
         "originality": 9.2,
@@ -1334,6 +1557,29 @@
       "curatorNote": "迷影网译介的犀利影评，把内森·菲尔德冷面喜剧式的临床凝视与巴斯特·基顿的默片传统并置，剖析纪录片《你能看到一切》如何通过镜头调度与对话沉默，层层剥开硅谷骗局主角伊丽莎白·霍姆斯的自我表演与信任幻术。",
       "excerpt": "内森·菲尔德以临床般的冷静探查别人的误解与妄想，当镜头对准 Theranos 创始人伊丽莎白·霍姆斯，纪录片化作一场关于操纵、怀疑与表面真诚的奇观。",
       "readingMinutes": 11,
+      "score": 9.24
+    },
+    {
+      "id": "2026-12-06-18-thepointmag-com",
+      "title": "Historicizing History",
+      "author": "Joe Bucciero",
+      "sourceName": "The Point Magazine",
+      "sourceDomain": "thepointmag.com",
+      "tier": "mainstream",
+      "url": "https://thepointmag.com/criticism/historicizing-history/",
+      "publishedAt": "2026-11-18",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.4,
+        "precision": 9.5,
+        "interdisciplinary": 8.2,
+        "longevity": 9.1
+      },
+      "curatorNote": "《The Point》当代艺术批评重磅交锋：Joe Bucciero 回应 Sean Tatol 与艺术史家 James Elkins 关于“后前卫困境”的论战，犀利追问当美术史叙事失去统一进化轴之后，艺术批评如何避免沦为怀旧或市场公关。",
+      "excerpt": "I read Sean Tatol’s “After the Post-Avant-Garde: How to return to art history” with interest, but also with frustration, and here take up The Point’s invitation to respond.",
+      "readingMinutes": 14,
+      "satireScene": "philosopher:pedestal:curtain",
       "score": 9.24
     },
     {
@@ -1609,7 +1855,7 @@
       "tier": "mainstream",
       "url": "https://3quarksdaily.com/3quarksdaily/2026/12/how-to-escape-an-infinite-prison.html",
       "publishedAt": "2026-12-04",
-      "domain": "consciousness",
+      "domain": "science",
       "score": 9.23,
       "breakdown": {
         "originality": 9.5,
@@ -1621,6 +1867,30 @@
       "curatorNote": "演化哲学家 Telmo Pievani 思辨科学理性与世界多样性之间的永恒拉扯：人类心智总是试图将无穷无尽的偶然与例外收束进单一统一法则，而逃离“无限牢笼”的智慧恰在于学会与不完备性共处。",
       "excerpt": "Science meets multiplicity and strives to reduce it to unity, conspiring against ambiguities and exceptions—yet epistemic maturity begins where totalizing systems meet their limits.",
       "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-06-20-chuapp-com",
+      "title": "米哈游跳出二次元，百万玩家住进“杏鲍菇地”慢生活",
+      "author": "许艺丹",
+      "sourceName": "触乐",
+      "sourceDomain": "chuapp.com",
+      "tier": "mainstream",
+      "lang": "zh",
+      "url": "https://www.chuapp.com/article/291813.html",
+      "publishedAt": "2026-12-04",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.1,
+        "longevity": 9.6
+      },
+      "curatorNote": "《触乐》一线主创访谈与文化特稿：以超过六千字的扎实田野与制作人对话，剖析头部工业团队如何跳出高强度数值竞争、尝试用“成人童话与星球孤单感”重构中文交互艺术与慢生活模拟的审美表达。",
+      "excerpt": "小时候读《小王子》，它给我留下了美好的想象——夜空里有一颗种着独一无二玫瑰的星球，当时感觉温暖，长大后才发现，成人童话背后讲述的是孤单。",
+      "readingMinutes": 12,
+      "satireScene": "cat:boat:clouds",
+      "score": 9.22
     },
     {
       "id": "2026-12-05-67-scholars-stage-org",
@@ -1643,6 +1913,29 @@
       "curatorNote": "Tanner Greer 冷静反驳硅谷“算力扩展即解决一切现实瓶颈”的技术决定论，指出抗癌与国家工业能力受制于物理实验周期、临床组织协调与政治制度摩擦，而非纯数学基准分数，极具战略清醒度。",
       "excerpt": "Silicon Valley leaders underestimate how thoroughly real-world breakthroughs remain bottlenecked by physical wet-lab iteration, institutional coordination, and politics—not math benchmarks.",
       "readingMinutes": 10
+    },
+    {
+      "id": "2026-12-06-21-thediff-co",
+      "title": "Understanding Jane Street",
+      "author": "Byrne Hobart",
+      "sourceName": "The Diff",
+      "sourceDomain": "thediff.co",
+      "tier": "indie",
+      "url": "https://www.thediff.co/archive/jane-street/",
+      "publishedAt": "2022-08-01",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.7,
+        "evidence": 9.7,
+        "precision": 9.5,
+        "interdisciplinary": 8.6,
+        "longevity": 7.8
+      },
+      "curatorNote": "金融商业模式拆解经典名篇：Byrne Hobart 从 ETF 做市微观结构、函数式语言 OCaml 工程文化与组织风控激励切入，解释一家极其低调的量化做市商如何把软件可靠性转化为全球流动性基础设施的深护城河。",
+      "excerpt": "Jane Street sits at the intersection of market microstructure, functional programming culture, and institutional liquidity provision in modern ETF markets.",
+      "readingMinutes": 15,
+      "satireScene": "banker:blueprint:orbit",
+      "score": 9.21
     },
     {
       "id": "2026-12-05-21-bitsaboutmoney-com",
@@ -1709,6 +2002,29 @@
       "curatorNote": "汇总横跨数个世纪、累计 600 研究年的追踪心理学文献，再次以压倒性实证指向同一核心变量：高质量的深度人际联结远比收入曲线更能长期预测主观幸福感与老年认知韧性。",
       "excerpt": "Synthesizing centuries of collective longitudinal research, happiness scientists converge on a deceptively simple driver of durable well-being: the depth and reliability of close relationships.",
       "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-06-19-therestisnoise-com",
+      "title": "Liner notes to What Belongs to You",
+      "author": "Alex Ross",
+      "sourceName": "The Rest Is Noise",
+      "sourceDomain": "therestisnoise.com",
+      "tier": "indie",
+      "url": "https://therestisnoise.com/liner-notes-to-what-belongs-to-you/",
+      "publishedAt": "2026-06-25",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.7,
+        "interdisciplinary": 8.9,
+        "longevity": 8
+      },
+      "curatorNote": "《纽约客》著名乐评人 Alex Ross 在个人主页发布的室内歌剧唱片导赏长文，细读小说家 Garth Greenwell 文本中隐秘的声乐呼吸感如何被作曲家 David T. Little 转译为当代室内乐的张力与抒情结构。",
+      "excerpt": "Garth Greenwell, the author of the novel on which David T. Little’s What Belongs to You is based, is an intensely musical writer, in two distinct senses.",
+      "readingMinutes": 10,
+      "satireScene": "musician:typewriter:spotlight",
+      "score": 9.2
     },
     {
       "id": "2026-12-05-28-promarket-org",
@@ -1785,7 +2101,7 @@
       "tier": "indie",
       "url": "https://www.oneusefulthing.org/p/fable-52-and-jagged-agi",
       "publishedAt": "2026-11-09",
-      "domain": "emerging",
+      "domain": "tech",
       "score": 9.19,
       "breakdown": {
         "originality": 9.3,
@@ -1973,6 +2289,54 @@
       "curatorNote": "Aquarium Drunkard 细听日本先锋实验乐队 Boris 与吉他手栗原道夫（Michio Kurihara）2018 年东京 Fever 现场录音档案，剖析迷幻噪声、重型吉他回授与极致留白如何共同塑造出超越金属与前卫摇滚边界的声场美学。",
       "excerpt": "Few artists have defined Japanese psychedelia like Boris and guitarist Michio Kurihara, skirting heavy drone, feedback architecture, and fragile melody in a singular live document.",
       "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-06-22-bmpi-dev",
+      "title": "策引 2026 年度盘点：当市场冲高回落，规则守住了什么？",
+      "author": "BMPI",
+      "sourceName": "BMPI",
+      "sourceDomain": "bmpi.dev",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://www.bmpi.dev/money/myinvestpilot/2026_review/",
+      "publishedAt": "2026-11-24",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9,
+        "evidence": 9.6,
+        "precision": 9.1,
+        "interdisciplinary": 8.4,
+        "longevity": 9.4
+      },
+      "curatorNote": "拒绝任何荐股与情绪喊单的中文金融规则实证复盘：作者将 40 个公开可查的模拟资产配置组合（横跨 A 股、美股与加密资产）放在完整峰谷周期里对照净值与回撤，用硬数据检验再平衡与止损纪律究竟守住了什么。",
+      "excerpt": "它们不是投资建议，也不是实盘喊单，只是把各种常见规则——均线、止损、轮动、再平衡、AI 决策——放进真实行情里跑，留下公开可查的记录。",
+      "readingMinutes": 13,
+      "satireScene": "detective:scales:rain",
+      "score": 9.14
+    },
+    {
+      "id": "2026-12-06-23-codingnow-com",
+      "title": "QWERTY 键盘布局的发展历史",
+      "author": "云风",
+      "sourceName": "云风的 BLOG",
+      "sourceDomain": "codingnow.com",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://blog.codingnow.com/2026/10/qwerty.html",
+      "publishedAt": "2026-10-20",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 8.1
+      },
+      "curatorNote": "资深程序员云风援引安冈孝一与安冈素子一手论文《On the Prehistory of QWERTY》，逐层证伪流传百年的“QWERTY 是为了防卡键故意放慢打字速度”流言，还原早期莫尔斯电报抄报员如何实际塑造了现代键盘布局。",
+      "excerpt": "当时流行的解释是现在的 QWERTY 排列“旨在降低打字速度”，而论文《On the Prehistory of QWERTY》更清晰地描述了键盘发展脉络，驳斥了这一流传甚广的误解。",
+      "readingMinutes": 8,
+      "satireScene": "historian:typewriter:stars",
+      "score": 9.13
     },
     {
       "id": "2026-12-05-19-hollywoodreporter-com",

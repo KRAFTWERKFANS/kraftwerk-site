@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "3.0",
-  "generatedAt": "2026-12-06T00:00:00.000Z",
-  "totalSources": 134,
+  "schemaVersion": "9.0",
+  "generatedAt": "2026-12-06T11:57:50.933Z",
+  "totalSources": 159,
   "tierDistribution": {
-    "mainstream": 65,
-    "indie": 69
+    "mainstream": 76,
+    "indie": 83
   },
   "domains": [
     {
@@ -23,9 +23,14 @@
       "en": "Finance"
     },
     {
-      "id": "emerging",
-      "zh": "新事物",
-      "en": "Emerging & Ideas"
+      "id": "tech",
+      "zh": "科技",
+      "en": "Tech"
+    },
+    {
+      "id": "science",
+      "zh": "科学",
+      "en": "Science"
     },
     {
       "id": "psychology",
@@ -49,31 +54,36 @@
     }
   ],
   "domainDistribution": {
-    "art-music": 18,
-    "film": 15,
-    "finance": 18,
-    "emerging": 19,
+    "art-music": 23,
+    "film": 16,
+    "finance": 24,
+    "tech": 18,
+    "science": 14,
     "psychology": 16,
-    "consciousness": 14,
+    "consciousness": 13,
     "politics": 17,
-    "history": 17
+    "history": 18
   },
   "domainTierDistribution": {
     "art-music": {
-      "mainstream": 11,
-      "indie": 7
+      "mainstream": 15,
+      "indie": 8
     },
     "film": {
-      "mainstream": 6,
+      "mainstream": 7,
       "indie": 9
     },
     "finance": {
-      "mainstream": 10,
-      "indie": 8
+      "mainstream": 12,
+      "indie": 12
     },
-    "emerging": {
-      "mainstream": 10,
-      "indie": 9
+    "tech": {
+      "mainstream": 6,
+      "indie": 12
+    },
+    "science": {
+      "mainstream": 7,
+      "indie": 7
     },
     "psychology": {
       "mainstream": 6,
@@ -81,14 +91,14 @@
     },
     "consciousness": {
       "mainstream": 6,
-      "indie": 8
+      "indie": 7
     },
     "politics": {
       "mainstream": 7,
       "indie": 10
     },
     "history": {
-      "mainstream": 9,
+      "mainstream": 10,
       "indie": 8
     }
   },
@@ -776,7 +786,7 @@
       "id": "quanta-magazine",
       "title": "Quanta Magazine",
       "author": "Quanta Magazine",
-      "domain": "emerging",
+      "domain": "science",
       "tier": "mainstream",
       "siteUrl": "https://www.quantamagazine.org/",
       "feedUrl": "https://www.quantamagazine.org/feed/",
@@ -790,7 +800,7 @@
       "id": "works-in-progress",
       "title": "Works in Progress",
       "author": "Works in Progress",
-      "domain": "emerging",
+      "domain": "science",
       "tier": "mainstream",
       "siteUrl": "https://www.worksinprogress.news/",
       "feedUrl": "https://www.worksinprogress.news/feed",
@@ -804,7 +814,7 @@
       "id": "mit-tech-review",
       "title": "MIT Technology Review",
       "author": "MIT Technology Review",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "siteUrl": "https://www.technologyreview.com/",
       "feedUrl": "https://www.technologyreview.com/feed/",
@@ -818,7 +828,7 @@
       "id": "ars-technica",
       "title": "Ars Technica",
       "author": "Ars Technica",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "siteUrl": "https://arstechnica.com/",
       "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
@@ -832,7 +842,7 @@
       "id": "asimov-press",
       "title": "Asimov Press",
       "author": "Asimov Press",
-      "domain": "emerging",
+      "domain": "science",
       "tier": "mainstream",
       "siteUrl": "https://www.asimov.press/",
       "feedUrl": "https://www.asimov.press/feed",
@@ -846,7 +856,7 @@
       "id": "asterisk-magazine",
       "title": "Asterisk Magazine",
       "author": "Asterisk Magazine",
-      "domain": "emerging",
+      "domain": "science",
       "tier": "mainstream",
       "siteUrl": "https://asteriskmag.com/",
       "feedUrl": "https://asteriskmag.com/feed",
@@ -860,7 +870,7 @@
       "id": "ieee-spectrum",
       "title": "IEEE Spectrum",
       "author": "IEEE Spectrum",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "siteUrl": "https://spectrum.ieee.org/",
       "feedUrl": "https://spectrum.ieee.org/feeds/feed.rss",
@@ -874,7 +884,7 @@
       "id": "the-new-atlantis",
       "title": "The New Atlantis",
       "author": "The New Atlantis",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "siteUrl": "https://www.thenewatlantis.com/",
       "feedUrl": "https://www.thenewatlantis.com/feed",
@@ -888,7 +898,7 @@
       "id": "wired",
       "title": "WIRED",
       "author": "WIRED",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "siteUrl": "https://www.wired.com/",
       "feedUrl": "https://www.wired.com/feed/rss",
@@ -902,7 +912,7 @@
       "id": "simon-willison",
       "title": "Simon Willison's Weblog",
       "author": "Simon Willison",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "siteUrl": "https://simonwillison.net/",
       "feedUrl": "https://simonwillison.net/atom/everything/",
@@ -916,7 +926,7 @@
       "id": "construction-physics",
       "title": "Construction Physics",
       "author": "Brian Potter",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "siteUrl": "https://www.construction-physics.com/",
       "feedUrl": "https://www.construction-physics.com/feed",
@@ -930,7 +940,7 @@
       "id": "henrik-karlsson",
       "title": "Escaping Flatland",
       "author": "Henrik Karlsson",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "siteUrl": "https://www.henrikkarlsson.xyz/",
       "feedUrl": "https://www.henrikkarlsson.xyz/feed",
@@ -944,7 +954,7 @@
       "id": "robin-sloan",
       "title": "Robin Sloan",
       "author": "Robin Sloan",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "siteUrl": "https://www.robinsloan.com/",
       "feedUrl": "https://www.robinsloan.com/feed.xml",
@@ -958,7 +968,7 @@
       "id": "one-useful-thing",
       "title": "One Useful Thing",
       "author": "Ethan Mollick",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "siteUrl": "https://www.oneusefulthing.org/",
       "feedUrl": "https://www.oneusefulthing.org/feed",
@@ -1756,7 +1766,7 @@
       "id": "zh-ruanyifeng",
       "title": "阮一峰的网络日志",
       "author": "阮一峰",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "lang": "zh",
       "siteUrl": "https://www.ruanyifeng.com/blog/",
@@ -1767,7 +1777,7 @@
       "id": "zh-sspai",
       "title": "少数派",
       "author": "少数派编辑部",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "mainstream",
       "lang": "zh",
       "siteUrl": "https://sspai.com/",
@@ -1833,7 +1843,7 @@
       "id": "zh-reorx",
       "title": "Reorx’s Forge",
       "author": "Reorx",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "lang": "zh",
       "siteUrl": "https://reorx.com/",
@@ -1844,7 +1854,7 @@
       "id": "zh-baoyu",
       "title": "宝玉的分享",
       "author": "宝玉",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "lang": "zh",
       "siteUrl": "https://baoyu.io/",
@@ -1855,7 +1865,7 @@
       "id": "zh-xuanwo",
       "title": "Xuanwo’s Blog",
       "author": "Xuanwo",
-      "domain": "emerging",
+      "domain": "tech",
       "tier": "indie",
       "lang": "zh",
       "siteUrl": "https://xuanwo.io/",
@@ -1899,7 +1909,7 @@
       "id": "zh-kexue-fm",
       "title": "科学空间 (苏剑林)",
       "author": "苏剑林",
-      "domain": "consciousness",
+      "domain": "science",
       "tier": "indie",
       "lang": "zh",
       "siteUrl": "https://kexue.fm/",
@@ -1910,7 +1920,7 @@
       "id": "zh-pansci",
       "title": "泛科学 PanSci",
       "author": "PanSci",
-      "domain": "consciousness",
+      "domain": "science",
       "tier": "mainstream",
       "lang": "zh",
       "siteUrl": "https://pansci.asia/",
@@ -1949,10 +1959,310 @@
       "siteUrl": "https://byvoid.com/zhs/",
       "feedUrl": "https://byvoid.com/zhs/feed.xml",
       "notes": "语言学、地理历史与技术史跨学科长文"
+    },
+    {
+      "id": "apricitas-economics",
+      "title": "Apricitas Economics",
+      "author": "Joseph Politano",
+      "domain": "finance",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://www.apricitas.io",
+      "feedUrl": "https://www.apricitas.io/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "grumpy-economist",
+      "title": "The Grumpy Economist",
+      "author": "John H. Cochrane",
+      "domain": "finance",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://www.grumpy-economist.com",
+      "feedUrl": "https://www.grumpy-economist.com/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "bis-working-papers",
+      "title": "BIS Working Papers",
+      "author": "Bank for International Settlements",
+      "domain": "finance",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.bis.org/wpapers/",
+      "feedUrl": "https://www.bis.org/doclist/wppubls.rss",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "nber-working-papers",
+      "title": "NBER New Working Papers",
+      "author": "National Bureau of Economic Research",
+      "domain": "finance",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.nber.org/papers",
+      "feedUrl": "https://back.nber.org/rss/new.xml",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "not-boring",
+      "title": "Not Boring",
+      "author": "Packy McCormick",
+      "domain": "finance",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://www.notboring.co",
+      "feedUrl": "https://www.notboring.co/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-bmpi",
+      "title": "BMPI",
+      "author": "BMPI",
+      "domain": "finance",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://www.bmpi.dev",
+      "feedUrl": "https://www.bmpi.dev/index.xml",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "artforum",
+      "title": "Artforum",
+      "author": "Artforum Editors",
+      "domain": "art-music",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.artforum.com",
+      "feedUrl": "https://www.artforum.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "alex-ross-rest-is-noise",
+      "title": "The Rest Is Noise",
+      "author": "Alex Ross",
+      "domain": "art-music",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://therestisnoise.com",
+      "feedUrl": "https://therestisnoise.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "nplusone-magazine",
+      "title": "n+1",
+      "author": "n+1 Editors",
+      "domain": "art-music",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.nplusonemag.com",
+      "feedUrl": "https://www.nplusonemag.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-chuapp",
+      "title": "触乐",
+      "author": "触乐编辑部",
+      "domain": "art-music",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://www.chuapp.com",
+      "feedUrl": "https://www.chuapp.com/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-yystv",
+      "title": "游研社",
+      "author": "游研社编辑部",
+      "domain": "art-music",
+      "tier": "mainstream",
+      "lang": "zh",
+      "siteUrl": "https://www.yystv.cn",
+      "feedUrl": "https://www.yystv.cn/rss/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "bfi-sight-and-sound",
+      "title": "Sight and Sound / BFI",
+      "author": "British Film Institute",
+      "domain": "film",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.bfi.org.uk/sight-and-sound",
+      "feedUrl": "https://www.bfi.org.uk/rss-feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "the-point-magazine",
+      "title": "The Point Magazine",
+      "author": "The Point Editors",
+      "domain": "consciousness",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://thepointmag.com",
+      "feedUrl": "https://thepointmag.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "harpers-magazine",
+      "title": "Harper's Magazine",
+      "author": "Harper's Editors",
+      "domain": "history",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://harpers.org",
+      "feedUrl": "https://harpers.org/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "undark-magazine",
+      "title": "Undark Magazine",
+      "author": "Undark Editors",
+      "domain": "science",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://undark.org",
+      "feedUrl": "https://undark.org/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "sapiens-magazine",
+      "title": "Sapiens",
+      "author": "Sapiens Editors",
+      "domain": "science",
+      "tier": "mainstream",
+      "lang": "en",
+      "siteUrl": "https://www.sapiens.org",
+      "feedUrl": "https://www.sapiens.org/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "terence-tao",
+      "title": "What's new (Terence Tao)",
+      "author": "Terence Tao",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://terrytao.wordpress.com",
+      "feedUrl": "https://terrytao.wordpress.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "scott-aaronson",
+      "title": "Shtetl-Optimized",
+      "author": "Scott Aaronson",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://scottaaronson.blog",
+      "feedUrl": "https://scottaaronson.blog/?feed=rss2",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "john-baez-azimuth",
+      "title": "Azimuth",
+      "author": "John Baez",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://johncarlosbaez.wordpress.com",
+      "feedUrl": "https://johncarlosbaez.wordpress.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "not-even-wrong",
+      "title": "Not Even Wrong",
+      "author": "Peter Woit",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://www.math.columbia.edu/~woit/wordpress/",
+      "feedUrl": "https://www.math.columbia.edu/~woit/wordpress/?feed=rss2",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "seeds-of-science",
+      "title": "Seeds of Science",
+      "author": "Seeds of Science Editors",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://www.theseedsofscience.pub",
+      "feedUrl": "https://www.theseedsofscience.pub/feed",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-changhai",
+      "title": "卢昌海个人主页",
+      "author": "卢昌海",
+      "domain": "science",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://www.changhai.org",
+      "feedUrl": "https://www.changhai.org/feed.xml",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "stratechery",
+      "title": "Stratechery",
+      "author": "Ben Thompson",
+      "domain": "tech",
+      "tier": "indie",
+      "lang": "en",
+      "siteUrl": "https://stratechery.com",
+      "feedUrl": "https://stratechery.com/feed/",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-codingnow",
+      "title": "云风的 BLOG",
+      "author": "云风",
+      "domain": "tech",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://blog.codingnow.com",
+      "feedUrl": "https://blog.codingnow.com/atom.xml",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
+    },
+    {
+      "id": "zh-tw93",
+      "title": "Tw93 潮流周刊",
+      "author": "Tw93",
+      "domain": "tech",
+      "tier": "indie",
+      "lang": "zh",
+      "siteUrl": "https://tw93.fun",
+      "feedUrl": "https://tw93.fun/feed.xml",
+      "verifiedStatus": 200,
+      "verifiedAt": "2026-12-06T11:57:50.933Z"
     }
   ],
   "langDistribution": {
-    "en": 116,
-    "zh": 18
+    "en": 135,
+    "zh": 24
   }
 }

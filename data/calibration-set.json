@@ -103,7 +103,7 @@
     },
     {
       "id": "pos-09",
-      "domain": "emerging",
+      "domain": "science",
       "author": "Owen Pritchard",
       "sourceName": "Industrial Physics",
       "url": "https://industrialphysics.org/essays/antibiotic-economic-paradox",
@@ -115,7 +115,7 @@
     },
     {
       "id": "pos-10",
-      "domain": "emerging",
+      "domain": "science",
       "author": "Sora Takahashi",
       "sourceName": "Silicon & Craft",
       "url": "https://siliconandcraft.dev/essays/euv-tin-droplet-thermodynamics",
@@ -127,7 +127,7 @@
     },
     {
       "id": "pos-11",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "Miriam Al-Mansoor",
       "sourceName": "Small Software Journal",
       "url": "https://smallsoftware.net/essays/local-first-crdt-longevity",
@@ -247,7 +247,7 @@
     },
     {
       "id": "neg-01",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "SEO Staff",
       "sourceName": "Content Farm Daily",
       "url": "https://www.buzzfeed.com/top-15-ai-tools-2026",
@@ -271,7 +271,7 @@
     },
     {
       "id": "neg-03",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "Marketing Bot",
       "sourceName": "Medium Aggregator",
       "url": "https://medium.com/@growthhacker/ultimate-guide-to-saas-2026",
@@ -331,7 +331,7 @@
     },
     {
       "id": "neg-08",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "Keyword Mill",
       "sourceName": "SEO Mill",
       "url": "https://seo-mill.example/cloud-hosting-comparison",
@@ -403,7 +403,7 @@
     },
     {
       "id": "neg-14",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "Gadget Tips",
       "sourceName": "MakeUseOf",
       "url": "https://www.makeuseof.com/5-tricks-speed-up-browser",
@@ -463,7 +463,7 @@
     },
     {
       "id": "neg-19",
-      "domain": "emerging",
+      "domain": "tech",
       "author": "Generic Tech Diary",
       "sourceName": "Plain Blog",
       "url": "https://plainblog-neutral.example/my-new-laptop-impressions",

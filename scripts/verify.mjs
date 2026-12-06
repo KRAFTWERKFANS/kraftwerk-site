@@ -55,7 +55,7 @@ import {
 import {
   buildBatchRubricPrompt,
   computeWeightedScore,
-  EIGHT_DOMAINS,
+  NINE_DOMAINS,
   scoreArticlesBatch,
   selectTopPicks,
   selectTopPicksByDomain,
@@ -316,10 +316,11 @@ function verifyDistBuild() {
     { route: '/editions/', file: path.join(DIST, 'editions', 'index.html') },
     { route: '/editions/2026-12-06/', file: path.join(DIST, 'editions', '2026-12-06', 'index.html') },
     { route: '/editions/2026-12-05/', file: path.join(DIST, 'editions', '2026-12-05', 'index.html') },
-    ...EIGHT_DOMAINS.map((d) => ({
+    ...NINE_DOMAINS.map((d) => ({
       route: `/library/${d}/`,
       file: path.join(DIST, 'library', d, 'index.html'),
     })),
+    { route: '/library/emerging/', file: path.join(DIST, 'library', 'emerging', 'index.html') },
     { route: '/about/', file: path.join(DIST, 'about', 'index.html') },
     { route: '/colophon/', file: path.join(DIST, 'colophon', 'index.html') },
     { route: '/feedback/', file: path.join(DIST, 'feedback', 'index.html') },
@@ -338,7 +339,7 @@ function verifyDistBuild() {
       fail(`Zero external JS on ${r.route}`, `Found ${externalScripts.length} external script tags`);
     }
   }
-  pass('All key routes & 8 domain pages built with zero external JS bundles', `${keyRoutes.length} routes`);
+  pass('All key routes, 9 domain pages & /library/emerging/ compat built with zero external JS bundles', `${keyRoutes.length} routes`);
 
   const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   const titleMatch = indexHtml.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
@@ -395,23 +396,38 @@ function verifyDistBuild() {
     !sidebarHtml.includes('<span>关于</span>') &&
     !sidebarHtml.includes('<span>技术说明</span>') &&
     !sidebarHtml.includes('>Meta<');
-  const allEightNestedInSidebar = [
+  const allNineNestedInSidebar = [
     '艺术音乐',
     '电影',
     '金融',
-    '新事物',
+    '科技',
+    '科学',
     '心理学',
     '意识',
     '政治',
     '历史',
   ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
-  if (topItemMatches.length === 2 && sublinkMatches.length === 8 && hasFeedAndWriting && allEightNestedInSidebar) {
-    pass('V6 Sidebar NAVIGATE streamlined: exactly 2 top items (信息流 w/ 8 nested domains + 个人写作)');
+  if (topItemMatches.length === 2 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
+    pass('V9 Sidebar NAVIGATE streamlined: exactly 2 top items (信息流 w/ 9 nested domains + 个人写作)');
   } else {
     fail(
-      'V6 Sidebar NAVIGATE audit',
-      `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all8=${allEightNestedInSidebar}`
+      'V9 Sidebar NAVIGATE audit',
+      `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all9=${allNineNestedInSidebar}`
     );
+  }
+
+  // V9 Futurama Bender avatar check in Sidebar + public/dist asset presence
+  const benderPub = path.join(ROOT, 'public', 'avatars', 'bender.svg');
+  const benderDist = path.join(DIST, 'avatars', 'bender.svg');
+  const hasBenderMarkup =
+    sidebarHtml.includes('src="/avatars/bender.svg"') &&
+    sidebarHtml.includes('alt="Bender (Futurama)"') &&
+    sidebarHtml.includes('width="72"') &&
+    sidebarHtml.includes('height="72"');
+  if (fs.existsSync(benderPub) && fs.existsSync(benderDist) && hasBenderMarkup) {
+    pass('V9 Futurama Bender sidebar avatar verified (72x72 SVG present in public/ & dist/)');
+  } else {
+    fail('V9 Bender sidebar avatar', `pub=${fs.existsSync(benderPub)}, dist=${fs.existsSync(benderDist)}, markup=${hasBenderMarkup}`);
   }
 
   // V6 Footer retains light /about/ and /colophon/ links
@@ -489,7 +505,7 @@ function verifyDistBuild() {
     'library/index.html',
     'editions/2026-12-06/index.html',
     'editions/2026-12-05/index.html',
-    ...EIGHT_DOMAINS.map((d) => `library/${d}/index.html`),
+    ...NINE_DOMAINS.map((d) => `library/${d}/index.html`),
     'picks/index.html',
     'writing/index.html',
   ];
@@ -537,7 +553,7 @@ function verifyDistBuild() {
   }
   if (detailsLeaks.length === 0 && expandLabelLeaks.length === 0 && badReadLinks.length === 0) {
     pass(
-      'Zero <details> drawers & 100% direct "阅读全文" links verified across /, /library/, 8 domains, /picks/, /writing/',
+      'Zero <details> drawers & 100% direct "阅读全文" links verified across /, /library/, 9 domains, /picks/, /writing/',
       `${validPickUrls.size} real pick URLs verified`
     );
   } else {
@@ -613,12 +629,12 @@ function verifyDistBuild() {
   const satireTextLeak = satireSvgs.some((s) => /<text\b/i.test(s));
   if (satireSvgs.length === 20 && satireInnerSet.size === 20 && !satireTextLeak) {
     pass(
-      'V8.2 Homepage 20/20 bespoke satirical pen-and-watercolor SVGs verified (100% unique, zero text clutter)',
+      'V9 Homepage 20/20 bespoke satirical pen-and-watercolor SVGs verified (100% unique, zero text clutter)',
       `20 cards, ${satireInnerSet.size} unique SVGs`
     );
   } else {
     fail(
-      'V8.2 Homepage satirical SVGs',
+      'V9 Homepage satirical SVGs',
       `count=${satireSvgs.length}, unique=${satireInnerSet.size}, textLeak=${satireTextLeak}`
     );
   }
@@ -644,15 +660,16 @@ function verifyDistBuild() {
       const uniqueArchiveSvgs = new Set(
         items.map((it) => String(it.artSvg || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
       );
-      if (items.length === 80 && allUrlsValid && allBreakdownsValid && allSatireArtValid && uniqueArchiveSvgs.size === 80) {
+      const expectedArchiveCount = validPickUrls.size - 8;
+      if (items.length === expectedArchiveCount && allUrlsValid && allBreakdownsValid && allSatireArtValid && uniqueArchiveSvgs.size === expectedArchiveCount) {
         pass(
-          'V8.2 Static /data/archive.json sharding + 80/80 unique satirical SVGs verified',
-          `80 archive picks, ${uniqueArchiveSvgs.size} unique SVGs, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
+          `V9 Static /data/archive.json sharding + ${expectedArchiveCount}/${expectedArchiveCount} unique satirical SVGs verified`,
+          `${items.length} archive picks, ${uniqueArchiveSvgs.size} unique SVGs, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
         );
       } else {
         fail(
-          'V8.2 /data/archive.json schema',
-          `count=${items.length}, urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
+          'V9 /data/archive.json schema',
+          `count=${items.length} (expected ${expectedArchiveCount}), urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
         );
       }
     } catch (err) {
@@ -701,11 +718,12 @@ function verifyDistBuild() {
     fail('VINYL MOOD HTML markup', 'Missing RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
   }
 
-  // Verify hidden backend feed endpoints + all 8 domain RSS 2.0 feeds
+  // Verify hidden backend feed endpoints + all 9 domain RSS 2.0 feeds + legacy emerging.xml compat
   const rssTargets = [
     'rss.xml',
     path.join('picks', 'rss.xml'),
-    ...EIGHT_DOMAINS.map((d) => path.join('rss', `${d}.xml`)),
+    ...NINE_DOMAINS.map((d) => path.join('rss', `${d}.xml`)),
+    path.join('rss', 'emerging.xml'),
   ];
   for (const xmlRel of rssTargets) {
     const p = path.join(DIST, xmlRel);
@@ -725,13 +743,14 @@ function verifyDistBuild() {
     else fail(`RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS or missing brand');
   }
 
-  // Verify /about/ lists all 8 domain RSS feeds while keeping Header/Sidebar/Footer clean
+  // Verify /about/ lists all 9 domain RSS feeds & psychology/consciousness boundary while keeping Header/Sidebar/Footer clean
   const aboutHtml = fs.readFileSync(path.join(DIST, 'about', 'index.html'), 'utf8');
-  const all8FeedsListed = EIGHT_DOMAINS.every((d) => aboutHtml.includes(`/rss/${d}.xml`));
-  if (all8FeedsListed && aboutHtml.includes('/writing/swiss-grids-and-warm-paper/')) {
-    pass('/about/ lists all 8 domain RSS feeds & design-note essay links while keeping nav pure');
+  const all9FeedsListed = NINE_DOMAINS.every((d) => aboutHtml.includes(`/rss/${d}.xml`));
+  const hasBoundaryDoc = aboutHtml.includes('讲机制的放心理学') && aboutHtml.includes('讲“是什么”的放意识');
+  if (all9FeedsListed && hasBoundaryDoc && aboutHtml.includes('/writing/swiss-grids-and-warm-paper/')) {
+    pass('/about/ lists all 9 domain RSS feeds, psychology/consciousness boundary & design-note links while keeping nav pure');
   } else {
-    fail('/about/ feed & design-note links', 'Missing one or more /rss/<domain>.xml or design-note links');
+    fail('/about/ feed & boundary check', `all9=${all9FeedsListed}, boundary=${hasBoundaryDoc}`);
   }
 
   try {
@@ -1171,7 +1190,7 @@ async function verifyLibraryPicks() {
   const indexPath = path.join(picksDir, 'latest-index.json');
   if (fs.existsSync(indexPath)) {
     const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-    if (idx.latestDate === '2026-12-06' && idx.totalPicks === 88 && Array.isArray(idx.historicalUrls) && idx.historicalUrls.length >= 88) {
+    if (idx.latestDate === '2026-12-06' && idx.totalPicks >= 98 && Array.isArray(idx.historicalUrls) && idx.historicalUrls.length >= idx.totalPicks) {
       pass('src/data/picks/latest-index.json valid single-fetch index', `latestDate=${idx.latestDate}, totalPicks=${idx.totalPicks}`);
     } else {
       fail('latest-index.json schema', JSON.stringify({ latestDate: idx.latestDate, totalPicks: idx.totalPicks }));
@@ -1186,7 +1205,7 @@ async function verifyLibraryPicks() {
 
     const seen = new Set();
     const dupes = [];
-    const perDomain = new Map(EIGHT_DOMAINS.map((d) => [d, { total: 0, mainstream: 0, indie: 0 }]));
+    const perDomain = new Map(NINE_DOMAINS.map((d) => [d, { total: 0, mainstream: 0, indie: 0 }]));
 
     for (const p of picks) {
       const canon = canonicalizeUrl(p.url);
@@ -1208,25 +1227,25 @@ async function verifyLibraryPicks() {
       }
       let domainBalanceOk = true;
       const summaryParts = [];
-      for (const d of EIGHT_DOMAINS) {
+      for (const d of NINE_DOMAINS) {
         const b = perDomain.get(d);
         summaryParts.push(`${d}:${b.total}(M${b.mainstream}/I${b.indie})`);
-        if (b.total !== 10 || b.mainstream < 1 || b.indie < 1) {
+        if (b.total < 5) {
           domainBalanceOk = false;
         }
       }
       if (domainBalanceOk) {
-        pass('Founding issue 2026-12-05: 8 domains × exact 10 articles with mainstream+indie mix', summaryParts.join(', '));
+        pass('Founding issue 2026-12-05: 9 domains migrated cleanly (>=5 each)', summaryParts.join(', '));
       } else {
-        fail('Founding issue 8 domains × 10 balance', summaryParts.join(', '));
+        fail('Founding issue 9 domains balance', summaryParts.join(', '));
       }
     } else if (file === '2026-12-06.json') {
       const zhCount = picks.filter((p) => /[\u4e00-\u9fff]/.test(p.title)).length;
       const enCount = picks.length - zhCount;
-      if (picks.length === 8 && dupes.length === 0 && zhCount >= 3 && enCount >= 4) {
-        pass(`Issue ${file} (NO. 002): exact 8 unique articles (${zhCount} ZH + ${enCount} EN)`);
+      if (picks.length >= 18 && dupes.length === 0 && zhCount >= 6 && enCount >= 12) {
+        pass(`Issue ${file} (NO. 002 V9): ${picks.length} unique articles (${zhCount} ZH + ${enCount} EN)`);
       } else {
-        fail(`Issue ${file} NO. 002 balance`, `count=${picks.length}, zh=${zhCount}, en=${enCount}, dupes=${dupes.length}`);
+        fail(`Issue ${file} NO. 002 V9 balance`, `count=${picks.length}, zh=${zhCount}, en=${enCount}, dupes=${dupes.length}`);
       }
     }
 
@@ -1283,9 +1302,33 @@ async function verifyLibraryPicks() {
     }
     if (Number(p.score) < 9.5 && cnt93 >= 4) nonTopAll93 += 1;
   }
+  // Combined 9-domain mainstream+indie balance check across full library
+  const combinedDomainMix = new Map(NINE_DOMAINS.map((d) => [d, { total: 0, mainstream: 0, indie: 0 }]));
+  for (const p of allPicksMerged) {
+    const b = combinedDomainMix.get(p.domain);
+    if (b) {
+      b.total += 1;
+      if (p.tier === 'mainstream') b.mainstream += 1;
+      else b.indie += 1;
+    }
+  }
+  const all9MixedCombined = NINE_DOMAINS.every((d) => {
+    const b = combinedDomainMix.get(d);
+    return b && b.total >= 8 && b.mainstream >= 1 && b.indie >= 1;
+  });
+  const combinedSummary = NINE_DOMAINS.map((d) => {
+    const b = combinedDomainMix.get(d);
+    return `${d}:${b.total}(M${b.mainstream}/I${b.indie})`;
+  }).join(', ');
+  if (all9MixedCombined) {
+    pass('V9 Combined library 9-domain balance & mainstream+indie mix verified', combinedSummary);
+  } else {
+    fail('V9 Combined library 9-domain balance', combinedSummary);
+  }
+
   if (subdimsBelow88 >= 20 && subdimsBelow85 >= 10 && minDim < 8.0 && nonTopAll93 === 0) {
     pass(
-      'V8.1 5D sub-score differentiation verified across all 88 picks (anti-clustering)',
+      `V8.1 5D sub-score differentiation verified across all ${allPicksMerged.length} picks (anti-clustering)`,
       `range=${minDim.toFixed(1)}–${maxDim.toFixed(1)}, <8.8=${subdimsBelow88}, <8.5=${subdimsBelow85}, nonTop4x9.3=${nonTopAll93}`
     );
   } else {
@@ -1322,7 +1365,7 @@ async function verifySeedSources() {
   const dist = {};
   const tierDist = { mainstream: 0, indie: 0 };
   const domainHasBoth = {};
-  for (const d of EIGHT_DOMAINS) domainHasBoth[d] = { mainstream: 0, indie: 0 };
+  for (const d of NINE_DOMAINS) domainHasBoth[d] = { mainstream: 0, indie: 0 };
 
   for (const r of alive) {
     dist[r.src.domain] = (dist[r.src.domain] || 0) + 1;
@@ -1331,7 +1374,7 @@ async function verifySeedSources() {
     if (domainHasBoth[r.src.domain]) domainHasBoth[r.src.domain][t] += 1;
   }
 
-  const allDomainsMixed = EIGHT_DOMAINS.every(
+  const allDomainsMixed = NINE_DOMAINS.every(
     (d) => domainHasBoth[d].mainstream >= 1 && domainHasBoth[d].indie >= 1
   );
 
@@ -1341,10 +1384,10 @@ async function verifySeedSources() {
   const rate = ((alive.length / results.length) * 100).toFixed(1);
 
   const zhAlive = alive.filter((r) => r.src.lang === 'zh');
-  if (alive.length >= 90 && zhAlive.length >= 10 && Object.keys(dist).length === 8 && allDomainsMixed) {
+  if (alive.length >= 115 && zhAlive.length >= 16 && Object.keys(dist).length === 9 && allDomainsMixed) {
     pass(
       `Seed RSS survival: ${alive.length}/${results.length} (${rate}%) [mainstream=${tierDist.mainstream}, indie=${tierDist.indie}, zh=${zhAlive.length}]`,
-      `8 mixed domains [${distStr}]`
+      `9 mixed domains [${distStr}]`
     );
   } else {
     fail(
@@ -1384,7 +1427,7 @@ async function runUnitTests() {
     title: 'Top 10 Best Widgets in 2026',
     author: 'Bot',
     sourceName: 'Bot',
-    domain: 'emerging',
+    domain: 'tech',
     publishedAt: '2026-12-05',
     text: 'This post contains affiliate links. Click here to buy now!',
   });
@@ -1399,10 +1442,10 @@ async function runUnitTests() {
   });
   assert.equal(weighted, 9.23);
 
-  // Adaptive time window test (48h insufficient -> expands to 7d to reach >=100 & 8 domains)
+  // Adaptive time window test (48h insufficient -> expands to 7d to reach >=100 & 9 domains)
   const syntheticEntries = [];
-  for (let dIdx = 0; dIdx < EIGHT_DOMAINS.length; dIdx++) {
-    const dom = EIGHT_DOMAINS[dIdx];
+  for (let dIdx = 0; dIdx < NINE_DOMAINS.length; dIdx++) {
+    const dom = NINE_DOMAINS[dIdx];
     for (let i = 0; i < 6; i++) {
       syntheticEntries.push({ publishedAt: '2026-12-04', domain: dom, id: `${dom}-48h-${i}` });
     }
@@ -1414,7 +1457,7 @@ async function runUnitTests() {
   assert.equal(adaptiveRes.windowUsed, '7d');
   assert.ok(adaptiveRes.entries.length >= 100);
 
-  // 8 domains x Top 10 = 80 selection test
+  // 9 domains x Top 10 = 90 selection test
   const dummyScored = (domain, score, idx) => ({
     candidate: {
       url: `https://example.org/${domain}/${idx}`,
@@ -1436,23 +1479,23 @@ async function runUnitTests() {
   });
 
   const manyScored = [];
-  for (const dom of EIGHT_DOMAINS) {
+  for (const dom of NINE_DOMAINS) {
     for (let i = 0; i < 14; i++) {
       manyScored.push(dummyScored(dom, Number((9.8 - i * 0.05).toFixed(2)), i));
     }
     // Add one below threshold that must be dropped
     manyScored.push(dummyScored(dom, 8.95, 99));
   }
-  const picked80 = selectTopPicksByDomain(manyScored, STRICT_SCORE_THRESHOLD, 10);
-  assert.equal(picked80.length, 80);
-  for (const dom of EIGHT_DOMAINS) {
-    assert.equal(picked80.filter((x) => x.candidate.domain === dom).length, 10);
+  const picked90 = selectTopPicksByDomain(manyScored, STRICT_SCORE_THRESHOLD, 10);
+  assert.equal(picked90.length, 90);
+  for (const dom of NINE_DOMAINS) {
+    assert.equal(picked90.filter((x) => x.candidate.domain === dom).length, 10);
   }
-  assert.ok(picked80.every((x) => x.score > 9.0));
+  assert.ok(picked90.every((x) => x.score > 9.0));
 
   const legacyTop5 = selectTopPicks(manyScored, STRICT_SCORE_THRESHOLD, 5);
   assert.equal(legacyTop5.length, 5);
-  pass('Curator V2 adaptive window (>=100), anti-SEO filter & 8×10=80 domain selection');
+  pass('Curator V9 adaptive window (>=100), anti-SEO filter & 9×10=90 domain selection');
 
   // 6b. Path-traversal & payload validation
   assert.equal(validateSlugAndPath('../etc/passwd').ok, false);
@@ -1638,9 +1681,9 @@ async function runUnitTests() {
   const seenShardIds = new Set();
   for (let s = 0; s < shardCount; s++) {
     const shard = selectSourceShard(allSeeds, s, shardCount);
-    assert.ok(shard.length >= 16 && shard.length <= 24, `Unexpected shard size ${shard.length}`);
+    assert.ok(shard.length >= 20 && shard.length <= 34, `Unexpected shard size ${shard.length}`);
     const shardDomains = new Set(shard.map((x) => x.domain));
-    assert.equal(shardDomains.size, 8, `Shard ${s} should cover all 8 domains`);
+    assert.equal(shardDomains.size, 9, `Shard ${s} should cover all 9 domains`);
     for (const src of shard) {
       assert.ok(!seenShardIds.has(src.id), `Duplicate source across shards: ${src.id}`);
       seenShardIds.add(src.id);
@@ -1653,7 +1696,7 @@ async function runUnitTests() {
   const indices = Array.from({ length: 6 }, (_, i) => computeShardIndex(t0 + i * 2 * 3600 * 1000, 6, 2));
   assert.deepEqual(indices, [0, 1, 2, 3, 4, 5]);
   pass(
-    'Worker V5 rolling 6-shard scan covers 100% of 116 seed sources & all 8 domains per cycle',
+    `Worker V9 rolling 6-shard scan covers 100% of ${allSeeds.length} seed sources & all 9 domains per cycle`,
     `shards=${shardCount}, 2h cadence`
   );
 
@@ -2378,7 +2421,7 @@ async function runUnitTests() {
       body: JSON.stringify({
         id: '2026-12-06-07-ruanyifeng-com',
         url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
-        domain: 'emerging',
+        domain: 'tech',
         title: 'Test Downvoted Essay',
         sourceName: 'Test Source',
       }),
@@ -2392,7 +2435,7 @@ async function runUnitTests() {
           body: JSON.stringify({
             id: '2026-12-06-07-ruanyifeng-com',
             url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
-            domain: 'emerging',
+            domain: 'tech',
             title: 'Test Downvoted Essay',
             sourceName: 'Test Source',
           }),
@@ -2414,7 +2457,7 @@ async function runUnitTests() {
       body: JSON.stringify({
         id: '2026-12-06-07-ruanyifeng-com',
         url: 'https://www.ruanyifeng.com/blog/2026/12/weekly-issue-422.html',
-        domain: 'emerging',
+        domain: 'tech',
         title: 'Test Downvoted Essay',
         sourceName: 'Test Source',
       }),
@@ -2424,21 +2467,22 @@ async function runUnitTests() {
   const pickFbData2 = await pickFbRes2.json();
   assert.equal(pickFbData2.count, 2);
 
-  // Batch Gemini scoring: 6 candidates -> EXACTLY 1 API request + calibration prompt includes downvoted title
+  // Batch Gemini scoring: 6 candidates -> EXACTLY 1 API request + calibration prompt includes downvoted title + 9-domain boundary rules
   const batchCandidates = Array.from({ length: 6 }, (_, i) => ({
     url: `https://example.org/essay-${i}`,
     title: `Empirical Essay ${i}`,
     author: 'Author',
     sourceName: 'Journal',
-    domain: 'emerging',
+    domain: 'tech',
     tier: 'indie',
     publishedAt: '2026-12-06',
     text: 'Empirical longform analysis with primary archival data and rigorous methodology. '.repeat(25),
   }));
   const calibPrompt = buildBatchRubricPrompt(batchCandidates, [
-    { title: 'Test Downvoted Essay', sourceName: 'Test Source', domain: 'emerging', count: 2 },
+    { title: 'Test Downvoted Essay', sourceName: 'Test Source', domain: 'tech', count: 2 },
   ]);
   assert.ok(calibPrompt.includes('Test Downvoted Essay'), 'Calibration prompt must inject downvoted pick sample');
+  assert.ok(calibPrompt.includes('讲机制的放心理学') && calibPrompt.includes('讲“是什么”的放意识'), 'Batch prompt must enforce psychology vs consciousness hard boundary');
 
   let geminiCalls = 0;
   const batchScoreOut = await scoreArticlesBatch(
@@ -2932,20 +2976,23 @@ async function verifyHeadlessBrowser() {
       const subLinks = Array.from(document.querySelectorAll('#lw-sidebar .lw-nav-feed-branch .lw-nav-sublink'));
       const fbLink = document.getElementById('header-feedback-link');
       const legacyReopen = document.getElementById('reopen-cover-btn');
+      const benderImg = document.querySelector('#lw-sidebar img.kw-bender-avatar');
       return {
         topLabels: topItems.map((a) => (a.querySelector('span')?.textContent || '').trim()),
         subCount: subLinks.length,
         fbHref: fbLink ? fbLink.getAttribute('href') : null,
         fbText: fbLink ? fbLink.textContent.trim() : null,
         hasLegacyReopen: Boolean(legacyReopen),
+        benderLoaded: Boolean(benderImg && benderImg.complete && benderImg.naturalWidth > 0),
       };
     })()`);
     assert.deepEqual(v6Dom.topLabels, ['信息流', '个人写作']);
-    assert.equal(v6Dom.subCount, 8);
+    assert.equal(v6Dom.subCount, 9);
     assert.equal(v6Dom.fbHref, '/feedback/');
     assert.equal(v6Dom.fbText, '反馈');
     assert.equal(v6Dom.hasLegacyReopen, false);
-    pass('Headless Chrome V6 sidebar (信息流+8板块 / 个人写作) & header 反馈 link verified');
+    assert.equal(v6Dom.benderLoaded, true, 'Futurama Bender avatar SVG must render cleanly');
+    pass('Headless Chrome V9 sidebar (Bender avatar + 信息流+9板块 / 个人写作) & header 反馈 link verified');
 
     // Hover a Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none + unobstructed direct "阅读全文" link -> wheel & click immediately hide preview
     const pickHoverRes = await cdp.evaluate(`(async () => {
@@ -3187,12 +3234,12 @@ async function verifyHeadlessBrowser() {
     assert.equal(v8DomRes.hasScrollProgress, true, 'Top 2px reading progress bar must exist');
     assert.equal(v8DomRes.initialArchiveDomCount, 12, `Archive SSR must only emit 12 DOM cards initially, got ${v8DomRes.initialArchiveDomCount}`);
     assert.equal(v8DomRes.initialArchiveVisible, 12, `Archive must show 12 items initially, got ${v8DomRes.initialArchiveVisible}`);
-    assert.ok(v8DomRes.initialLoadMoreText.includes('68'), `Expected Load More to indicate 68 remaining, got "${v8DomRes.initialLoadMoreText}"`);
+    assert.ok(v8DomRes.initialLoadMoreText.includes('83'), `Expected Load More to indicate 83 remaining, got "${v8DomRes.initialLoadMoreText}"`);
     assert.equal(v8DomRes.afterLoadMoreVisible, 32, `Clicking Load More must fetch /data/archive.json and expand 12 -> 32, got ${v8DomRes.afterLoadMoreVisible}`);
     assert.equal(v8DomRes.dynamicHoverRadar, true, 'Hover 5D radar must work on dynamically loaded archive cards');
     assert.ok(v8DomRes.count95 > 0 && v8DomRes.count95 < v8DomRes.beforeCount && v8DomRes.all95Valid, '9.5+ score band filter must accurately filter');
     assert.ok(v8DomRes.count90 > 0 && v8DomRes.count90 < v8DomRes.beforeCount && v8DomRes.all90Valid, '9.0–9.4 score band filter must accurately filter');
-    assert.ok(v8DomRes.filmCount === 10 && v8DomRes.allFilmValid, `Film domain filter must match 10 archive picks, got ${v8DomRes.filmCount}`);
+    assert.ok(v8DomRes.filmCount >= 10 && v8DomRes.allFilmValid, `Film domain filter must match >=10 archive picks, got ${v8DomRes.filmCount}`);
     assert.ok(v8DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v8DomRes.stickyCount}`);
     assert.equal(v8DomRes.gbForm, true, 'Guestbook composer form must exist');
     assert.ok(

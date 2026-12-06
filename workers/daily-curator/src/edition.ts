@@ -98,7 +98,8 @@ export const DOMAIN_ZH_MAP: Readonly<Record<string, string>> = {
   'art-music': '艺术音乐',
   film: '电影',
   finance: '金融',
-  emerging: '新事物',
+  tech: '科技',
+  science: '科学',
   psychology: '心理学',
   consciousness: '意识',
   politics: '政治',
@@ -157,12 +158,12 @@ export const MURAL_ERA_SCAFFOLD: readonly EraScaffold[] = [
   { id: 'era-04', num: '04', panelIndex: 1, slot: 'top', era: '100 AD', sceneAnchor: '只为续满下午茶的八十公里罗马引水渠', preferredDomain: 'politics' },
   { id: 'era-05', num: '05', panelIndex: 1, slot: 'mid', era: '1250 AD', sceneAnchor: '从云端降下踩平经院大部头的荒诞巨脚', preferredDomain: 'history' },
   { id: 'era-06', num: '06', panelIndex: 1, slot: 'bot', era: '1450 AD', sceneAnchor: '古腾堡印刷机旁叼鹅毛笔校稿的冷漠鸽子', preferredDomain: 'art-music' },
-  { id: 'era-07', num: '07', panelIndex: 2, slot: 'top', era: '1609 AD', sceneAnchor: '望远镜里月球环形山边无人认领的自行车', preferredDomain: 'emerging' },
+  { id: 'era-07', num: '07', panelIndex: 2, slot: 'top', era: '1609 AD', sceneAnchor: '望远镜里月球环形山边无人认领的自行车', preferredDomain: 'science' },
   { id: 'era-08', num: '08', panelIndex: 2, slot: 'mid', era: '1687 AD', sceneAnchor: '脚踩 33 转黑胶唱片冷静推导引力的牛顿', preferredDomain: 'finance' },
   { id: 'era-09', num: '09', panelIndex: 2, slot: 'bot', era: '1927 AD', sceneAnchor: '融进每秒 24 格 35mm 胶片的包豪斯三角', preferredDomain: 'film' },
   { id: 'era-10', num: '10', panelIndex: 3, slot: 'top', era: '1974 AD', sceneAnchor: '从绿色示波器正弦波里飞出的折纸蝴蝶', preferredDomain: 'film' },
   { id: 'era-11', num: '11', panelIndex: 3, slot: 'mid', era: '1999 AD', sceneAnchor: '戴监听耳机思考感质时游过的淡定飞鱼', preferredDomain: 'consciousness' },
-  { id: 'era-12', num: '12', panelIndex: 3, slot: 'bot', era: '2026 AD', sceneAnchor: '由旧书、黑胶与胶片叠成的独立纸页巴别塔', preferredDomain: 'emerging' },
+  { id: 'era-12', num: '12', panelIndex: 3, slot: 'bot', era: '2026 AD', sceneAnchor: '由旧书、黑胶与胶片叠成的独立纸页巴别塔', preferredDomain: 'tech' },
 ] as const;
 
 export interface SelectDailyCoverOptions {
@@ -446,12 +447,12 @@ export function buildFallbackMuralEdition(
 
   const topLead = sortedPicks[0];
   const themeTitle = topLead
-    ? sanitizePublicCopy(`今日纸面长卷：从${DOMAIN_ZH_MAP[topLead.domain] || '思辨'}到八大板块的思想坐标`)
+    ? sanitizePublicCopy(`今日纸面长卷：从${DOMAIN_ZH_MAP[topLead.domain] || '思辨'}到九大板块的思想坐标`)
     : `今日纸面长卷 · ${date}`;
 
   return {
     themeTitle,
-    subtitle: `随 ${date} 八大板块精选内容同步更新 · 12 处文明坐标批注`,
+    subtitle: `随 ${date} 九大板块精选内容同步更新 · 12 处文明坐标批注`,
     generatedBy: reason,
     panels: DEFAULT_MURAL_PANELS.map((p) => ({ ...p })),
     annotations,
@@ -479,13 +480,13 @@ function buildMuralLlmPrompt(date: string, repPicks: readonly PickSummaryForMura
     '- Return ONLY strict JSON (no markdown fences).',
     '- Produce exact 12 annotations matching the 12 era IDs (era-01 .. era-12) in order.',
     '- Every annotation MUST weave today\'s real curated essay (its author/core argument) into the visual scene of that historical era.',
-    '- Cover all 8 domains across the 12 annotations. Every relatedArticleId MUST be copied verbatim from the provided article list.',
+    '- Cover all 9 domains across the 12 annotations. Every relatedArticleId MUST be copied verbatim from the provided article list.',
     '- Each headline: 5-12 Chinese chars. Each quip: 45-85 Chinese chars.',
     '- NEVER use the words "RSS", "雷达", "Picks", "Radar", or "/studio".',
     '',
     'JSON schema:',
     '{',
-    '  "themeTitle": "12-24 Chinese chars synthesizing today\'s 8-domain intellectual thread",',
+    '  "themeTitle": "12-24 Chinese chars synthesizing today\'s 9-domain intellectual thread",',
     '  "subtitle": "short subtitle <= 32 Chinese chars",',
     '  "connectorCaptions": ["3 short 3-word Chinese bridge captions between panels I->II, II->III, III->IV"],',
     '  "annotations": [',
@@ -496,7 +497,7 @@ function buildMuralLlmPrompt(date: string, repPicks: readonly PickSummaryForMura
     '12 Mural Era Scaffolds:',
     erasList,
     '',
-    `Today's (${date}) Top Curated Articles across 8 Domains:`,
+    `Today's (${date}) Top Curated Articles across 9 Domains:`,
     articleList,
   ].join('\n');
 }
