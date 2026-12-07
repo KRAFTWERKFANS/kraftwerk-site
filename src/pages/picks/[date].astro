@@ -49,7 +49,7 @@ const { issue } = Astro.props;
           <a class="lw-section-more" href="/about/#rubric">评分标准 →</a>
         </div>
 
-        {issue.picks.map((pick) => <PickRow pick={pick} />)}
+        {issue.picks.map((pick) => <PickRow pick={pick} referenceDate={issue.date} />)}
       </div>
     </section>
   </div>

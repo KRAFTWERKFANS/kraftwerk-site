@@ -3,6 +3,11 @@
  * and anti-SEO-farm / low-quality short-post rule engine.
  */
 
+import {
+  CurationDedupIndex,
+  type DedupReferenceItem,
+} from '../../../src/lib/curation-dedup.ts';
+
 export const BLOCKED_DOMAINS: ReadonlySet<string> = new Set([
   'buzzfeed.com',
   'boredpanda.com',
@@ -204,22 +209,56 @@ export function evaluateRuleFilter(article: CandidateArticle): FilterResult {
   };
 }
 
-export function deduplicateCandidates<T extends { url: string; title: string }>(
+export interface DeduplicateCandidatesOptions {
+  historicalItems?: readonly DedupReferenceItem[];
+  maxPerSource?: number;
+  checkInBatchTopic?: boolean;
+}
+
+export function deduplicateCandidates<
+  T extends {
+    url: string;
+    title: string;
+    sourceName?: string;
+    sourceDomain?: string;
+    summary?: string;
+    excerpt?: string;
+    curatorNote?: string;
+  },
+>(
   items: T[],
-  seenUrls: ReadonlySet<string> = new Set()
+  seenUrls: ReadonlySet<string> = new Set(),
+  opts?: DeduplicateCandidatesOptions
 ): T[] {
-  const seen = new Set<string>(Array.from(seenUrls).map(canonicalizeUrl));
-  const seenTitles = new Set<string>();
+  const dedupIndex = new CurationDedupIndex();
+  for (const u of seenUrls) {
+    if (u) dedupIndex.addHistoricalUrl(canonicalizeUrl(u));
+  }
+  if (opts?.historicalItems) {
+    for (const hist of opts.historicalItems) {
+      dedupIndex.addHistorical(hist);
+    }
+  }
+  const maxPerSource = opts?.maxPerSource ?? Number.POSITIVE_INFINITY;
+  const checkTopicAgainstAdmitted = opts?.checkInBatchTopic === true;
   const out: T[] = [];
 
   for (const item of items) {
     const canon = canonicalizeUrl(item.url);
-    const normTitle = item.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
-    if (seen.has(canon) || (normTitle.length >= 12 && seenTitles.has(normTitle))) {
+    const ref: DedupReferenceItem = {
+      url: canon,
+      title: item.title,
+      sourceName: item.sourceName,
+      sourceDomain: item.sourceDomain,
+      summary: item.summary,
+      excerpt: item.excerpt,
+      curatorNote: item.curatorNote,
+    };
+    const match = dedupIndex.check(ref, { maxPerSource, checkTopicAgainstAdmitted });
+    if (match.isDuplicate) {
       continue;
     }
-    seen.add(canon);
-    if (normTitle.length >= 12) seenTitles.add(normTitle);
+    dedupIndex.recordAdmitted(ref, { countTowardsSourceCap: Number.isFinite(maxPerSource) });
     out.push({ ...item, url: canon });
   }
   return out;

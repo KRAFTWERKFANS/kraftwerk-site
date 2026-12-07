@@ -26,8 +26,9 @@ export async function handleGuestbookNotesGet(
   _request: Request,
   env: CommunityEnv = {}
 ): Promise<Response> {
+  const kvBound = Boolean(env.COMMUNITY_KV);
   const notes = await listApprovedGuestbookNotes(env.COMMUNITY_KV);
-  return jsonNoStore({ ok: true, notes }, 200);
+  return jsonNoStore({ ok: true, kvBound, approvedCount: notes.length, notes }, 200);
 }
 
 /**
@@ -103,10 +104,10 @@ export async function handleGuestbookNotesPost(
     return jsonNoStore(
       {
         ok: false,
-        code: 'UNREGISTERED',
-        error: '该邮箱尚未通过站长审核，请先提交注册并等待站长邮箱审核。',
+        code: 'KV_UNBOUND',
+        error: '留言墙存储服务尚未绑定，请稍后再试。',
       },
-      403
+      503
     );
   }
 

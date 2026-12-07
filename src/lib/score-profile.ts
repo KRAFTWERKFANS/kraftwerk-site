@@ -55,8 +55,13 @@ export function buildScoreBars(breakdown: ScoreBreakdown | undefined, fallbackSc
   });
 }
 
+export function rankScoreBarsDesc(bars: readonly ScoreBarItem[]): ScoreBarItem[] {
+  return [...bars].sort((a, b) => b.value - a.value);
+}
+
 /**
  * Compact 1-second editorial fingerprint badge explaining why a 9.66 differs from a 9.25.
+ * Strength tags strictly sort all 5 dimensions descending and pair the true top two dimensions.
  */
 export function buildScoreProfileTag(
   breakdown: ScoreBreakdown | undefined,
@@ -64,13 +69,16 @@ export function buildScoreProfileTag(
   isClassic: boolean
 ): ScoreProfileTag {
   const bars = buildScoreBars(breakdown, score);
-  let strongest = bars[0];
+  const rankedDesc = rankScoreBarsDesc(bars);
+  const strongest = rankedDesc[0];
+  const secondStrongest = rankedDesc[1] ?? strongest;
   let weakest = bars[0];
+  let longevityBar = bars[0];
   let highCount = 0;
 
   for (const bar of bars) {
-    if (bar.value > strongest.value) strongest = bar;
     if (bar.value < weakest.value) weakest = bar;
+    if (bar.key === 'longevity') longevityBar = bar;
     if (bar.value >= 9.3) highCount += 1;
   }
 
@@ -86,20 +94,14 @@ export function buildScoreProfileTag(
       tone: 'is-hardcore',
     };
   }
-  if ((isClassic || weakest.key === 'longevity') && weakest.value < 8.5) {
+  if ((isClassic && longevityBar.value < 8.5) || (weakest.key === 'longevity' && weakest.value < 8.5)) {
     return {
-      text: `经典长青 · 时效 ${weakest.value.toFixed(1)}`,
+      text: `经典长青 · 时效 ${longevityBar.value.toFixed(1)}`,
       tone: 'is-archival',
     };
   }
-  if (weakest.value < 8.8) {
-    return {
-      text: `强项：${strongest.shortLabel} ${strongest.value.toFixed(1)} · ${weakest.shortLabel} ${weakest.value.toFixed(1)}`,
-      tone: 'is-contrast',
-    };
-  }
   return {
-    text: `强项：${strongest.shortLabel} ${strongest.value.toFixed(1)}`,
-    tone: 'is-peak',
+    text: `强项：${strongest.shortLabel} ${strongest.value.toFixed(1)} · ${secondStrongest.shortLabel} ${secondStrongest.value.toFixed(1)}`,
+    tone: weakest.value < 8.8 ? 'is-contrast' : 'is-peak',
   };
 }

@@ -54,9 +54,14 @@ git push -u origin main
    - **默认免密钥通道（FormSubmit）**：未配置 `RESEND_API_KEY` 时自动走 FormSubmit AJAX 网关。**首次有访客提交后，请前往 `zoggieliu@gmail.com` 点击一次 FormSubmit 发送的激活确认链接**，之后即可永久自动直达。
    - **可选直发通道（Resend）**：如需自定义发件域或更高投递配额，在 Cloudflare Pages 环境变量中配置 `RESEND_API_KEY`（及可选 `FEEDBACK_FROM_EMAIL`）即可无缝切换。
 
-5. 保存后进入 **Deployments** 执行一次 `Retry deployment`，确保 Pages Functions（`functions/studio/_middleware.ts`、`functions/api/_middleware.ts`、`functions/api/auth.ts`、`functions/api/feedback.ts`、`functions/api/publish.ts`、`functions/api/upload-image.ts`、`functions/api/telegram/webhook.ts`）加载生效。
+5. **绑定 `COMMUNITY_KV` 命名空间（留言墙、反馈与 `/studio` 队列必需）**：
+   - 在 Pages 项目 → **Settings** → **Functions** → **KV namespace bindings** 中添加绑定：
+     - Variable name: `COMMUNITY_KV`
+     - KV namespace: 选择与 `workers/daily-curator/wrangler.toml` 相同的命名空间（ID: `949daac7fab049159fdc8377d6157984`）。
+   - 部署后访问 `GET https://kraftwerk.site/api/guestbook/notes`，确认返回中 `"kvBound": true`（若为 `false`，说明 Pages 尚未绑定 `COMMUNITY_KV`，留言墙将仅展示 2026-12-05 冷启动种子便签）。
+6. 保存后进入 **Deployments** 执行一次 `Retry deployment`，确保 Pages Functions（`functions/studio/_middleware.ts`、`functions/api/_middleware.ts`、`functions/api/auth.ts`、`functions/api/feedback.ts`、`functions/api/guestbook/*`、`functions/api/publish.ts`、`functions/api/upload-image.ts`、`functions/api/telegram/webhook.ts`、`functions/api/wechat/webhook.ts`）加载生效。
 
-6. **私密 Telegram Bot 自动编排发布（可选，强烈推荐）**：详见 [TELEGRAM.md](./TELEGRAM.md) 4 步启用流程（通过 `@BotFather` 建 Bot → `wrangler pages secret put` 写入 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_WEBHOOK_SECRET` / `TELEGRAM_ALLOWED_USER_ID` → 运行 `node scripts/setup-telegram-webhook.mjs` 注册 `https://kraftwerk.site/api/telegram/webhook`）。
+7. **私密 Telegram Bot 自动编排发布（可选，强烈推荐）**：详见 [TELEGRAM.md](./TELEGRAM.md) 4 步启用流程（通过 `@BotFather` 建 Bot → `wrangler pages secret put` 写入 `TELEGRAM_BOT_TOKEN` / `TELEGRAM_WEBHOOK_SECRET` / `TELEGRAM_ALLOWED_USER_ID` → 运行 `node scripts/setup-telegram-webhook.mjs` 注册 `https://kraftwerk.site/api/telegram/webhook`）。
 
 ---
 

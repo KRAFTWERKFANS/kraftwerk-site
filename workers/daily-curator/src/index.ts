@@ -26,6 +26,12 @@ import {
   getStagingTargetEditionDate,
 } from '../../../src/lib/editorial-date.ts';
 import {
+  CurationDedupIndex,
+  DEFAULT_MAX_PER_SOURCE_PER_EDITION,
+  type DedupReferenceItem,
+} from '../../../src/lib/curation-dedup.ts';
+import { buildDynamicEditorialIntro } from '../../../src/lib/edition-intro.ts';
+import {
   buildDailyEditionJson,
   buildPureMuralPanels,
   discoverWikimediaCoverCandidate,
@@ -247,56 +253,56 @@ export function mergeStagingCandidates(
   incoming: readonly StoredPick[],
   historicalUrls?: ReadonlySet<string>,
   threshold = 9.0,
-  maxCandidates = MAX_STAGED_CANDIDATES
+  maxCandidates = MAX_STAGED_CANDIDATES,
+  opts?: {
+    historicalItems?: readonly DedupReferenceItem[];
+    maxPerSourcePerEdition?: number;
+  }
 ): StoredPick[] {
-  const blockedUrls = new Set<string>();
+  const dedupIndex = new CurationDedupIndex();
   if (historicalUrls) {
     for (const u of historicalUrls) {
-      if (u) blockedUrls.add(canonicalizeUrl(u));
+      if (u) dedupIndex.addHistoricalUrl(canonicalizeUrl(u));
+    }
+  }
+  if (opts?.historicalItems) {
+    for (const h of opts.historicalItems) {
+      dedupIndex.addHistorical(h);
     }
   }
 
-  const byUrl = new Map<string, StoredPick>();
-  const byTitle = new Map<string, string>();
+  const maxPerSource =
+    typeof opts?.maxPerSourcePerEdition === 'number' && opts.maxPerSourcePerEdition > 0
+      ? opts.maxPerSourcePerEdition
+      : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
 
-  const consider = (pick: StoredPick) => {
-    if (!pick || !pick.url || Number(pick.score) <= threshold) return;
-    const canon = canonicalizeUrl(pick.url);
-    if (blockedUrls.has(canon)) return;
-    const normTitle = normalizeTitleKey(pick.title);
-
-    const prevByUrl = byUrl.get(canon);
-    if (prevByUrl) {
-      if (pick.score > prevByUrl.score) {
-        byUrl.set(canon, { ...pick, url: canon });
-      }
-      return;
-    }
-
-    if (normTitle.length >= 12 && byTitle.has(normTitle)) {
-      const existingUrl = byTitle.get(normTitle)!;
-      const existingItem = byUrl.get(existingUrl);
-      if (existingItem && pick.score > existingItem.score) {
-        byUrl.delete(existingUrl);
-        byUrl.set(canon, { ...pick, url: canon });
-        byTitle.set(normTitle, canon);
-      }
-      return;
-    }
-
-    byUrl.set(canon, { ...pick, url: canon });
-    if (normTitle.length >= 12) byTitle.set(normTitle, canon);
-  };
-
-  for (const p of existingStaged) consider(p);
-  for (const p of incoming) consider(p);
-
-  return Array.from(byUrl.values())
+  // Sort combined candidates score-descending first so highest-scoring pick wins dedup & source cap
+  const combined = [...existingStaged, ...incoming]
+    .filter((p) => Boolean(p && p.url && Number(p.score) > threshold))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
-    })
-    .slice(0, maxCandidates);
+    });
+
+  const accepted: StoredPick[] = [];
+  for (const pick of combined) {
+    if (accepted.length >= maxCandidates) break;
+    const canon = canonicalizeUrl(pick.url);
+    const ref: DedupReferenceItem = {
+      url: canon,
+      title: pick.title,
+      sourceName: pick.sourceName,
+      sourceDomain: pick.sourceDomain || extractRegistrableDomain(canon),
+      excerpt: pick.excerpt,
+      curatorNote: pick.curatorNote,
+    };
+    const match = dedupIndex.check(ref, { maxPerSource });
+    if (match.isDuplicate) continue;
+    dedupIndex.recordAdmitted(ref, { countTowardsSourceCap: true });
+    accepted.push({ ...pick, url: canon });
+  }
+
+  return accepted;
 }
 
 function mergeVinylEntries(
@@ -603,6 +609,8 @@ export async function executeContinuousCuration(
             replaced: [],
             pendingManualReview: [],
             skippedDuplicate: 0,
+            skippedTopicDuplicate: 0,
+            skippedSameSourceCap: 0,
             skippedBelowThreshold: 0,
             rejectedBelowReviewFloor: 0,
             skippedNotBetterThanDomainFloor: 0,
@@ -752,6 +760,8 @@ export async function executeContinuousCuration(
             replaced: [],
             pendingManualReview: [],
             skippedDuplicate: 0,
+            skippedTopicDuplicate: 0,
+            skippedSameSourceCap: 0,
             skippedBelowThreshold: 0,
             rejectedBelowReviewFloor: 0,
             skippedNotBetterThanDomainFloor: 0,
@@ -935,7 +945,9 @@ export async function executeContinuousCuration(
         stagedCandidates,
         discovery.merge.added,
         historicalUrls,
-        threshold
+        threshold,
+        MAX_STAGED_CANDIDATES,
+        { historicalItems: existingPicks }
       );
       const nextStagedVinylMap = new Map<string, VinylAlbumEntry>();
       for (const a of stagedVinylAdded) nextStagedVinylMap.set(a.id, a);
@@ -1031,6 +1043,7 @@ export async function executeContinuousCuration(
       existingPicks,
       incomingPicks: combinedIncoming,
       historicalUrls,
+      historicalItems: existingPicks,
       threshold,
       maxPerDomain,
     });
@@ -1215,12 +1228,20 @@ export async function executeContinuousCuration(
         shardIndex,
       ]).size;
 
+      const dailyEditorialNote = `每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 ${totalShardsCovered}/${shardCount} 轮分片静默巡检（汇集暂存池 ${stagedMergedCount} 篇 + 终轮新增 ${liveAddedCount} 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。`;
       const dailyIssuePayload = {
         date: editionDate,
         mode: 'daily',
         issueNumber: nextEditionNumber,
         editionTitle: `${nextEditionNumber} · ${editionDate} 精选新刊（${combinedTodayPicks.length} 篇）`,
-        editorialIntro: `每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 ${totalShardsCovered}/${shardCount} 轮分片静默巡检 ${sources.length} 个实测信源（汇集暂存池 ${stagedMergedCount} 篇 + 终轮新增 ${liveAddedCount} 篇），经跨轮去重与 5 维加权 Rubric 评分，严格收录 ${combinedTodayPicks.length} 篇加权总分高于 ${threshold.toFixed(1)}/10 的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+        editorialNote: dailyEditorialNote,
+        editorialIntro: buildDynamicEditorialIntro({
+          picks: combinedTodayPicks,
+          referenceDate: editionDate,
+          totalSources: sources.length,
+          threshold,
+          editorialNote: dailyEditorialNote,
+        }),
         generatedAt: new Date(nowMs).toISOString(),
         scannedSources:
           (existingStagingPool?.totalScannedSources ?? 0) + discovery.scannedSources,
