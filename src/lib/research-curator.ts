@@ -57,13 +57,44 @@ import {
   DEFAULT_MAX_PER_SOURCE_PER_EDITION,
   type DedupReferenceItem,
 } from './curation-dedup.ts';
-import bundledLatestIndex from '../data/picks/latest-index.json' with { type: 'json' };
 
-const DEFAULT_HISTORICAL_PICKS: readonly DedupReferenceItem[] = Array.isArray(
-  (bundledLatestIndex as { picks?: unknown }).picks
-)
-  ? ((bundledLatestIndex as { picks: DedupReferenceItem[] }).picks)
-  : [];
+export const DEFAULT_ARCHIVE_INDEX_URL = 'https://kraftwerk.site/data/archive.json';
+
+async function fetchPublishedHistoricalItems(
+  fetchImpl: typeof fetch,
+  archiveUrl = DEFAULT_ARCHIVE_INDEX_URL
+): Promise<DedupReferenceItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2_500);
+  try {
+    const res = await fetchImpl(archiveUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: unknown; picks?: unknown };
+    const list = Array.isArray(data.items)
+      ? data.items
+      : Array.isArray(data.picks)
+        ? data.picks
+        : [];
+    return list
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => ({
+        url: typeof item.url === 'string' ? item.url : undefined,
+        title: typeof item.title === 'string' ? item.title : undefined,
+        sourceName: typeof item.sourceName === 'string' ? item.sourceName : undefined,
+        sourceDomain: typeof item.sourceDomain === 'string' ? item.sourceDomain : undefined,
+        excerpt: typeof item.excerpt === 'string' ? item.excerpt : undefined,
+        curatorNote: typeof item.curatorNote === 'string' ? item.curatorNote : undefined,
+      }));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface ScoredResearchMaterial {
   material: ResearchMaterial;
@@ -909,7 +940,11 @@ export async function curateResearchMaterials(
 export async function runResearchToDraft(
   opts: RunResearchToDraftOptions
 ): Promise<RunResearchToDraftResult> {
-  const historicalItems = opts.historicalItems ?? DEFAULT_HISTORICAL_PICKS;
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const historicalItems =
+    opts.historicalItems !== undefined
+      ? opts.historicalItems
+      : await fetchPublishedHistoricalItems(fetchImpl);
   const maxPerSource =
     typeof opts.maxPerSource === 'number' && opts.maxPerSource > 0
       ? opts.maxPerSource
@@ -920,7 +955,7 @@ export async function runResearchToDraft(
     apiKey: opts.tavilyApiKey,
     articleLimit: opts.articleLimit ?? 5,
     videoLimit: opts.videoLimit ?? 3,
-    fetchImpl: opts.fetchImpl,
+    fetchImpl,
     historicalItems,
     maxPerSource,
   });
@@ -934,7 +969,7 @@ export async function runResearchToDraft(
     nowMs: opts.nowMs,
     llmApiKey: opts.llmApiKey,
     llmModel: opts.llmModel,
-    fetchImpl: opts.fetchImpl,
+    fetchImpl,
     historicalItems,
     maxPerSource,
   });

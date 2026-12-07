@@ -445,11 +445,14 @@ async function runTests() {
     'Research curator must log same-source-cap for 2nd SEP entry'
   );
 
-  // End-to-end runResearchToDraft defaults historicalItems to bundled latest-index.json
+  // End-to-end runResearchToDraft auto-fetches published /data/archive.json when historicalItems omitted
   const e2eDraft = await runResearchToDraft({
     query: 'smallpox eradication history',
     tavilyApiKey: 'tvly-mock',
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (url, init) => {
+      if (String(url).includes('/data/archive.json')) {
+        return new Response(JSON.stringify({ items: [smallpoxNo001] }), { status: 200 });
+      }
       const body = JSON.parse(String(init?.body || '{}'));
       if (Array.isArray(body.include_domains)) {
         return new Response(JSON.stringify({ results: [] }), { status: 200 });
@@ -470,7 +473,7 @@ async function runTests() {
       );
     },
   });
-  assert.equal(e2eDraft.search.articles.length, 0, 'runResearchToDraft must default-check published latest-index.json');
+  assert.equal(e2eDraft.search.articles.length, 0, 'runResearchToDraft must auto-check published /data/archive.json');
   ok('(P2) Cross-edition topic dedup & single-edition same-source cap verified across Tavily+Gemini and daily-curator Worker');
 
   console.log(`\nAll ${passed} curation pipeline & data fix tests passed!`);
