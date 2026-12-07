@@ -827,14 +827,17 @@ export async function executeContinuousCuration(
     // - publish mode: reserve >= 11 subrequests for optional 1-call HistoryRail LLM + atomic GitHub commit (9-10) + deploy hook (1)
     const reservedAfterDiscovery = mode === 'publish' ? 11 : isEvenShard ? 4 : 1;
     const discoveryCap = Math.max(10, maxSubrequests - reservedAfterDiscovery);
-    const discoveryFetch = createBudgetedFetch(
-      tracker.fetch,
-      Math.max(1, discoveryCap - tracker.getUsed())
-    );
-    const effectiveMaxHtmlFetches =
+    const discoveryBudget = Math.max(1, discoveryCap - tracker.getUsed());
+    const discoveryFetch = createBudgetedFetch(tracker.fetch, discoveryBudget);
+    // Always reserve >= 2 subrequests inside discoveryBudget for Gemini batch scoring so HTML fetches never starve LLM calls
+    const shardSizeEst = Math.ceil(sources.length / shardCount);
+    const maxHtmlWithinBudget = Math.max(0, discoveryBudget - shardSizeEst - 2);
+    const effectiveMaxHtmlFetches = Math.min(
+      maxHtmlFetches,
       mode === 'publish'
-        ? Math.min(maxHtmlFetches, stagedCandidates.length >= 6 ? 1 : 2)
-        : maxHtmlFetches;
+        ? Math.min(stagedCandidates.length >= 6 ? 1 : 2, maxHtmlWithinBudget)
+        : maxHtmlWithinBudget
+    );
 
     // Stage 2: Rolling shard scan (12 shards), HTML extraction, batch Gemini 5D scoring (<= 2 calls)
     discovery = await runContinuousDiscoveryPipeline({
