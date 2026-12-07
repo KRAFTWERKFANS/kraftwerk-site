@@ -30,6 +30,26 @@ export interface CuratedPick {
   satireScene?: string;
 }
 
+export interface HistoryRailEra {
+  id: string;
+  year: string;
+  title: string;
+  description: string;
+  scene: string;
+  image?: string;
+  alt: string;
+  relatedDomain?: string;
+}
+
+export interface HistoryRailEdition {
+  issueNumber: string;
+  date: string;
+  themeTitle: string;
+  subtitle: string;
+  generatedBy?: string;
+  eras: HistoryRailEra[];
+}
+
 export interface DailyPickIssue {
   date: string;
   issueNumber: string;
@@ -42,6 +62,7 @@ export interface DailyPickIssue {
   adaptiveWindow?: string;
   tierDistribution?: { mainstream: number; indie: number };
   domainDistribution?: Record<string, number>;
+  historyRail?: HistoryRailEdition;
   picks: CuratedPick[];
 }
 

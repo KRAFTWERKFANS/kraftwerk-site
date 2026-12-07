@@ -16,6 +16,7 @@ interface Props {
   canonicalPath?: string;
   layoutMode?: 'sidebar' | 'reading' | 'bare';
   showHistoryRail?: boolean;
+  historyRailDate?: string;
   hasEntryCover?: boolean;
   noindex?: boolean;
 }
@@ -26,6 +27,7 @@ const {
   canonicalPath = Astro.url.pathname,
   layoutMode = 'sidebar',
   showHistoryRail = false,
+  historyRailDate,
   hasEntryCover = false,
   noindex = false,
 } = Astro.props;
@@ -112,7 +114,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           <main id="main-content" class="lw-main">
             <slot />
           </main>
-          {showHistoryRail && <HistoryRail />}
+          {showHistoryRail && <HistoryRail issueDate={historyRailDate} />}
         </div>
       )
     }
@@ -1243,7 +1245,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             applyLibraryFilters(true);
           }
 
-          // 6. Paper-Embedded 12-Era Vertical Scroll (1:1 caption + illustration, gentle scroll reveal)
+          // 6. Paper-Embedded 12-Era Vertical Scroll (1:1 caption + illustration, gentle scroll reveal + Beijing date sync)
           var muralRail = document.getElementById('kw-mural-rail');
           if (muralRail) {
             var eras = Array.from(muralRail.querySelectorAll('.kw-edifice-era'));
@@ -1256,6 +1258,57 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               eras.forEach(function (era) { eraObserver.observe(era); });
             } else {
               eras.forEach(function (era) { era.classList.add('is-active'); });
+            }
+
+            var railSync = muralRail.getAttribute('data-rail-sync') || '';
+            var railDate = (muralRail.getAttribute('data-rail-date') || '').slice(0, 10);
+            var railPoolUrl = muralRail.getAttribute('data-rail-pool-url') || '';
+            if (railSync === 'daily' && railPoolUrl && railDate && beijingTodayIso > railDate) {
+              fetch(railPoolUrl)
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (manifest) {
+                  if (!manifest) return;
+                  var eds = Array.isArray(manifest.editions) ? manifest.editions : [];
+                  var pool = Array.isArray(manifest.pool) ? manifest.pool : [];
+                  var target = eds.find(function (e) { return e && e.date === beijingTodayIso; });
+                  var chosenIssue = target ? target.issueNumber : (muralRail.getAttribute('data-rail-issue') || 'DAILY');
+                  if (!target && pool.length) {
+                    target = pool[((beijingDaySerial % pool.length) + pool.length) % pool.length];
+                    chosenIssue = 'DAILY';
+                  }
+                  if (!target || !Array.isArray(target.eras) || target.eras.length !== eras.length) return;
+                  var issueEl = document.getElementById('kw-mural-issue');
+                  var dateEl = document.getElementById('kw-mural-date');
+                  var themeEl = document.getElementById('kw-mural-theme');
+                  var subEl = document.getElementById('kw-mural-sub');
+                  if (issueEl) issueEl.textContent = chosenIssue;
+                  if (dateEl) {
+                    dateEl.textContent = beijingTodayIso;
+                    dateEl.setAttribute('datetime', beijingTodayIso);
+                  }
+                  if (themeEl) themeEl.textContent = target.themeTitle || '';
+                  if (subEl) subEl.textContent = target.subtitle || '';
+                  muralRail.setAttribute('data-rail-date', beijingTodayIso);
+                  muralRail.setAttribute('data-rail-issue', chosenIssue);
+                  muralRail.setAttribute('aria-label', '右栏氛围与历史长卷（卷 ' + chosenIssue + ' · ' + beijingTodayIso + '）');
+                  target.eras.forEach(function (item, i) {
+                    var fig = eras[i];
+                    if (!fig || !item) return;
+                    fig.setAttribute('data-mural-year', item.year || '');
+                    var yEl = fig.querySelector('.kw-edifice-era-year');
+                    var tEl = fig.querySelector('.kw-edifice-era-title');
+                    var dEl = fig.querySelector('.kw-edifice-era-desc');
+                    var imEl = fig.querySelector('img.kw-edifice-img');
+                    if (yEl) yEl.textContent = item.year || '';
+                    if (tEl) tEl.textContent = item.title || '';
+                    if (dEl) dEl.textContent = item.description || '';
+                    if (imEl && item.image) {
+                      imEl.setAttribute('src', item.image);
+                      imEl.setAttribute('alt', item.alt || '');
+                    }
+                  });
+                })
+                .catch(function () {});
             }
           }
 

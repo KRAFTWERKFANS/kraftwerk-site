@@ -77,6 +77,8 @@ import {
 } from '../workers/daily-curator/src/index.ts';
 import {
   buildDailyEditionJson,
+  buildFallbackHistoryRail,
+  generateDailyHistoryRail,
   selectDailyCover,
 } from '../workers/daily-curator/src/edition.ts';
 import { commitDailyPicksToGitHub } from '../workers/daily-curator/src/github.ts';
@@ -1060,123 +1062,162 @@ async function verify4kCovers() {
     fail('Frameless paper-blend edifice CSS', 'missing mix-blend-mode/invert/mask-image/.kw-edifice-era frameless rules');
   }
 
-  const EXPECTED_CHRONICLE_ERAS = [
-    {
-      image: '/mural/era-01.webp',
-      year: '40,000 BC',
-      title: '火与工具',
-      desc: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
-    },
-    {
-      image: '/mural/era-02.webp',
-      year: '3200 BC',
-      title: '泥板与书写',
-      desc: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
-    },
-    {
-      image: '/mural/era-03.webp',
-      year: '400 BC',
-      title: '广场与辩证法',
-      desc: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
-    },
-    {
-      image: '/mural/era-04.webp',
-      year: '100 AD',
-      title: '工程与法权',
-      desc: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
-    },
-    {
-      image: '/mural/era-05.webp',
-      year: '1250',
-      title: '经院与手抄本',
-      desc: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
-    },
-    {
-      image: '/mural/era-06.webp',
-      year: '1450',
-      title: '活字印刷',
-      desc: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
-    },
-    {
-      image: '/mural/era-07.webp',
-      year: '1609',
-      title: '望远镜与观测',
-      desc: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
-    },
-    {
-      image: '/mural/era-08.webp',
-      year: '1687',
-      title: '定律与现代金融',
-      desc: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
-    },
-    {
-      image: '/mural/era-09.webp',
-      year: '1927',
-      title: '电影与现代主义',
-      desc: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
-    },
-    {
-      image: '/mural/era-10.webp',
-      year: '1974',
-      title: '电子合成与信息论',
-      desc: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
-    },
-    {
-      image: '/mural/era-11.webp',
-      year: '1990s',
-      title: '意识与认知前沿',
-      desc: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
-    },
-    {
-      image: '/mural/era-12.webp',
-      year: 'NOW',
-      title: '独立纸页与长久思考',
-      desc: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
-    },
-  ];
+  // V11 Dynamic Edition-Synced History Rail audit:
+  // 1. Verify NO. 001..003 each have independent 12-era historyRail data in src/data/picks/*.json
+  // 2. Verify /data/history-rails.json manifest and per-edition 800x600 pen-and-watercolor SVGs
+  // 3. Verify homepage & /library/ display latest edition (NO. 003 · 2026-12-07) with fresh captions & bespoke SVGs (not legacy NO. 001!)
+  // 4. Verify archived edition pages (/editions/2026-12-05/, /editions/2026-12-06/, /editions/2026-12-07/) each show their own scroll
+  const pick20261205 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-05.json'), 'utf8'));
+  const pick20261206 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-06.json'), 'utf8'));
+  const pick20261207 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-07.json'), 'utf8'));
+  const latestIssueRail = pick20261207.historyRail;
 
-  for (const pageRel of ['index.html', path.join('library', 'index.html')]) {
+  if (
+    pick20261205.historyRail?.eras?.length === 12 &&
+    pick20261206.historyRail?.eras?.length === 12 &&
+    latestIssueRail?.eras?.length === 12 &&
+    latestIssueRail.issueNumber === 'NO. 003' &&
+    latestIssueRail.date === '2026-12-07' &&
+    latestIssueRail.themeTitle !== pick20261205.historyRail.themeTitle &&
+    latestIssueRail.themeTitle !== pick20261206.historyRail.themeTitle &&
+    latestIssueRail.eras[0].title !== pick20261205.historyRail.eras[0].title &&
+    latestIssueRail.eras[0].description !== pick20261205.historyRail.eras[0].description
+  ) {
+    pass(
+      'V11 Per-issue independent HistoryRail data verified across NO. 001 / NO. 002 / NO. 003',
+      `NO. 003 theme="${latestIssueRail.themeTitle}"`
+    );
+  } else {
+    fail('V11 Per-issue HistoryRail data', 'Missing or duplicated historyRail across 2026-12-05/06/07');
+  }
+
+  // Verify /data/history-rails.json client sync manifest
+  const historyRailsJsonPath = path.join(DIST, 'data', 'history-rails.json');
+  if (fs.existsSync(historyRailsJsonPath)) {
+    const manifest = JSON.parse(fs.readFileSync(historyRailsJsonPath, 'utf8'));
+    if (
+      manifest.latestDate === '2026-12-07' &&
+      Array.isArray(manifest.editions) &&
+      manifest.editions.length >= 3 &&
+      Array.isArray(manifest.pool) &&
+      manifest.pool.length >= 2 &&
+      manifest.editions.every((ed) => Array.isArray(ed.eras) && ed.eras.length === 12)
+    ) {
+      pass(
+        'V11 /data/history-rails.json client sync manifest verified',
+        `${manifest.editions.length} editions + ${manifest.pool.length} rotating pool scrolls`
+      );
+    } else {
+      fail('V11 /data/history-rails.json schema', `editions=${manifest.editions?.length}, pool=${manifest.pool?.length}`);
+    }
+  } else {
+    fail('V11 /data/history-rails.json presence', 'Missing dist/data/history-rails.json');
+  }
+
+  // Verify 12 bespoke 800x600 pen-and-watercolor SVG files for NO. 003 (100% unique, zero <text>, pure #FFFFFF paper)
+  const no003SvgBodies = new Set();
+  let no003SvgValidCount = 0;
+  for (let i = 1; i <= 12; i += 1) {
+    const slug = `2026-12-07-${String(i).padStart(2, '0')}.svg`;
+    const distSvg = path.join(DIST, 'mural', 'editions', slug);
+    if (!fs.existsSync(distSvg)) {
+      fail(`V11 NO. 003 SVG ${slug}`, 'missing in dist/mural/editions/');
+      continue;
+    }
+    const svgText = fs.readFileSync(distSvg, 'utf8');
+    const ok =
+      svgText.includes('width="800"') &&
+      svgText.includes('height="600"') &&
+      svgText.includes('viewBox="0 0 400 300"') &&
+      svgText.includes('fill="#FFFFFF"') &&
+      !/<text\b/i.test(svgText);
+    if (ok) {
+      no003SvgValidCount += 1;
+      no003SvgBodies.add(svgText);
+    } else {
+      fail(`V11 NO. 003 SVG ${slug}`, 'invalid dimensions, missing white paper rect, or contains <text>');
+    }
+  }
+  if (no003SvgValidCount === 12 && no003SvgBodies.size === 12) {
+    pass(
+      'V11 NO. 003 bespoke 12/12 pen-and-watercolor SVGs verified (800x600, 100% unique, zero <text>)',
+      'dist/mural/editions/2026-12-07-01..12.svg'
+    );
+  } else {
+    fail('V11 NO. 003 bespoke SVGs uniqueness', `valid=${no003SvgValidCount}, unique=${no003SvgBodies.size}`);
+  }
+
+  const LEGACY_NO001_TITLES = ['火与工具', '泥板与书写', '广场与辩证法', '独立纸页与长久思考'];
+
+  for (const pageRel of ['index.html', path.join('library', 'index.html'), path.join('editions', '2026-12-07', 'index.html')]) {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
     const railMatch = html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
     const railHtml = railMatch ? railMatch[1] : '';
-    const hasHeader = railHtml.includes('THE EDIFICE') && railHtml.includes('人类思想进程');
+    const hasHeader =
+      railHtml.includes('THE EDIFICE') &&
+      railHtml.includes('历史长卷') &&
+      railHtml.includes('NO. 003') &&
+      railHtml.includes('2026-12-07') &&
+      railHtml.includes(latestIssueRail.themeTitle) &&
+      railHtml.includes(latestIssueRail.subtitle);
     const figureBlocks = railHtml.match(/<figure\b[^>]*class="[^"]*kw-edifice-era[^"]*"[^>]*>[\s\S]*?<\/figure>/gi) || [];
     const oneToOneValid =
       figureBlocks.length === 12 &&
-      EXPECTED_CHRONICLE_ERAS.every((era, idx) => {
+      latestIssueRail.eras.every((era, idx) => {
         const block = figureBlocks[idx] || '';
         const capIdx = block.indexOf('<figcaption');
         const imgIdx = block.indexOf('<img');
+        const expectedImg = `/mural/editions/2026-12-07-${String(idx + 1).padStart(2, '0')}.svg`;
         return (
           capIdx !== -1 &&
           imgIdx !== -1 &&
           capIdx < imgIdx &&
           block.includes(era.year) &&
           block.includes(era.title) &&
-          block.includes(era.desc) &&
-          block.includes(`src="${era.image}"`)
+          block.includes(era.description) &&
+          era.description.length >= 24 &&
+          block.includes(`src="${expectedImg}"`)
         );
       });
+    const noStaleNo001Leak =
+      LEGACY_NO001_TITLES.every((oldTitle) => !railHtml.includes(oldTitle)) &&
+      !railHtml.includes('/mural/era-01.webp');
     const noLegacyQuipResidue =
       !html.includes('kw-mural-note') &&
       !html.includes('data-era-index') &&
       !html.includes('kw-mural-ruler') &&
       !html.includes('kw-mural-mobile') &&
       !html.includes('kw-mural-echo') &&
-      !railHtml.includes('data-related-article') &&
-      !railHtml.includes('EDITION ') &&
-      !railHtml.includes('随今日内容更新');
-    if (hasHeader && oneToOneValid && noLegacyQuipResidue) {
+      !railHtml.includes('data-related-article');
+    if (hasHeader && oneToOneValid && noStaleNo001Leak && noLegacyQuipResidue) {
       pass(
-        `12-era 1:1 caption-above-art scroll verified in ${pageRel.replace(/\\/g, '/')}`,
-        '12/12 eras × 12/12 era-XX.webp, museum header, 0 quip/card residue'
+        `V11 Dynamic NO. 003 12-era scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        `NO. 003 · 2026-12-07 · 12/12 fresh museum captions × 12/12 bespoke SVGs`
       );
     } else {
       fail(
-        `12-era 1:1 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasHeader=${hasHeader} figures=${figureBlocks.length} oneToOneValid=${oneToOneValid} noLegacy=${noLegacyQuipResidue}`
+        `V11 Dynamic NO. 003 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasHeader=${hasHeader} figures=${figureBlocks.length} oneToOneValid=${oneToOneValid} noStale=${noStaleNo001Leak} noLegacy=${noLegacyQuipResidue}`
       );
     }
+  }
+
+  // Verify archived edition pages render their own distinct scrolls (NO. 001 & NO. 002)
+  const ed01Html = fs.readFileSync(path.join(DIST, 'editions', '2026-12-05', 'index.html'), 'utf8');
+  const ed02Html = fs.readFileSync(path.join(DIST, 'editions', '2026-12-06', 'index.html'), 'utf8');
+  const ed01Rail = (ed01Html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i) || ['', ''])[1];
+  const ed02Rail = (ed02Html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i) || ['', ''])[1];
+  if (
+    ed01Rail.includes('NO. 001') &&
+    ed01Rail.includes('/mural/era-01.webp') &&
+    ed01Rail.includes('火与工具') &&
+    ed02Rail.includes('NO. 002') &&
+    ed02Rail.includes('/mural/editions/2026-12-06-01.svg') &&
+    ed02Rail.includes(pick20261206.historyRail.themeTitle)
+  ) {
+    pass('V11 Archived edition pages (/editions/2026-12-05 & 2026-12-06) render independent per-issue HistoryRails');
+  } else {
+    fail('V11 Archived edition HistoryRails', 'NO. 001 or NO. 002 archived edition rail mismatch');
   }
 
   // Verify Vinyl Albums Catalog (`src/data/vinyl-albums.json`) & all local 320x320 WebP covers
@@ -1947,6 +1988,79 @@ async function runUnitTests() {
   assert.equal(noopCommit.updatedPaths.length, 0);
 
   pass('Worker V5 continuous merge-upgrade (dedupe, >domain floor, cap replacement, silent no-op)');
+
+  // 6f-v11. Worker V11 auto HistoryRail generator (1-call Gemini + deterministic theme pool fallback)
+  const samplePicksForRail = [
+    { id: 'p1', title: 'Optics of Blue', author: 'A', sourceName: 'S1', domain: 'art-music', score: 9.5, curatorNote: '关于青金石与光学反射的长文。' },
+    { id: 'p2', title: 'Ultralight Dark Matter', author: 'B', sourceName: 'S2', domain: 'science', score: 9.4, curatorNote: '超轻暗物质与原子钟实验进展。' },
+    { id: 'p3', title: 'Public Libraries', author: 'C', sourceName: 'S3', domain: 'finance', score: 9.3, curatorNote: '公共图书馆与电子书授权经济学。' },
+  ];
+  const fbRail = buildFallbackHistoryRail({
+    date: '2026-12-08',
+    issueNumber: 'NO. 004',
+    picks: samplePicksForRail,
+  });
+  assert.equal(fbRail.issueNumber, 'NO. 004');
+  assert.equal(fbRail.date, '2026-12-08');
+  assert.equal(fbRail.eras.length, 12);
+  assert.equal(fbRail.eras[11].year, 'NOW');
+  assert.equal(
+    new Set(fbRail.eras.map((e) => e.scene.split(':').slice(0, 2).join(':'))).size,
+    12,
+    'Fallback HistoryRail must assign 12 unique actor:prop scenes'
+  );
+
+  let llmRailCalls = 0;
+  const mockGeminiRailJson = {
+    themeTitle: '星图、钟摆与公共档案馆',
+    subtitle: '从日晷历法到超导量子钟的思想序列',
+    eras: Array.from({ length: 12 }, (_, idx) => ({
+      id: `era-${String(idx + 1).padStart(2, '0')}`,
+      year: idx === 11 ? 'NOW' : String(1500 + idx * 45),
+      title: `时代坐标卷${idx + 1}`,
+      description: `这是第 ${idx + 1} 节正经克制的博物馆历史图注，梳理人类观测、制度与公共知识演进的脉络。`,
+      scene: `${['alchemist', 'philosopher', 'captain', 'banker', 'judge-cat', 'scholar', 'director', 'robot', 'rover', 'detective', 'physicist', 'reader'][idx]}:${['prism', 'pedestal', 'clipper', 'trolley', 'scales', 'mirror', 'miniature', 'gramophone', 'teapot', 'labyrinth', 'satellite', 'arch-library'][idx]}:clouds`,
+      alt: `钢笔水彩插画：第 ${idx + 1} 节幽默讽刺场景`,
+      relatedDomain: 'science',
+    })),
+  };
+  const llmRail = await generateDailyHistoryRail({
+    date: '2026-12-08',
+    issueNumber: 'NO. 004',
+    picks: samplePicksForRail,
+    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    allowLlm: true,
+    fetchImpl: async () => {
+      llmRailCalls += 1;
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(mockGeminiRailJson) }] } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    },
+  });
+  assert.equal(llmRailCalls, 1, 'Gemini HistoryRail generator must use at most 1 API call');
+  assert.equal(llmRail.themeTitle, '星图、钟摆与公共档案馆');
+  assert.equal(llmRail.eras.length, 12);
+  assert.equal(llmRail.eras[11].year, 'NOW');
+  assert.equal(llmRail.generatedBy, 'gemini:gemini-2.5-flash');
+
+  let skippedLlmCalls = 0;
+  const noBudgetRail = await generateDailyHistoryRail({
+    date: '2026-12-09',
+    issueNumber: 'NO. 005',
+    picks: samplePicksForRail,
+    llm: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    allowLlm: false,
+    fetchImpl: async () => {
+      skippedLlmCalls += 1;
+      return new Response('{}', { status: 200 });
+    },
+  });
+  assert.equal(skippedLlmCalls, 0, 'Must skip LLM call when allowLlm=false');
+  assert.equal(noBudgetRail.eras.length, 12);
+  pass('Worker V11 auto HistoryRail generator (1-call Gemini + zero-call fallback) verified');
 
   // 6g. V7 Public Feedback API (KV persistence + FormSubmit activation graceful 200 + Resend) & Guestbook Moderation Unit Tests
   assert.equal(FEEDBACK_RECIPIENT, 'zoggieliu@gmail.com');
@@ -3208,7 +3322,7 @@ async function verifyHeadlessBrowser() {
       const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
       const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
       const eraChecks = eras.map((el, idx) => {
-        const expectedSrc = '/mural/era-' + String(idx + 1).padStart(2, '0') + '.webp';
+        const expectedSrc = '/mural/editions/2026-12-07-' + String(idx + 1).padStart(2, '0') + '.svg';
         const cap = el.querySelector('figcaption.kw-edifice-caption');
         const desc = el.querySelector('.kw-edifice-era-desc');
         const img = el.querySelector('img.kw-edifice-img');
@@ -3230,13 +3344,14 @@ async function verifyHeadlessBrowser() {
           imgBelowCaption: Boolean(capRect && imgRect && imgRect.top >= capRect.bottom - 4),
           frameless: Boolean(zeroFrame(elCs) && zeroFrame(capCs) && zeroFrame(imgCs)),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
+          descLen: desc ? desc.textContent.trim().length : 0,
           imgWidth: imgRect ? Math.round(imgRect.width) : 0,
           imgHeight: imgRect ? Math.round(imgRect.height) : 0,
         };
       });
       const allErasValid =
         eras.length === 12 &&
-        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameless && c.uprightProse && c.imgWidth >= 260 && c.imgHeight >= 195);
+        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameless && c.uprightProse && c.descLen >= 24 && c.imgWidth >= 260 && c.imgHeight >= 195);
       const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
@@ -3252,12 +3367,19 @@ async function verifyHeadlessBrowser() {
         allErasValid,
         eraChecks,
         railHeight: railRect ? Math.round(railRect.height) : 0,
-        hasMuralHeader: railText.includes('THE EDIFICE') && railText.includes('人类思想进程'),
+        hasMuralHeader:
+          railText.includes('THE EDIFICE') &&
+          railText.includes('历史长卷') &&
+          railText.includes('NO. 003') &&
+          railText.includes('2026-12-07') &&
+          railText.includes('寂静觉察、精密观测与公共契约'),
         hasFirstAndLastEra:
-          railText.includes('40,000 BC') &&
-          railText.includes('火与工具') &&
+          railText.includes('3000 BC') &&
+          railText.includes('青金石与光学之蓝') &&
           railText.includes('NOW') &&
-          railText.includes('独立纸页与长久思考'),
+          railText.includes('无聊彼岸、公域与图书馆') &&
+          !railText.includes('火与工具') &&
+          !railText.includes('泥板与书写'),
         legacyResidueCount: rail
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
@@ -3284,11 +3406,11 @@ async function verifyHeadlessBrowser() {
       expanded.railHeight >= 4000,
       `Right 12-era vertical scroll height should naturally extend >=4000px, got ${expanded.railHeight}px`
     );
-    assert.equal(expanded.hasMuralHeader, true, 'Museum header THE EDIFICE · 人类思想进程 must be visible');
-    assert.equal(expanded.hasFirstAndLastEra, true, 'First and last historical eras must render cleanly');
+    assert.equal(expanded.hasMuralHeader, true, 'Museum header must clearly show THE EDIFICE · 历史长卷 · NO. 003 · 2026-12-07 & theme');
+    assert.equal(expanded.hasFirstAndLastEra, true, 'First and last NO. 003 historical eras must render cleanly without stale NO. 001 copy');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
-    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12 dedicated era-XX.webp illustrations');
-    assert.ok(expanded.muralImgsLoaded >= 1, 'At least above-the-fold 800x600 era illustrations must load immediately');
+    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12 dedicated NO. 003 illustrations');
+    assert.ok(expanded.muralImgsLoaded >= 2, 'At least above-the-fold 800x600 NO. 003 illustrations must load immediately');
     assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
     assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
     assert.equal(expanded.collapsedClass, false);

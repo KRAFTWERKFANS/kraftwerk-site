@@ -30,6 +30,7 @@ const totalMinutes = estimateIssueReadingMinutes(issue);
   title={`Curated ${issue.issueNumber} · ${issue.date} — ${SITE.name}`}
   description={issue.editorialIntro}
   showHistoryRail={true}
+  historyRailDate={issue.date}
 >
   <div class="lw-feed-column">
     <section class="lw-section">

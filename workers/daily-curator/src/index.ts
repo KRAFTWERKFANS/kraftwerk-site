@@ -20,10 +20,12 @@ import {
   buildDailyEditionJson,
   buildPureMuralPanels,
   discoverWikimediaCoverCandidate,
+  generateDailyHistoryRail,
   selectDailyCover,
   type ArchivalCover,
   type CoverKind,
   type DailyEditionData,
+  type HistoryRailEdition,
 } from './edition.ts';
 import {
   commitDailyPicksToGitHub,
@@ -405,8 +407,8 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Reserve at least 10 subrequests for GitHub commit + deploy hook so discovery never overflows
-    const discoveryCap = Math.max(12, maxSubrequests - 10);
+    // Reserve at least 11 subrequests for optional 1-call HistoryRail LLM + GitHub commit + deploy hook so total stays <= 30
+    const discoveryCap = Math.max(12, maxSubrequests - 11);
     const discoveryFetch = createBudgetedFetch(tracker.fetch, Math.max(1, discoveryCap - tracker.getUsed()));
 
     // Stage 2: Rolling shard scan (12 shards), max 4 HTML fetches, batch Gemini scoring (<= 2 calls)
@@ -557,8 +559,12 @@ export async function executeContinuousCuration(
 
     if (discovery.merge.changed) {
       let todayExistingPicks: StoredPick[] = [];
+      let existingHistoryRail: HistoryRailEdition | undefined;
       if (existingEditions.includes(editionDate) && tracker.getRemaining() >= 9) {
-        const existingTodayFile = await fetchRepoJsonFile<{ picks?: StoredPick[] }>({
+        const existingTodayFile = await fetchRepoJsonFile<{
+          picks?: StoredPick[];
+          historyRail?: HistoryRailEdition;
+        }>({
           repo: env.GITHUB_REPO,
           branch: baseBranch,
           path: `src/data/picks/${editionDate}.json`,
@@ -568,16 +574,48 @@ export async function executeContinuousCuration(
         if (existingTodayFile?.picks?.length) {
           todayExistingPicks = existingTodayFile.picks;
         }
+        if (
+          existingTodayFile?.historyRail &&
+          Array.isArray(existingTodayFile.historyRail.eras) &&
+          existingTodayFile.historyRail.eras.length === 12
+        ) {
+          existingHistoryRail = existingTodayFile.historyRail;
+        }
       }
       const combinedTodayMap = new Map<string, StoredPick>();
       for (const p of todayExistingPicks) combinedTodayMap.set(p.url, p);
       for (const p of discovery.merge.added) combinedTodayMap.set(p.url, p);
       const combinedTodayPicks = Array.from(combinedTodayMap.values()).sort((a, b) => b.score - a.score);
 
+      // Auto-generate a fresh 12-era HistoryRail for every new edition (reusing existing same-day LLM/editorial rail to save subrequests)
+      const needsFreshHistoryRail =
+        !existingHistoryRail ||
+        existingHistoryRail.date !== editionDate ||
+        (String(existingHistoryRail.generatedBy || '').startsWith('fallback') &&
+          combinedTodayPicks.length >= 6 &&
+          tracker.getRemaining() >= 11);
+
+      let editionHistoryRail = existingHistoryRail;
+      if (needsFreshHistoryRail) {
+        const railPickPool =
+          combinedTodayPicks.length >= 8
+            ? combinedTodayPicks
+            : [...combinedTodayPicks, ...discovery.merge.mergedPicks.slice(0, 12)];
+        editionHistoryRail = await generateDailyHistoryRail({
+          date: editionDate,
+          issueNumber: nextEditionNumber,
+          picks: railPickPool,
+          llm: llmConfig,
+          fetchImpl: tracker.fetch,
+          allowLlm: tracker.getRemaining() >= 11,
+        });
+      }
+
       const dailyIssuePayload = {
         ...discovery.issueJson,
         issueNumber: nextEditionNumber,
         editionTitle: `${nextEditionNumber} · ${editionDate} 精选新刊（${combinedTodayPicks.length} 篇）`,
+        historyRail: editionHistoryRail,
         picks: combinedTodayPicks,
       };
       dailyJsonContent = JSON.stringify(dailyIssuePayload, null, 2) + '\n';

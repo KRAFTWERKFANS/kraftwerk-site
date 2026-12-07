@@ -98,9 +98,9 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
     <div class="kw-dim-bars" aria-label="五维评分明细">
       {
         scoreBars.map((dim) => (
-          <span class:list={['kw-dim-item', dim.tier]} title={`${dim.label}: ${dim.value.toFixed(1)}/10`}>
+          <span class:list={['kw-dim-item', dim.tier]}>
             <span class="kw-dim-label">{dim.label}</span>
-            <span class="kw-dim-track" aria-hidden="true">
+            <span class="kw-dim-track">
               <span class="kw-dim-fill" style={`width:${dim.pct}%`} />
             </span>
             <span class="kw-dim-val mono">{dim.value.toFixed(1)}</span>

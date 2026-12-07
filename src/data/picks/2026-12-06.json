@@ -23,6 +23,123 @@
     "politics": 0,
     "history": 1
   },
+  "historyRail": {
+    "issueNumber": "NO. 002",
+    "date": "2026-12-06",
+    "themeTitle": "形态空间、契约机器与银幕现代性",
+    "subtitle": "从分叉疫苗针、浮存金制度到柏拉图形态空间",
+    "generatedBy": "editorial-curated:no002",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "380 BC",
+        "title": "理型与几何秩序",
+        "description": "柏拉图学园将数理结构视为流变表象之上的恒常坐标，为后世科学哲学埋下持续争论的伏笔。",
+        "scene": "philosopher:prism:orbit",
+        "alt": "钢笔水彩插画：古典哲人在轨道几何与光学棱镜旁沉思的幽默素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-02",
+        "year": "1796",
+        "title": "牛痘接种与公共卫生",
+        "description": "从乡间观察走向系统免疫，人类首次掌握以微小可控代价阻断烈性瘟疫蔓延的科学路径。",
+        "scene": "alchemist:globe:clouds",
+        "alt": "钢笔水彩插画：炼金术士与漂浮云朵下被精准护卫的地球仪素描",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1873",
+        "title": "键盘布局与路径依赖",
+        "description": "为防止机械铅字撞击而设计的标准键位跨越了打字机消亡的世纪，成为技术制度惯性的活标本。",
+        "scene": "scholar:typewriter:clockwork",
+        "alt": "钢笔水彩插画：学者在旋转齿轮下敲击机械打字机的奇趣素描",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-04",
+        "year": "1913",
+        "title": "中央银行与财政边界",
+        "description": "现代货币体制试图在财政赤字压力与币值稳定之间筑起制度堤坝，独立性始终是脆弱的契约。",
+        "scene": "bureaucrat:scales:curtain",
+        "alt": "钢笔水彩插画：礼帽官员在剧场幕布前校准货币天平的幽默素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-05",
+        "year": "1951",
+        "title": "保险浮存金与资本纪律",
+        "description": "将长期承保负债转化为耐心复利资本，伯克希尔式的去中心化治理重新定义了近代金融机器。",
+        "scene": "banker:hourglass:stars",
+        "alt": "钢笔水彩插画：银行家凝视星辰下缓缓流淌的巨大沙漏素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-06",
+        "year": "1964",
+        "title": "战后银幕与阶级语调",
+        "description": "伦敦南部的市井口音登上主流银幕，粉碎了学院派表演垄断，也改写了现代电影的男性气质谱系。",
+        "scene": "director:mirror:spotlight",
+        "alt": "钢笔水彩插画：聚光灯下导演对着长镜反复端详角色的荒诞素描",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫与天花终结",
+        "description": "在冷战夹缝与拮据预算中，分叉针与现场追踪以不到二十亿美元彻底抹去了肆虐数千年的瘟疫。",
+        "scene": "historian:clipper:birds",
+        "alt": "钢笔水彩插画：史学家乘飞帆穿越海鸟云阵送递疫苗档案的素描",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-08",
+        "year": "1978",
+        "title": "电子支付与权责法网",
+        "description": "电子资金转账法案为现代银行卡奠定了风险分担边界，揭示技术便利背后精密运转的合规条文。",
+        "scene": "judge-cat:trolley:paper-planes",
+        "alt": "钢笔水彩插画：法官猫审阅从推车飞出的账单纸飞机素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-09",
+        "year": "1998",
+        "title": "星际陨石与生命前体",
+        "description": "天体化学家在小行星样本中追寻碳氮化学键的踪迹，将生命起源的叙事延伸至太阳系黎明。",
+        "scene": "rover:telescope:stars",
+        "alt": "钢笔水彩插画：探测车仰望繁星与望远镜样本的奇趣素描",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2010",
+        "title": "量化做市与流动性引擎",
+        "description": "高度数学化的自营做市机构取代了喧嚣交易大厅，以微秒级定价重构了现代金融市场的毛细血管。",
+        "scene": "robot:labyrinth:stairs",
+        "alt": "钢笔水彩插画：机械人在悬空阶梯与算法迷宫中穿行的素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "极简觉察与神经现象学",
+        "description": "当自我叙事暂时退场而纯粹觉察依旧在场，心智哲学与发育生物学开始追问认知边界的真正起点。",
+        "scene": "musician:teapot:bubbles",
+        "alt": "钢笔水彩插画：乐师静观茶壶升起奇异透明气泡的幽默素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "长文复读与慢速策展",
+        "description": "在合成噪音与即时预测市场之外，缓慢甄选九大板块的扎实长文，仍是守护判断力的朴素工艺。",
+        "scene": "reader:arch-library:rain-umbrella",
+        "alt": "钢笔水彩插画：雨伞小云下读者安坐拱门书架前翻卷的素描",
+        "relatedDomain": "art-music"
+      }
+    ]
+  },
   "picks": [
     {
       "id": "2026-12-06-01-worksinprogress-co",

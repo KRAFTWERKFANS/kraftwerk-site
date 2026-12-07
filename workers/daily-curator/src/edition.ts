@@ -77,6 +77,26 @@ export interface DailyMuralEdition {
   annotations?: DailyMuralAnnotation[];
 }
 
+export interface HistoryRailEra {
+  id: string;
+  year: string;
+  title: string;
+  description: string;
+  scene: string;
+  image?: string;
+  alt: string;
+  relatedDomain?: string;
+}
+
+export interface HistoryRailEdition {
+  issueNumber: string;
+  date: string;
+  themeTitle: string;
+  subtitle: string;
+  generatedBy?: string;
+  eras: HistoryRailEra[];
+}
+
 export interface DailyEditionData {
   schemaVersion: string;
   date: string;
@@ -805,4 +825,375 @@ export function buildDailyEditionJson(opts: {
       panels,
     },
   };
+}
+
+export const HISTORY_RAIL_ACTORS = [
+  'alchemist',
+  'philosopher',
+  'captain',
+  'banker',
+  'judge-cat',
+  'scholar',
+  'director',
+  'robot',
+  'rover',
+  'detective',
+  'physicist',
+  'reader',
+  'goose',
+  'musician',
+  'bureaucrat',
+  'historian',
+] as const;
+
+export const HISTORY_RAIL_PROPS = [
+  'prism',
+  'pedestal',
+  'clipper',
+  'trolley',
+  'scales',
+  'mirror',
+  'miniature',
+  'gramophone',
+  'teapot',
+  'labyrinth',
+  'satellite',
+  'arch-library',
+  'hourglass',
+  'telescope',
+  'typewriter',
+  'globe',
+] as const;
+
+export const HISTORY_RAIL_TWISTS = [
+  'clouds',
+  'orbit',
+  'curtain',
+  'rain-umbrella',
+  'stars',
+  'paper-planes',
+  'bubbles',
+  'floating-hand',
+  'stairs',
+  'clockwork',
+  'spotlight',
+  'birds',
+] as const;
+
+const HR_ACTOR_SET = new Set<string>(HISTORY_RAIL_ACTORS);
+const HR_PROP_SET = new Set<string>(HISTORY_RAIL_PROPS);
+const HR_TWIST_SET = new Set<string>(HISTORY_RAIL_TWISTS);
+
+function hashHistorySeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function sanitizeHistoryRailScene(
+  raw: string | undefined,
+  seed: string,
+  usedPairs?: Set<string>
+): string {
+  const parts = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .split(/[:/|,\s]+/)
+    .filter(Boolean);
+  if (
+    parts.length >= 3 &&
+    HR_ACTOR_SET.has(parts[0]) &&
+    HR_PROP_SET.has(parts[1]) &&
+    HR_TWIST_SET.has(parts[2])
+  ) {
+    const pairKey = `${parts[0]}:${parts[1]}`;
+    if (!usedPairs || !usedPairs.has(pairKey)) {
+      usedPairs?.add(pairKey);
+      return `${parts[0]}:${parts[1]}:${parts[2]}`;
+    }
+  }
+  const base = hashHistorySeed(seed);
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const actor = HISTORY_RAIL_ACTORS[(base + attempt * 5) % HISTORY_RAIL_ACTORS.length];
+    const prop = HISTORY_RAIL_PROPS[((base >>> 4) + attempt * 7) % HISTORY_RAIL_PROPS.length];
+    const twist = HISTORY_RAIL_TWISTS[((base >>> 8) + attempt * 3) % HISTORY_RAIL_TWISTS.length];
+    const pairKey = `${actor}:${prop}`;
+    if (!usedPairs || !usedPairs.has(pairKey)) {
+      usedPairs?.add(pairKey);
+      return `${actor}:${prop}:${twist}`;
+    }
+  }
+  return `${HISTORY_RAIL_ACTORS[base % HISTORY_RAIL_ACTORS.length]}:${HISTORY_RAIL_PROPS[(base >>> 4) % HISTORY_RAIL_PROPS.length]}:${HISTORY_RAIL_TWISTS[(base >>> 8) % HISTORY_RAIL_TWISTS.length]}`;
+}
+
+interface FallbackHistoryTheme {
+  id: string;
+  themeTitle: string;
+  subtitle: string;
+  eras: Array<{
+    year: string;
+    title: string;
+    description: string;
+    scene: string;
+    alt: string;
+    relatedDomain: string;
+  }>;
+}
+
+const FALLBACK_HISTORY_THEMES: readonly FallbackHistoryTheme[] = [
+  {
+    id: 'cartography-and-measure',
+    themeTitle: '地图、度量衡与远行之眼',
+    subtitle: '从日影几何、航海天文钟到神经连接组与慢读星图',
+    eras: [
+      { year: '240 BC', title: '亚历山大测地球', description: '埃拉托色尼仅凭两地夏至日影角度与步距，便以几何推理测出了地球周长。', scene: 'physicist:globe:stars', alt: '钢笔水彩插画：物理学家以星辰与地球仪测量世界的幽默素描', relatedDomain: 'science' },
+      { year: '1300', title: '波特兰海图', description: '地中海航海家在羊皮纸上交织罗盘方位线，令海岸线首次摆脱神话走向实测。', scene: 'captain:clipper:birds', alt: '钢笔水彩插画：双角帽船长与飞鸟海帆的奇趣素描', relatedDomain: 'history' },
+      { year: '1569', title: '墨卡托投影', description: '为使恒向线化作直线，地图学家以极地变形换取了跨洋航行的几何确定性。', scene: 'historian:globe:curtain', alt: '钢笔水彩插画：史学家在幕布前审视地球投影的素描', relatedDomain: 'history' },
+      { year: '1761', title: '航海天文钟', description: '约翰·哈里森历经数十年打磨精密摆轮，终结了大洋上无法测定经度的漫长焦虑。', scene: 'banker:hourglass:clockwork', alt: '钢笔水彩插画：精密齿轮与沙漏计时的幽默素描', relatedDomain: 'tech' },
+      { year: '1799', title: '铂铱米原器', description: '法国将长度锚定于子午线，近代科学实验与跨国贸易由此获得统一公共尺度。', scene: 'bureaucrat:scales:stairs', alt: '钢笔水彩插画：礼帽官员用天平校准阶梯尺度的素描', relatedDomain: 'politics' },
+      { year: '1854', title: '宽街霍乱地图', description: '约翰·斯诺在伦敦街区标出病例黑点，以空间统计揪出了被忽视的水泵污染源。', scene: 'detective:labyrinth:rain-umbrella', alt: '钢笔水彩插画：侦探在雨伞云下破解街区迷宫的素描', relatedDomain: 'science' },
+      { year: '1895', title: '铁道时间与银幕', description: '标准时区与活动胶片并肩到来，现代生活首次被切分为统一而精确的机械节拍。', scene: 'director:miniature:spotlight', alt: '钢笔水彩插画：聚光灯下导演布置微缩景片的幽默素描', relatedDomain: 'film' },
+      { year: '1936', title: '地铁拓扑图', description: '放弃真实地理距离而改用电路拓扑逻辑，公共交通图重塑了现代信息设计语法。', scene: 'scholar:prism:paper-planes', alt: '钢笔水彩插画：学者研究光学棱镜与纸飞机的奇趣素描', relatedDomain: 'art-music' },
+      { year: '1968', title: '地出影像', description: '绕月镜头中悬于漆黑宇宙的蓝白球体，使人类首次直观望见共同家园的脆弱边界。', scene: 'rover:telescope:orbit', alt: '钢笔水彩插画：探测车用望远镜凝视轨道星环的素描', relatedDomain: 'science' },
+      { year: '1977', title: '旅行者金唱片', description: '复调乐曲、鲸歌与数学图示刻入镀金铜盘，成为人类寄往深空的文明漂流瓶。', scene: 'musician:gramophone:stars', alt: '钢笔水彩插画：乐师与星光下铜喇叭留声机的荒诞素描', relatedDomain: 'art-music' },
+      { year: '2012', title: '神经连接组', description: '高分辨显微切片与算法追踪交汇，认知科学开始逐层绘制意识栖居的微观通路。', scene: 'philosopher:mirror:bubbles', alt: '钢笔水彩插画：哲人在镜前观测漂浮思绪气泡的素描', relatedDomain: 'consciousness' },
+      { year: 'NOW', title: '慢读坐标与档案', description: '在即时热潮退去之后，按主题与时间标定扎实长文，为独立判断留出纵深坐标系。', scene: 'reader:arch-library:clouds', alt: '钢笔水彩插画：拱门图书馆中读者在平静云朵下翻页的素描', relatedDomain: 'psychology' },
+    ],
+  },
+  {
+    id: 'contracts-and-public-memory',
+    themeTitle: '契约、声音与公共记忆',
+    subtitle: '从玄武岩法典、复式记账到公钥协议与公共阅览室',
+    eras: [
+      { year: '1750 BC', title: '成文法典石碑', description: '刻于玄武岩柱的公开条款首次亮明裁决依据，权力自此开始面对文本的长期约束。', scene: 'bureaucrat:pedestal:curtain', alt: '钢笔水彩插画：石碑底座与幕布后严肃官员的荒诞素描', relatedDomain: 'politics' },
+      { year: '1025', title: '四线记谱法', description: '游移的歌声被固定在平行线谱之间，音乐从此得以跨越地域与世代精确重演。', scene: 'musician:prism:birds', alt: '钢笔水彩插画：乐师与飞鸟在棱镜光中谱曲的素描', relatedDomain: 'art-music' },
+      { year: '1494', title: '威尼斯复式记账', description: '借贷平衡法则将零散流水化作可核验的账目结构，现代商业信用与审计由此成形。', scene: 'banker:scales:paper-planes', alt: '钢笔水彩插画：银行家在账目纸飞机间称量借贷平衡的素描', relatedDomain: 'finance' },
+      { year: '1665', title: '哲学汇刊', description: '学术期刊与同行评议把私人通信转化为可复现、可反驳的公共知识生产体制。', scene: 'scholar:typewriter:clouds', alt: '钢笔水彩插画：学者在悬垂云朵下校对打字手稿的素描', relatedDomain: 'science' },
+      { year: '1776', title: '分工与市场秩序', description: '制针工坊揭示协作效率的源泉，也迫使现代社会持续追问市场边界与公共责任。', scene: 'goose:trolley:clockwork', alt: '钢笔水彩插画：礼帽鹅推着齿轮货车的讽刺素描', relatedDomain: 'finance' },
+      { year: '1877', title: '留声机锡箔筒', description: '声波振动首次被机械针尖刻入金属表面，转瞬即逝的人声与乐音由此获得物质档案。', scene: 'robot:gramophone:bubbles', alt: '钢笔水彩插画：复古机械人与铜喇叭声波气泡的素描', relatedDomain: 'tech' },
+      { year: '1922', title: '纪录片与现实之窗', description: '摄影机走出摄影棚凝视日常劳作与远方风土，影像开始承担公共历史见证的职责。', scene: 'director:telescope:spotlight', alt: '钢笔水彩插画：导演借望远镜与聚光灯观察世界的素描', relatedDomain: 'film' },
+      { year: '1948', title: '香农信息熵', description: '通信理论将噪声、编码与信道容量数学化，奠定了整个数字时代的符号传输基石。', scene: 'physicist:labyrinth:orbit', alt: '钢笔水彩插画：物理学家破解信息迷宫与轨道信号的素描', relatedDomain: 'tech' },
+      { year: '1961', title: '城市街道之眼', description: '日常步行观察反驳了冰冷宏大规划，指出真正有活力的街区源自市民的自然互动。', scene: 'detective:miniature:rain-umbrella', alt: '钢笔水彩插画：侦探在雨伞云下细察微缩街区的素描', relatedDomain: 'politics' },
+      { year: '1976', title: '公钥密码学', description: '无需事先密会即可建立安全信道，数论难题化作保护数字时代私人通信的公共锁钥。', scene: 'alchemist:satellite:stars', alt: '钢笔水彩插画：炼金术士调试星际密匙卫星的荒诞素描', relatedDomain: 'tech' },
+      { year: '2001', title: '开放协作百科', description: '千万编者遵循中立与引证准则，证明去中心志愿网络同样可以维系严谨公共文献。', scene: 'judge-cat:arch-library:stairs', alt: '钢笔水彩插画：法官猫在阶梯图书馆审定词条的素描', relatedDomain: 'history' },
+      { year: 'NOW', title: '公共阅览与长久思辨', description: '在短促信息浪潮之外，唯有清晰出处、克制编选与公开原链能让思想保持可追溯。', scene: 'reader:teapot:floating-hand', alt: '钢笔水彩插画：安静读者与复古茶壶对坐翻页的素描', relatedDomain: 'consciousness' },
+    ],
+  },
+  {
+    id: 'instruments-and-mind',
+    themeTitle: '仪器、语法与心智疆界',
+    subtitle: '从星盘齿轮、解剖图谱到形式系统与静默觉察',
+    eras: [
+      { year: '150 BC', title: '安提基特拉机械', description: '青铜齿轮以精密齿比推演日月交食，证明古典工匠已将天体运行转译为机械算法。', scene: 'alchemist:hourglass:clockwork', alt: '钢笔水彩插画：炼金术士调试古代青铜齿轮与沙漏的素描', relatedDomain: 'tech' },
+      { year: '1543', title: '人体构造图谱', description: '实证解剖取代千年教条，版画工匠与医学家合力重绘了人类对自身肉身的认知。', scene: 'scholar:mirror:spotlight', alt: '钢笔水彩插画：学者在聚光灯下端详镜中图谱的素描', relatedDomain: 'science' },
+      { year: '1654', title: '概率通信', description: '围绕一局未竟赌局的书信往来催生了概率论，不确定性首次被纳入严格数学推理。', scene: 'banker:labyrinth:paper-planes', alt: '钢笔水彩插画：银行家在纸飞机间推演迷宫概率的素描', relatedDomain: 'finance' },
+      { year: '1751', title: '百科全书与工艺', description: '启蒙编者走入铁匠铺与织坊绘制精密铜版，将沉默的手工技艺抬升为公共知识。', scene: 'historian:typewriter:birds', alt: '钢笔水彩插画：史学家与飞鸟校对百科手稿的素描', relatedDomain: 'history' },
+      { year: '1843', title: '分析机札记', description: '在通用计算机诞生前一个世纪，数学家已预见符号引擎既可推演方程亦可编织乐章。', scene: 'musician:satellite:orbit', alt: '钢笔水彩插画：乐师与轨道机械符号装置共鸣的素描', relatedDomain: 'tech' },
+      { year: '1890', title: '意识流与心理学原理', description: '威廉·詹姆斯把主观经验比作连绵川流，为现代心理学奠定了现象与机制并重的传统。', scene: 'philosopher:clipper:clouds', alt: '钢笔水彩插画：哲人乘轻帆驶过漂浮云朵的幽默素描', relatedDomain: 'psychology' },
+      { year: '1931', title: '不完备定理', description: '形式公理体系被证明无法自证其全部真命题，人类理性由此看清机械推演的固有边界。', scene: 'physicist:pedestal:stairs', alt: '钢笔水彩插画：物理学家沿无限阶梯攀上底座的素描', relatedDomain: 'consciousness' },
+      { year: '1950', title: '模仿游戏与智能', description: '图灵以对话测试绕开玄学争论，把“机器能否思考”转化为可检验的工程与哲学命题。', scene: 'robot:teapot:curtain', alt: '钢笔水彩插画：复古机器人在剧场幕布前优雅斟茶的素描', relatedDomain: 'tech' },
+      { year: '1962', title: '科学革命的结构', description: '库恩揭示常规科学在范式与反常之间跃迁，科学史自此摆脱了单调线性累积的幻觉。', scene: 'detective:telescope:stars', alt: '钢笔水彩插画：侦探借望远镜在星海中搜寻反常线索的素描', relatedDomain: 'science' },
+      { year: '1974', title: '成为蝙蝠是何体验', description: '心智哲学家以蝙蝠的回声定位发问，指出纯粹客观物理描述仍难以穷尽第一人称感受。', scene: 'goose:mirror:bubbles', alt: '钢笔水彩插画：礼帽鹅对镜审视漂浮感官气泡的荒诞素描', relatedDomain: 'consciousness' },
+      { year: '1995', title: '超文本与开放小网', description: '个人主页、博客与友情链接编织出无需许可即可发声的早期互联网，滋养了独立写作。', scene: 'director:globe:rain-umbrella', alt: '钢笔水彩插画：导演撑伞连接地球仪节点的奇趣素描', relatedDomain: 'art-music' },
+      { year: 'NOW', title: '工具理性之外的凝视', description: '当自动化生成日益廉价，真正稀缺的是经过时间检验的实证观察与诚实的第一人称思索。', scene: 'reader:arch-library:stars', alt: '钢笔水彩插画：星光拱门图书馆中静读沉思的素描', relatedDomain: 'consciousness' },
+    ],
+  },
+];
+
+export function buildFallbackHistoryRail(opts: {
+  date: string;
+  issueNumber: string;
+  picks: readonly PickSummaryForMural[];
+  reason?: string;
+}): HistoryRailEdition {
+  const hash = hashHistorySeed(`${opts.date}::${opts.issueNumber}`);
+  const theme = FALLBACK_HISTORY_THEMES[hash % FALLBACK_HISTORY_THEMES.length];
+  const topDomains = Array.from(
+    new Set(
+      [...opts.picks]
+        .sort((a, b) => b.score - a.score)
+        .map((p) => DOMAIN_ZH_MAP[p.domain] || p.domain)
+        .filter(Boolean)
+    )
+  ).slice(0, 3);
+  const subtitle = topDomains.length >= 2
+    ? sanitizePublicCopy(`本期聚焦${topDomains.join('、')}等九大板块脉络 · ${theme.subtitle.slice(0, 22)}`)
+    : theme.subtitle;
+
+  const usedPairs = new Set<string>();
+  const eras: HistoryRailEra[] = theme.eras.map((item, idx) => ({
+    id: `era-${String(idx + 1).padStart(2, '0')}`,
+    year: item.year,
+    title: item.title,
+    description: item.description,
+    scene: sanitizeHistoryRailScene(item.scene, `${opts.date}-${idx + 1}`, usedPairs),
+    alt: item.alt,
+    relatedDomain: item.relatedDomain,
+  }));
+
+  return {
+    issueNumber: opts.issueNumber,
+    date: opts.date,
+    themeTitle: theme.themeTitle,
+    subtitle,
+    generatedBy: opts.reason || `fallback-theme-pool:${theme.id}`,
+    eras,
+  };
+}
+
+function buildHistoryRailLlmPrompt(
+  date: string,
+  issueNumber: string,
+  repPicks: readonly PickSummaryForMural[]
+): string {
+  const articleList = repPicks
+    .slice(0, 14)
+    .map(
+      (p, i) =>
+        `${i + 1}. domain=${p.domain} (${DOMAIN_ZH_MAP[p.domain] || p.domain}) | score=${p.score} | title="${p.title}" | note="${p.curatorNote.slice(0, 110)}"`
+    )
+    .join('\n');
+
+  return [
+    `You are the museum curator for kraftwerk.site crafting the right-rail 12-era vertical History Scroll for ${issueNumber} (${date}).`,
+    'CRITICAL EDITORIAL TONE RULE (NON-NEGOTIABLE):',
+    '- The 12 text captions MUST be austere, restrained, intellectual Simplified Chinese museum-plate / epic historical chronicle prose.',
+    '- NEVER write jokes, puns, slang, clickbait, emojis, or Monty-Python banter in `title` or `description`! The humor comes ONLY from the absurdist pen-and-watercolor illustration (`scene` + `alt`) positioned directly below each solemn caption.',
+    '- NEVER use the words "RSS", "雷达", "Picks", "Radar", or "/studio".',
+    '',
+    'CHRONOLOGICAL & THEMATIC RULES:',
+    '- Return ONLY strict JSON (no markdown code fences).',
+    '- Produce EXACTLY 12 eras (`era-01` .. `era-12`) in strict chronological order from antiquity/history up to `NOW` (era-12 MUST have year="NOW").',
+    '- Synthesize the core intellectual ideas of THIS issue\'s curated essays across the 9 domains into 12 fresh historical milestones (do NOT copy generic "40,000 BC 火与工具 / 3200 BC 泥板与书写").',
+    '- Each `title`: 4-10 Chinese characters. Each `description`: 28-56 Chinese characters, dignified museum-caption prose.',
+    '- Each `scene`: MUST be `actor:prop:twist` chosen ONLY from:',
+    `  actors: ${HISTORY_RAIL_ACTORS.join(', ')}`,
+    `  props: ${HISTORY_RAIL_PROPS.join(', ')}`,
+    `  twists: ${HISTORY_RAIL_TWISTS.join(', ')}`,
+    '- Every era must use a distinct `actor:prop` combination (no repeats).',
+    '- Each `alt`: concise Simplified Chinese description of the absurdist pen-and-watercolor vignette (starting with "钢笔水彩插画：").',
+    '',
+    'JSON Schema:',
+    '{',
+    '  "themeTitle": "10-18 Chinese chars austere scroll theme title",',
+    '  "subtitle": "14-28 Chinese chars restrained chronological subtitle",',
+    '  "eras": [',
+    '    { "id": "era-01", "year": "500 BC", "title": "...", "description": "...", "scene": "actor:prop:twist", "alt": "钢笔水彩插画：...", "relatedDomain": "history" }',
+    '  ]',
+    '}',
+    '',
+    `Curated Essays for ${issueNumber} (${date}):`,
+    articleList,
+  ].join('\n');
+}
+
+export interface GenerateDailyHistoryRailOptions {
+  date: string;
+  issueNumber: string;
+  picks: readonly PickSummaryForMural[];
+  llm: LlmConfig;
+  fetchImpl?: typeof fetch;
+  allowLlm?: boolean;
+}
+
+/**
+ * Generates a fresh 12-era HistoryRailEdition for a newly published issue using at most
+ * 1 lightweight Gemini call, with a deterministic multi-theme fallback pool so Worker
+ * publishing never exceeds subrequest limits or fails silently.
+ */
+export async function generateDailyHistoryRail(
+  opts: GenerateDailyHistoryRailOptions
+): Promise<HistoryRailEdition> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const fallback = buildFallbackHistoryRail({
+    date: opts.date,
+    issueNumber: opts.issueNumber,
+    picks: opts.picks,
+  });
+
+  if (
+    opts.allowLlm === false ||
+    opts.llm.provider === 'heuristic' ||
+    !opts.llm.apiKey ||
+    opts.picks.length === 0
+  ) {
+    return fallback;
+  }
+
+  try {
+    const repPicks = selectRepresentativePicks(opts.picks);
+    const prompt = buildHistoryRailLlmPrompt(
+      opts.date,
+      opts.issueNumber,
+      repPicks.length >= 6 ? repPicks : opts.picks
+    );
+    const raw = await callTextLlm(prompt, opts.llm, fetchImpl);
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return fallback;
+
+    const parsed = JSON.parse(match[0]) as {
+      themeTitle?: string;
+      subtitle?: string;
+      eras?: Array<{
+        id?: string;
+        year?: string;
+        title?: string;
+        description?: string;
+        scene?: string;
+        alt?: string;
+        relatedDomain?: string;
+      }>;
+    };
+
+    const rawEras = Array.isArray(parsed.eras) ? parsed.eras : [];
+    if (rawEras.length < 12) return fallback;
+
+    const usedPairs = new Set<string>();
+    const eras: HistoryRailEra[] = fallback.eras.map((fbEra, idx) => {
+      const id = `era-${String(idx + 1).padStart(2, '0')}`;
+      const rawItem = rawEras.find((e) => e?.id === id) || rawEras[idx];
+      const year = sanitizePublicCopy(rawItem?.year || fbEra.year) || fbEra.year;
+      const title = sanitizePublicCopy(rawItem?.title || fbEra.title) || fbEra.title;
+      const desc = sanitizePublicCopy(rawItem?.description || fbEra.description);
+      const validDesc = desc.length >= 16 ? desc : fbEra.description;
+      const alt = sanitizePublicCopy(rawItem?.alt || fbEra.alt) || fbEra.alt;
+      const scene = sanitizeHistoryRailScene(rawItem?.scene, `${opts.date}-${id}`, usedPairs);
+      const domain =
+        rawItem?.relatedDomain && DOMAIN_ZH_MAP[rawItem.relatedDomain]
+          ? rawItem.relatedDomain
+          : fbEra.relatedDomain;
+
+      return {
+        id,
+        year: idx === 11 ? 'NOW' : year.slice(0, 14),
+        title: title.slice(0, 16),
+        description: validDesc.slice(0, 90),
+        scene,
+        alt: alt.startsWith('钢笔水彩插画：') ? alt : `钢笔水彩插画：${alt}`,
+        relatedDomain: domain,
+      };
+    });
+
+    const themeTitle = sanitizePublicCopy(parsed.themeTitle || fallback.themeTitle) || fallback.themeTitle;
+    const subtitle = sanitizePublicCopy(parsed.subtitle || fallback.subtitle) || fallback.subtitle;
+
+    return {
+      issueNumber: opts.issueNumber,
+      date: opts.date,
+      themeTitle: themeTitle.slice(0, 28),
+      subtitle: subtitle.slice(0, 44),
+      generatedBy: `${opts.llm.provider}:${opts.llm.model || 'default'}`,
+      eras,
+    };
+  } catch {
+    return buildFallbackHistoryRail({
+      date: opts.date,
+      issueNumber: opts.issueNumber,
+      picks: opts.picks,
+      reason: 'fallback-llm-error',
+    });
+  }
 }

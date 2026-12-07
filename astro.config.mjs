@@ -346,7 +346,12 @@ function minifyInlineScriptsIntegration() {
             (full, open, body, close) => {
               if (body.length < 4000) return full;
               try {
-                const res = transformSync(body, { loader: 'js', minify: true, target: 'es2020' });
+                const res = transformSync(body, {
+                  loader: 'js',
+                  minify: true,
+                  target: 'es2020',
+                  charset: 'utf8',
+                });
                 return `${open}${res.code.trim()}${close}`;
               } catch {
                 return full;

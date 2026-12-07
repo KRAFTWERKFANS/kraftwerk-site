@@ -19,6 +19,7 @@ const { issue } = Astro.props;
   title={`${issue.issueNumber} (${issue.date}) — 精选文库 — ${SITE.name}`}
   description={issue.editorialIntro}
   showHistoryRail={true}
+  historyRailDate={issue.date}
 >
   <div class="lw-feed-column">
     <section class="lw-section">

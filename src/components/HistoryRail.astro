@@ -1,121 +1,23 @@
 ---
 /**
- * HistoryRail.astro — Right Column:
+ * HistoryRail.astro — Right Column (V11 Dynamic Edition-Synced History Scroll):
  *  1. Two minimal soft Bento ambient cards (Vinyl Record Mood + Current Month Calendar)
- *  2. Paper-Fused 12-Era Vertical Scroll (1:1 Caption Above Illustration, era-01..12.webp)
- *     fused directly into page paper with zero borders, zero cards, zero shadows on the 12 eras.
+ *  2. Paper-Fused 12-Era Vertical Scroll (1:1 Caption Above Illustration) synced to the
+ *     active issue's `historyRail` (NO. 001 / NO. 002 / NO. 003 / ...), with client-side
+ *     Beijing date sync via `/data/history-rails.json` and zero borders/cards/shadows.
  */
-
-interface ChronicleEra {
-  id: string;
-  year: string;
-  title: string;
-  description: string;
-  image: string;
-  alt: string;
-}
-
-const CHRONICLE_ERAS: ChronicleEra[] = [
-  {
-    id: 'era-01',
-    year: '40,000 BC',
-    title: '火与工具',
-    description: '人类以打制石器与取火脱离自然节律，技术与叙事自此同行。',
-    image: '/mural/era-01.webp',
-    alt: '钢笔水彩插画：原始人敲石取火与史前工具的幽默素描',
-  },
-  {
-    id: 'era-02',
-    year: '3200 BC',
-    title: '泥板与书写',
-    description: '美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。',
-    image: '/mural/era-02.webp',
-    alt: '钢笔水彩插画：苏美尔泥板书写与阶梯神塔的无厘头素描',
-  },
-  {
-    id: 'era-03',
-    year: '400 BC',
-    title: '广场与辩证法',
-    description: '雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。',
-    image: '/mural/era-03.webp',
-    alt: '钢笔水彩插画：古典雅典广场哲人辩论与荒诞细节的素描',
-  },
-  {
-    id: 'era-04',
-    year: '100 AD',
-    title: '工程与法权',
-    description: '渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。',
-    image: '/mural/era-04.webp',
-    alt: '钢笔水彩插画：罗马渡槽倾注茶水的幽默工程素描',
-  },
-  {
-    id: 'era-05',
-    year: '1250',
-    title: '经院与手抄本',
-    description: '修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。',
-    image: '/mural/era-05.webp',
-    alt: '钢笔水彩插画：中世纪经院学者与手抄本抄写室的奇趣素描',
-  },
-  {
-    id: 'era-06',
-    year: '1450',
-    title: '活字印刷',
-    description: '金属活字打破知识垄断，独立出版与公共舆论由此成为可能。',
-    image: '/mural/era-06.webp',
-    alt: '钢笔水彩插画：古腾堡活字印刷机喷涌书页的幽默素描',
-  },
-  {
-    id: 'era-07',
-    year: '1609',
-    title: '望远镜与观测',
-    description: '经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。',
-    image: '/mural/era-07.webp',
-    alt: '钢笔水彩插画：天文望远镜观测奇异星空的无厘头素描',
-  },
-  {
-    id: 'era-08',
-    year: '1687',
-    title: '定律与现代金融',
-    description: '万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。',
-    image: '/mural/era-08.webp',
-    alt: '钢笔水彩插画：万有引力苹果与近代金融曲线交织的幽默素描',
-  },
-  {
-    id: 'era-09',
-    year: '1927',
-    title: '电影与现代主义',
-    description: '胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。',
-    image: '/mural/era-09.webp',
-    alt: '钢笔水彩插画：电影胶片与现代主义几何的荒诞素描',
-  },
-  {
-    id: 'era-10',
-    year: '1974',
-    title: '电子合成与信息论',
-    description: '振荡器、晶体管与信息论改写了声音与符号的生成方式。',
-    image: '/mural/era-10.webp',
-    alt: '钢笔水彩插画：模拟电子合成器与示波器波形的奇趣素描',
-  },
-  {
-    id: 'era-11',
-    year: '1990s',
-    title: '意识与认知前沿',
-    description: '当计算逼近智能，哲学与神经科学重新追问主观体验的本质。',
-    image: '/mural/era-11.webp',
-    alt: '钢笔水彩插画：意识哲学与认知前沿意象的无厘头素描',
-  },
-  {
-    id: 'era-12',
-    year: 'NOW',
-    title: '独立纸页与长久思考',
-    description: '在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。',
-    image: '/mural/era-12.webp',
-    alt: '钢笔水彩插画：独立纸页、书籍与安静档案馆的幽默素描',
-  },
-];
 
 import vinylCatalog from '../data/vinyl-albums.json';
 import { getAllPickIssues } from '../lib/picks';
+import { getResolvedHistoryRail } from '../lib/history-rail';
+
+interface Props {
+  issueDate?: string;
+}
+
+const { issueDate } = Astro.props;
+const rail = getResolvedHistoryRail(issueDate);
+const railSyncMode = issueDate ? 'pinned' : 'daily';
 
 const editionDates = getAllPickIssues().map((i) => i.date);
 
@@ -145,7 +47,11 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 <aside
   class="kw-mural-rail"
   id="kw-mural-rail"
-  aria-label="右栏氛围与人类思想进程纸面长卷"
+  aria-label={`右栏氛围与历史长卷（卷 ${rail.issueNumber} · ${rail.date}）`}
+  data-rail-sync={railSyncMode}
+  data-rail-date={rail.date}
+  data-rail-issue={rail.issueNumber}
+  data-rail-pool-url="/data/history-rails.json"
 >
   <div class="kw-rail-widgets">
     {/* Mini Bento Card 1: Vinyl Mood (RYM / AOTY Cult Album Recommendations) */}
@@ -262,15 +168,21 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
     </section>
   </div>
 
-  <header class="kw-mural-header">
-    <span class="kw-mural-header-en mono">THE EDIFICE</span>
-    <span class="kw-mural-header-sep" aria-hidden="true">·</span>
-    <span class="kw-mural-header-zh">人类思想进程</span>
+  <header class="kw-mural-header" id="kw-mural-header">
+    <div class="kw-mural-header-meta">
+      <span class="kw-mural-header-en mono">THE EDIFICE</span>
+      <span class="kw-mural-header-sep" aria-hidden="true">·</span>
+      <span class="kw-mural-header-zh" id="kw-mural-vol">
+        历史长卷 · 卷 <span id="kw-mural-issue" class="mono">{rail.issueNumber}</span> · <time id="kw-mural-date" class="mono" datetime={rail.date}>{rail.date}</time>
+      </span>
+    </div>
+    <div class="kw-mural-header-theme" id="kw-mural-theme">{rail.themeTitle}</div>
+    <p class="kw-mural-header-sub" id="kw-mural-sub">{rail.subtitle}</p>
   </header>
 
-  <div class="kw-edifice-stream">
+  <div class="kw-edifice-stream" id="kw-edifice-stream">
     {
-      CHRONICLE_ERAS.map((era, idx) => (
+      rail.eras.map((era, idx) => (
         <figure
           class:list={['kw-edifice-era', { 'is-active': idx === 0 }]}
           id={era.id}
@@ -290,7 +202,7 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
             alt={era.alt}
             width="800"
             height="600"
-            loading="lazy"
+            loading={idx < 2 ? 'eager' : 'lazy'}
             decoding="async"
           />
         </figure>

@@ -22,6 +22,135 @@
     "politics": 10,
     "history": 10
   },
+  "historyRail": {
+    "issueNumber": "NO. 001",
+    "date": "2026-12-05",
+    "themeTitle": "人类思想进程：从取火到独立纸页",
+    "subtitle": "创刊卷 · 十二座跨越四万年的文明坐标",
+    "generatedBy": "founding-classic",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "40,000 BC",
+        "title": "火与工具",
+        "description": "人类以打制石器与取火脱离自然节律，技术与叙事自此同行。",
+        "scene": "alchemist:prism:stars",
+        "image": "/mural/era-01.webp",
+        "alt": "钢笔水彩插画：原始人敲石取火与史前工具的幽默素描",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-02",
+        "year": "3200 BC",
+        "title": "泥板与书写",
+        "description": "美索不达米亚楔形文字将记忆刻于泥土，文明首次拥有可累积的外部存储。",
+        "scene": "historian:typewriter:clouds",
+        "image": "/mural/era-02.webp",
+        "alt": "钢笔水彩插画：苏美尔泥板书写与阶梯神塔的无厘头素描",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "400 BC",
+        "title": "广场与辩证法",
+        "description": "雅典城邦把公共追问化作哲学传统，理性开始审视自身的边界。",
+        "scene": "philosopher:pedestal:paper-planes",
+        "image": "/mural/era-03.webp",
+        "alt": "钢笔水彩插画：古典雅典广场哲人辩论与荒诞细节的素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-04",
+        "year": "100 AD",
+        "title": "工程与法权",
+        "description": "渡槽、道路与成文法构筑起跨地域的秩序与公共生活基础设施。",
+        "scene": "bureaucrat:scales:curtain",
+        "image": "/mural/era-04.webp",
+        "alt": "钢笔水彩插画：罗马渡槽倾注茶水的幽默工程素描",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-05",
+        "year": "1250",
+        "title": "经院与手抄本",
+        "description": "修道院抄写室在封闭与辩难之间保存古典文献，等待下一次思想松动。",
+        "scene": "scholar:arch-library:floating-hand",
+        "image": "/mural/era-05.webp",
+        "alt": "钢笔水彩插画：中世纪经院学者与手抄本抄写室的奇趣素描",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-06",
+        "year": "1450",
+        "title": "活字印刷",
+        "description": "金属活字打破知识垄断，独立出版与公共舆论由此成为可能。",
+        "scene": "goose:typewriter:birds",
+        "image": "/mural/era-06.webp",
+        "alt": "钢笔水彩插画：古腾堡活字印刷机喷涌书页的幽默素描",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-07",
+        "year": "1609",
+        "title": "望远镜与观测",
+        "description": "经验观测取代权威臆断，人类第一次以精密仪器重绘宇宙尺度。",
+        "scene": "physicist:telescope:orbit",
+        "image": "/mural/era-07.webp",
+        "alt": "钢笔水彩插画：天文望远镜观测奇异星空的无厘头素描",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-08",
+        "year": "1687",
+        "title": "定律与现代金融",
+        "description": "万有引力与近代金融制度相继成形，世界开始被数学模型与预期定价。",
+        "scene": "banker:scales:clockwork",
+        "image": "/mural/era-08.webp",
+        "alt": "钢笔水彩插画：万有引力苹果与近代金融曲线交织的幽默素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-09",
+        "year": "1927",
+        "title": "电影与现代主义",
+        "description": "胶片、包豪斯与工业美学重塑时空感知，艺术进入机械复制时代。",
+        "scene": "director:miniature:spotlight",
+        "image": "/mural/era-09.webp",
+        "alt": "钢笔水彩插画：电影胶片与现代主义几何的荒诞素描",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-10",
+        "year": "1974",
+        "title": "电子合成与信息论",
+        "description": "振荡器、晶体管与信息论改写了声音与符号的生成方式。",
+        "scene": "musician:gramophone:bubbles",
+        "image": "/mural/era-10.webp",
+        "alt": "钢笔水彩插画：模拟电子合成器与示波器波形的奇趣素描",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-11",
+        "year": "1990s",
+        "title": "意识与认知前沿",
+        "description": "当计算逼近智能，哲学与神经科学重新追问主观体验的本质。",
+        "scene": "philosopher:mirror:stairs",
+        "image": "/mural/era-11.webp",
+        "alt": "钢笔水彩插画：意识哲学与认知前沿意象的无厘头素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "独立纸页与长久思考",
+        "description": "在算法喧嚣之外，以缓慢筛选与长文书写重建一座安静的思想档案馆。",
+        "scene": "reader:arch-library:clouds",
+        "image": "/mural/era-12.webp",
+        "alt": "钢笔水彩插画：独立纸页、书籍与安静档案馆的幽默素描",
+        "relatedDomain": "history"
+      }
+    ]
+  },
   "picks": [
     {
       "id": "2026-12-05-01-publicdomainreview-org",
