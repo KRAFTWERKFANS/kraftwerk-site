@@ -8,11 +8,16 @@ import {
   getAllPicksFlat,
   getLatestPickIssue,
 } from '../../lib/picks';
+import { renderSatireSpriteForPicks } from '../../lib/satire-art';
+import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
 const issues = getAllPickIssues();
 const latestIssue = getLatestPickIssue();
 const allPicks = getAllPicksFlat();
+const libraryStats = computePickScoreStats(allPicks);
+const libraryScoreTooltip = buildScoreTooltip({ libraryDimRange: libraryStats.dimRangeText });
+const satireSprite = renderSatireSpriteForPicks(allPicks);
 
 const domainCounts = new Map<string, number>();
 for (const p of allPicks) {
@@ -40,7 +45,7 @@ const indieCount = allPicks.length - mainstreamCount;
       </div>
 
       <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
-        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池并暂存缓冲，每晚 20:00 经跨轮去重、反内容农场过滤与 5 维加权评分定稿发刊，仅收录加权总分严格高于 9.0/10 的长文（当前累计 {allPicks.length} 篇；单维允许真实落在 7.2–9.9 长短板分化）。绝不搬运原文全文，每条直出 5 维评分小条与原文直链。
+        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池并暂存缓冲，每晚 20:00 经跨轮去重、反内容农场过滤与 5 维加权评分定稿发刊，仅收录加权总分严格高于 9.0/10 的长文（全库累计 {allPicks.length} 篇 · 全库总分 {libraryStats.scoreRangeText}/10 · 全库单维 {libraryStats.dimRangeText} 长短板分化）。绝不搬运原文全文，每条直出钢笔水彩配图、5 维评分小条与原文直链。
       </p>
 
       {/* Search + Score Band Joint Bar */}
@@ -107,13 +112,24 @@ const indieCount = allPicks.length - mainstreamCount;
         </button>
       </div>
 
+      {satireSprite && <Fragment set:html={satireSprite} />}
+
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
-          <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0</span>
-          <span class="mono">5 维评分可视化 · 点击直达阅读全文</span>
+          <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
+          <span class="mono">全库单维 {libraryStats.dimRangeText} · 五维条标尺 6.5–10.0 · 点击直达阅读全文</span>
         </div>
 
-        {allPicks.map((pick) => <PickRow pick={pick} referenceDate={latestIssue?.date} />)}
+        {
+          allPicks.map((pick) => (
+            <PickRow
+              pick={pick}
+              referenceDate={latestIssue?.date}
+              useSprite={true}
+              scoreTooltip={libraryScoreTooltip}
+            />
+          ))
+        }
       </div>
 
       <div id="kw-library-load-more-wrap" class="kw-load-more-wrap">

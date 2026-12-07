@@ -2,7 +2,9 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { DOMAINS, type DomainMeta } from '../../lib/categories';
-import { getPicksByDomain } from '../../lib/picks';
+import { getAllPicksFlat, getLatestPickIssue, getPicksByDomain } from '../../lib/picks';
+import { renderSatireSpriteForPicks } from '../../lib/satire-art';
+import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -18,6 +20,15 @@ interface Props {
 
 const { domain } = Astro.props;
 const domainPicks = getPicksByDomain(domain.id);
+const latestIssue = getLatestPickIssue();
+const domainStats = computePickScoreStats(domainPicks);
+const libraryStats = computePickScoreStats(getAllPicksFlat());
+const domainScoreTooltip = buildScoreTooltip({
+  scopeLabel: '本板块',
+  scopeDimRange: domainStats.dimRangeText,
+  libraryDimRange: libraryStats.dimRangeText,
+});
+const satireSprite = renderSatireSpriteForPicks(domainPicks);
 const mainstreamCount = domainPicks.filter((p) => p.tier === 'mainstream').length;
 const indieCount = domainPicks.length - mainstreamCount;
 ---
@@ -62,13 +73,32 @@ const indieCount = domainPicks.length - mainstreamCount;
         </button>
       </div>
 
+      {satireSprite && <Fragment set:html={satireSprite} />}
+
+      <p class="kw-score-legend mono" aria-label="板块评分刻度与区间口径说明">
+        <span>总分满分 10 分（本板块 {domainStats.scoreRangeText}/10）</span>
+        <span aria-hidden="true">·</span>
+        <span>本板块单维 {domainStats.dimRangeText}</span>
+        <span aria-hidden="true">·</span>
+        <span>全库单维 {libraryStats.dimRangeText}（五维条标尺 6.5–10.0）</span>
+      </p>
+
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">DOMAIN {domain.index} · TOP {domainPicks.length}</span>
           <span class="mono">悬停预览中文导读与 5 维评分图 · 点击直达阅读全文</span>
         </div>
 
-        {domainPicks.map((pick) => <PickRow pick={pick} />)}
+        {
+          domainPicks.map((pick) => (
+            <PickRow
+              pick={pick}
+              referenceDate={latestIssue?.date}
+              useSprite={true}
+              scoreTooltip={domainScoreTooltip}
+            />
+          ))
+        }
       </div>
     </section>
 

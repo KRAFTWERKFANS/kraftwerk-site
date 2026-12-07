@@ -38,8 +38,11 @@ interface VinylAlbum {
 }
 
 const VINYL_ALBUMS: VinylAlbum[] = (vinylCatalog.albums || []) as VinylAlbum[];
-const activeEditorialDate = getActiveEditorialDate();
-const editorialDayNumber = getEditorialDaySerial(activeEditorialDate);
+const isPinnedEdition = Boolean(issueDate);
+const vinylSyncMode = isPinnedEdition ? 'pinned' : 'daily';
+const vinylTargetDate = issueDate ? issueDate.slice(0, 10) : getActiveEditorialDate();
+const vinylTitleLabel = isPinnedEdition ? '当期黑胶推荐' : '今日黑胶推荐';
+const editorialDayNumber = getEditorialDaySerial(vinylTargetDate);
 const defaultAlbumIdx = ((editorialDayNumber % Math.max(1, VINYL_ALBUMS.length)) + Math.max(1, VINYL_ALBUMS.length)) % Math.max(1, VINYL_ALBUMS.length);
 const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 ---
@@ -59,15 +62,21 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
     <section
       class="kw-bento-card kw-vinyl-card"
       id="kw-vinyl-widget"
-      aria-label={`今日黑胶推荐 (${activeEditorialDate}) · RYM & AOTY 高分小众专辑`}
+      aria-label={`${vinylTitleLabel} (${vinylTargetDate}) · RYM & AOTY 高分小众专辑`}
       data-albums-url="/data/vinyl.json"
       data-album-index={String(defaultAlbumIdx)}
-      data-vinyl-date={activeEditorialDate}
+      data-default-album-index={String(defaultAlbumIdx)}
+      data-default-album-id={defaultAlbum.id}
+      data-vinyl-sync={vinylSyncMode}
+      data-vinyl-date={vinylTargetDate}
       style={`--vinyl-accent: ${defaultAlbum.accentColor};`}
     >
       <div class="kw-vinyl-day-bar">
-        <span class="kw-vinyl-day-title">今日黑胶推荐</span>
-        <time id="kw-vinyl-date" class="kw-vinyl-day-date mono" datetime={activeEditorialDate}>{activeEditorialDate}</time>
+        <span class="kw-vinyl-day-title">{vinylTitleLabel}</span>
+        <span class="kw-vinyl-day-meta">
+          <span id="kw-vinyl-custom-pill" class="kw-vinyl-custom-pill" hidden>已换碟</span>
+          <time id="kw-vinyl-date" class="kw-vinyl-day-date mono" datetime={vinylTargetDate}>{vinylTargetDate}</time>
+        </span>
       </div>
       <div class="kw-vinyl-top">
         <div class="kw-vinyl-disc-wrap" aria-hidden="true">
@@ -147,7 +156,18 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
             RYM ↗
           </a>
         </div>
-        <button id="kw-vinyl-next" type="button" class="kw-vinyl-switch">换一张 ↻</button>
+        <div class="kw-vinyl-btns">
+          <button
+            id="kw-vinyl-reset"
+            type="button"
+            class="kw-vinyl-reset"
+            hidden
+            title={isPinnedEdition ? `恢复为 ${vinylTargetDate} 当期推荐` : '恢复为今日默认推荐'}
+          >
+            恢复默认
+          </button>
+          <button id="kw-vinyl-next" type="button" class="kw-vinyl-switch">换一张 ↻</button>
+        </div>
       </div>
     </section>
 

@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
-import { estimateIssueReadingMinutes, getAllPickIssues, type DailyPickIssue } from '../../lib/picks';
+import { estimateIssueReadingMinutes, getAllPickIssues, getAllPicksFlat, type DailyPickIssue } from '../../lib/picks';
+import { renderSatireSpriteForPicks } from '../../lib/satire-art';
+import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -24,6 +26,14 @@ interface Props {
 
 const { issue, newerIssue, olderIssue } = Astro.props;
 const totalMinutes = estimateIssueReadingMinutes(issue);
+const issueStats = computePickScoreStats(issue.picks);
+const libraryStats = computePickScoreStats(getAllPicksFlat());
+const issueScoreTooltip = buildScoreTooltip({
+  scopeLabel: '本期',
+  scopeDimRange: issueStats.dimRangeText,
+  libraryDimRange: libraryStats.dimRangeText,
+});
+const satireSprite = renderSatireSpriteForPicks(issue.picks);
 ---
 
 <BaseLayout
@@ -53,18 +63,37 @@ const totalMinutes = estimateIssueReadingMinutes(issue);
         {issue.editorialIntro}
       </p>
 
+      {satireSprite && <Fragment set:html={satireSprite} />}
+
+      <p class="kw-score-legend mono" aria-label="本期评分刻度与区间口径说明">
+        <span>总分满分 10 分（本期 {issueStats.scoreRangeText}/10）</span>
+        <span aria-hidden="true">·</span>
+        <span>本期单维 {issueStats.dimRangeText}</span>
+        <span aria-hidden="true">·</span>
+        <span>全库单维 {libraryStats.dimRangeText}（五维条标尺 6.5–10.0）</span>
+      </p>
+
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span>
             <span class="lw-curated-tag">{issue.issueNumber} · {issue.date}</span>
             <span style="margin-left: 0.55rem;">
-              入选 {issue.picks.length} 篇（加权总分 &gt;9.0）· 预计阅读约 {totalMinutes} 分钟
+              入选 {issue.picks.length} 篇（加权总分 &gt;9.0/10）· 预计阅读约 {totalMinutes} 分钟
             </span>
           </span>
           <a class="lw-section-more" href="/about/#rubric">评分细则 →</a>
         </div>
 
-        {issue.picks.map((pick) => <PickRow pick={pick} referenceDate={issue.date} />)}
+        {
+          issue.picks.map((pick) => (
+            <PickRow
+              pick={pick}
+              referenceDate={issue.date}
+              useSprite={true}
+              scoreTooltip={issueScoreTooltip}
+            />
+          ))
+        }
       </div>
 
       <nav class="kw-edition-pager" aria-label="期号上下篇导航">

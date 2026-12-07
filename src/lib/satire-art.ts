@@ -502,7 +502,64 @@ export function resolveSatireSceneId(input: SatireArtInput): string {
   return `${actor}:${prop}:${twist}`;
 }
 
-export function renderSatireArtSvg(input: SatireArtInput): string {
+const SYMBOL_CLASS_ATTRS: Record<string, string> = {
+  k: 'fill="none" stroke="var(--sa-ink)" stroke-width="1.8"',
+  t: 'fill="none" stroke="var(--sa-ink)" stroke-width="1.15"',
+  f: 'fill="var(--sa-ink)" stroke="none"',
+  p: 'fill="var(--sa-paper)" stroke="var(--sa-ink)" stroke-width="1.7"',
+  g: 'fill="var(--sa-sage-wash)" stroke="none"',
+  gs: 'fill="var(--sa-sage)" stroke="var(--sa-ink)" stroke-width="1.45"',
+  o: 'fill="var(--sa-ochre-wash)" stroke="none"',
+  os: 'fill="var(--sa-ochre)" stroke="var(--sa-ink)" stroke-width="1.45"',
+  d: 'fill="none" stroke="var(--sa-ink-soft)" stroke-width="1.15" stroke-dasharray="3 3"',
+  h: 'fill="none" stroke="var(--sa-ink-soft)" stroke-width="1"',
+};
+
+function inlineSatireClassesForSymbol(fragment: string): string {
+  return fragment.replace(/\bclass="([a-z]+)"/g, (m, cls) => SYMBOL_CLASS_ATTRS[cls] || m);
+}
+
+/**
+ * Emits a compact, page-scoped SVG <symbol> sprite containing only the modular
+ * satire actors/props/twists referenced by the given items. Uses CSS custom property
+ * presentation attributes (var(--sa-*)) so light/dark themes inherit cleanly into
+ * <use> shadow trees across all browsers.
+ */
+export function renderSatireSpriteForPicks(inputs: ReadonlyArray<SatireArtInput>): string {
+  const actors = new Set<SatireActor>();
+  const props = new Set<SatireProp>();
+  const twists = new Set<SatireTwist>();
+
+  for (const input of inputs) {
+    if (BESPOKE_SATIRE_SCENES[input.id]) continue;
+    const { actor, prop, twist } = inferModularScene(input);
+    actors.add(actor);
+    props.add(prop);
+    twists.add(twist);
+  }
+
+  if (actors.size === 0 && props.size === 0 && twists.size === 0) {
+    return '';
+  }
+
+  const symbols: string[] = [];
+  for (const tw of twists) {
+    symbols.push(`<symbol id="sa-t-${tw}" viewBox="0 0 240 152" stroke-linecap="round" stroke-linejoin="round">${inlineSatireClassesForSymbol(TWIST_SHAPES[tw])}</symbol>`);
+  }
+  for (const ac of actors) {
+    symbols.push(`<symbol id="sa-a-${ac}" viewBox="0 0 240 152" stroke-linecap="round" stroke-linejoin="round">${inlineSatireClassesForSymbol(ACTOR_SHAPES[ac])}</symbol>`);
+  }
+  for (const pr of props) {
+    symbols.push(`<symbol id="sa-p-${pr}" viewBox="0 0 240 152" stroke-linecap="round" stroke-linejoin="round">${inlineSatireClassesForSymbol(PROP_SHAPES[pr])}</symbol>`);
+  }
+
+  return `<svg class="sr-only" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>${symbols.join('')}</defs></svg>`;
+}
+
+export function renderSatireArtSvg(
+  input: SatireArtInput,
+  options?: { useSprite?: boolean }
+): string {
   const sceneId = resolveSatireSceneId(input);
 
   if (BESPOKE_SATIRE_SCENES[input.id]) {
@@ -526,13 +583,15 @@ export function renderSatireArtSvg(input: SatireArtInput): string {
   const oY = swapWash ? washY1 : washY2;
   const groundCurve = 117 + ((h >>> 11) % 5);
 
+  const layers = options?.useSprite
+    ? `<use href="#sa-t-${twist}"/><use href="#sa-a-${actor}"/><use href="#sa-p-${prop}"/>`
+    : TWIST_SHAPES[twist] + ACTOR_SHAPES[actor] + PROP_SHAPES[prop];
+
   const inner =
     `<ellipse class="g" cx="${gX}" cy="${gY}" rx="48" ry="34"/>` +
     `<ellipse class="o" cx="${oX}" cy="${oY}" rx="42" ry="30"/>` +
     `<path class="h" d="M22 122Q120 ${groundCurve} 218 122"/>` +
-    TWIST_SHAPES[twist] +
-    ACTOR_SHAPES[actor] +
-    PROP_SHAPES[prop];
+    layers;
 
   return (
     `<svg class="kw-bento-art-svg kw-satire-svg" viewBox="0 0 240 152" data-satire-scene="${escapeAttr(sceneId)}">` +
