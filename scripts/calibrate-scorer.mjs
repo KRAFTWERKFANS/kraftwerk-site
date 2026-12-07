@@ -10,7 +10,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateRuleFilter } from '../workers/daily-curator/src/filters.ts';
-import { heuristicScoreArticle, STRICT_SCORE_THRESHOLD } from '../workers/daily-curator/src/scorer.ts';
+import {
+  classifyScoreTier,
+  heuristicScoreArticle,
+  REVIEW_BAND_MIN_SCORE,
+  STRICT_SCORE_THRESHOLD,
+} from '../workers/daily-curator/src/scorer.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -29,6 +34,7 @@ export function runCalibration() {
   let rubricFP = 0;
   let rubricTN = 0;
   let rubricFN = 0;
+  let manualReviewCount = 0;
 
   const details = [];
 
@@ -36,7 +42,11 @@ export function runCalibration() {
     const rule = evaluateRuleFilter(s);
     const scored = heuristicScoreArticle(s);
     const isPositive = s.expected === 'pass';
-    const predictedPass = rule.pass && scored.score > STRICT_SCORE_THRESHOLD;
+    const decisionTier = rule.pass
+      ? classifyScoreTier(scored.score, STRICT_SCORE_THRESHOLD, REVIEW_BAND_MIN_SCORE)
+      : 'reject';
+    const predictedPass = decisionTier === 'auto_admit';
+    if (decisionTier === 'manual_review') manualReviewCount += 1;
 
     if (isPositive && rule.pass) ruleTP += 1;
     else if (!isPositive && rule.pass) ruleFP += 1;
@@ -55,6 +65,7 @@ export function runCalibration() {
       rulePass: rule.pass,
       ruleReasons: rule.reasons,
       score: scored.score,
+      decisionTier,
       predictedPass,
     });
   }
@@ -80,6 +91,8 @@ export function runCalibration() {
     },
     rubricStage: {
       threshold: STRICT_SCORE_THRESHOLD,
+      reviewMinThreshold: REVIEW_BAND_MIN_SCORE,
+      manualReviewCount,
       tp: rubricTP,
       fp: rubricFP,
       tn: rubricTN,
@@ -101,13 +114,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     `Stage 1 (Rule Filter):  TP=${res.ruleStage.tp} FN=${res.ruleStage.fn} TN=${res.ruleStage.tn} FP=${res.ruleStage.fp} | Recall=${(res.ruleStage.recall * 100).toFixed(1)}% | FPR=${(res.ruleStage.fpr * 100).toFixed(1)}%`
   );
   console.log(
-    `Stage 2 (Rubric >${res.rubricStage.threshold.toFixed(1)}): TP=${res.rubricStage.tp} FN=${res.rubricStage.fn} TN=${res.rubricStage.tn} FP=${res.rubricStage.fp} | Precision=${(res.rubricStage.precision * 100).toFixed(1)}% | Recall=${(res.rubricStage.recall * 100).toFixed(1)}% | FPR=${(res.rubricStage.fpr * 100).toFixed(1)}% | F1=${(res.rubricStage.f1 * 100).toFixed(1)}%`
+    `Stage 2 (Auto-Admit >${res.rubricStage.threshold.toFixed(1)}, Review ${res.rubricStage.reviewMinThreshold.toFixed(1)}–${res.rubricStage.threshold.toFixed(1)} [${res.rubricStage.manualReviewCount}]): TP=${res.rubricStage.tp} FN=${res.rubricStage.fn} TN=${res.rubricStage.tn} FP=${res.rubricStage.fp} | Precision=${(res.rubricStage.precision * 100).toFixed(1)}% | Recall=${(res.rubricStage.recall * 100).toFixed(1)}% | FPR=${(res.rubricStage.fpr * 100).toFixed(1)}% | F1=${(res.rubricStage.f1 * 100).toFixed(1)}%`
   );
   const misses = res.details.filter((d) => (d.expected === 'pass') !== d.predictedPass);
   if (misses.length > 0) {
     console.log('\nMisclassified samples:');
     for (const m of misses) {
-      console.log(`  - ${m.id} expected=${m.expected} score=${m.score} rulePass=${m.rulePass} (${m.ruleReasons.join(',')})`);
+      console.log(`  - ${m.id} expected=${m.expected} score=${m.score} tier=${m.decisionTier} rulePass=${m.rulePass} (${m.ruleReasons.join(',')})`);
     }
   }
 }

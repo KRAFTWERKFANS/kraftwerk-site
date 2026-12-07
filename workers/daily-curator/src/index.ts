@@ -45,7 +45,17 @@ import {
   type SeedSource,
   type StoredPick,
 } from './pipeline.ts';
-import { BATCH_SCORE_SIZE, type DownvotedPickSample } from './scorer.ts';
+import {
+  enqueueCurationReviewItem,
+} from '../../../src/lib/community-core.ts';
+import {
+  BATCH_SCORE_SIZE,
+  REVIEW_BAND_MIN_SCORE,
+  STRICT_SCORE_THRESHOLD,
+  type DownvotedPickSample,
+  type ScoredCandidate,
+} from './scorer.ts';
+import { canonicalizeUrl, extractRegistrableDomain } from './filters.ts';
 import {
   MAX_VINYL_ALBUMS,
   runVinylDiscoveryPipeline,
@@ -110,6 +120,7 @@ export interface CuratorTelemetryRecord {
   selectedPicksCount: number;
   addedCount: number;
   replacedCount: number;
+  queuedForReviewCount?: number;
   scannedSources: number;
   evaluatedCandidates: number;
   subrequestsUsed: number;
@@ -298,7 +309,7 @@ export async function executeContinuousCuration(
   const nowMs = opts?.nowMs ?? Date.now();
   const editionDate = getBeijingIsoDate(nowMs);
   const sources = (seedSourcesData.sources || []) as SeedSource[];
-  const threshold = Number(env.SCORE_THRESHOLD || '9.0');
+  const threshold = Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD));
   const shardCount = Math.max(1, Number(env.SHARD_COUNT || String(DEFAULT_SHARD_COUNT)));
   const maxPerDomain = Number(env.MAX_PICKS_PER_DOMAIN || String(DEFAULT_MAX_PICKS_PER_DOMAIN));
   const minPerDomainFloor = Number(env.MIN_PICKS_PER_DOMAIN || String(DEFAULT_MIN_PICKS_PER_DOMAIN));
@@ -497,6 +508,39 @@ export async function executeContinuousCuration(
       });
     }
 
+    // Rule 5: Persist 8.5–9.2 borderline candidates into COMMUNITY_KV for /studio human confirmation
+    // (0 fetch subrequests; NEVER auto-committed to GitHub)
+    const queuedReviewKeys: string[] = [];
+    if (!dryRun && env.COMMUNITY_KV && discovery.merge.pendingManualReview.length > 0) {
+      for (const cand of discovery.merge.pendingManualReview as ScoredCandidate[]) {
+        const enq = await enqueueCurationReviewItem(env.COMMUNITY_KV, {
+          source: 'daily-curator',
+          target: 'picks',
+          kind: 'article',
+          title: cand.candidate.title,
+          url: canonicalizeUrl(cand.candidate.url),
+          author: cand.candidate.author,
+          sourceName: cand.candidate.sourceName,
+          sourceDomain: extractRegistrableDomain(cand.candidate.url),
+          tier: cand.candidate.tier === 'mainstream' ? 'mainstream' : 'indie',
+          domain: cand.candidate.domain,
+          publishedAt: cand.candidate.publishedAt,
+          score: cand.score,
+          breakdown: cand.breakdown,
+          quotes: cand.quotes,
+          capReasons: cand.capReasons,
+          curatorNote: cand.curatorNote,
+          excerpt: cand.excerpt,
+          satireScene: cand.satireScene,
+          readingMinutes: cand.readingMinutes,
+          contentCharCount: cand.contentCharCount,
+          providerUsed: cand.providerUsed,
+          createdAt: new Date(nowMs).toISOString(),
+        });
+        if (enq.saved) queuedReviewKeys.push(enq.kvKey);
+      }
+    }
+
     const baseTelemetry: CuratorTelemetryRecord = {
       lastRunAt: new Date(nowMs).toISOString(),
       trigger,
@@ -506,6 +550,9 @@ export async function executeContinuousCuration(
       selectedPicksCount: discovery.merge.added.length,
       addedCount: discovery.merge.added.length,
       replacedCount: discovery.merge.replaced.length,
+      queuedForReviewCount: dryRun
+        ? discovery.merge.pendingManualReview.length
+        : queuedReviewKeys.length,
       scannedSources: discovery.scannedSources,
       evaluatedCandidates: discovery.evaluatedCandidates,
       subrequestsUsed: tracker.getUsed(),
@@ -526,6 +573,8 @@ export async function executeContinuousCuration(
         reason: 'dry-run',
         coverRotated: coverNeedsRotation,
         subrequestsUsed: tracker.getUsed(),
+        queuedForReviewCount: 0,
+        queuedReviewKeys,
         discovery,
         vinylDiscovery,
         dailyEdition: updatedEdition ?? (bundledDailyEdition as unknown as DailyEditionData),
@@ -534,14 +583,18 @@ export async function executeContinuousCuration(
     }
 
     if (!discovery.merge.changed && !coverNeedsRotation && !vinylDiscovery.changed) {
-      telemetry = { ...baseTelemetry, reason: 'no-new-qualified-picks' };
+      const noCommitReason =
+        queuedReviewKeys.length > 0 ? 'queued-for-studio-review' : 'no-new-qualified-picks';
+      telemetry = { ...baseTelemetry, reason: noCommitReason };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
       return {
         ok: true,
         committed: false,
-        reason: 'no-new-qualified-picks',
+        reason: noCommitReason,
         coverRotated: false,
         subrequestsUsed: tracker.getUsed(),
+        queuedForReviewCount: queuedReviewKeys.length,
+        queuedReviewKeys,
         discovery,
         vinylDiscovery,
         dailyEdition: bundledDailyEdition as unknown as DailyEditionData,
@@ -701,6 +754,8 @@ export async function executeContinuousCuration(
       reason,
       coverRotated: coverNeedsRotation,
       subrequestsUsed: tracker.getUsed(),
+      queuedForReviewCount: queuedReviewKeys.length,
+      queuedReviewKeys,
       commit,
       discovery,
       vinylDiscovery,
@@ -900,7 +955,11 @@ export default {
         coverPoolCount: (coversManifestData.covers || []).length,
         llmProvider: env.LLM_PROVIDER || 'gemini',
         llmModel: env.LLM_MODEL || 'gemini-2.5-flash',
-        threshold: Number(env.SCORE_THRESHOLD || '9.0'),
+        threshold: Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD)),
+        reviewBand: {
+          min: REVIEW_BAND_MIN_SCORE,
+          max: Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD)),
+        },
         kvBound: Boolean(env.COMMUNITY_KV),
         pagesDeployHookConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL),
         lastRun,
@@ -941,6 +1000,8 @@ export default {
         selectedPicksCount: result.discovery.merge.added.length,
         addedCount: result.discovery.merge.added.length,
         replacedCount: result.discovery.merge.replaced.length,
+        pendingManualReviewCount: result.discovery.merge.pendingManualReview.length,
+        queuedForReviewCount: result.queuedForReviewCount ?? 0,
         totalLibraryPicks: result.discovery.merge.mergedPicks.length,
         vinylScannedFeeds: result.vinylDiscovery.scannedFeeds,
         vinylAddedCount: result.vinylDiscovery.added.length,

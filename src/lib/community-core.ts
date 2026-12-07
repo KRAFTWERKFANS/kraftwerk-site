@@ -12,6 +12,7 @@
  */
 
 import { constantTimeEqual } from './publish-core.ts';
+import type { ScoreBreakdown, ScoreEvidenceMap } from './rubric-core.ts';
 
 export const FEEDBACK_RECIPIENT = 'zoggieliu@gmail.com';
 export const SITE_ORIGIN = 'https://kraftwerk.site';
@@ -42,6 +43,11 @@ export interface CommunityEnv {
   PUBLISH_TOKEN?: string;
   RESEND_API_KEY?: string;
   FEEDBACK_FROM_EMAIL?: string;
+  GITHUB_TOKEN?: string;
+  GITHUB_REPO?: string;
+  GITHUB_BRANCH?: string;
+  PUBLISH_MODE?: 'direct' | 'pr';
+  PAGES_DEPLOY_HOOK_URL?: string;
 }
 
 export interface FeedbackRecord {
@@ -74,6 +80,7 @@ export interface CuratorTelemetrySnapshot {
   selectedPicksCount: number;
   addedCount?: number;
   replacedCount?: number;
+  queuedForReviewCount?: number;
   scannedSources: number;
   evaluatedCandidates: number;
   subrequestsUsed: number;
@@ -83,6 +90,43 @@ export interface CuratorTelemetrySnapshot {
   error: string | null;
   alertSent?: boolean;
   alertAt?: string | null;
+}
+
+export type CurationReviewSource =
+  | 'daily-curator'
+  | 'research-draft'
+  | 'telegram-research'
+  | 'wechat-research';
+
+export type CurationReviewTarget = 'picks' | 'research-draft';
+
+export interface PendingCurationReviewRecord {
+  id: string;
+  kvKey: string;
+  source: CurationReviewSource;
+  target: CurationReviewTarget;
+  kind: 'article' | 'video';
+  title: string;
+  url: string;
+  author: string;
+  sourceName: string;
+  sourceDomain: string;
+  tier: 'mainstream' | 'indie';
+  domain: string;
+  publishedAt: string;
+  score: number;
+  breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  capReasons?: string[];
+  curatorNote: string;
+  excerpt: string;
+  satireScene?: string;
+  readingMinutes?: number;
+  contentCharCount?: number;
+  researchQuery?: string;
+  providerUsed?: string;
+  createdAt: string;
+  status: 'pending' | 'approved' | 'rejected';
 }
 
 export interface GuestbookUserRecord {
@@ -627,4 +671,190 @@ export async function getCuratorTelemetry(kv: KVNamespaceLike | undefined): Prom
     if (rawAlert) lastAlert = JSON.parse(rawAlert) as Record<string, unknown>;
   } catch {}
   return { lastRun, history, lastAlert };
+}
+
+// ---------------------------------------------------------------------------
+// Rule 5: 8.5–9.2 Borderline Curation Manual Review Queue (/studio)
+// ---------------------------------------------------------------------------
+
+export const CURATION_REVIEW_PREFIX = 'curation:pending:';
+const CURATION_REVIEW_TTL_SECONDS = 30 * 86_400; // 30 days
+
+function fnv1aHex(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+export function createCurationReviewId(rawUrl: string): string {
+  const cleanUrl = String(rawUrl || '').trim().toLowerCase();
+  let hostSlug = 'item';
+  try {
+    hostSlug = new URL(cleanUrl).hostname
+      .replace(/^www\./, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 28) || 'item';
+  } catch {
+    hostSlug = 'item';
+  }
+  return `rev-${fnv1aHex(cleanUrl)}-${hostSlug}`;
+}
+
+export function buildCurationReviewKey(idOrKey: string): string {
+  const trimmed = String(idOrKey || '').trim();
+  if (trimmed.startsWith(CURATION_REVIEW_PREFIX)) {
+    const suffix = trimmed
+      .slice(CURATION_REVIEW_PREFIX.length)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 96);
+    return `${CURATION_REVIEW_PREFIX}${suffix || 'unknown'}`;
+  }
+  const safe = trimmed
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+  return `${CURATION_REVIEW_PREFIX}${safe || 'unknown'}`;
+}
+
+export interface EnqueueCurationReviewInput {
+  id?: string;
+  source: CurationReviewSource;
+  target: CurationReviewTarget;
+  kind?: 'article' | 'video';
+  title: string;
+  url: string;
+  author?: string;
+  sourceName: string;
+  sourceDomain?: string;
+  tier?: 'mainstream' | 'indie';
+  domain: string;
+  publishedAt?: string;
+  score: number;
+  breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  capReasons?: string[];
+  curatorNote: string;
+  excerpt?: string;
+  satireScene?: string;
+  readingMinutes?: number;
+  contentCharCount?: number;
+  researchQuery?: string;
+  providerUsed?: string;
+  createdAt?: string;
+}
+
+export async function enqueueCurationReviewItem(
+  kv: KVNamespaceLike | undefined,
+  input: EnqueueCurationReviewInput
+): Promise<{ saved: boolean; kvKey: string; record: PendingCurationReviewRecord }> {
+  const id = input.id?.trim() || createCurationReviewId(input.url);
+  const kvKey = buildCurationReviewKey(id);
+  let sourceDomain = input.sourceDomain?.trim() || '';
+  if (!sourceDomain) {
+    try {
+      sourceDomain = new URL(input.url).hostname.toLowerCase().replace(/^www\./, '');
+    } catch {
+      sourceDomain = 'web';
+    }
+  }
+
+  const record: PendingCurationReviewRecord = {
+    id,
+    kvKey,
+    source: input.source,
+    target: input.target,
+    kind: input.kind === 'video' ? 'video' : 'article',
+    title: String(input.title || '').trim().slice(0, 220),
+    url: String(input.url || '').trim(),
+    author: String(input.author || input.sourceName || 'Unknown').trim().slice(0, 120),
+    sourceName: String(input.sourceName || sourceDomain).trim().slice(0, 120),
+    sourceDomain,
+    tier: input.tier === 'mainstream' ? 'mainstream' : 'indie',
+    domain: String(input.domain || 'tech').trim().toLowerCase(),
+    publishedAt: String(input.publishedAt || new Date().toISOString().slice(0, 10)).slice(0, 32),
+    score: Math.round(Number(input.score || 0) * 100) / 100,
+    breakdown: { ...input.breakdown },
+    quotes: { ...input.quotes },
+    ...(input.capReasons && input.capReasons.length > 0 ? { capReasons: [...input.capReasons] } : {}),
+    curatorNote: String(input.curatorNote || '').trim().slice(0, 360),
+    excerpt: String(input.excerpt || '').trim().slice(0, 280),
+    ...(input.satireScene ? { satireScene: input.satireScene } : {}),
+    ...(typeof input.readingMinutes === 'number' ? { readingMinutes: input.readingMinutes } : {}),
+    ...(typeof input.contentCharCount === 'number' ? { contentCharCount: input.contentCharCount } : {}),
+    ...(input.researchQuery ? { researchQuery: input.researchQuery.slice(0, 240) } : {}),
+    ...(input.providerUsed ? { providerUsed: input.providerUsed.slice(0, 80) } : {}),
+    createdAt: input.createdAt || new Date().toISOString(),
+    status: 'pending',
+  };
+
+  let saved = false;
+  if (kv) {
+    try {
+      await kv.put(kvKey, JSON.stringify(record), { expirationTtl: CURATION_REVIEW_TTL_SECONDS });
+      saved = true;
+    } catch {
+      saved = false;
+    }
+  }
+  return { saved, kvKey, record };
+}
+
+export async function getPendingCurationReview(
+  kv: KVNamespaceLike | undefined,
+  idOrKey: string
+): Promise<PendingCurationReviewRecord | null> {
+  if (!kv || !idOrKey.trim()) return null;
+  const kvKey = buildCurationReviewKey(idOrKey);
+  try {
+    const raw = await kv.get(kvKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingCurationReviewRecord;
+    return parsed && typeof parsed === 'object' ? { ...parsed, kvKey } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function listPendingCurationReviews(
+  kv: KVNamespaceLike | undefined,
+  limit = 60
+): Promise<PendingCurationReviewRecord[]> {
+  if (!kv) return [];
+  const listed = await kv.list({ prefix: CURATION_REVIEW_PREFIX, limit });
+  const records: PendingCurationReviewRecord[] = [];
+  for (const k of listed.keys) {
+    const raw = await kv.get(k.name);
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw) as PendingCurationReviewRecord;
+      if (parsed && parsed.url && parsed.title) {
+        records.push({ ...parsed, kvKey: k.name });
+      }
+    } catch {}
+  }
+  return records.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+export async function deletePendingCurationReview(
+  kv: KVNamespaceLike | undefined,
+  idOrKey: string
+): Promise<{ deleted: boolean; kvKey: string }> {
+  const kvKey = buildCurationReviewKey(idOrKey);
+  if (!kv) return { deleted: false, kvKey };
+  try {
+    await kv.delete(kvKey);
+    return { deleted: true, kvKey };
+  } catch {
+    return { deleted: false, kvKey };
+  }
 }

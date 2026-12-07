@@ -1890,8 +1890,8 @@ async function runUnitTests() {
     providerUsed: 'test',
   });
 
-  // Case 1: duplicate URL (with UTM tracking params) + below-9.0 => NO CHANGE;
-  // V8 admission rule: unseen >9.0 essay in a domain < 25 IS admitted directly (no deadlock!)
+  // Case 1: duplicate URL (with UTM tracking params) + borderline 8.95 (8.5–9.2) => NO AUTO-ADMIT (queued for /studio);
+  // V12 admission rule: unseen >9.2 essay in a domain < 25 IS admitted directly (no deadlock!)
   const noChangeRes = mergeAndUpgradeLibrary({
     existingPicks: existing80,
     historicalUrls: new Set([existingUrl, 'https://historic.example/already-seen']),
@@ -1906,17 +1906,18 @@ async function runUnitTests() {
   });
   assert.equal(noChangeRes.changed, false);
   assert.equal(noChangeRes.added.length, 0);
+  assert.equal(noChangeRes.pendingManualReview.length, 1);
   assert.equal(noChangeRes.mergedPicks.length, 80);
   assert.equal(noChangeRes.skippedDuplicate, 2);
   assert.equal(noChangeRes.skippedBelowThreshold, 1);
 
-  // Case 2: V8 unblocked admission — unseen >9.0 essay when domain has 10 (< 25) is admitted even if <= domain's lowest score!
-  const belowMinButAbove9 = Math.max(9.05, Number((psychMinScore - 0.05).toFixed(2)));
+  // Case 2: unblocked admission — unseen >9.2 essay when domain has < 25 is admitted even if <= domain's lowest score!
+  const belowMinButAbove92 = Math.max(9.25, Number((psychMinScore - 0.05).toFixed(2)));
   const appendRes = mergeAndUpgradeLibrary({
     existingPicks: existing80,
     historicalUrls: new Set(existing80.map((p) => p.url)),
     candidates: [
-      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', belowMinButAbove9),
+      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', belowMinButAbove92),
     ],
     date: '2026-12-06',
     maxPerDomain: 25,
@@ -2719,19 +2720,28 @@ async function runUnitTests() {
   assert.ok(calibPrompt.includes('讲机制的放心理学') && calibPrompt.includes('讲“是什么”的放意识'), 'Batch prompt must enforce psychology vs consciousness hard boundary');
 
   let geminiCalls = 0;
+  const verbatimQuote = 'Empirical longform analysis with primary archival data and rigorous methodology.';
   const batchScoreOut = await scoreArticlesBatch(
     batchCandidates,
     { provider: 'gemini', apiKey: 'mock-key', model: 'gemini-2.5-flash' },
     {
       batchSize: 6,
       calibrationSamples: [{ title: 'Test Downvoted Essay', count: 2 }],
-      fetchImpl: async () => {
+      fetchImpl: async (_url, init) => {
         geminiCalls += 1;
+        const reqBody = JSON.parse(String(init?.body || '{}'));
+        assert.equal(reqBody.generationConfig?.temperature, 0.1, 'Batch Gemini scoring must pin temperature=0.1');
         const arr = batchCandidates.map((_, idx) => ({
           index: idx,
-          breakdown: { originality: 9.4, evidence: 9.5, precision: 9.3, interdisciplinary: 9.2, longevity: 9.4 },
+          breakdown: {
+            originality: { score: 9.4, quote: verbatimQuote },
+            evidence: { score: 9.5, quote: verbatimQuote },
+            precision: { score: 9.3, quote: verbatimQuote },
+            interdisciplinary: { score: 9.2, quote: verbatimQuote },
+            longevity: { score: 9.4, quote: verbatimQuote },
+          },
           curatorNote: `第 ${idx + 1} 篇深度导读。`,
-          excerpt: 'Primary empirical quote.',
+          excerpt: verbatimQuote,
           satireScene: 'robot:blueprint:orbit',
         }));
         return new Response(
@@ -2743,8 +2753,8 @@ async function runUnitTests() {
   );
   assert.equal(geminiCalls, 1, '6 candidates must consume exactly 1 Gemini batch API request');
   assert.equal(batchScoreOut.scored.length, 6);
-  assert.ok(batchScoreOut.scored.every((s) => s.score > 9.0 && s.satireScene === 'robot:blueprint:orbit'));
-  pass('V8.2 Batch Gemini scorer (6 essays -> 1 API call + satireScene) & reader downvote calibration injection verified');
+  assert.ok(batchScoreOut.scored.every((s) => s.score > 9.2 && s.satireScene === 'robot:blueprint:orbit'));
+  pass('V8.2 Batch Gemini scorer (6 essays -> 1 API call + T=0.1 + verbatim quotes + satireScene) & reader downvote calibration injection verified');
 
   // Subrequest budget tracker strictly caps at 30
   const budgetTracker = createBudgetedFetch(async () => new Response('ok'), 3);
@@ -2760,9 +2770,9 @@ async function runUnitTests() {
     {
       COMMUNITY_KV: v8Kv,
       SHARD_COUNT: '12',
-      MAX_HTML_FETCHES: '4',
+      MAX_HTML_FETCHES: '6',
       MAX_SUBREQUESTS_PER_CYCLE: '30',
-      SCORE_THRESHOLD: '9.0',
+      SCORE_THRESHOLD: '9.2',
     },
     {
       dryRun: true,

@@ -67,6 +67,32 @@ function createMemoryKv() {
   };
 }
 
+function padLongBody(lead, extraTag) {
+  const filler = ` Detailed empirical analysis (${extraTag}) covering archival primary sources, longitudinal benchmark measurements, structural mechanism trade-offs, and enduring institutional taxonomy across multiple engineering generations.`;
+  let out = lead;
+  while (out.length < 2300) out += filler;
+  return out;
+}
+
+const MOCK_QUOTES = {
+  art0: 'Empirical benchmark and archival review of distributed systems latency, failure bottlenecks, structural trade-offs, and formal proof mechanisms across six production databases.',
+  art1: 'An original thesis examining the paradox of premature abstraction in software architecture, backed by longitudinal codebase metrics, incident archives, and counterintuitive taxonomy.',
+  art3: '结合一手实证测量数据、硬件架构论文与跨学科热力学定理，讨论算力集群规模化后的结构性瓶颈与长期演化框架。',
+  art4: 'A restrained monograph analyzing historical engineering archives and organizational design mechanisms that prevent institutional amnesia.',
+  vid0: 'Full university lecture dissecting Raft and Paxos latency benchmarks, primary source protocol proofs, and real-world failure taxonomy.',
+  vid1: '系统拆解 KV Cache 内存带宽、基准测试数据与架构演进假说，结合一手实验图表解释计算与访存的非对称瓶颈。',
+};
+
+function makeQuotedBreakdown(scores, quote) {
+  return {
+    originality: { score: scores.originality, quote },
+    evidence: { score: scores.evidence, quote },
+    precision: { score: scores.precision, quote },
+    interdisciplinary: { score: scores.interdisciplinary, quote },
+    longevity: { score: scores.longevity, quote },
+  };
+}
+
 function buildMockTavilyResults(reqBody) {
   const isVideoCall = Array.isArray(reqBody.include_domains) && reqBody.include_domains.includes('youtube.com');
   if (isVideoCall) {
@@ -75,16 +101,16 @@ function buildMockTavilyResults(reqBody) {
         {
           title: 'MIT Lecture: Distributed Consensus & Structural Trade-offs',
           url: 'https://www.youtube.com/watch?v=abc123&utm_source=share',
-          content:
-            'Full university lecture dissecting Raft and Paxos latency benchmarks, primary source protocol proofs, and real-world failure taxonomy.',
+          content: MOCK_QUOTES.vid0,
+          raw_content: padLongBody(MOCK_QUOTES.vid0, 'mit-consensus-transcript'),
           score: 0.96,
           published_date: '2026-11-12',
         },
         {
           title: 'B站深度解析：从一线论文看大模型推理系统的内存墙瓶颈',
           url: 'https://www.bilibili.com/video/BV1xx411c7mD?spm_id_from=333.999',
-          content:
-            '系统拆解 KV Cache 内存带宽、基准测试数据与架构演进假说，结合一手实验图表解释计算与访存的非对称瓶颈。',
+          content: MOCK_QUOTES.vid1,
+          raw_content: padLongBody(MOCK_QUOTES.vid1, 'bilibili-kvcache-transcript'),
           score: 0.93,
           published_date: '2026-11-28',
         },
@@ -92,12 +118,17 @@ function buildMockTavilyResults(reqBody) {
           title: '震惊！3分钟看懂AI暴富秘密，建议收藏',
           url: 'https://www.bilibili.com/video/BV1fluff0001',
           content: '家人们必看！太狠了，一文看懂全网最全干货满满，免费领取资料。',
+          raw_content: '家人们必看！太狠了，一文看懂全网最全干货满满，免费领取资料。',
           score: 0.45,
         },
         {
           title: 'TED Talk: The Architecture of Human Memory Mechanisms',
           url: 'https://www.ted.com/talks/memory_architecture_deep_dive',
           content: 'Longitudinal cognitive science symposium examining empirical memory consolidation experiments.',
+          raw_content: padLongBody(
+            'Longitudinal cognitive science symposium examining empirical memory consolidation experiments.',
+            'ted-memory'
+          ),
           score: 0.88,
         },
       ],
@@ -108,16 +139,16 @@ function buildMockTavilyResults(reqBody) {
       {
         title: 'Primary-Source Benchmarks of Distributed State Machines',
         url: 'https://systems-journal.org/articles/state-machines/?utm_medium=rss',
-        content:
-          'Empirical benchmark and archival review of distributed systems latency, failure bottlenecks, structural trade-offs, and formal proof mechanisms across six production databases.',
+        content: MOCK_QUOTES.art0,
+        raw_content: padLongBody(MOCK_QUOTES.art0, 'state-machines'),
         score: 0.97,
         published_date: '2026-11-20',
       },
       {
         title: 'Why Software Abstraction Layers Accumulate Cognitive Tax',
         url: 'https://indie-arch.dev/essays/abstraction-tax',
-        content:
-          'An original thesis examining the paradox of premature abstraction in software architecture, backed by longitudinal codebase metrics, incident archives, and counterintuitive taxonomy.',
+        content: MOCK_QUOTES.art1,
+        raw_content: padLongBody(MOCK_QUOTES.art1, 'abstraction-tax'),
         score: 0.95,
         published_date: '2026-12-01',
       },
@@ -125,13 +156,17 @@ function buildMockTavilyResults(reqBody) {
         title: 'Top 10 AI Tools You Won’t Believe (Ultimate Guide)',
         url: 'https://seo-farm.example/top-10-ai-tools',
         content: 'Shocking listicle! Click here and subscribe now to 10x your workflow with these secrets revealed.',
+        raw_content: padLongBody(
+          'Shocking listicle! Click here and subscribe now to 10x your workflow with these secrets revealed.',
+          'seo-listicle'
+        ),
         score: 0.51,
       },
       {
         title: '从热力学与信息论看计算基础设施的能耗边界',
         url: 'https://science-notes.org/energy-bounds',
-        content:
-          '结合一手实证测量数据、硬件架构论文与跨学科热力学定理，讨论算力集群规模化后的结构性瓶颈与长期演化框架。',
+        content: MOCK_QUOTES.art3,
+        raw_content: padLongBody(MOCK_QUOTES.art3, 'thermodynamics-energy'),
         score: 0.92,
         published_date: '2026-11-18',
       },
@@ -139,13 +174,14 @@ function buildMockTavilyResults(reqBody) {
         title: 'Duplicate URL Test (should dedupe after canonicalization)',
         url: 'https://systems-journal.org/articles/state-machines#section-2',
         content: 'Duplicate entry with fragment should be deduplicated automatically.',
+        raw_content: padLongBody('Duplicate entry with fragment should be deduplicated automatically.', 'dup'),
         score: 0.9,
       },
       {
         title: 'On Durable Engineering Documentation and Institutional Memory',
         url: 'https://craft.example/durable-docs',
-        content:
-          'A restrained monograph analyzing historical engineering archives and organizational design mechanisms that prevent institutional amnesia.',
+        content: MOCK_QUOTES.art4,
+        raw_content: padLongBody(MOCK_QUOTES.art4, 'durable-docs'),
         score: 0.89,
       },
       {
@@ -153,12 +189,17 @@ function buildMockTavilyResults(reqBody) {
         url: 'https://compilers.example/formal-verification',
         content:
           'Primary source analysis of compiler verification theorems, benchmark suites, and practical proof engineering trade-offs in modern systems.',
+        raw_content: padLongBody(
+          'Primary source analysis of compiler verification theorems, benchmark suites, and practical proof engineering trade-offs in modern systems.',
+          'compilers'
+        ),
         score: 0.91,
       },
       {
         title: 'Extra 6th Article Beyond Limit 5',
         url: 'https://extra.example/sixth-article',
         content: 'This 6th article should be sliced off when articleLimit=5.',
+        raw_content: padLongBody('This 6th article should be sliced off when articleLimit=5.', 'extra'),
         score: 0.85,
       },
     ],
@@ -171,61 +212,85 @@ function buildMockGeminiResearchResponse() {
     slugHint: 'distributed-architecture-cognitive-tax',
     domain: 'tech',
     tags: ['科技', '分布式系统', '软件架构'],
-    summary: '基于 Tavily 搜集的 5 篇文章与 3 个视频，按 5 维 >9.0 标尺筛除营销水文后提炼出高密度一手架构研究草稿。',
+    summary: '基于 Tavily 全文检索的 5 篇文章与 3 个视频，按 5 维证据标尺（>9.2 自动精选 · 8.5–9.2 转 /studio 待审）提炼一手研究草稿。',
     evaluations: [
       {
         index: 0,
         domain: 'tech',
-        breakdown: { originality: 9.4, evidence: 9.6, precision: 9.2, interdisciplinary: 8.6, longevity: 9.3 },
+        breakdown: makeQuotedBreakdown(
+          { originality: 9.4, evidence: 9.6, precision: 9.2, interdisciplinary: 8.6, longevity: 9.3 },
+          MOCK_QUOTES.art0
+        ),
         verdict: '一手基准测试与形式化证明扎实，直击分布式状态机延迟机制。',
         zhSummary: '通过六大生产数据库的延迟实证数据与故障档案，拆解分布式状态机的结构性权衡。',
       },
       {
         index: 1,
         domain: 'tech',
-        breakdown: { originality: 9.5, evidence: 9.3, precision: 9.4, interdisciplinary: 8.9, longevity: 9.1 },
+        breakdown: makeQuotedBreakdown(
+          { originality: 9.5, evidence: 9.3, precision: 9.4, interdisciplinary: 8.9, longevity: 9.1 },
+          MOCK_QUOTES.art1
+        ),
         verdict: '原创命题清晰，以长期代码库度量论证过度抽象的认知税。',
         zhSummary: '基于长期事故档案与代码库指标，论证过早抽象为何拉高团队理解成本并拖慢演化。',
       },
       {
         index: 2,
         domain: 'tech',
-        breakdown: { originality: 4.5, evidence: 4.0, precision: 5.0, interdisciplinary: 5.5, longevity: 4.0 },
+        breakdown: makeQuotedBreakdown(
+          { originality: 4.5, evidence: 4.0, precision: 5.0, interdisciplinary: 5.5, longevity: 4.0 },
+          'Shocking listicle! Click here and subscribe now to 10x your workflow with these secrets revealed.'
+        ),
         verdict: '典型 SEO 清单体与营销软文，零一手论据，直接筛除。',
         zhSummary: '浅层 AI 工具清单堆砌，无实证数据与独立判断。',
       },
       {
         index: 3,
         domain: 'science',
-        breakdown: { originality: 9.2, evidence: 9.5, precision: 9.0, interdisciplinary: 9.1, longevity: 9.0 },
-        verdict: '跨学科连接热力学与算力基础设施，实证数据充分。',
+        breakdown: makeQuotedBreakdown(
+          { originality: 9.2, evidence: 9.5, precision: 9.0, interdisciplinary: 9.1, longevity: 9.0 },
+          MOCK_QUOTES.art3
+        ),
+        verdict: '跨学科连接热力学与算力基础设施，落入 8.5–9.2 边界待人工确认。',
         zhSummary: '从热力学定理与实测功耗出发，分析大规模算力集群面临的物理与架构边界。',
       },
       {
         index: 4,
         domain: 'tech',
-        breakdown: { originality: 8.6, evidence: 8.8, precision: 8.9, interdisciplinary: 8.5, longevity: 8.8 },
-        verdict: '质量良好但深度未跨过 9.0 严选门槛。',
+        breakdown: makeQuotedBreakdown(
+          { originality: 8.6, evidence: 8.8, precision: 8.9, interdisciplinary: 8.5, longevity: 8.8 },
+          MOCK_QUOTES.art4
+        ),
+        verdict: '质量良好，落入 8.5–9.2 边界区间待 /studio 确认。',
         zhSummary: '讨论工程文档与组织记忆维护机制，偏向经验总结。',
       },
       {
         index: 5,
         domain: 'tech',
-        breakdown: { originality: 9.3, evidence: 9.5, precision: 9.1, interdisciplinary: 8.8, longevity: 9.4 },
+        breakdown: makeQuotedBreakdown(
+          { originality: 9.3, evidence: 9.5, precision: 9.1, interdisciplinary: 8.8, longevity: 9.4 },
+          MOCK_QUOTES.vid0
+        ),
         verdict: 'MIT 公开课原片，从协议证明讲透 Raft/Paxos 权衡。',
         zhSummary: '系统讲解分布式一致性协议的延迟基准、形式化证明与真实故障分类。',
       },
       {
         index: 6,
         domain: 'tech',
-        breakdown: { originality: 9.1, evidence: 9.4, precision: 9.0, interdisciplinary: 9.0, longevity: 9.2 },
-        verdict: '紧扣论文与实验图表剖析推理内存墙，高信噪比中文视频。',
+        breakdown: makeQuotedBreakdown(
+          { originality: 9.1, evidence: 9.4, precision: 9.0, interdisciplinary: 9.0, longevity: 9.2 },
+          MOCK_QUOTES.vid1
+        ),
+        verdict: '紧扣论文与实验图表剖析推理内存墙，落入 8.5–9.2 边界待确认。',
         zhSummary: '围绕 KV Cache 带宽限制与实验基准，拆解大模型推理系统的访存瓶颈。',
       },
       {
         index: 7,
         domain: 'tech',
-        breakdown: { originality: 3.5, evidence: 3.0, precision: 4.0, interdisciplinary: 5.0, longevity: 3.0 },
+        breakdown: makeQuotedBreakdown(
+          { originality: 3.5, evidence: 3.0, precision: 4.0, interdisciplinary: 5.0, longevity: 3.0 },
+          '家人们必看！太狠了，一文看懂全网最全干货满满，免费领取资料。'
+        ),
         verdict: '纯标题党引流视频，情绪化无实质内容，坚决筛除。',
         zhSummary: '营销暴富噱头短视频，缺乏任何技术或实证信息。',
       },
@@ -233,10 +298,10 @@ function buildMockGeminiResearchResponse() {
     body: [
       '围绕软件系统与 <u class="kw-key">分布式状态机</u> 的演进，真正决定上限的从来不是概念堆叠，而是对 <u class="kw-key">认知负荷</u> 与 <u class="kw-key">内存墙瓶颈</u> 的清醒量化。',
       '**本质上，优秀的架构设计不是提前为假设中的复杂性加层，而是用一手基准数据和清晰边界把系统演化成本压到最低。**',
-      '## 精选文章导读（> 9.0）',
+      '## 精选文章导读（> 9.2）',
       '### [Primary-Source Benchmarks of Distributed State Machines](https://systems-journal.org/articles/state-machines)',
       '该文以六大生产数据库的实测延迟为基础，揭示了 <u class="kw-key">一致性协议</u> 在尾延迟与容错边界上的真实代价。',
-      '## 精选视频导读（> 9.0）',
+      '## 精选视频导读（> 9.2）',
       '### [MIT Lecture: Distributed Consensus & Structural Trade-offs](https://www.youtube.com/watch?v=abc123)',
       '课程完整推导了协议故障模型，配合 <u class="kw-key">KV Cache</u> 推理访存分析视频形成底层工程对照。<script>alert("xss")</script>',
     ].join('\n\n'),
@@ -260,8 +325,8 @@ async function runTests() {
   console.log('Running WeChat Bot + Tavily/Gemini Research Curator tests...\n');
 
   // 1. Single Source of Truth 5D Rubric Parity
-  assert.equal(CORE_THRESHOLD, 9.0);
-  assert.equal(WORKER_THRESHOLD, 9.0);
+  assert.equal(CORE_THRESHOLD, 9.2);
+  assert.equal(WORKER_THRESHOLD, 9.2);
   const sampleBreakdown = {
     originality: 9.4,
     evidence: 9.6,
@@ -272,9 +337,9 @@ async function runTests() {
   const expectedScore = Math.round((9.4 * 0.25 + 9.6 * 0.25 + 9.2 * 0.2 + 8.6 * 0.15 + 9.3 * 0.15) * 100) / 100;
   assert.equal(coreComputeWeightedScore(sampleBreakdown), expectedScore);
   assert.equal(workerComputeWeightedScore(sampleBreakdown), expectedScore);
-  ok('5D weighted rubric (25/25/20/15/15, >9.0) matches identically between rubric-core and daily-curator scorer');
+  ok('5D weighted rubric (25/25/20/15/15, >9.2 auto / 8.5-9.2 review) matches identically between rubric-core and daily-curator scorer');
 
-  // 2. Tavily raw-material search (5 articles + 3 videos)
+  // 2. Tavily raw-material search (5 articles + 3 videos with include_raw_content: true)
   assert.equal(
     canonicalizeMaterialUrl('https://www.youtube.com/watch?v=abc123&utm_source=x#t=10'),
     'https://www.youtube.com/watch?v=abc123'
@@ -294,33 +359,42 @@ async function runTests() {
     },
   });
   assert.equal(tavilyCalls.length, 2, 'Should issue 2 parallel Tavily searches (articles + videos)');
+  assert.ok(tavilyCalls.every((c) => c.body.include_raw_content === true), 'Tavily must request include_raw_content: true');
   assert.equal(tavilyResult.articles.length, 5, 'Should return exact cap of 5 deduplicated articles');
   assert.equal(tavilyResult.videos.length, 3, 'Should return exact cap of 3 videos');
   assert.equal(tavilyResult.materials.length, 8);
+  assert.ok(tavilyResult.articles.every((a) => (a.contentCharCount || 0) >= 2000), 'Articles should carry >=2000 full-text chars');
   assert.equal(tavilyResult.videos[0].source, 'YouTube');
   assert.equal(tavilyResult.videos[1].source, 'Bilibili');
   assert.ok(!tavilyResult.articles[0].url.includes('utm_medium'), 'Tracking params stripped');
-  ok('Tavily search returns 5 deduplicated articles + 3 videos across YouTube/Bilibili');
+  ok('Tavily search requests include_raw_content:true & returns 5 full-text articles + 3 videos across YouTube/Bilibili');
 
-  // 3. Gemini 5D (>9.0) Research Curator (including thought-part filtering & XSS sanitization)
+  // 3. Gemini 5D (>9.2 auto / 8.5-9.2 /studio review / <8.5 reject) Research Curator
+  let observedResearchTemp = null;
   const geminiDraft = await curateResearchMaterials({
     query: '分布式系统架构与推理性能',
     materials: tavilyResult.materials,
     llmApiKey: 'mock-gemini-key',
     nowMs: Date.parse('2026-12-07T04:00:00Z'),
-    fetchImpl: async () =>
-      new Response(JSON.stringify(buildMockGeminiResearchResponse()), { status: 200 }),
+    fetchImpl: async (_url, init) => {
+      const req = JSON.parse(String(init?.body || '{}'));
+      observedResearchTemp = req.generationConfig?.temperature;
+      return new Response(JSON.stringify(buildMockGeminiResearchResponse()), { status: 200 });
+    },
   });
+  assert.equal(observedResearchTemp, 0.1, 'Gemini research scoring temperature must be 0.1');
   assert.equal(geminiDraft.engine, 'gemini');
   assert.equal(geminiDraft.domainId, 'tech');
-  assert.equal(geminiDraft.selectedMaterials.length, 5, 'Exactly 5 materials > 9.0 should pass');
-  assert.equal(geminiDraft.filteredOutMaterials.length, 3, '3 low-score/fluff materials <= 9.0 should be filtered');
-  assert.ok(geminiDraft.selectedMaterials.every((m) => m.score > 9.0));
-  assert.ok(geminiDraft.filteredOutMaterials.every((m) => m.score <= 9.0));
+  assert.equal(geminiDraft.selectedMaterials.length, 3, 'Exactly 3 materials > 9.2 should auto-pass');
+  assert.equal(geminiDraft.reviewMaterials.length, 3, 'Exactly 3 materials in 8.5–9.2 should enter /studio review');
+  assert.equal(geminiDraft.filteredOutMaterials.length, 2, '2 low-score/fluff materials < 8.5 should be rejected');
+  assert.ok(geminiDraft.selectedMaterials.every((m) => m.score > 9.2));
+  assert.ok(geminiDraft.reviewMaterials.every((m) => m.score >= 8.5 && m.score <= 9.2));
+  assert.ok(geminiDraft.filteredOutMaterials.every((m) => m.score < 8.5));
   assert.ok(geminiDraft.keywordCount >= 3, `Expected >= 3 keyword underlines, got ${geminiDraft.keywordCount}`);
   assert.ok(geminiDraft.boldParagraphCount >= 1, 'Expected >= 1 bold key paragraph');
   assert.ok(!/<script/i.test(geminiDraft.body), 'Must strip <script> from LLM body');
-  ok('Gemini 5D (>9.0) curator filters fluff, ignores thought parts, sanitizes XSS & formats <u class="kw-key"> + **bold**');
+  ok('Gemini 5D (T=0.1, quotes, >9.2 / 8.5-9.2 / <8.5) curator splits tiers, ignores thought parts & sanitizes XSS');
 
   // 3b. Deterministic fallback research curator
   const detDraft = curateResearchDeterministic({
@@ -331,7 +405,7 @@ async function runTests() {
   assert.equal(detDraft.engine, 'deterministic');
   assert.ok(detDraft.filteredOutMaterials.some((m) => m.material.url.includes('seo-farm')));
   assert.ok(detDraft.filteredOutMaterials.some((m) => m.material.url.includes('BV1fluff0001')));
-  assert.ok(detDraft.selectedMaterials.length >= 2, 'High-depth materials should pass deterministic >9.0 heuristic');
+  assert.ok(detDraft.selectedMaterials.length + detDraft.reviewMaterials.length >= 2, 'High-depth materials should pass or enter review');
   assert.ok(detDraft.keywordCount >= 2);
   assert.ok(detDraft.boldParagraphCount >= 1);
   ok('Deterministic research curator filters SEO/clickbait fluff & emits structured editorial Markdown');
@@ -414,6 +488,7 @@ async function runTests() {
   };
 
   const sessionCookie = await createSessionToken(publishToken);
+  const researchKv = createMemoryKv();
   const researchPreviewRes = await handleResearchDraftPost(
     new Request('https://kraftwerk.site/api/research-draft', {
       method: 'POST',
@@ -424,6 +499,7 @@ async function runTests() {
       body: JSON.stringify({ query: '分布式系统架构与推理性能', save: false }),
     }),
     {
+      COMMUNITY_KV: researchKv,
       PUBLISH_TOKEN: publishToken,
       TAVILY_API_KEY: 'tvly-mock',
       LLM_API_KEY: 'gemini-mock',
@@ -436,7 +512,10 @@ async function runTests() {
   assert.equal(previewJson.saved, false);
   assert.equal(previewJson.stats.rawArticles, 5);
   assert.equal(previewJson.stats.rawVideos, 3);
-  assert.equal(previewJson.stats.passedCount, 5);
+  assert.equal(previewJson.stats.passedCount, 3);
+  assert.equal(previewJson.stats.pendingReviewCount, 3);
+  assert.equal(previewJson.stats.queuedToStudioCount, 3);
+  assert.equal(previewJson.stats.filteredCount, 2);
   assert.equal(apiCommits.length, 0);
 
   const researchSaveRes = await handleResearchDraftPost(
@@ -614,7 +693,7 @@ async function runTests() {
     if (u.includes('generativelanguage.googleapis.com')) {
       const req = JSON.parse(String(init?.body || '{}'));
       const promptText = req.contents?.[0]?.parts?.[0]?.text || '';
-      if (promptText.includes('Tavily 原始材料')) {
+      if (promptText.includes('Tavily') && promptText.includes('evaluations')) {
         return new Response(JSON.stringify(buildMockGeminiResearchResponse()), { status: 200 });
       }
       // Editorial thought arrangement response
@@ -730,15 +809,18 @@ async function runTests() {
   );
   const wxResearchReply = parseWechatXml(await wxResearchRes.text()).Content;
   assert.ok(wxResearchReply.includes('文章 5 篇 + 视频 3 个'));
-  assert.ok(wxResearchReply.includes('>9.0 精选 5 条'));
+  assert.ok(wxResearchReply.includes('>9.2 精选 3 条'));
+  assert.ok(wxResearchReply.includes('边界待审 3 条'));
+  assert.ok(wxResearchReply.includes('/studio'));
   assert.equal(wxCommits.length, 4);
   assert.ok(wxCommits[3].filePath.startsWith('src/content/writing/'));
   assert.ok(wxCommits[3].content.includes('draft: true'));
-  ok('WeChat Bot webhook (encrypted XML, dedup, /长文+image+/存草稿 buffer, /搜 Tavily+Gemini draft) passes');
+  ok('WeChat Bot webhook (encrypted XML, dedup, /长文+image+/存草稿 buffer, /搜 Tavily+Gemini draft + /studio queue) passes');
 
   // 6. Telegram Bot /搜 & /research integration
   const tgSecret = 'tg-test-secret-0001';
   const tgOwnerId = 77889900;
+  const tgKv = createMemoryKv();
   const tgReplies = [];
   const tgCommits = [];
   const tgRes = await handleTelegramWebhookPost(
@@ -757,6 +839,7 @@ async function runTests() {
       }),
     }),
     {
+      COMMUNITY_KV: tgKv,
       TELEGRAM_BOT_TOKEN: '123456:MOCK_TG_TOKEN',
       TELEGRAM_WEBHOOK_SECRET: tgSecret,
       TELEGRAM_ALLOWED_USER_ID: String(tgOwnerId),
@@ -805,15 +888,18 @@ async function runTests() {
   assert.equal(tgData.action, 'research_draft_saved');
   assert.equal(tgData.rawArticles, 5);
   assert.equal(tgData.rawVideos, 3);
-  assert.equal(tgData.passedCount, 5);
-  assert.equal(tgData.filteredCount, 3);
+  assert.equal(tgData.passedCount, 3);
+  assert.equal(tgData.pendingReviewCount, 3);
+  assert.equal(tgData.queuedToStudioCount, 3);
+  assert.equal(tgData.filteredCount, 2);
   assert.equal(tgCommits.length, 1);
   assert.ok(tgCommits[0].content.includes('draft: true'));
   assert.ok(tgCommits[0].content.includes('<u class="kw-key">'));
   assert.equal(tgReplies.length, 1);
   assert.ok(tgReplies[0].text.includes('文章 5 篇 + 视频 3 个'));
+  assert.ok(tgReplies[0].text.includes('/studio'));
   assert.ok(tgReplies[0].text.includes('tgres1'));
-  ok('Telegram Bot /搜 & /research command runs Tavily+Gemini, commits draft & sends rich receipt');
+  ok('Telegram Bot /搜 & /research command runs Tavily+Gemini, queues 8.5–9.2 to /studio, commits draft & sends rich receipt');
 
   // 7. End-to-end runResearchToDraft helper smoke test
   const e2e = await runResearchToDraft({

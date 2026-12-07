@@ -28,6 +28,7 @@ import {
 } from '../../../src/lib/publish-core.ts';
 import {
   createShortUuid,
+  enqueueCurationReviewItem,
   SITE_ORIGIN,
   type KVNamespaceLike,
 } from '../../../src/lib/community-core.ts';
@@ -464,7 +465,7 @@ function buildWechatHelpMessage(openId: string, env: WechatWebhookEnv): string {
     '   · 连发多条文字与图片',
     '   · /publish（/发布）合并直发，或 /publish_draft（/存草稿）存草稿',
     '   · /cancel（/取消）清空缓冲',
-    '4. /research <一句话> 或 /搜 <一句话> → Tavily 搜 5 文 + 3 视频，Gemini 5 维 >9.0 筛水文生成专栏草稿',
+    '4. /research <一句话> 或 /搜 <一句话> → Tavily 全文检索 5 文 + 3 视频，Gemini (T=0.1) 按 5 维证据分流（>9.2 精选 · 8.5–9.2 入 /studio 待审 · <8.5 筛除）',
     '5. /id 或 /help → 查看身份标识与状态',
     '',
     `状态：编排=${llmReady ? 'Gemini + 规则兜底' : '规则编排'} · 缓冲=${kvReady ? '已就绪' : '未绑定KV'} · 研究=${tavilyReady ? 'Tavily已就绪' : '未配置TAVILY_API_KEY'}`,
@@ -826,6 +827,35 @@ export async function handleWechatWebhookPost(
         fetchImpl,
       });
 
+      const queuedReviewIds: string[] = [];
+      if (kv && curated.reviewMaterials.length > 0) {
+        for (const item of curated.reviewMaterials) {
+          const enq = await enqueueCurationReviewItem(kv, {
+            source: 'wechat-research',
+            target: 'research-draft',
+            kind: item.material.kind,
+            title: item.material.title,
+            url: item.material.url,
+            author: item.material.source,
+            sourceName: item.material.source,
+            tier: 'indie',
+            domain: item.domainId,
+            publishedAt: item.material.publishedAt || curated.date,
+            score: item.score,
+            breakdown: item.breakdown,
+            quotes: item.quotes,
+            capReasons: item.capReasons,
+            curatorNote: `${item.zhSummary}${item.verdict ? `（${item.verdict}）` : ''}`,
+            excerpt: item.material.snippet.slice(0, 220),
+            contentCharCount: item.contentCharCount,
+            researchQuery: curated.query,
+            providerUsed: curated.engine,
+            createdAt: new Date(nowMs).toISOString(),
+          });
+          if (enq.saved) queuedReviewIds.push(enq.record.id);
+        }
+      }
+
       const doc = buildMarkdownDocument({
         title: curated.title,
         slug: curated.slug,
@@ -861,14 +891,18 @@ export async function handleWechatWebhookPost(
           (item, idx) =>
             `${idx + 1}. [${item.score.toFixed(2)}][${item.material.kind === 'video' ? '视频' : '文章'}] ${item.material.title}`
         );
+      const studioReviewUrl = `${SITE_ORIGIN}/studio#curation-review-panel`;
 
       const lines = [
         commitUrl ? '🔎 已生成研究草稿并写入专栏（draft: true）' : '🔎 已生成研究草稿预览（未配置 GITHUB_TOKEN）',
         `命题：${curated.query}`,
         `标题：${curated.title}（${curated.category}）`,
-        `检索：文章 ${search.articles.length} 篇 + 视频 ${search.videos.length} 个 → >9.0 精选 ${curated.selectedMaterials.length} 条，筛除 ${curated.filteredOutMaterials.length} 条`,
+        `检索：文章 ${search.articles.length} 篇 + 视频 ${search.videos.length} 个 → >${curated.threshold.toFixed(1)} 精选 ${curated.selectedMaterials.length} 条 · ${curated.reviewMinThreshold.toFixed(1)}–${curated.threshold.toFixed(1)} 边界待审 ${curated.reviewMaterials.length} 条 · <${curated.reviewMinThreshold.toFixed(1)} 筛除 ${curated.filteredOutMaterials.length} 条`,
         `标注：关键字下划线 ${curated.keywordCount} 处 · 加粗段 ${curated.boldParagraphCount} 段 · 引擎 ${curated.engine}`,
-        ...(topLines.length > 0 ? ['精选速览：', ...topLines] : ['精选速览：暂无超过 9.0 的候选，草稿已记录筛除原因。']),
+        ...(topLines.length > 0 ? ['精选速览（>9.2）：', ...topLines] : ['精选速览：暂无超过 9.2 的候选，草稿已记录筛除原因。']),
+        ...(curated.reviewMaterials.length > 0
+          ? [`边界待审（8.5–9.2）：${curated.reviewMaterials.length} 条（已入队 ${queuedReviewIds.length} 条），请去 ${studioReviewUrl} 人工确认。`]
+          : []),
         ...(doc.ok && commitUrl ? [`草稿路径：${doc.repoPath}`, `Commit：${commitUrl}`] : [`摘要：${curated.summary}`]),
       ];
       return replyText(lines.join('\n'));

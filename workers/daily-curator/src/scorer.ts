@@ -1,24 +1,61 @@
 /**
- * scorer.ts — 5-dimension weighted rubric scorer (>9.0 strict threshold, max 5/day).
- * Supports OpenAI-compatible, Gemini, and Anthropic APIs plus a deterministic
- * heuristic fallback for dry-runs and offline calibration testing.
+ * scorer.ts — 5-dimension weighted rubric scorer enforcing all 5 Gemini Scoring Iron Laws:
+ *  1. `temperature: 0.1` across all scoring providers (Gemini, OpenAI, Anthropic).
+ *  2. Explicit 9-point (>=9.0) and 7-point (~7.0) anchors for all 5 dimensions from `rubric-core.ts`.
+ *  3. Mandatory verbatim `quote` per dimension; missing/unverified quotes deterministically
+ *     capped at <= 8.9 (never >= 9.0), with explicit downgrade reasons logged.
+ *  4. Full text or >= 2000 body characters fed to Gemini (never title+snippet alone);
+ *     candidates under 2000 body chars cannot be inflated >= 9.0.
+ *  5. 3-tier decision thresholds: `> 9.2` auto-admit, `8.5–9.2` /studio manual review, `< 8.5` reject.
  */
 
 import type { CandidateArticle } from './filters.ts';
 import { countContentUnits, evaluateRuleFilter } from './filters.ts';
 import {
   clampScore,
+  classifyScoreTier,
   computeWeightedScore,
+  DIMENSION_KEYS,
+  enforceDimensionEvidence,
+  extractDeterministicEvidenceQuotes,
+  MAX_EVAL_BODY_CHARS_SINGLE,
+  MAX_UNVERIFIED_DIMENSION_SCORE,
+  MIN_FULLTEXT_CHARS,
+  parseDimensionBreakdownInput,
+  REVIEW_BAND_MIN_SCORE,
+  RUBRIC_DIMENSIONS_PROMPT,
+  SCORING_TEMPERATURE,
   STRICT_SCORE_THRESHOLD,
+  type DimensionKey,
   type ScoreBreakdown,
+  type ScoreDecisionTier,
+  type ScoreEvidenceMap,
 } from '../../../src/lib/rubric-core.ts';
 
-export { computeWeightedScore, STRICT_SCORE_THRESHOLD, type ScoreBreakdown };
+export {
+  classifyScoreTier,
+  computeWeightedScore,
+  MAX_UNVERIFIED_DIMENSION_SCORE,
+  MIN_FULLTEXT_CHARS,
+  REVIEW_BAND_MIN_SCORE,
+  SCORING_TEMPERATURE,
+  STRICT_SCORE_THRESHOLD,
+  type DimensionKey,
+  type ScoreBreakdown,
+  type ScoreDecisionTier,
+  type ScoreEvidenceMap,
+};
 
 export interface ScoredCandidate {
   candidate: CandidateArticle;
   score: number;
   breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  cappedDimensions?: DimensionKey[];
+  capReasons?: string[];
+  decisionTier: ScoreDecisionTier;
+  needsManualReview: boolean;
+  contentCharCount?: number;
   curatorNote: string;
   excerpt: string;
   satireScene?: string;
@@ -82,7 +119,7 @@ export function selectTopPicks(
 
 /**
  * Selects top `perDomainMax` (default 10) high-score articles for each of the
- * 9 domains (total up to 90), strictly preferring articles above `threshold` (> 9.0).
+ * 9 domains (total up to 90), strictly requiring score > `threshold` (default > 9.2).
  */
 export function selectTopPicksByDomain(
   scored: ScoredCandidate[],
@@ -108,6 +145,48 @@ export function selectTopPicksByDomain(
   return selected.sort((a, b) => b.score - a.score);
 }
 
+function applyEvidenceAndLengthGuards(
+  rawBreakdown: ScoreBreakdown,
+  rawQuotes: Partial<ScoreEvidenceMap> | undefined,
+  evalWindowText: string,
+  fullBodyCharCount: number
+): {
+  breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  score: number;
+  cappedDimensions: DimensionKey[];
+  capReasons: string[];
+} {
+  const enforced = enforceDimensionEvidence(rawBreakdown, rawQuotes, evalWindowText);
+  const breakdown: ScoreBreakdown = { ...enforced.breakdown };
+  const cappedDimensions = [...enforced.cappedDimensions];
+  const capReasons = [...enforced.capReasons];
+
+  if (fullBodyCharCount < MIN_FULLTEXT_CHARS) {
+    let bodyCapped = false;
+    for (const dim of DIMENSION_KEYS) {
+      if (breakdown[dim] >= 9.0) {
+        breakdown[dim] = MAX_UNVERIFIED_DIMENSION_SCORE;
+        if (!cappedDimensions.includes(dim)) cappedDimensions.push(dim);
+        bodyCapped = true;
+      }
+    }
+    if (bodyCapped) {
+      capReasons.push(
+        `正文仅 ${fullBodyCharCount} 字符（不足 ${MIN_FULLTEXT_CHARS} 字符），禁止仅凭摘要打 >=9.0，硬封顶至 ${MAX_UNVERIFIED_DIMENSION_SCORE.toFixed(1)}`
+      );
+    }
+  }
+
+  return {
+    breakdown,
+    quotes: enforced.quotes,
+    score: computeWeightedScore(breakdown),
+    cappedDimensions,
+    capReasons,
+  };
+}
+
 /**
  * Deterministic calibrated rubric heuristic (used for offline dry-runs and
  * fast pre-LLM calibration). Strictly separates primary-evidence longform essays
@@ -115,6 +194,9 @@ export function selectTopPicksByDomain(
  */
 export function heuristicScoreArticle(article: CandidateArticle): {
   breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  cappedDimensions: DimensionKey[];
+  capReasons: string[];
   score: number;
   curatorNote: string;
   excerpt: string;
@@ -124,6 +206,7 @@ export function heuristicScoreArticle(article: CandidateArticle): {
   const { effectiveWords } = countContentUnits(article.text || '');
   const text = article.text || '';
   const lower = `${article.title} ${text}`.toLowerCase();
+  const extractedQuotes = extractDeterministicEvidenceQuotes(text);
 
   // If rejected by rule filter, score stays firmly below threshold
   if (!rule.pass) {
@@ -136,6 +219,9 @@ export function heuristicScoreArticle(article: CandidateArticle): {
     };
     return {
       breakdown,
+      quotes: extractedQuotes,
+      cappedDimensions: [],
+      capReasons: [],
       score: computeWeightedScore(breakdown),
       curatorNote: `规则引擎筛除（${rule.reasons.join(', ')}）。`,
       excerpt: text.slice(0, 180).trim(),
@@ -211,23 +297,42 @@ export function heuristicScoreArticle(article: CandidateArticle): {
     );
   }
 
-  const breakdown: ScoreBreakdown = {
+  const rawBreakdown: ScoreBreakdown = {
     originality,
     evidence,
     precision,
     interdisciplinary,
     longevity,
   };
-  const score = computeWeightedScore(breakdown);
+
+  const guarded = applyEvidenceAndLengthGuards(
+    rawBreakdown,
+    extractedQuotes,
+    text.slice(0, MAX_EVAL_BODY_CHARS_SINGLE),
+    text.length
+  );
 
   // Extract a clean short sentence excerpt (copyright-safe <= 220 chars)
   const sentences = text.split(/(?<=[.!?。！？])\s+/).filter((s) => s.length >= 60 && s.length <= 240);
   const excerpt = (sentences[0] || text.slice(0, 200)).slice(0, 220).trim();
 
-  const curatorNote = `来自独立站点 ${article.sourceName}（作者：${article.author}）的深度长文，全文约 ${effectiveWords} 词，在论证密度与跨学科结构分析上表现突出，建议点击原文直链完整阅读。`;
+  const baseNote = `来自独立站点 ${article.sourceName}（作者：${article.author}）的深度长文，全文约 ${effectiveWords} 词，在论证密度与跨学科结构分析上表现突出，建议点击原文直链完整阅读。`;
+  const curatorNote =
+    guarded.capReasons.length > 0
+      ? `${baseNote} [证据/正文校验降档：${guarded.capReasons[0]}]`.slice(0, 260)
+      : baseNote;
   const satireScene = inferHeuristicSatireScene(article);
 
-  return { breakdown, score, curatorNote, excerpt, satireScene };
+  return {
+    breakdown: guarded.breakdown,
+    quotes: guarded.quotes,
+    cappedDimensions: guarded.cappedDimensions,
+    capReasons: guarded.capReasons,
+    score: guarded.score,
+    curatorNote,
+    excerpt,
+    satireScene,
+  };
 }
 
 const VALID_SATIRE_ACTORS = new Set([
@@ -287,56 +392,56 @@ function formatCalibrationHint(samples?: readonly DownvotedPickSample[]): string
   if (top.length === 0) return '';
   const lines = top.map(
     (s, i) =>
-      `  ${i + 1}. "${s.title}" (${s.sourceName || 'unknown'}, domain=${s.domain || 'general'}, downvoted ${s.count}x as NOT worth >9.0)`
+      `  ${i + 1}. "${s.title}" (${s.sourceName || 'unknown'}, domain=${s.domain || 'general'}, downvoted ${s.count}x as NOT worth >9.2)`
   );
   return [
-    'Reader feedback calibration (CRITICAL): Readers flagged these previously high-scored pieces as overrated / NOT worth >9.0. Penalize similar fluff, shallow summaries, or generic takes below 8.5:',
+    'Reader feedback calibration (CRITICAL): Readers flagged these previously high-scored pieces as overrated / NOT worth auto-admission (>9.2). Penalize similar fluff, shallow summaries, or generic takes below 8.5:',
     ...lines,
     '',
   ].join('\n');
 }
 
-function buildRubricPrompt(
+export function getBatchPerArticleCharLimit(articleCount: number): number {
+  return Math.max(MIN_FULLTEXT_CHARS, articleCount > 4 ? 2600 : 3800);
+}
+
+export function buildRubricPrompt(
   article: CandidateArticle,
   calibrationSamples?: readonly DownvotedPickSample[]
 ): string {
-  const truncated = article.text.slice(0, 9000);
+  const fullText = article.text || '';
+  const truncated = fullText.slice(0, MAX_EVAL_BODY_CHARS_SINGLE);
   const calibHint = formatCalibrationHint(calibrationSamples);
+  const bodyNotice =
+    fullText.length >= MIN_FULLTEXT_CHARS
+      ? `Body Length: ${fullText.length} chars (fed: ${truncated.length} chars; >= ${MIN_FULLTEXT_CHARS} full/long body)`
+      : `Body Length: ${fullText.length} chars (WARNING: SHORT BODY < ${MIN_FULLTEXT_CHARS} chars — DO NOT INFLATE SCORE >= 9.0)`;
+
   return [
     'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     'Grade the following independent blog article strictly on a 1.0–10.0 scale across 5 dimensions.',
-    'Calibration rule: 7.0 = decent blog post; 8.5 = very good; weighted total >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2% of independent writing). Do NOT inflate scores.',
-    'STRICT DIFFERENTIATION RULE (MANDATORY): NEVER flatten or cluster all 5 sub-dimensions into 9.0–9.9! Every article MUST display real structural strengths and trade-offs (individual sub-dimensions should legitimately span 7.0–9.9 even when weighted total > 9.0):',
-    '  * Classic / archival pieces (>30 days old): longevity (时效/timeliness) MUST fall in 7.2–8.3; they earn >9.0 through extraordinary evidence (9.6–9.9), originality (9.5–9.8), or precision (9.4–9.8).',
-    '  * Dense academic / technical / legal / philosophy essays: interdisciplinary (可读性/readability) MUST fall in 7.6–8.6, winning via evidence (9.6–9.9) and originality (9.5–9.9).',
-    '  * Fresh commentary / timely reporting: longevity (时效) reaches 9.5–9.9 while originality or evidence may sit at 8.4–9.1.',
-    '  * Only the top ~15% all-around masterpieces (>=9.50) may score >=9.3 across 4–5 dimensions simultaneously.',
-    'Dimensions and weights:',
-    '- originality (25%, 原创): non-obvious thesis, original mental model, zero news-rewrite.',
-    '- evidence (25%, 深度): primary sources, data, archives, experiments, or deep domain mechanics.',
-    '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
-    '- interdisciplinary (15%, 可读性): clarity, narrative accessibility, and reader flow across domains (penalize overly dense jargon to 7.6–8.6).',
-    '- longevity (15%, 时效): timeliness & topical immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
-    'DOMAIN CLASSIFICATION RULES (MANDATORY — choose exact 1 of the 9 domains: art-music | film | finance | tech | science | psychology | consciousness | politics | history):',
-    '  * HARD BOUNDARY — psychology vs consciousness: 讲机制的放心理学 (psychology: 认知偏差、行为机制、实验心理、记忆决策、神经行为学与社会心理机制); 讲“是什么”的放意识 (consciousness: 主观体验、感质 qualia、心身问题、意识本体论、自我本质与现象学追问).',
-    '  * BOUNDARY — tech vs science: AI/软件工程/计算架构/产品生态/技术趋势放 tech; 基础物理/生命科学/数学/天体生物/科研方法论与科学史放 science.',
-    '  * POSITIONING — finance: 仅限商业模式、金融制度、清算架构、经济史与产业政策，坚决拒绝炒股行情、个股荐股与短期价格波动噪音。',
+    RUBRIC_DIMENSIONS_PROMPT,
+    'ADDITIONAL EDITORIAL CONTEXT RULES:',
+    '  * Classic / archival pieces (>30 days old): longevity (时效/耐读度) should reflect archival status (typically 7.2–8.3 unless uniquely timeless); they earn >9.2 through extraordinary evidence (9.6–9.9), originality (9.5–9.8), or precision (9.4–9.8).',
+    '  * Dense academic / technical / legal / philosophy essays: interdisciplinary (可读性) should sit around 7.6–8.6, winning via evidence (9.6–9.9) and originality (9.5–9.9).',
     '  * Cross-domain general longform magazines (The Point, n+1, Harper\'s, Aeon, etc.) MUST be routed by each article\'s actual subject matter rather than source default.',
     calibHint,
     'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" choosing the most witty, absurdly fitting combination from:',
     '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
     '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
     '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
-    'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON object with keys:',
-    '{ "domain": "one of the 9 domain IDs", "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" }',
+    'Copyright rule: NEVER reproduce full text. Each dimension quote must be ONE short verbatim sentence copied directly from Article text below.',
+    'Return ONLY a strict JSON object with keys:',
+    '{ "domain": "one of the 9 domain IDs", "breakdown": { "originality": { "score": number, "quote": "exact verbatim sentence from article text" }, "evidence": { "score": number, "quote": "exact verbatim sentence from article text" }, "precision": { "score": number, "quote": "exact verbatim sentence from article text" }, "interdisciplinary": { "score": number, "quote": "exact verbatim sentence from article text" }, "longevity": { "score": number, "quote": "exact verbatim sentence from article text" } }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" }',
     '',
     `Title: ${article.title}`,
     `Author: ${article.author}`,
     `Source: ${article.sourceName} (${article.url})`,
     `Suggested Domain: ${article.domain}`,
     `Published: ${article.publishedAt}`,
+    bodyNotice,
     '',
-    'Article text (truncated for evaluation):',
+    'Article text (full body or leading evaluation window):',
     truncated,
   ].join('\n');
 }
@@ -346,48 +451,44 @@ export function buildBatchRubricPrompt(
   calibrationSamples?: readonly DownvotedPickSample[]
 ): string {
   const calibHint = formatCalibrationHint(calibrationSamples);
-  const perArticleLimit = articles.length > 4 ? 2600 : 3800;
+  const perArticleLimit = getBatchPerArticleCharLimit(articles.length);
   const serialized = articles
-    .map((article, idx) =>
-      [
+    .map((article, idx) => {
+      const fullText = article.text || '';
+      const windowText = fullText.slice(0, perArticleLimit);
+      const bodyNotice =
+        fullText.length >= MIN_FULLTEXT_CHARS
+          ? `${fullText.length} chars (fed: ${windowText.length} chars)`
+          : `${fullText.length} chars (WARNING: < ${MIN_FULLTEXT_CHARS} chars — DO NOT INFLATE >= 9.0)`;
+      return [
         `=== ARTICLE [${idx}] ===`,
         `Title: ${article.title}`,
         `Author: ${article.author}`,
         `Source: ${article.sourceName} (${article.url})`,
         `Suggested Domain: ${article.domain}`,
         `Published: ${article.publishedAt}`,
-        `Text:\n${(article.text || '').slice(0, perArticleLimit)}`,
-      ].join('\n')
-    )
+        `Body Length: ${bodyNotice}`,
+        `Text:\n${windowText}`,
+      ].join('\n');
+    })
     .join('\n\n');
 
   return [
     'You are the chief editor of 智站-Be wise up (kraftwerk.site), an ultra-selective independent writing and deep-media library.',
     `Evaluate ALL ${articles.length} candidate articles below in a single batch on a 1.0–10.0 scale across 5 dimensions.`,
-    'Calibration rule: 7.0 = decent post; 8.5 = very good; weighted total >9.0 is reserved ONLY for rare, enduring, primary-evidence masterworks (top 2%). Do NOT inflate scores.',
-    'STRICT DIFFERENTIATION RULE (MANDATORY): NEVER flatten or cluster all 5 sub-dimensions into 9.0–9.9! Every article MUST display authentic strengths and trade-offs (individual sub-dimensions may span 7.0–9.9 even when weighted total > 9.0):',
-    '  * Classic / archival pieces (>30 days old): longevity (时效/timeliness) MUST fall in 7.2–8.3, earning >9.0 via evidence (9.6–9.9) / originality (9.5–9.8) / precision (9.4–9.8).',
-    '  * Hardcore academic / technical / legal / philosophy longforms: interdisciplinary (可读性/readability) MUST fall in 7.6–8.6, winning via evidence (9.6–9.9) / originality (9.5–9.9).',
-    '  * Timely deep commentary / fresh dispatches: longevity (时效) reaches 9.5–9.9 while originality or evidence may be 8.4–9.1.',
-    '  * Only top ~15% masterpieces (>=9.50) may score >=9.3 on 4–5 dimensions at once.',
-    'Dimensions and weights:',
-    '- originality (25%, 原创): non-obvious thesis, original mental model, zero news-rewrite.',
-    '- evidence (25%, 深度): primary sources, data, archives, experiments, or deep domain mechanics.',
-    '- precision (20%, 写作): lucid, restrained prose with zero SEO filler or generic AI phrasing.',
-    '- interdisciplinary (15%, 可读性): narrative accessibility and reader flow (dense academic/technical prose scores 7.6–8.6).',
-    '- longevity (15%, 时效): timeliness & immediacy relative to today (fresh <=30d pieces score 9.0–9.9; classic >30d pieces MUST score 7.2–8.3).',
-    'DOMAIN CLASSIFICATION RULES (MANDATORY — choose exact 1 of the 9 domains: art-music | film | finance | tech | science | psychology | consciousness | politics | history):',
-    '  * HARD BOUNDARY — psychology vs consciousness: 讲机制的放心理学 (psychology: 认知偏差、行为机制、实验心理、记忆决策、神经行为学与社会心理机制); 讲“是什么”的放意识 (consciousness: 主观体验、感质 qualia、心身问题、意识本体论、自我本质与现象学追问).',
-    '  * BOUNDARY — tech vs science: AI/软件工程/计算架构/产品生态/技术趋势放 tech; 基础物理/生命科学/数学/天体生物/科研方法论与科学史放 science.',
-    '  * POSITIONING — finance: 仅限商业模式、金融制度、清算架构、经济史与产业政策，坚决拒绝炒股行情、个股荐股与短期价格波动噪音。',
+    RUBRIC_DIMENSIONS_PROMPT,
+    'ADDITIONAL EDITORIAL CONTEXT RULES:',
+    '  * Classic / archival pieces (>30 days old): longevity (时效/耐读度) typically falls in 7.2–8.3 unless uniquely timeless, earning >9.2 via evidence / originality / precision.',
+    '  * Dense academic / technical / legal / philosophy essays: interdisciplinary (可读性) typically falls in 7.6–8.6, winning via evidence / originality.',
     '  * Cross-domain general longform magazines (The Point, n+1, Harper\'s, Aeon, etc.) MUST be routed by each article\'s actual subject matter rather than source default.',
     calibHint,
     'Satire illustration tag: include "satireScene" formatted as "actor:prop:twist" picking the wittiest absurd visual metaphor from:',
     '  actors=[philosopher,scientist,detective,robot,goose,cat,bureaucrat,director,musician,historian,banker,kid]',
     '  props=[scales,vending,labyrinth,megaphone,telescope,hourglass,cage,pedestal,typewriter,blueprint,mirror,boat]',
     '  twists=[clouds,lightning,spotlight,orbit,stairs,curtain,rain,stars]',
-    'Copyright rule: NEVER reproduce full text. Return ONLY a strict JSON array with one object per article in exact index order:',
-    '[ { "index": 0, "domain": "one of the 9 domain IDs", "breakdown": { "originality": number, "evidence": number, "precision": number, "interdisciplinary": number, "longevity": number }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" } ]',
+    'Copyright rule: NEVER reproduce full text. Every dimension MUST cite ONE verbatim sentence copied directly from that article\'s Text below.',
+    'Return ONLY a strict JSON array with one object per article in exact index order:',
+    '[ { "index": 0, "domain": "one of the 9 domain IDs", "breakdown": { "originality": { "score": number, "quote": "exact verbatim sentence from article Text" }, "evidence": { "score": number, "quote": "exact verbatim sentence from article Text" }, "precision": { "score": number, "quote": "exact verbatim sentence from article Text" }, "interdisciplinary": { "score": number, "quote": "exact verbatim sentence from article Text" }, "longevity": { "score": number, "quote": "exact verbatim sentence from article Text" } }, "curatorNote": "100-180字中文策展导读", "excerpt": "single short quote <= 220 chars from the article", "satireScene": "actor:prop:twist" } ]',
     '',
     serialized,
   ].join('\n');
@@ -397,6 +498,7 @@ interface ParsedBatchItem {
   index?: number;
   domain?: string;
   breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
   curatorNote: string;
   excerpt: string;
   satireScene?: string;
@@ -423,17 +525,15 @@ export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
   return items
     .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
     .map((item, pos) => {
-      const b = (item.breakdown as Record<string, unknown>) || {};
+      const parsedDim = parseDimensionBreakdownInput(
+        item.breakdown,
+        item.quotes ?? item.evidenceQuotes
+      );
       return {
         index: typeof item.index === 'number' ? item.index : pos,
         domain: typeof item.domain === 'string' ? item.domain.trim().toLowerCase() : undefined,
-        breakdown: {
-          originality: clampScore(Number(b.originality || 5)),
-          evidence: clampScore(Number(b.evidence || 5)),
-          precision: clampScore(Number(b.precision || 5)),
-          interdisciplinary: clampScore(Number(b.interdisciplinary || 5)),
-          longevity: clampScore(Number(b.longevity || 5)),
-        },
+        breakdown: parsedDim.breakdown,
+        quotes: parsedDim.quotes,
         curatorNote: String(item.curatorNote || '').slice(0, 260),
         excerpt: String(item.excerpt || '').slice(0, 240),
         satireScene: sanitizeSatireScene(item.satireScene),
@@ -444,24 +544,22 @@ export function parseBatchJsonFromLlm(raw: string): ParsedBatchItem[] {
 function parseJsonFromLlm(raw: string): {
   domain?: string;
   breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
   curatorNote: string;
   excerpt: string;
   satireScene?: string;
 } {
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('LLM response did not contain JSON.');
-  const parsed = JSON.parse(match[0]);
-  const b = parsed.breakdown || {};
-  const breakdown: ScoreBreakdown = {
-    originality: clampScore(Number(b.originality || 5)),
-    evidence: clampScore(Number(b.evidence || 5)),
-    precision: clampScore(Number(b.precision || 5)),
-    interdisciplinary: clampScore(Number(b.interdisciplinary || 5)),
-    longevity: clampScore(Number(b.longevity || 5)),
-  };
+  const parsed = JSON.parse(match[0]) as Record<string, unknown>;
+  const parsedDim = parseDimensionBreakdownInput(
+    parsed.breakdown,
+    parsed.quotes ?? parsed.evidenceQuotes
+  );
   return {
     domain: typeof parsed.domain === 'string' ? parsed.domain.trim().toLowerCase() : undefined,
-    breakdown,
+    breakdown: parsedDim.breakdown,
+    quotes: parsedDim.quotes,
     curatorNote: String(parsed.curatorNote || '').slice(0, 260),
     excerpt: String(parsed.excerpt || '').slice(0, 240),
     satireScene: sanitizeSatireScene(parsed.satireScene),
@@ -484,7 +582,7 @@ async function callLlmPrompt(
       },
       body: JSON.stringify({
         model: config.model || 'gpt-4.1-mini',
-        temperature: 0.1,
+        temperature: SCORING_TEMPERATURE,
         messages: [
           { role: 'system', content: 'Return strict JSON only.' },
           { role: 'user', content: prompt },
@@ -501,7 +599,7 @@ async function callLlmPrompt(
     const apiKey = (config.apiKey || '').trim();
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const generationConfig: Record<string, unknown> = {
-      temperature: 0.1,
+      temperature: SCORING_TEMPERATURE,
       responseMimeType: 'application/json',
       maxOutputTokens: Math.max(maxTokens, 4096),
     };
@@ -541,7 +639,7 @@ async function callLlmPrompt(
       body: JSON.stringify({
         model: config.model || 'claude-3-7-sonnet-latest',
         max_tokens: maxTokens,
-        temperature: 0.1,
+        temperature: SCORING_TEMPERATURE,
         messages: [{ role: 'user', content: prompt }],
       }),
     });
@@ -556,48 +654,79 @@ async function callLlmPrompt(
 export async function scoreArticle(
   article: CandidateArticle,
   config: LlmConfig,
-  opts?: { calibrationSamples?: readonly DownvotedPickSample[]; fetchImpl?: typeof fetch }
+  opts?: {
+    calibrationSamples?: readonly DownvotedPickSample[];
+    fetchImpl?: typeof fetch;
+    threshold?: number;
+  }
 ): Promise<ScoredCandidate> {
-  const { effectiveWords } = countContentUnits(article.text || '');
+  const fullText = article.text || '';
+  const { effectiveWords } = countContentUnits(fullText);
   const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
+  const threshold = opts?.threshold ?? STRICT_SCORE_THRESHOLD;
 
   if (config.provider === 'heuristic' || !config.apiKey) {
     const h = heuristicScoreArticle(article);
+    const decisionTier = classifyScoreTier(h.score, threshold, REVIEW_BAND_MIN_SCORE);
     return {
       candidate: article,
       score: h.score,
       breakdown: h.breakdown,
+      quotes: h.quotes,
+      cappedDimensions: h.cappedDimensions,
+      capReasons: h.capReasons,
+      decisionTier,
+      needsManualReview: decisionTier === 'manual_review',
+      contentCharCount: fullText.length,
       curatorNote: h.curatorNote,
       excerpt: h.excerpt,
       satireScene: h.satireScene,
       readingMinutes,
-      passedThreshold: h.score > STRICT_SCORE_THRESHOLD,
+      passedThreshold: decisionTier === 'auto_admit',
       providerUsed: 'heuristic',
     };
   }
 
+  const evalWindowText = fullText.slice(0, MAX_EVAL_BODY_CHARS_SINGLE);
   const prompt = buildRubricPrompt(article, opts?.calibrationSamples);
-  const rawText = await callLlmPrompt(prompt, config, opts?.fetchImpl ?? fetch, 700);
+  const rawText = await callLlmPrompt(prompt, config, opts?.fetchImpl ?? fetch, 1400);
   const parsed = parseJsonFromLlm(rawText);
-  const score = computeWeightedScore(parsed.breakdown);
-
+  const guarded = applyEvidenceAndLengthGuards(
+    parsed.breakdown,
+    parsed.quotes,
+    evalWindowText,
+    fullText.length
+  );
+  const decisionTier = classifyScoreTier(guarded.score, threshold, REVIEW_BAND_MIN_SCORE);
   const resolvedDomain = sanitizeDomain(parsed.domain, article.domain);
+  const curatorNote =
+    guarded.capReasons.length > 0
+      ? `${parsed.curatorNote} [证据硬校验降档：${guarded.capReasons.join('；')}]`.trim().slice(0, 320)
+      : parsed.curatorNote;
+
   return {
     candidate: { ...article, domain: resolvedDomain },
-    score,
-    breakdown: parsed.breakdown,
-    curatorNote: parsed.curatorNote,
+    score: guarded.score,
+    breakdown: guarded.breakdown,
+    quotes: guarded.quotes,
+    cappedDimensions: guarded.cappedDimensions,
+    capReasons: guarded.capReasons,
+    decisionTier,
+    needsManualReview: decisionTier === 'manual_review',
+    contentCharCount: fullText.length,
+    curatorNote,
     excerpt: parsed.excerpt,
     satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
     readingMinutes,
-    passedThreshold: score > STRICT_SCORE_THRESHOLD,
+    passedThreshold: decisionTier === 'auto_admit',
     providerUsed: `${config.provider}:${config.model || 'default'}`,
   };
 }
 
 /**
  * Batch scores up to `batchSize` (default 6) candidate articles per single LLM API call,
- * slashing Worker subrequests from 12 down to 1-2 while injecting reader downvote calibration.
+ * enforcing per-dimension verbatim quote evidence, >=2000-char body windows, and
+ * 3-tier decision thresholds (>9.2 auto-admit / 8.5–9.2 /studio review / <8.5 reject).
  */
 export async function scoreArticlesBatch(
   articles: readonly CandidateArticle[],
@@ -606,24 +735,34 @@ export async function scoreArticlesBatch(
     batchSize?: number;
     calibrationSamples?: readonly DownvotedPickSample[];
     fetchImpl?: typeof fetch;
+    threshold?: number;
   }
 ): Promise<{ scored: ScoredCandidate[]; apiCalls: number; errors: string[] }> {
   if (articles.length === 0) return { scored: [], apiCalls: 0, errors: [] };
+  const threshold = opts?.threshold ?? STRICT_SCORE_THRESHOLD;
 
   if (config.provider === 'heuristic' || !config.apiKey?.trim()) {
     const scored = articles.map((article) => {
-      const { effectiveWords } = countContentUnits(article.text || '');
+      const fullText = article.text || '';
+      const { effectiveWords } = countContentUnits(fullText);
       const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
       const h = heuristicScoreArticle(article);
+      const decisionTier = classifyScoreTier(h.score, threshold, REVIEW_BAND_MIN_SCORE);
       return {
         candidate: article,
         score: h.score,
         breakdown: h.breakdown,
+        quotes: h.quotes,
+        cappedDimensions: h.cappedDimensions,
+        capReasons: h.capReasons,
+        decisionTier,
+        needsManualReview: decisionTier === 'manual_review',
+        contentCharCount: fullText.length,
         curatorNote: h.curatorNote,
         excerpt: h.excerpt,
         satireScene: h.satireScene,
         readingMinutes,
-        passedThreshold: h.score > STRICT_SCORE_THRESHOLD,
+        passedThreshold: decisionTier === 'auto_admit',
         providerUsed: 'heuristic',
       };
     });
@@ -638,10 +777,11 @@ export async function scoreArticlesBatch(
 
   for (let offset = 0; offset < articles.length; offset += batchSize) {
     const chunk = articles.slice(offset, offset + batchSize);
+    const perArticleLimit = getBatchPerArticleCharLimit(chunk.length);
     const prompt = buildBatchRubricPrompt(chunk, opts?.calibrationSamples);
     apiCalls += 1;
     try {
-      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 4096);
+      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 6144);
       const parsedItems = parseBatchJsonFromLlm(rawText);
       const byIndex = new Map<number, ParsedBatchItem>();
       parsedItems.forEach((item, pos) => {
@@ -653,19 +793,38 @@ export async function scoreArticlesBatch(
         const article = chunk[i];
         const parsed = byIndex.get(i);
         if (!parsed) continue;
-        const { effectiveWords } = countContentUnits(article.text || '');
+        const fullText = article.text || '';
+        const evalWindowText = fullText.slice(0, perArticleLimit);
+        const { effectiveWords } = countContentUnits(fullText);
         const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
-        const score = computeWeightedScore(parsed.breakdown);
+        const guarded = applyEvidenceAndLengthGuards(
+          parsed.breakdown,
+          parsed.quotes,
+          evalWindowText,
+          fullText.length
+        );
+        const decisionTier = classifyScoreTier(guarded.score, threshold, REVIEW_BAND_MIN_SCORE);
         const resolvedDomain = sanitizeDomain(parsed.domain, article.domain);
+        const curatorNote =
+          guarded.capReasons.length > 0
+            ? `${parsed.curatorNote} [证据硬校验降档：${guarded.capReasons.join('；')}]`.trim().slice(0, 320)
+            : parsed.curatorNote;
+
         scored.push({
           candidate: { ...article, domain: resolvedDomain },
-          score,
-          breakdown: parsed.breakdown,
-          curatorNote: parsed.curatorNote,
+          score: guarded.score,
+          breakdown: guarded.breakdown,
+          quotes: guarded.quotes,
+          cappedDimensions: guarded.cappedDimensions,
+          capReasons: guarded.capReasons,
+          decisionTier,
+          needsManualReview: decisionTier === 'manual_review',
+          contentCharCount: fullText.length,
+          curatorNote,
           excerpt: parsed.excerpt,
           satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
           readingMinutes,
-          passedThreshold: score > STRICT_SCORE_THRESHOLD,
+          passedThreshold: decisionTier === 'auto_admit',
           providerUsed: `${config.provider}:${config.model || 'default'}:batch`,
         });
       }

@@ -7,6 +7,7 @@ import {
 } from '../../../src/lib/publish-core.ts';
 import {
   createShortUuid,
+  enqueueCurationReviewItem,
   jsonNoStore,
   SITE_ORIGIN,
   type KVNamespaceLike,
@@ -221,7 +222,7 @@ function buildHelpMessage(userId: string, env: TelegramWebhookEnv): string {
     '可用方式：',
     '1. 直接发文字（或带配文的图片）→ 自动排版、标划关键字、加粗核心段并发布到「个人写作」',
     '2. /draft <内容> → 编排并以草稿（draft: true）保存，不公开显示',
-    '3. /research <一句话> 或 /搜 <一句话> → Tavily 搜 5 篇文章 + 3 个视频，Gemini 按 5 维 >9.0 筛掉水文并生成结构化专栏草稿',
+    '3. /research <一句话> 或 /搜 <一句话> → Tavily 全文检索 5 文 + 3 视频，Gemini (T=0.1) 按 5 维证据标尺分流：>9.2 高分精选 · 8.5–9.2 入 /studio 待确认 · <8.5 筛除',
     '4. 多条思绪合并模式（24h 缓冲）：',
     '   • /start_essay 开启草稿缓冲',
     '   • 连续发送多条想法或图片',
@@ -471,7 +472,7 @@ export async function handleTelegramWebhookPost(
         await sendTelegramReply(
           botToken,
           chatId,
-          '用法：发送 `/research 一句话主题` 或 `/搜 一句话主题`，自动调用 Tavily（5 文 + 3 视频）与 Gemini 5 维 >9.0 筛选并生成专栏草稿。',
+          '用法：发送 `/research 一句话主题` 或 `/搜 一句话主题`，自动调用 Tavily（5 文 + 3 视频全文）与 Gemini 5 维证据标尺分流（>9.2 自动精选 · 8.5–9.2 转 /studio 人工确认 · <8.5 筛除）。',
           fetchImpl
         );
         return jsonNoStore({ ok: true, action: 'research_empty' }, 200);
@@ -497,6 +498,35 @@ export async function handleTelegramWebhookPost(
         nowMs,
         fetchImpl,
       });
+
+      const queuedReviewIds: string[] = [];
+      if (kv && curated.reviewMaterials.length > 0) {
+        for (const item of curated.reviewMaterials) {
+          const enq = await enqueueCurationReviewItem(kv, {
+            source: 'telegram-research',
+            target: 'research-draft',
+            kind: item.material.kind,
+            title: item.material.title,
+            url: item.material.url,
+            author: item.material.source,
+            sourceName: item.material.source,
+            tier: 'indie',
+            domain: item.domainId,
+            publishedAt: item.material.publishedAt || curated.date,
+            score: item.score,
+            breakdown: item.breakdown,
+            quotes: item.quotes,
+            capReasons: item.capReasons,
+            curatorNote: `${item.zhSummary}${item.verdict ? `（${item.verdict}）` : ''}`,
+            excerpt: item.material.snippet.slice(0, 220),
+            contentCharCount: item.contentCharCount,
+            researchQuery: curated.query,
+            providerUsed: curated.engine,
+            createdAt: new Date(nowMs).toISOString(),
+          });
+          if (enq.saved) queuedReviewIds.push(enq.record.id);
+        }
+      }
 
       const doc = buildMarkdownDocument({
         title: curated.title,
@@ -525,7 +555,7 @@ export async function handleTelegramWebhookPost(
           contentBase64: encodeBase64Utf8(doc.markdown),
           commitMessage: `draft(telegram-research): ${doc.slug}`,
           prTitle: `[Research Draft] ${curated.title}`,
-          prBody: `Generated via Telegram /research.\n\n- Query: ${curated.query}\n- Raw materials: ${search.articles.length} articles + ${search.videos.length} videos\n- Passed (>9.0): ${curated.selectedMaterials.length}\n- Filtered out: ${curated.filteredOutMaterials.length}`,
+          prBody: `Generated via Telegram /research.\n\n- Query: ${curated.query}\n- Raw materials: ${search.articles.length} articles + ${search.videos.length} videos\n- Auto-selected (>${curated.threshold.toFixed(1)}): ${curated.selectedMaterials.length}\n- Borderline (${curated.reviewMinThreshold.toFixed(1)}–${curated.threshold.toFixed(1)} -> /studio): ${curated.reviewMaterials.length}\n- Filtered out (<${curated.reviewMinThreshold.toFixed(1)}): ${curated.filteredOutMaterials.length}`,
           branchPrefix: `tg-research/${doc.slug}`,
           fetchImpl,
         });
@@ -539,6 +569,7 @@ export async function handleTelegramWebhookPost(
           (item, i) =>
             `${i + 1}. [${item.score.toFixed(2)}][${item.material.kind === 'video' ? '视频' : '文章'}] ${item.material.title}`
         );
+      const studioReviewUrl = `${SITE_ORIGIN}/studio#curation-review-panel`;
 
       const receiptLines = [
         commitUrl
@@ -548,10 +579,16 @@ export async function handleTelegramWebhookPost(
         `命题：${curated.query}`,
         `标题：${curated.title}`,
         `板块：${curated.category}`,
-        `原材料：文章 ${search.articles.length} 篇 + 视频 ${search.videos.length} 个 → >9.0 精选 ${curated.selectedMaterials.length} 条 · 筛除水文 ${curated.filteredOutMaterials.length} 条`,
+        `原材料：文章 ${search.articles.length} 篇 + 视频 ${search.videos.length} 个 → >${curated.threshold.toFixed(1)} 高分精选 ${curated.selectedMaterials.length} 条 · ${curated.reviewMinThreshold.toFixed(1)}–${curated.threshold.toFixed(1)} 边界待审 ${curated.reviewMaterials.length} 条 · <${curated.reviewMinThreshold.toFixed(1)} 筛除 ${curated.filteredOutMaterials.length} 条`,
         `排版标注：关键字下划线 ${curated.keywordCount} 处 · 加粗重点段 ${curated.boldParagraphCount} 段`,
-        `评判引擎：${curated.engine === 'gemini' ? 'Gemini 2.5 Flash (5维>9.0)' : '内置 5维>9.0 规则引擎'}`,
-        ...(topLines.length > 0 ? ['', '高分精选：', ...topLines] : ['', '高分精选：本轮候选未突破 9.0，草稿中已附筛除说明与延伸建议。']),
+        `评判引擎：${curated.engine === 'gemini' ? `Gemini 2.5 Flash (T=0.1 · 5维证据 >${curated.threshold.toFixed(1)})` : `内置 5维证据 >${curated.threshold.toFixed(1)} 规则引擎`}`,
+        ...(topLines.length > 0 ? ['', '高分精选（>9.2）：', ...topLines] : ['', '高分精选：本轮候选未突破 9.2，草稿中已附筛除说明与延伸建议。']),
+        ...(curated.reviewMaterials.length > 0
+          ? [
+              '',
+              `边界待人工确认（8.5–9.2）：${curated.reviewMaterials.length} 条（已入队 ${queuedReviewIds.length} 条），请前往 ${studioReviewUrl} 逐条核验原文证据后一键确认收录或驳回。`,
+            ]
+          : []),
         '',
         `摘要：${curated.summary}`,
         ...(commitUrl ? [`草稿路径：${doc.repoPath}`, `GitHub Commit：${commitUrl}`] : []),
@@ -572,7 +609,10 @@ export async function handleTelegramWebhookPost(
           rawArticles: search.articles.length,
           rawVideos: search.videos.length,
           passedCount: curated.selectedMaterials.length,
+          pendingReviewCount: curated.reviewMaterials.length,
+          queuedToStudioCount: queuedReviewIds.length,
           filteredCount: curated.filteredOutMaterials.length,
+          studioReviewUrl,
           keywordCount: curated.keywordCount,
           boldParagraphCount: curated.boldParagraphCount,
           engine: curated.engine,
