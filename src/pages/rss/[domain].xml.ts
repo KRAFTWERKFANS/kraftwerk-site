@@ -44,7 +44,7 @@ export const GET: APIRoute = async ({ props }) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(`${SITE.name} — ${domain.zh} (${domain.en}) 精选 (>9.0)`)}</title>
+    <title>${escapeXml(`${SITE.name} — ${domain.zh} (${domain.en}) 精选 (加权总分 >9.0)`)}</title>
     <link>${SITE.url}/library/${domain.id}/</link>
     <description>${escapeXml(`${SITE.name}「${domain.zh}」板块独立订阅源：${domain.description} 仅提供中文导读、5 维评分与原文直链，绝不搬运全文。`)}</description>
     <language>zh-CN</language>

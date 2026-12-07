@@ -37,6 +37,7 @@ export interface CommitPicksOptions {
 export interface LatestPicksIndexFile {
   schemaVersion: string;
   latestDate: string;
+  latestCoverDate?: string;
   latestEditionNumber: string;
   updatedAt: string;
   editions: string[];
@@ -52,6 +53,7 @@ export interface ExistingLibraryState {
   historicalUrls: Set<string>;
   latestFilePath?: string;
   latestDate?: string;
+  latestCoverDate?: string;
   latestEditionNumber?: string;
   editions: string[];
   recentCoverIds?: string[];
@@ -80,7 +82,7 @@ function decodeBase64Utf8(base64: string): string {
 
 function githubHeaders(token: string) {
   return {
-    Authorization: `Bearer ${token}`,
+    Authorization: `Bearer ${token.trim()}`,
     Accept: 'application/vnd.github+json',
     'Content-Type': 'application/json',
     'User-Agent': 'kraftwerk-daily-curator/5.0',
@@ -156,6 +158,7 @@ export async function fetchExistingPicksFromGitHub(opts: {
         historicalUrls,
         latestFilePath: 'src/data/picks/latest-index.json',
         latestDate: indexPayload.latestDate,
+        latestCoverDate: indexPayload.latestCoverDate || indexPayload.latestDate,
         latestEditionNumber: indexPayload.latestEditionNumber,
         editions: Array.isArray(indexPayload.editions) ? indexPayload.editions : [],
         recentCoverIds: indexPayload.recentCoverIds,

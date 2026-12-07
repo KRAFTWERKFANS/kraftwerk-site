@@ -13,6 +13,28 @@ import { SITE } from '../lib/site';
 import { getDomainPalette } from '../lib/domain-art';
 import { renderSatireArtSvg } from '../lib/satire-art';
 import seedData from '../../data/seed-sources.json';
+import heroStillsManifest from '../data/hero-stills.json';
+
+function getBeijingIsoDate(nowMs = Date.now()): string {
+  return new Date(nowMs + 8 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function getEditionFreshnessLabel(editionDate: string, todayBeijing: string): { zh: string; en: string } {
+  const edMs = Date.parse(`${editionDate.slice(0, 10)}T00:00:00Z`);
+  const tdMs = Date.parse(`${todayBeijing.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(edMs) || Number.isNaN(tdMs)) {
+    return { zh: '最新一期', en: 'LATEST EDITION' };
+  }
+  const diffDays = Math.round((tdMs - edMs) / 86_400_000);
+  if (diffDays === 0) return { zh: '今日一期', en: 'TODAY’S EDITION' };
+  if (diffDays === 1) return { zh: '昨日一期', en: 'YESTERDAY’S EDITION' };
+  return { zh: '最新一期', en: 'LATEST EDITION' };
+}
+
+const beijingToday = getBeijingIsoDate();
+const heroStills = heroStillsManifest.stills || [];
+const beijingDaySerial = Math.floor(Date.parse(`${beijingToday}T00:00:00Z`) / 86_400_000);
+const heroStill = heroStills[((beijingDaySerial % heroStills.length) + heroStills.length) % heroStills.length];
 
 // Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
 const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft && !data.sample)).sort(
@@ -24,27 +46,29 @@ const allPicks = getAllPicksFlat();
 
 const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
 const todayUrlSet = new Set(todayPicks.map((p) => p.url));
-const todayMinutes = latestIssue ? estimateIssueReadingMinutes({ picks: todayPicks }) : 0;
+const todayTotalCount = latestIssue ? latestIssue.picks.length : 0;
+const todayPreviewCount = todayPicks.length;
+const todayTotalMinutes = latestIssue ? estimateIssueReadingMinutes(latestIssue) : 0;
+const hasMoreInToday = todayTotalCount > todayPreviewCount;
+const editionLabel = latestIssue
+  ? getEditionFreshnessLabel(latestIssue.date, beijingToday)
+  : { zh: '最新一期', en: 'LATEST EDITION' };
 
-// Archive stream contains all historical picks not already displayed in Today's Edition.
+// Archive stream defaults to all historical picks not already displayed in Today's Edition preview.
 // V8.1 true on-demand sharding: SSR only the first 12 archive cards (+ 8 Today = 20 total in initial HTML),
-// fetching /data/archive.json on demand when user clicks Load More, searches, or filters.
+// fetching /data/archive.json on demand when user clicks Load More, searches, or filters across the full library.
 const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 const INITIAL_ARCHIVE_SSR = Math.max(0, 12 - homepagePosts.length);
 const initialArchivePicks = archivePicks.slice(0, INITIAL_ARCHIVE_SSR);
 const initialRemainingArchive = Math.max(0, archivePicks.length - initialArchivePicks.length);
 
-const archiveDomainCounts = new Map<string, number>();
-for (const p of archivePicks) {
-  archiveDomainCounts.set(p.domain, (archiveDomainCounts.get(p.domain) ?? 0) + 1);
-}
 const allDomainPickCounts = new Map<string, number>();
 for (const p of allPicks) {
   allDomainPickCounts.set(p.domain, (allDomainPickCounts.get(p.domain) ?? 0) + 1);
 }
 
-const archiveMainstreamCount = archivePicks.filter((p) => p.tier === 'mainstream').length;
-const archiveIndieCount = archivePicks.length - archiveMainstreamCount;
+const totalMainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
+const totalIndieCount = allPicks.length - totalMainstreamCount;
 const seedDist: Record<string, number> = seedData.domainDistribution;
 
 function formatIsoDate(d: Date): string {
@@ -64,8 +88,8 @@ const writingPalette = getDomainPalette('writing');
     slot="head"
     rel="preload"
     as="image"
-    href="/covers/twin-peaks-fwwm-angel-1080.webp"
-    imagesrcset="/covers/twin-peaks-fwwm-angel-960.webp 960w, /covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
+    href={heroStill.image1080}
+    imagesrcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
     imagesizes="(max-width: 900px) 100vw, 820px"
     fetchpriority="high"
   />
@@ -114,14 +138,21 @@ const writingPalette = getDomainPalette('writing');
       </div>
     </section>
 
-    {/* 2. Embedded 4K Twin Peaks: Fire Walk with Me Ending Angel Cinema Frame (LCP Hero) */}
-    <figure id="kw-cinema-hero" class="kw-cinema-hero" aria-label="Twin Peaks: Fire Walk with Me (1992) 结局天使 4K 静帧">
+    {/* 2. Daily Rotating 4K Cinema & Archival Hero Frame (Beijing Date Rotation, LCP Hero) */}
+    <figure
+      id="kw-cinema-hero"
+      class="kw-cinema-hero"
+      data-hero-date={beijingToday}
+      data-hero-pool-url="/data/hero-stills.json"
+      aria-label={`每日剧照 (${beijingToday})：${heroStill.title} (${heroStill.year})`}
+    >
       <img
+        id="kw-cinema-img"
         class="kw-cinema-img"
-        src="/covers/twin-peaks-fwwm-angel-1080.webp"
-        srcset="/covers/twin-peaks-fwwm-angel-960.webp 960w, /covers/twin-peaks-fwwm-angel-1080.webp 1920w, /covers/twin-peaks-fwwm-angel-4k.webp 3840w"
+        src={heroStill.image1080}
+        srcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
         sizes="(max-width: 900px) 100vw, 820px"
-        alt="Twin Peaks: Fire Walk with Me (1992) 结局红房间白衣天使静帧"
+        alt={heroStill.alt}
         width="1920"
         height="1080"
         loading="eager"
@@ -129,31 +160,50 @@ const writingPalette = getDomainPalette('writing');
         decoding="async"
       />
       <figcaption class="kw-cinema-caption">
-        <span class="kw-cinema-title">
-          <em>Twin Peaks: Fire Walk with Me</em> (1992) · David Lynch
+        <span id="kw-cinema-title" class="kw-cinema-title">
+          <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
         </span>
-        <span class="kw-cinema-tag mono">4K STILL · RED ROOM ANGEL</span>
+        <span class="kw-cinema-meta-tags">
+          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={beijingToday}>{beijingToday}</time>
+          <span id="kw-cinema-tag" class="kw-cinema-tag mono">{heroStill.tag}</span>
+        </span>
       </figcaption>
     </figure>
 
-    {/* 3. Section 1: Today's Curated Edition (6-10精选篇) */}
+    {/* 3. Section 1: Latest Curated Edition (honest Beijing date label + full count & View All CTA) */}
     {
       latestIssue && (
-        <section id="today-edition" class="lw-section kw-today-section" aria-labelledby="today-edition-heading">
+        <section
+          id="today-edition"
+          class="lw-section kw-today-section"
+          data-edition-date={latestIssue.date}
+          aria-labelledby="today-edition-heading"
+        >
           <div class="kw-today-header">
             <div class="kw-today-title-group">
               <div class="kw-today-kicker mono">
-                <span>今日一期 · TODAY’S EDITION</span>
+                <span id="kw-today-label">{editionLabel.zh} · {editionLabel.en}</span>
                 <span aria-hidden="true">·</span>
-                <span class="kw-today-duration">本期共约 {todayMinutes} 分钟</span>
+                <span class="kw-today-duration">
+                  {hasMoreInToday
+                    ? `首页精选 ${todayPreviewCount} 篇 · 本期共 ${todayTotalCount} 篇 · 约 ${todayTotalMinutes} 分钟`
+                    : `本期共 ${todayTotalCount} 篇 · 约 ${todayTotalMinutes} 分钟`}
+                </span>
               </div>
               <h1 id="today-edition-heading" class="kw-today-heading serif">
                 Curated {latestIssue.issueNumber} · <span class="mono">{latestIssue.date}</span>
               </h1>
             </div>
-            <a class="kw-today-calendar-link" href="/editions/">
-              翻看往期日历 →
-            </a>
+            <div class="kw-today-actions">
+              {hasMoreInToday && (
+                <a id="kw-today-view-all" class="kw-today-all-link" href={`/editions/${latestIssue.date}/`}>
+                  共 {todayTotalCount} 篇 · {todayTotalMinutes} 分钟，查看全部 →
+                </a>
+              )}
+              <a class="kw-today-calendar-link" href="/editions/">
+                翻看往期日历 →
+              </a>
+            </div>
           </div>
 
           <p class="kw-today-intro">{latestIssue.editorialIntro}</p>
@@ -171,17 +221,25 @@ const writingPalette = getDomainPalette('writing');
               ))
             }
           </div>
+
+          {hasMoreInToday && (
+            <div class="kw-today-footer-cta">
+              <a class="kw-today-footer-link" href={`/editions/${latestIssue.date}/`}>
+                本期共 {todayTotalCount} 篇（首页预览前 {todayPreviewCount} 篇 · 全期约 {todayTotalMinutes} 分钟），查看全部 →
+              </a>
+            </div>
+          )}
         </section>
       )
     }
 
-    {/* 4. Section 2: Archive Stream (往期精选 — 20 per screen + Load More + Joint Filters) */}
+    {/* 4. Section 2: Archive Stream (往期精选 — 20 per screen + Load More + Full-Library Joint Filters) */}
     <section id="latest" class="lw-section kw-stream-section kw-archive-section" aria-labelledby="latest-heading">
       <div class="lw-section-head">
         <h2 id="latest-heading" class="lw-section-title">
           <span>往期精选 · Archive</span>
-          <span class="lw-section-sub">
-            匹配 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇
+          <span class="lw-section-sub" id="frontpage-count-summary">
+            共匹配 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇<span id="frontpage-count-scope">（不含上方本期主推 {todayPreviewCount} 篇 · 全库共 {homepagePosts.length + allPicks.length} 篇）</span>
           </span>
         </h2>
 
@@ -190,17 +248,23 @@ const writingPalette = getDomainPalette('writing');
             全部来源
           </button>
           <button class="lw-tab" type="button" data-feed-tier="mainstream" aria-pressed="false">
-            深度媒体 ({archiveMainstreamCount})
+            深度媒体 ({totalMainstreamCount})
           </button>
           <button class="lw-tab" type="button" data-feed-tier="indie" aria-pressed="false">
-            独立博客 ({archiveIndieCount})
+            独立博客 ({totalIndieCount})
           </button>
         </div>
       </div>
 
       <div class="lw-filter-bar kw-bento-pills" role="toolbar" aria-label="按板块快速筛选">
-        <button class="lw-pill" type="button" data-feed-tab="all" aria-pressed="true">
-          全部 ({homepagePosts.length + archivePicks.length})
+        <button
+          class="lw-pill"
+          type="button"
+          data-feed-tab="all"
+          aria-pressed="true"
+          title={`默认展示往期 ${homepagePosts.length + archivePicks.length} 篇（不含上方主推 ${todayPreviewCount} 篇）；按板块/分数筛选或搜索将检索全库 ${homepagePosts.length + allPicks.length} 篇`}
+        >
+          全部往期 ({homepagePosts.length + archivePicks.length})
         </button>
         {
           homepagePosts.length > 0 && (
@@ -212,7 +276,7 @@ const writingPalette = getDomainPalette('writing');
         {
           DOMAINS.map((d) => (
             <button class="lw-pill" type="button" data-feed-tab={d.id} aria-pressed="false">
-              {d.zh} ({archiveDomainCounts.get(d.id) ?? 0})
+              {d.zh} ({allDomainPickCounts.get(d.id) ?? 0})
             </button>
           ))
         }
@@ -223,6 +287,8 @@ const writingPalette = getDomainPalette('writing');
         class="kw-bento-stream"
         data-archive-url="/data/archive.json"
         data-archive-total={String(archivePicks.length)}
+        data-library-total={String(allPicks.length)}
+        data-featured-count={String(todayPreviewCount)}
         data-archive-ssr={String(initialArchivePicks.length)}
         data-reference-date={latestIssue?.date || ''}
       >

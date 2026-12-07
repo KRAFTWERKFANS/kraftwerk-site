@@ -14,12 +14,14 @@ export const GET: APIRoute = () => {
   const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 
   const payload = {
-    schemaVersion: '8.2',
+    schemaVersion: '10.0',
     generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
     referenceDate,
+    totalLibrary: allPicks.length,
+    featuredCount: todayPicks.length,
     totalArchive: archivePicks.length,
     ssrCount: 12,
-    items: archivePicks.map((p) => ({
+    items: allPicks.map((p) => ({
       id: p.id,
       title: p.title,
       author: p.author,
@@ -43,6 +45,7 @@ export const GET: APIRoute = () => {
       satireScene: resolveSatireSceneId(p),
       artSvg: p.coverImage ? undefined : renderSatireArtSvg(p),
       isClassic: isClassicReread(p.publishedAt, referenceDate),
+      inTodayFeatured: todayUrlSet.has(p.url),
     })),
   };
 

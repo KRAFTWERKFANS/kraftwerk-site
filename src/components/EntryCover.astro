@@ -5,9 +5,30 @@ import dailyEdition from '../data/daily-edition.json';
 import { SITE } from '../lib/site';
 
 const pool = coversManifest.covers;
-const editionCover =
-  pool.find((c) => c.id === dailyEdition.cover?.id) || dailyEdition.cover || pool[0];
-const editionDate = dailyEdition.date;
+const beijingToday = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+
+function pickBuildCoverForDate(isoDate: string) {
+  const parts = isoDate.split('-');
+  const daySerial = Math.floor(
+    Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) / 86_400_000
+  );
+  const kinds = ['film', 'music', 'history'];
+  const targetKind = kinds[((daySerial % kinds.length) + kinds.length) % kinds.length];
+  const bucket = pool.filter((c) => c.kind === targetKind);
+  const list = bucket.length ? bucket : pool;
+  let hash = 2166136261;
+  for (let i = 0; i < isoDate.length; i += 1) {
+    hash ^= isoDate.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return list[(hash >>> 0) % list.length];
+}
+
+const useEditionCover = dailyEdition.date >= beijingToday;
+const editionDate = useEditionCover ? dailyEdition.date : beijingToday;
+const editionCover = useEditionCover
+  ? pool.find((c) => c.id === dailyEdition.cover?.id) || dailyEdition.cover || pool[0]
+  : pickBuildCoverForDate(beijingToday);
 ---
 
 <section
@@ -16,6 +37,8 @@ const editionDate = dailyEdition.date;
   role="dialog"
   aria-modal="true"
   aria-label={`${SITE.name} 今日 4K 艺术静态封面 (${editionDate})`}
+  data-site-name={SITE.name}
+  data-date={editionDate}
   data-edition-date={editionDate}
   data-edition-cover-id={editionCover.id}
   data-cover-pool-url="/data/covers.json"

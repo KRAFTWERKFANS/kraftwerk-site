@@ -16,7 +16,7 @@ const indieCount = allPicks.length - mainstreamCount;
 
 <BaseLayout
   title={`持续精选文库 Library — ${SITE.name}`}
-  description={`${SITE.name} 九大板块持续精选文库：主流深度媒体与独立博客全天候自动挖掘，严格高于 9.0/10。`}
+  description={`${SITE.name} 九大板块持续精选文库：主流深度媒体与独立博客全天候自动挖掘，仅收录加权总分严格高于 9.0/10。`}
   canonicalPath="/library/"
   showHistoryRail={true}
 >
@@ -26,7 +26,7 @@ const indieCount = allPicks.length - mainstreamCount;
         <h1 class="lw-section-title">
           <span>精选文库 · Library</span>
           <span class="lw-section-sub">
-            当前显示 <span id="library-visible-count" class="mono">{allPicks.length}</span> 篇 (&gt; 9.0/10)
+            当前显示 <span id="library-visible-count" class="mono">{allPicks.length}</span> 篇（加权总分 &gt; 9.0/10）
           </span>
         </h1>
         <a class="lw-section-more" href="/library/">文库主页 →</a>
@@ -64,7 +64,7 @@ const indieCount = allPicks.length - mainstreamCount;
 
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
-          <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · &gt; 9.0</span>
+          <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0</span>
           <span class="mono">悬停预览导读与 5 维评分图 · 点击直达阅读全文</span>
         </div>
 

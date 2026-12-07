@@ -42,7 +42,7 @@ const { issue } = Astro.props;
           <span>
             <span class="lw-curated-tag">{issue.date}</span>
             <span style="margin-left: 0.55rem;">
-              扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇 &gt;9.0
+              扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇（加权总分 &gt;9.0）
             </span>
           </span>
           <a class="lw-section-more" href="/about/#rubric">评分标准 →</a>

@@ -570,15 +570,25 @@ function verifyDistBuild() {
     );
   }
 
-  // V8 Homepage: Preload hero, Today's Edition + Archive Load More, 5D score bars, freshness badges, downvote btn, 0 sample posts on /
-  const hasV8Homepage =
+  // V10 Homepage: Daily rotating Hero preload, honest Beijing edition label, Today's full count + View All CTA,
+  // transparent archive count scope, 5D bars, freshness badges, downvote btn, 0 sample posts on /
+  const hasV10Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    indexHtml.includes('rel="preload" as="image" href="/covers/twin-peaks-fwwm-angel-1080.webp"') &&
+    /rel="preload" as="image" href="\/covers\/[^"]+\.webp"/.test(indexHtml) &&
+    indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
+    indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
     indexHtml.includes('id="today-edition"') &&
-    indexHtml.includes('Curated NO. 002') &&
-    indexHtml.includes('本期共约') &&
+    indexHtml.includes('id="kw-today-label"') &&
+    indexHtml.includes('Curated NO. 003') &&
+    indexHtml.includes('2026-12-07') &&
+    indexHtml.includes('本期共') &&
+    indexHtml.includes('id="kw-today-view-all"') &&
+    indexHtml.includes('href="/editions/2026-12-07/"') &&
+    indexHtml.includes('查看全部') &&
+    indexHtml.includes('id="frontpage-count-scope"') &&
+    indexHtml.includes('不含上方本期主推 8 篇 · 全库共 120 篇') &&
     indexHtml.includes('href="/editions/"') &&
     indexHtml.includes('id="kw-load-more-btn"') &&
     indexHtml.includes('data-feed-score="9.0-9.4"') &&
@@ -591,10 +601,55 @@ function verifyDistBuild() {
     !indexHtml.includes('notes-on-the-small-web-radar') &&
     indexHtml.includes('id="guestbook"') &&
     indexHtml.includes('id="kw-guestbook-form"');
-  if (hasV8Homepage) {
-    pass('V8 Homepage verified: Today’s Edition + Archive Load More, 5D bars, freshness badges, downvote btn, hero preload & 0 sample posts on /');
+  if (hasV10Homepage) {
+    pass('V10 Homepage verified: NO. 003 · 2026-12-07, View All CTA, transparent archive count scope, daily Hero/Vinyl dates & 0 sample posts');
   } else {
-    fail('V8 Homepage markup', 'Missing one or more V8 elements or sample articles leaked onto dist/index.html');
+    fail('V10 Homepage markup', 'Missing one or more V10 elements or sample articles leaked onto dist/index.html');
+  }
+
+  // V10 404.html presence & design consistency (prevents Cloudflare Pages silent 200 SPA fallback)
+  const notFoundPath = path.join(DIST, '404.html');
+  if (fs.existsSync(notFoundPath)) {
+    const nfHtml = fs.readFileSync(notFoundPath, 'utf8');
+    if (nfHtml.includes('HTTP 404') && nfHtml.includes('href="/"') && nfHtml.includes('href="/editions/"')) {
+      pass('V10 dist/404.html present & styled (true HTTP 404 enabled for Cloudflare Pages)');
+    } else {
+      fail('V10 dist/404.html content', 'Missing expected 404 heading or /editions/ navigation links');
+    }
+  } else {
+    fail('V10 dist/404.html presence', 'Missing dist/404.html — Cloudflare Pages would fall back to 200 SPA mode');
+  }
+
+  // V10 Site-wide wording audit: zero bare "仅收录 > 9.0" / "仅收录 >9.0" without "加权总分"
+  const bareScoreWordingLeaks = [];
+  for (const htmlFile of htmlFiles) {
+    const rel = path.relative(DIST, htmlFile).replace(/\\/g, '/');
+    const txt = fs.readFileSync(htmlFile, 'utf8');
+    if (/仅收录\s*(?:<[^>]+>)*\s*(?:>|&gt;)\s*9\.0/.test(txt)) {
+      bareScoreWordingLeaks.push(rel);
+    }
+  }
+  if (bareScoreWordingLeaks.length === 0) {
+    pass('V10 Wording audit verified: 0 bare "仅收录 >9.0" leaks across all built HTML pages (unified to "加权总分 >9.0")');
+  } else {
+    fail('V10 Wording audit', `Bare wording found in: ${bareScoreWordingLeaks.join(', ')}`);
+  }
+
+  // V10 Hero stills static JSON endpoint verification
+  const heroStillsJsonPath = path.join(DIST, 'data', 'hero-stills.json');
+  if (fs.existsSync(heroStillsJsonPath)) {
+    try {
+      const hs = JSON.parse(fs.readFileSync(heroStillsJsonPath, 'utf8'));
+      if (Array.isArray(hs) && hs.length >= 5 && hs.every((s) => s.image1080 && s.image4k && s.title && s.year)) {
+        pass('V10 /data/hero-stills.json daily Hero rotation pool verified', `${hs.length} local WebP archival stills`);
+      } else {
+        fail('V10 /data/hero-stills.json schema', `len=${Array.isArray(hs) ? hs.length : -1}`);
+      }
+    } catch (err) {
+      fail('V10 /data/hero-stills.json parse', String(err));
+    }
+  } else {
+    fail('V10 /data/hero-stills.json presence', 'Missing dist/data/hero-stills.json');
   }
 
   // V8.1 Homepage Payload Budget (<= 180 KB) + Shared SVG Sprite + /data/archive.json Sharding
@@ -667,16 +722,25 @@ function verifyDistBuild() {
       const uniqueArchiveSvgs = new Set(
         items.map((it) => String(it.artSvg || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
       );
+      const expectedTotalCount = validPickUrls.size;
       const expectedArchiveCount = validPickUrls.size - 8;
-      if (items.length === expectedArchiveCount && allUrlsValid && allBreakdownsValid && allSatireArtValid && uniqueArchiveSvgs.size === expectedArchiveCount) {
+      const archiveOnlyItems = items.filter((it) => !it.inTodayFeatured);
+      if (
+        items.length === expectedTotalCount &&
+        archiveOnlyItems.length === expectedArchiveCount &&
+        allUrlsValid &&
+        allBreakdownsValid &&
+        allSatireArtValid &&
+        uniqueArchiveSvgs.size === expectedTotalCount
+      ) {
         pass(
-          `V9 Static /data/archive.json sharding + ${expectedArchiveCount}/${expectedArchiveCount} unique satirical SVGs verified`,
-          `${items.length} archive picks, ${uniqueArchiveSvgs.size} unique SVGs, ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
+          `V10 Static /data/archive.json full-library index + ${expectedTotalCount}/${expectedTotalCount} unique satirical SVGs verified`,
+          `${items.length} total (${archiveOnlyItems.length} archive + 8 featured), ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
         );
       } else {
         fail(
-          'V9 /data/archive.json schema',
-          `count=${items.length} (expected ${expectedArchiveCount}), urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
+          'V10 /data/archive.json schema',
+          `count=${items.length} (expected ${expectedTotalCount}), archiveOnly=${archiveOnlyItems.length} (expected ${expectedArchiveCount}), urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
         );
       }
     } catch (err) {
@@ -708,9 +772,11 @@ function verifyDistBuild() {
     fail('dist/_headers presence', 'Missing public/_headers in built dist/');
   }
 
-  // V8 VINYL MOOD RYM/AOTY widget markup verification
+  // V10 VINYL MOOD RYM/AOTY widget markup + daily Beijing date verification
   const hasVinylMarkup =
     indexHtml.includes('VINYL MOOD') &&
+    indexHtml.includes('今日黑胶推荐') &&
+    indexHtml.includes('id="kw-vinyl-date"') &&
     indexHtml.includes('id="kw-vinyl-cover"') &&
     indexHtml.includes('id="kw-vinyl-rym"') &&
     indexHtml.includes('id="kw-vinyl-aoty"') &&
@@ -720,9 +786,9 @@ function verifyDistBuild() {
     indexHtml.includes('https://rateyourmusic.com/search?searchterm=') &&
     indexHtml.includes('换一张 ↻');
   if (hasVinylMarkup) {
-    pass('VINYL MOOD HTML verified: real cover img, RYM/AOTY badges, direct AOTY/RYM links & switch button');
+    pass('VINYL MOOD HTML verified: daily date badge, real cover img, RYM/AOTY badges, direct AOTY/RYM links & switch button');
   } else {
-    fail('VINYL MOOD HTML markup', 'Missing RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
+    fail('VINYL MOOD HTML markup', 'Missing date badge, RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
   }
 
   // Verify hidden backend feed endpoints + all 9 domain RSS 2.0 feeds + legacy emerging.xml compat
@@ -1219,20 +1285,27 @@ async function mapConcurrent(items, limit, fn) {
 }
 
 async function verifyLibraryPicks() {
-  console.log('\n[4/7] Curated Library Editions (NO. 001 + NO. 002) Live HTTP 200 & Rubric Verification');
+  console.log('\n[4/7] Curated Library Editions (NO. 001 + NO. 002 + NO. 003) Live HTTP 200 & Rubric Verification');
   const picksDir = path.join(ROOT, 'src', 'data', 'picks');
   const DATE_JSON_RE = /^\d{4}-\d{2}-\d{2}\.json$/;
   const files = fs.readdirSync(picksDir).filter((f) => DATE_JSON_RE.test(f)).sort();
-  assert.ok(files.length >= 2, 'At least two dated picks editions required (2026-12-05 + 2026-12-06)');
+  assert.ok(files.length >= 3, 'At least three dated picks editions required (2026-12-05 + 2026-12-06 + 2026-12-07)');
 
   // Verify latest-index.json
   const indexPath = path.join(picksDir, 'latest-index.json');
   if (fs.existsSync(indexPath)) {
     const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-    if (idx.latestDate === '2026-12-06' && idx.totalPicks >= 98 && Array.isArray(idx.historicalUrls) && idx.historicalUrls.length >= idx.totalPicks) {
+    if (
+      idx.latestDate === '2026-12-07' &&
+      idx.totalPicks >= 115 &&
+      Array.isArray(idx.editions) &&
+      idx.editions.includes('2026-12-07') &&
+      Array.isArray(idx.historicalUrls) &&
+      idx.historicalUrls.length >= idx.totalPicks
+    ) {
       pass('src/data/picks/latest-index.json valid single-fetch index', `latestDate=${idx.latestDate}, totalPicks=${idx.totalPicks}`);
     } else {
-      fail('latest-index.json schema', JSON.stringify({ latestDate: idx.latestDate, totalPicks: idx.totalPicks }));
+      fail('latest-index.json schema', JSON.stringify({ latestDate: idx.latestDate, totalPicks: idx.totalPicks, editions: idx.editions }));
     }
   } else {
     fail('latest-index.json missing');
@@ -1285,6 +1358,14 @@ async function verifyLibraryPicks() {
         pass(`Issue ${file} (NO. 002 V9): ${picks.length} unique articles (${zhCount} ZH + ${enCount} EN)`);
       } else {
         fail(`Issue ${file} NO. 002 V9 balance`, `count=${picks.length}, zh=${zhCount}, en=${enCount}, dupes=${dupes.length}`);
+      }
+    } else if (file === '2026-12-07.json') {
+      const coveredDomains = NINE_DOMAINS.filter((d) => (perDomain.get(d)?.total || 0) > 0).length;
+      const allHaveSatire = picks.every((p) => typeof p.satireScene === 'string' && p.satireScene.includes(':'));
+      if (picks.length >= 9 && dupes.length === 0 && coveredDomains >= 7 && allHaveSatire) {
+        pass(`Issue ${file} (NO. 003 V10): ${picks.length} unique articles covering ${coveredDomains}/9 domains with bespoke satireScene`);
+      } else {
+        fail(`Issue ${file} NO. 003 V10 balance`, `count=${picks.length}, coveredDomains=${coveredDomains}, allSatire=${allHaveSatire}, dupes=${dupes.length}`);
       }
     }
 
@@ -2611,10 +2692,10 @@ async function runUnitTests() {
   assert.equal(studioModData.curatorTelemetry.lastRun.ok, true);
 
   // 07:30 Beijing watchdog check
-  assert.equal(getBeijingIsoDate(Date.parse('2026-12-05T23:30:00Z')), '2026-12-06');
+  assert.equal(getBeijingIsoDate(Date.parse('2026-12-06T23:30:00Z')), '2026-12-07');
   const watchdogOk = await executeWatchdogCheck(
     { COMMUNITY_KV: v8Kv, SHARD_COUNT: '12' },
-    { nowMs: Date.parse('2026-12-05T23:30:00Z'), fetchImpl: async () => new Response('{}', { status: 200 }) }
+    { nowMs: Date.parse('2026-12-06T23:30:00Z'), fetchImpl: async () => new Response('{}', { status: 200 }) }
   );
   assert.equal(watchdogOk.ok, true);
   assert.equal(watchdogOk.reason, 'watchdog-fresh-ok');
@@ -3496,12 +3577,23 @@ async function verifyHeadlessBrowser() {
     // V8.1 Homepage Today's Edition (8 picks) + Sharded Archive (12 initial SSR -> on-demand /data/archive.json Load More 12->32) + Domain/Score/Search Filters + Dynamic Hover Radar
     const v8DomRes = await cdp.evaluate(`(async () => {
       const cinemaImg = document.querySelector('#kw-cinema-hero img');
+      const cinemaDate = (document.getElementById('kw-cinema-date')?.textContent || '').trim();
+      const vinylDate = (document.getElementById('kw-vinyl-date')?.textContent || '').trim();
+      const coverEl = document.getElementById('kw-entry-cover');
+      const coverAria = coverEl ? coverEl.getAttribute('aria-label') || '' : '';
+      const coverVisibleDate = (document.getElementById('kw-cover-date')?.textContent || '').trim();
+      const coverAriaSynced = Boolean(coverVisibleDate && coverAria.includes(coverVisibleDate));
+      const viewAllHref = document.getElementById('kw-today-view-all')?.getAttribute('href') || '';
+      const countScopeDefault = (document.getElementById('frontpage-count-scope')?.textContent || '').trim();
       const clockText = (document.getElementById('kw-live-clock')?.textContent || '').trim();
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const stickyCount = document.querySelectorAll('#kw-sticky-grid .kw-sticky-note').length;
       const gbForm = Boolean(document.getElementById('kw-guestbook-form'));
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
-      const todayDuration = Boolean(document.querySelector('.kw-today-duration')?.textContent?.includes('本期共约'));
+      const todayDuration = Boolean(
+        document.querySelector('.kw-today-duration')?.textContent?.includes('本期共') &&
+        document.querySelector('.kw-today-duration')?.textContent?.includes('分钟')
+      );
       const firstCardDimBars = document.querySelectorAll('#kw-today-stream .kw-bento-pick:first-child .kw-dim-item').length;
       const hasProfileTag = Boolean(document.querySelector('#kw-today-stream .kw-profile-tag'));
       const hasFreshBadge = Boolean(document.querySelector('.kw-fresh-badge'));
@@ -3581,6 +3673,12 @@ async function verifyHeadlessBrowser() {
       const restoredCount = Number(countEl?.textContent || '0');
       return {
         cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
+        cinemaDate,
+        vinylDate,
+        coverAriaSynced,
+        coverVisibleDate,
+        viewAllHref,
+        countScopeDefault,
         clockValid: /^\\d{2} : \\d{2} : \\d{2}$/.test(clockText),
         calTodayValid: /^\\d{1,2}$/.test(calToday),
         stickyCount,
@@ -3609,11 +3707,16 @@ async function verifyHeadlessBrowser() {
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
-    assert.equal(v8DomRes.cinemaLoaded, true, 'Embedded Twin Peaks 4K still must load');
+    assert.equal(v8DomRes.cinemaLoaded, true, 'Daily rotating Hero archival still must load');
+    assert.match(v8DomRes.cinemaDate, /^\d{4}-\d{2}-\d{2}$/, `Hero date badge must render YYYY-MM-DD, got "${v8DomRes.cinemaDate}"`);
+    assert.match(v8DomRes.vinylDate, /^\d{4}-\d{2}-\d{2}$/, `Vinyl date badge must render YYYY-MM-DD, got "${v8DomRes.vinylDate}"`);
+    assert.equal(v8DomRes.coverAriaSynced, true, `EntryCover aria-label must match visible date "${v8DomRes.coverVisibleDate}"`);
+    assert.equal(v8DomRes.viewAllHref, '/editions/2026-12-07/', `Today View All link must point to /editions/2026-12-07/, got "${v8DomRes.viewAllHref}"`);
+    assert.ok(v8DomRes.countScopeDefault.includes('不含上方本期主推 8 篇') && v8DomRes.countScopeDefault.includes('全库共 120 篇'), `Transparent count scope missing: "${v8DomRes.countScopeDefault}"`);
     assert.equal(v8DomRes.clockValid, true, 'Left sidebar live digital clock must render HH : MM : SS');
     assert.equal(v8DomRes.calTodayValid, true, 'Right rail monthly calendar must highlight today');
     assert.equal(v8DomRes.todayCards, 8, `Today’s Edition must show 8 curated picks, got ${v8DomRes.todayCards}`);
-    assert.equal(v8DomRes.todayDuration, true, 'Today’s Edition must show estimated reading time');
+    assert.equal(v8DomRes.todayDuration, true, 'Today’s Edition must show full edition count & reading time');
     assert.equal(v8DomRes.firstCardDimBars, 5, 'Every pick card must render all 5 dimension micro-bars');
     assert.equal(v8DomRes.hasProfileTag, true, 'Pick cards must render auto structural profile badge (.kw-profile-tag)');
     assert.equal(v8DomRes.hasFreshBadge, true, 'Freshness badge (新/经典重读) must render');
@@ -3621,12 +3724,12 @@ async function verifyHeadlessBrowser() {
     assert.equal(v8DomRes.hasScrollProgress, true, 'Top 2px reading progress bar must exist');
     assert.equal(v8DomRes.initialArchiveDomCount, 12, `Archive SSR must only emit 12 DOM cards initially, got ${v8DomRes.initialArchiveDomCount}`);
     assert.equal(v8DomRes.initialArchiveVisible, 12, `Archive must show 12 items initially, got ${v8DomRes.initialArchiveVisible}`);
-    assert.ok(v8DomRes.initialLoadMoreText.includes('83'), `Expected Load More to indicate 83 remaining, got "${v8DomRes.initialLoadMoreText}"`);
+    assert.ok(v8DomRes.initialLoadMoreText.includes('100'), `Expected Load More to indicate 100 remaining, got "${v8DomRes.initialLoadMoreText}"`);
     assert.equal(v8DomRes.afterLoadMoreVisible, 32, `Clicking Load More must fetch /data/archive.json and expand 12 -> 32, got ${v8DomRes.afterLoadMoreVisible}`);
     assert.equal(v8DomRes.dynamicHoverRadar, true, 'Hover 5D radar must work on dynamically loaded archive cards');
     assert.ok(v8DomRes.count95 > 0 && v8DomRes.count95 < v8DomRes.beforeCount && v8DomRes.all95Valid, '9.5+ score band filter must accurately filter');
     assert.ok(v8DomRes.count90 > 0 && v8DomRes.count90 < v8DomRes.beforeCount && v8DomRes.all90Valid, '9.0–9.4 score band filter must accurately filter');
-    assert.ok(v8DomRes.filmCount >= 10 && v8DomRes.allFilmValid, `Film domain filter must match >=10 archive picks, got ${v8DomRes.filmCount}`);
+    assert.ok(v8DomRes.filmCount >= 12 && v8DomRes.allFilmValid, `Film domain filter must match >=12 full-library picks, got ${v8DomRes.filmCount}`);
     assert.ok(v8DomRes.stickyCount >= 6, `Guestbook wall must show >=6 sticky notes, got ${v8DomRes.stickyCount}`);
     assert.equal(v8DomRes.gbForm, true, 'Guestbook composer form must exist');
     assert.ok(
@@ -3635,22 +3738,26 @@ async function verifyHeadlessBrowser() {
     );
     assert.ok(v8DomRes.overflowX <= 0, `Homepage horizontal overflow: ${v8DomRes.overflowX}px`);
     pass(
-      'Headless Chrome V8.1 Homepage verified: Today (8) + Sharded Archive (12->32 via /data/archive.json) + Dynamic Hover Radar + Domain/Score/Search + 0 overflow',
-      `today=8, archive=12->32, 9.5+=${v8DomRes.count95}, 9.0-9.4=${v8DomRes.count90}, film=${v8DomRes.filmCount}, search=${v8DomRes.beforeCount}->${v8DomRes.filteredCount}->${v8DomRes.restoredCount}`
+      'Headless Chrome V10 Homepage verified: Cover aria-label sync + Daily Hero/Vinyl dates + Today View All CTA + Transparent Count Scope + Sharded Archive + 0 overflow',
+      `today=8/17, archive=12->32, 9.5+=${v8DomRes.count95}, 9.0-9.4=${v8DomRes.count90}, film=${v8DomRes.filmCount}, heroDate=${v8DomRes.cinemaDate}, vinylDate=${v8DomRes.vinylDate}`
     );
 
-    // Check /editions/ and /editions/2026-12-06/ render cleanly with 0 overflow
+    // Check /editions/ and /editions/2026-12-07/ render cleanly with 0 overflow
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/editions/` });
     await new Promise((r) => setTimeout(r, 450));
     const editionsCheck = await cdp.evaluate(`({
       publishedLinks: document.querySelectorAll('.kw-edition-cal-cell.is-published').length,
       hasNo2: document.body.textContent.includes('NO. 002'),
+      hasNo3: document.body.textContent.includes('NO. 003'),
+      hasDec07: Boolean(document.querySelector('a[href="/editions/2026-12-07/"]')),
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
     })`);
-    assert.ok(editionsCheck.publishedLinks >= 2, 'Editions calendar must highlight >=2 published dates');
+    assert.ok(editionsCheck.publishedLinks >= 3, 'Editions calendar must highlight >=3 published dates');
     assert.equal(editionsCheck.hasNo2, true);
+    assert.equal(editionsCheck.hasNo3, true);
+    assert.equal(editionsCheck.hasDec07, true);
     assert.ok(editionsCheck.overflowX <= 0, `/editions/ horizontal overflow: ${editionsCheck.overflowX}px`);
-    pass('Headless Chrome /editions/ calendar & published date links verified with 0 overflow');
+    pass('Headless Chrome /editions/ calendar & NO. 003 (2026-12-07) published link verified with 0 overflow');
 
     // Hover personal writing card on /writing/
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/writing/` });

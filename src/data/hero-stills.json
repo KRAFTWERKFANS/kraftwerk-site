@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0",
+  "description": "kraftwerk.site Daily Rotating Homepage Hero Archival Film & Photography Stills (Beijing Asia/Shanghai calendar rotation, 100% locally hosted verified WebP).",
+  "stills": [
+    {
+      "id": "the-seventh-seal",
+      "title": "The Seventh Seal",
+      "titleZh": "第七封印",
+      "creator": "Ingmar Bergman",
+      "year": "1957",
+      "tag": "DAILY STILL · BERGMAN 1957",
+      "image960": "/covers/cover-02-seventh-seal-1080p.webp",
+      "image1080": "/covers/cover-02-seventh-seal-1080p.webp",
+      "image4k": "/covers/cover-02-seventh-seal-4k.webp",
+      "alt": "《第七封印》(1957) 真实黑白历史剧照，英格玛·伯格曼执导"
+    },
+    {
+      "id": "in-the-mood-for-love",
+      "title": "In the Mood for Love",
+      "titleZh": "花样年华",
+      "creator": "Wong Kar-wai",
+      "year": "2000",
+      "tag": "DAILY STILL · WONG KAR-WAI",
+      "image960": "/covers/cover-03-in-the-mood-for-love-1080p.webp",
+      "image1080": "/covers/cover-03-in-the-mood-for-love-1080p.webp",
+      "image4k": "/covers/cover-03-in-the-mood-for-love-4k.webp",
+      "alt": "《花样年华》(2000) 实拍电影剧照，王家卫执导，杜可风与李屏宾摄影"
+    },
+    {
+      "id": "twin-peaks-fwwm-angel",
+      "title": "Twin Peaks: Fire Walk with Me",
+      "titleZh": "双峰：与火同行",
+      "creator": "David Lynch",
+      "year": "1992",
+      "tag": "DAILY STILL · RED ROOM ANGEL",
+      "image960": "/covers/twin-peaks-fwwm-angel-960.webp",
+      "image1080": "/covers/twin-peaks-fwwm-angel-1080.webp",
+      "image4k": "/covers/twin-peaks-fwwm-angel-4k.webp",
+      "alt": "《双峰：与火同行》(1992) 结局红房间白衣天使静帧，大卫·林奇执导"
+    },
+    {
+      "id": "solvay-conference-1927",
+      "title": "Fifth Solvay Conference",
+      "titleZh": "第五届索尔维物理学会议",
+      "creator": "Benjamin Couprie · Brussels",
+      "year": "1927",
+      "tag": "DAILY ARCHIVE · SOLVAY 1927",
+      "image960": "/covers/cover-08-solvay-1927-1080p.webp",
+      "image1080": "/covers/cover-08-solvay-1927-1080p.webp",
+      "image4k": "/covers/cover-08-solvay-1927-4k.webp",
+      "alt": "1927 年布鲁塞尔第五届索尔维物理学会议历史合影"
+    },
+    {
+      "id": "paris-texas",
+      "title": "Paris, Texas",
+      "titleZh": "德州巴黎",
+      "creator": "Wim Wenders",
+      "year": "1984",
+      "tag": "DAILY STILL · WIM WENDERS",
+      "image960": "/covers/cover-01-paris-texas-1080p.webp",
+      "image1080": "/covers/cover-01-paris-texas-1080p.webp",
+      "image4k": "/covers/cover-01-paris-texas-4k.webp",
+      "alt": "《德州巴黎》(1984) 实拍电影宽幅剧照，维姆·文德斯执导，罗比·穆勒摄影"
+    },
+    {
+      "id": "berlin-wall-1989",
+      "title": "Berlin Wall, April 1989",
+      "titleZh": "柏林墙前夜",
+      "creator": "Historical Film Archive",
+      "year": "1989",
+      "tag": "DAILY ARCHIVE · BERLIN 1989",
+      "image960": "/covers/cover-09-berlin-wall-1989-1080p.webp",
+      "image1080": "/covers/cover-09-berlin-wall-1989-1080p.webp",
+      "image4k": "/covers/cover-09-berlin-wall-1989-4k.webp",
+      "alt": "1989 年 4 月柏林墙前夜实拍历史摄影"
+    },
+    {
+      "id": "apollo-11-earthrise",
+      "title": "Apollo 11 & Earthrise",
+      "titleZh": "阿波罗 11 号与地出",
+      "creator": "NASA Scientific Visualization Studio",
+      "year": "1969",
+      "tag": "DAILY ARCHIVE · APOLLO 1969",
+      "image960": "/covers/cover-11-apollo-earthrise-1080p.webp",
+      "image1080": "/covers/cover-11-apollo-earthrise-1080p.webp",
+      "image4k": "/covers/cover-11-apollo-earthrise-4k.webp",
+      "alt": "NASA 阿波罗 11 号指令舱与月球地平线上的蓝色地出原生 4K 影像"
+    }
+  ]
+}

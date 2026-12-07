@@ -660,6 +660,7 @@ export interface ContinuousDiscoveryReport {
   evaluatedCandidates: number;
   htmlFetchesUsed: number;
   llmApiCalls: number;
+  llmErrors: string[];
   pipelineSubrequests: number;
   merge: MergeUpgradeResult;
   issueJson: Record<string, unknown>;
@@ -820,6 +821,7 @@ export async function runContinuousDiscoveryPipeline(
     evaluatedCandidates: scoredCandidates.length,
     htmlFetchesUsed: htmlFetchCount,
     llmApiCalls: batchResult.apiCalls,
+    llmErrors: batchResult.errors,
     pipelineSubrequests: feedFetchesUsed + htmlFetchCount + batchResult.apiCalls,
     merge,
     issueJson,

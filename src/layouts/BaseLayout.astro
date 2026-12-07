@@ -274,12 +274,20 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               document.body.classList.add('kw-cover-lock');
             }
 
-            function getLocalIsoDate() {
-              var now = new Date();
-              var y = now.getFullYear();
-              var m = String(now.getMonth() + 1).padStart(2, '0');
-              var d = String(now.getDate()).padStart(2, '0');
-              return y + '-' + m + '-' + d;
+            function getBeijingIsoDate() {
+              return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+            }
+
+            function syncCoverAria(displayDate) {
+              if (!displayDate) return;
+              coverEl.setAttribute('data-date', displayDate);
+              coverEl.setAttribute('data-edition-date', displayDate);
+              var siteName = coverEl.getAttribute('data-site-name') || '智站-Be wise up';
+              coverEl.setAttribute('aria-label', siteName + ' 今日 4K 艺术静态封面 (' + displayDate + ')');
+              if (coverDateEl) {
+                coverDateEl.textContent = displayDate;
+                coverDateEl.setAttribute('datetime', displayDate);
+              }
             }
 
             function pickDeterministicCoverForDate(isoDate, pool) {
@@ -309,9 +317,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverBg) {
                 coverBg.src = c.image1080;
               }
-              if (coverDateEl && displayDate) {
-                coverDateEl.textContent = displayDate;
-                coverDateEl.setAttribute('datetime', displayDate);
+              if (displayDate) {
+                syncCoverAria(displayDate);
               }
               if (coverTag) coverTag.textContent = c.categoryTag;
               if (coverTitle) {
@@ -328,8 +335,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
             }
 
-            // Use daily-edition.json cover when built today; only lazy-fetch /data/covers.json if local calendar is strictly newer than editionDate
-            var todayIso = getLocalIsoDate();
+            // Use daily-edition.json cover when built today (Asia/Shanghai); only lazy-fetch /data/covers.json if Beijing calendar is strictly newer than editionDate
+            var todayIso = getBeijingIsoDate();
             if (editionDate && todayIso > editionDate && coverPoolUrl) {
               fetch(coverPoolUrl)
                 .then(function (r) { return r.ok ? r.json() : []; })
@@ -338,6 +345,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   if (fallbackCover) applyCoverData(fallbackCover, todayIso);
                 })
                 .catch(function () {});
+            } else if (editionDate) {
+              syncCoverAria(editionDate);
             }
 
             function dismissCover() {
@@ -394,6 +403,62 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
           }
 
+          // 3b. Honest Beijing Date Labels for Today's Edition + Daily Rotating Hero Still
+          var beijingTodayIso = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+          var beijingDaySerial = Math.floor(Date.parse(beijingTodayIso + 'T00:00:00Z') / 86400000);
+
+          var todaySectionEl = document.getElementById('today-edition');
+          var todayLabelEl = document.getElementById('kw-today-label');
+          if (todaySectionEl && todayLabelEl) {
+            var issueDateAttr = (todaySectionEl.getAttribute('data-edition-date') || '').slice(0, 10);
+            if (issueDateAttr) {
+              var edDay = Math.floor(Date.parse(issueDateAttr + 'T00:00:00Z') / 86400000);
+              var diffDays = beijingDaySerial - edDay;
+              if (diffDays === 0) todayLabelEl.textContent = '今日一期 · TODAY’S EDITION';
+              else if (diffDays === 1) todayLabelEl.textContent = '昨日一期 · YESTERDAY’S EDITION';
+              else todayLabelEl.textContent = '最新一期 · LATEST EDITION';
+            }
+          }
+
+          var heroFigureEl = document.getElementById('kw-cinema-hero');
+          if (heroFigureEl) {
+            var heroBuiltDate = heroFigureEl.getAttribute('data-hero-date') || '';
+            var heroPoolUrl = heroFigureEl.getAttribute('data-hero-pool-url') || '';
+            if (heroPoolUrl && heroBuiltDate && beijingTodayIso !== heroBuiltDate) {
+              fetch(heroPoolUrl)
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (stills) {
+                  if (!Array.isArray(stills) || !stills.length) return;
+                  var pickStill = stills[((beijingDaySerial % stills.length) + stills.length) % stills.length];
+                  if (!pickStill) return;
+                  var imgEl = document.getElementById('kw-cinema-img');
+                  var titleEl = document.getElementById('kw-cinema-title');
+                  var dateEl = document.getElementById('kw-cinema-date');
+                  var tagEl = document.getElementById('kw-cinema-tag');
+                  if (imgEl) {
+                    imgEl.src = pickStill.image1080;
+                    imgEl.srcset = (pickStill.image960 || pickStill.image1080) + ' 960w, ' + pickStill.image1080 + ' 1920w, ' + pickStill.image4k + ' 3840w';
+                    imgEl.alt = pickStill.alt || pickStill.title;
+                  }
+                  if (titleEl) {
+                    titleEl.textContent = '';
+                    var em = document.createElement('em');
+                    em.textContent = pickStill.title || '';
+                    titleEl.appendChild(em);
+                    titleEl.appendChild(document.createTextNode(' (' + (pickStill.year || '') + ') · ' + (pickStill.creator || '')));
+                  }
+                  if (dateEl) {
+                    dateEl.textContent = beijingTodayIso;
+                    dateEl.setAttribute('datetime', beijingTodayIso);
+                  }
+                  if (tagEl && pickStill.tag) tagEl.textContent = pickStill.tag;
+                  heroFigureEl.setAttribute('data-hero-date', beijingTodayIso);
+                  heroFigureEl.setAttribute('aria-label', '每日剧照 (' + beijingTodayIso + ')：' + (pickStill.title || '') + ' (' + (pickStill.year || '') + ')');
+                })
+                .catch(function () {});
+            }
+          }
+
           // Shared helpers for dynamic Archive card binding (downvote + hover preview)
           var bindDownvoteBtn = function () {};
           var bindPreviewTrigger = function () {};
@@ -426,8 +491,11 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var archiveUrl = bentoStreamEl ? bentoStreamEl.getAttribute('data-archive-url') || '' : '';
             var initialSsrCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-archive-ssr')) || 12);
             var initialArchiveTotal = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-archive-total')) || 0);
+            var libraryTotalCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-library-total')) || initialArchiveTotal);
+            var featuredTodayCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-featured-count')) || 0);
             var visibleLimit = initialSsrCount;
             var feedCountEl = document.getElementById('frontpage-visible-count');
+            var feedScopeEl = document.getElementById('frontpage-count-scope');
             var writingItems = Array.from(document.querySelectorAll('#kw-bento-stream [data-feed-kind="writing"]'));
             var cardCache = {};
             Array.from(document.querySelectorAll('#kw-bento-stream article[data-pick-id]')).forEach(function (el) {
@@ -563,7 +631,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 '<div class="kw-card-media" style="--domain-tint:' + dm.b + ';--domain-accent:' + dm.a + ';" aria-hidden="true">' +
                   mediaInner +
                   '<span class="kw-card-media-badge mono">' + dm.i + ' · ' + escHtml(dm.z) + '</span>' +
-                  '<span class="kw-card-score-pill mono" title="5 维加权总分（仅收录 > 9.0/10）">' + sc.toFixed(2) + '</span>' +
+                  '<span class="kw-card-score-pill mono" title="5 维加权总分（仅收录加权总分 > 9.0/10，单维允许 7.2–9.9 长短板分化）">' + sc.toFixed(2) + '</span>' +
                 '</div>' +
                 '<div class="kw-card-copy">' +
                   '<div class="kw-card-tags">' +
@@ -618,9 +686,24 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               return archivePromise;
             }
 
+            function syncScopeLabel(isDefaultState) {
+              if (!feedScopeEl) return;
+              var fullTotal = writingItems.length + libraryTotalCount;
+              if (isDefaultState) {
+                feedScopeEl.textContent = '（不含上方本期主推 ' + featuredTodayCount + ' 篇 · 全库共 ' + fullTotal + ' 篇）';
+              } else {
+                feedScopeEl.textContent = '（全库共 ' + fullTotal + ' 篇范围检索）';
+              }
+            }
+
             function renderMatchedArchive(items) {
               var q = activeSearchQuery.trim().toLowerCase();
               var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+              var isDefaultState =
+                activeFeedTab === 'all' &&
+                activeFeedTier === 'all' &&
+                activeFeedScore === 'all' &&
+                tokens.length === 0;
               var matchedNodes = [];
 
               writingItems.forEach(function (wEl) {
@@ -632,6 +715,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               });
 
               items.forEach(function (it) {
+                // In default unfiltered view, omit the featured cards already displayed in Today's Edition directly above;
+                // whenever user filters by domain/tier/score or searches, match across the ENTIRE library!
+                if (isDefaultState && it.inTodayFeatured) return;
                 var tabMatch = activeFeedTab === 'all' || it.domain === activeFeedTab;
                 var tierMatch = activeFeedTier === 'all' || (it.tier || 'indie') === activeFeedTier;
                 var scoreMatch = matchesScoreBand(Number(it.score || 0), activeFeedScore);
@@ -655,6 +741,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
               var remaining = Math.max(0, totalMatched - visibleLimit);
               if (feedCountEl) feedCountEl.textContent = String(totalMatched);
+              syncScopeLabel(isDefaultState);
               if (searchClearBtn) searchClearBtn.hidden = activeSearchQuery.length === 0;
               if (searchEmptyEl) searchEmptyEl.hidden = totalMatched > 0;
               if (loadMoreWrap) loadMoreWrap.hidden = remaining <= 0;
@@ -679,6 +766,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 var totalInit = writingItems.length + initialArchiveTotal;
                 var remInit = Math.max(0, totalInit - (writingItems.length + initialSsrCount));
                 if (feedCountEl) feedCountEl.textContent = String(totalInit);
+                syncScopeLabel(true);
                 if (searchClearBtn) searchClearBtn.hidden = true;
                 if (searchEmptyEl) searchEmptyEl.hidden = totalInit > 0;
                 if (loadMoreWrap) loadMoreWrap.hidden = remInit <= 0;
@@ -977,10 +1065,29 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }
             }
 
+            // Sync Vinyl Mood date & deterministic daily selection to current Beijing calendar date (Asia/Shanghai)
+            var vinylBuiltDate = vinylWidget.getAttribute('data-vinyl-date') || '';
+            var vinylDateEl = document.getElementById('kw-vinyl-date');
+            if (vinylDateEl) {
+              vinylDateEl.textContent = beijingTodayIso;
+              vinylDateEl.setAttribute('datetime', beijingTodayIso);
+            }
+            vinylWidget.setAttribute('data-vinyl-date', beijingTodayIso);
+            vinylWidget.setAttribute('aria-label', '今日黑胶推荐 (' + beijingTodayIso + ') · RYM & AOTY 高分小众专辑');
+            if (vinylBuiltDate && beijingTodayIso !== vinylBuiltDate) {
+              ensureVinylAlbums().then(function (list) {
+                if (!list || list.length === 0) return;
+                albumIdx = ((beijingDaySerial % list.length) + list.length) % list.length;
+                vinylWidget.setAttribute('data-album-index', String(albumIdx));
+                renderVinylAlbum(list[albumIdx], false);
+              });
+            }
+
             vinylNextBtn.addEventListener('click', function () {
               ensureVinylAlbums().then(function (list) {
                 if (!list || list.length === 0) return;
                 albumIdx = (albumIdx + 1) % list.length;
+                vinylWidget.setAttribute('data-album-index', String(albumIdx));
                 renderVinylAlbum(list[albumIdx], true);
                 preloadVinylCover(list, albumIdx + 1);
               });

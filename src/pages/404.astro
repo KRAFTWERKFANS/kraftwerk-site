@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAllPickIssues } from '../lib/picks';
+import { SITE } from '../lib/site';
+
+const latestIssue = getAllPickIssues()[0];
+---
+
+<BaseLayout
+  title={`404 · 页面未找到 — ${SITE.name}`}
+  description="请求的页面或刊期归档不存在。"
+  noindex={true}
+  showHistoryRail={false}
+>
+  <div class="lw-feed-column">
+    <article class="lw-article-paper kw-not-found-paper">
+      <header class="lw-article-header">
+        <div class="lw-article-meta mono">
+          <span>HTTP 404 · ARCHIVE ENTRY NOT FOUND</span>
+          <span>·</span>
+          <span>{SITE.domain}</span>
+        </div>
+        <h1 class="lw-article-title serif">这一页尚未归档，或链接已失效</h1>
+        <p class="lw-article-summary">
+          你访问的路径在当前静态档案库中不存在（例如尚未发行的未来刊期日期，或已迁移的旧地址）。本站不会静默跳转到首页，你可以直接从下方入口返回阅读。
+        </p>
+      </header>
+
+      <div class="kw-not-found-actions">
+        <a class="kw-today-all-link" href="/">返回首页 →</a>
+        <a class="kw-today-calendar-link" href="/editions/">翻看往期日历 →</a>
+        {
+          latestIssue && (
+            <a class="kw-today-calendar-link" href={`/editions/${latestIssue.date}/`}>
+              查看最新一期（{latestIssue.issueNumber} · {latestIssue.date}）→
+            </a>
+          )
+        }
+        <a class="kw-today-calendar-link" href="/library/">进入全部精选文库 →</a>
+      </div>
+
+      <div class="prose" style="margin-top: 1.4rem;">
+        <p class="secondary" style="font-size: 0.88rem;">
+          如果你想按关键词检索已收录文章，可以前往 <a href="/#kw-site-search">首页全站搜索</a> 或 <a href="/library/">精选文库筛选页</a>。
+        </p>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

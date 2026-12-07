@@ -36,7 +36,7 @@ export const GET: APIRoute = async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(`${SITE.name} — 持续精选文库 (>9.0)`)}</title>
+    <title>${escapeXml(`${SITE.name} — 持续精选文库 (加权总分 >9.0)`)}</title>
     <link>${SITE.url}/library/</link>
     <description>${escapeXml(`${SITE.name} 全网主流深度媒体与独立博客持续精选文库：仅提供中文导读、评分与原文直链，绝不搬运全文。`)}</description>
     <language>zh-CN</language>

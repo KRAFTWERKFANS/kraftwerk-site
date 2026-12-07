@@ -512,24 +512,37 @@ async function callLlmPrompt(
   }
 
   if (config.provider === 'gemini') {
-    const model = config.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey || '')}`;
+    const model = (config.model || 'gemini-2.5-flash').trim();
+    const apiKey = (config.apiKey || '').trim();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.1,
+      responseMimeType: 'application/json',
+      maxOutputTokens: Math.max(maxTokens, 4096),
+    };
+    if (/2\.5-flash/i.test(model)) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
+        generationConfig,
       }),
     });
-    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${await res.text()}`);
+    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      }>;
     };
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const nonThought = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text || '')
+      .join('');
+    return nonThought || parts[0]?.text || '';
   }
 
   if (config.provider === 'anthropic') {
@@ -609,10 +622,10 @@ export async function scoreArticlesBatch(
     calibrationSamples?: readonly DownvotedPickSample[];
     fetchImpl?: typeof fetch;
   }
-): Promise<{ scored: ScoredCandidate[]; apiCalls: number }> {
-  if (articles.length === 0) return { scored: [], apiCalls: 0 };
+): Promise<{ scored: ScoredCandidate[]; apiCalls: number; errors: string[] }> {
+  if (articles.length === 0) return { scored: [], apiCalls: 0, errors: [] };
 
-  if (config.provider === 'heuristic' || !config.apiKey) {
+  if (config.provider === 'heuristic' || !config.apiKey?.trim()) {
     const scored = articles.map((article) => {
       const { effectiveWords } = countContentUnits(article.text || '');
       const readingMinutes = Math.max(2, Math.round(effectiveWords / 220));
@@ -629,12 +642,13 @@ export async function scoreArticlesBatch(
         providerUsed: 'heuristic',
       };
     });
-    return { scored, apiCalls: 0 };
+    return { scored, apiCalls: 0, errors: [] };
   }
 
   const batchSize = Math.max(1, Math.min(BATCH_SCORE_SIZE, opts?.batchSize ?? BATCH_SCORE_SIZE));
   const fetchImpl = opts?.fetchImpl ?? fetch;
   const scored: ScoredCandidate[] = [];
+  const errors: string[] = [];
   let apiCalls = 0;
 
   for (let offset = 0; offset < articles.length; offset += batchSize) {
@@ -642,7 +656,7 @@ export async function scoreArticlesBatch(
     const prompt = buildBatchRubricPrompt(chunk, opts?.calibrationSamples);
     apiCalls += 1;
     try {
-      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 2600);
+      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 4096);
       const parsedItems = parseBatchJsonFromLlm(rawText);
       const byIndex = new Map<number, ParsedBatchItem>();
       parsedItems.forEach((item, pos) => {
@@ -670,10 +684,11 @@ export async function scoreArticlesBatch(
           providerUsed: `${config.provider}:${config.model || 'default'}:batch`,
         });
       }
-    } catch {
-      // Skip transient batch error without bursting subrequests
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`batch[${offset}]: ${msg.slice(0, 240)}`);
     }
   }
 
-  return { scored, apiCalls };
+  return { scored, apiCalls, errors };
 }

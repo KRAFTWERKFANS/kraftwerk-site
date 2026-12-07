@@ -115,6 +115,8 @@ export interface CuratorTelemetryRecord {
   shardCount: number;
   editionDate: string;
   error: string | null;
+  llmErrors?: string[];
+  githubStateLoaded?: boolean;
   alertSent?: boolean;
   alertAt?: string | null;
 }
@@ -351,6 +353,13 @@ export async function executeContinuousCuration(
       ? [...bundledLatestIndex.editions]
       : [bundledLatestIndex.latestDate || '2026-12-06'];
     let latestRecordedDate: string = bundledLatestIndex.latestDate || bundledDailyEdition.date || '2026-12-06';
+    let latestCoverDate: string =
+      (bundledLatestIndex as unknown as LatestPicksIndexFile).latestCoverDate ||
+      bundledDailyEdition.date ||
+      latestRecordedDate;
+    let latestEditionNumberRecorded: string =
+      bundledLatestIndex.latestEditionNumber || formatEditionNumber(existingEditions, latestRecordedDate);
+    let githubStateLoaded = false;
     let recentCoverIds: string[] = Array.isArray(bundledDailyEdition.recentCoverIds)
       ? [...bundledDailyEdition.recentCoverIds]
       : bundledDailyEdition.cover?.id
@@ -373,15 +382,18 @@ export async function executeContinuousCuration(
         fallbackPicks: bundledPicks,
         fetchImpl: tracker.fetch,
       });
+      if (libraryState.filesLoaded > 0) githubStateLoaded = true;
       if (libraryState.picks.length > 0) existingPicks = libraryState.picks;
       if (libraryState.historicalUrls.size > 0) historicalUrls = libraryState.historicalUrls;
       if (libraryState.editions.length > 0) existingEditions = libraryState.editions;
       if (libraryState.latestDate) latestRecordedDate = libraryState.latestDate;
+      if (libraryState.latestCoverDate) latestCoverDate = libraryState.latestCoverDate;
+      if (libraryState.latestEditionNumber) latestEditionNumberRecorded = libraryState.latestEditionNumber;
       if (libraryState.recentCoverIds?.length) recentCoverIds = libraryState.recentCoverIds;
       if (libraryState.lastCoverKind) lastCoverKind = libraryState.lastCoverKind as CoverKind;
 
       // Only load vinyl catalog on even shards when vinyl discovery actually runs
-      if (isEvenShard && !dryRun && tracker.getRemaining() > 14) {
+      if (isEvenShard && !dryRun && tracker.getRemaining() > 16) {
         const remoteVinyl = await fetchRepoJsonFile<VinylCatalogFile>({
           repo: env.GITHUB_REPO,
           branch: baseBranch,
@@ -393,8 +405,8 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Reserve at least 8 subrequests for GitHub commit + deploy hook so discovery never overflows
-    const discoveryCap = Math.max(10, maxSubrequests - 8);
+    // Reserve at least 10 subrequests for GitHub commit + deploy hook so discovery never overflows
+    const discoveryCap = Math.max(12, maxSubrequests - 10);
     const discoveryFetch = createBudgetedFetch(tracker.fetch, Math.max(1, discoveryCap - tracker.getUsed()));
 
     // Stage 2: Rolling shard scan (12 shards), max 4 HTML fetches, batch Gemini scoring (<= 2 calls)
@@ -455,7 +467,7 @@ export async function executeContinuousCuration(
     }
 
     // Stage 3: Daily unique 4K cover rotation when crossing into a new Beijing calendar date
-    const coverNeedsRotation = Boolean(opts?.forceCoverRotation) || latestRecordedDate !== editionDate;
+    const coverNeedsRotation = Boolean(opts?.forceCoverRotation) || latestCoverDate !== editionDate;
     let updatedEdition: DailyEditionData | undefined;
     const nextEditionNumber = formatEditionNumber(existingEditions, editionDate);
 
@@ -499,6 +511,8 @@ export async function executeContinuousCuration(
       shardCount: discovery.shardCount,
       editionDate,
       error: null,
+      ...(discovery.llmErrors.length ? { llmErrors: discovery.llmErrors } : {}),
+      githubStateLoaded,
     };
 
     if (dryRun) {
@@ -581,9 +595,10 @@ export async function executeContinuousCuration(
     );
 
     const nextIndex: LatestPicksIndexFile = {
-      schemaVersion: '8.0',
-      latestDate: discovery.merge.changed || coverNeedsRotation ? editionDate : latestRecordedDate,
-      latestEditionNumber: nextEditionNumber,
+      schemaVersion: '9.0',
+      latestDate: discovery.merge.changed ? editionDate : latestRecordedDate,
+      latestCoverDate: coverNeedsRotation ? editionDate : latestCoverDate,
+      latestEditionNumber: discovery.merge.changed ? nextEditionNumber : latestEditionNumberRecorded,
       updatedAt: new Date(nowMs).toISOString(),
       editions: updatedEditions,
       totalPicks: discovery.merge.mergedPicks.length,
@@ -668,6 +683,7 @@ export async function executeContinuousCuration(
       replacedCount: discovery?.merge.replaced.length ?? 0,
       subrequestsUsed: tracker.getUsed(),
       error: errMsg.slice(0, 500),
+      ...(discovery?.llmErrors?.length ? { llmErrors: discovery.llmErrors } : {}),
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
     throw err;
@@ -701,7 +717,10 @@ export async function executeWatchdogCheck(
     if (idx?.latestDate === editionDate && Array.isArray(idx.editions) && idx.editions.includes(editionDate)) {
       alreadyFresh = true;
     }
-  } else if (bundledDailyEdition.date === editionDate) {
+  } else if (
+    bundledDailyEdition.date === editionDate ||
+    (Array.isArray(bundledLatestIndex.editions) && bundledLatestIndex.editions.includes(editionDate))
+  ) {
     alreadyFresh = true;
   }
 

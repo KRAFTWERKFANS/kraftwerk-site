@@ -6,7 +6,7 @@ export const SITE = {
   url: 'https://kraftwerk.site',
   title: '智站-Be wise up',
   description:
-    '安静、克制、高信息密度的个人独立写作站与九大板块持续精选文库：横跨主流深度媒体与独立博客，全天候自动挖掘，仅收录 >9.0/10 一手洞察。',
+    '安静、克制、高信息密度的个人独立写作站与九大板块持续精选文库：横跨主流深度媒体与独立博客，全天候自动挖掘，仅收录加权总分 >9.0/10 一手洞察。',
   author: '智站-Be wise up',
   language: 'zh-CN',
   picksThreshold: 9.0,

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../lib/site';
+import seedData from '../../data/seed-sources.json';
 ---
 
 <BaseLayout
@@ -81,7 +82,7 @@ import { SITE } from '../lib/site';
         <h2>3. 工程栈与全时段持续精选</h2>
         <ul>
           <li><strong>静态预渲染</strong>：Astro 5 纯静态输出，全部公开页零前端框架依赖、零外部 JS 包，保持极低 HTML 体积与瞬时首屏。</li>
-          <li><strong>全时段持续挖掘流水线</strong>：由 Cloudflare Workers 每 2 小时全天候滚动分片巡检 116 个主流深度媒体与独立博客信源库，执行跨轮 URL 去重、反内容农场过滤与 5 维 Rubric 评分；仅当发现严格 <code>&gt; 9.0/10</code> 且优于对应板块当前门槛的新文章时才自动追加并优胜劣汰直推上线，无更佳文章时静默结束、零无效提交。</li>
+          <li><strong>全时段持续挖掘流水线</strong>：由 Cloudflare Workers 每 2 小时全天候滚动分片巡检 {seedData.totalSources} 个主流深度媒体与独立博客信源库，执行跨轮 URL 去重、反内容农场过滤与 5 维 Rubric 评分；仅当发现加权总分严格 <code>&gt; 9.0/10</code> 且优于对应板块当前门槛的新文章时才自动追加并优胜劣汰直推上线，无更佳文章时静默结束、零无效提交。</li>
         </ul>
       </div>
     </article>

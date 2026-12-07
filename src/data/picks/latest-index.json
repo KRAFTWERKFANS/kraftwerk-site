@@ -1,18 +1,22 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-06",
-  "latestEditionNumber": "NO. 002",
-  "updatedAt": "2026-12-06T11:57:50.933Z",
+  "latestDate": "2026-12-07",
+  "latestCoverDate": "2026-12-07",
+  "latestEditionNumber": "NO. 003",
+  "updatedAt": "2026-12-07T10:41:38.992Z",
   "editions": [
+    "2026-12-07",
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 103,
+  "totalPicks": 120,
   "recentCoverIds": [
+    "berlin-wall-1989",
+    "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox/",
     "https://plato.stanford.edu/entries/epistemology-naturalized",
@@ -116,7 +120,24 @@
     "https://www.thediff.co/archive/jane-street/",
     "https://therestisnoise.com/liner-notes-to-what-belongs-to-you/",
     "https://www.bmpi.dev/money/myinvestpilot/2026_review/",
-    "https://blog.codingnow.com/2026/10/qwerty.html"
+    "https://blog.codingnow.com/2026/10/qwerty.html",
+    "https://www.henrikkarlsson.xyz/p/boredom",
+    "https://www.propublica.org/article/sexual-violence-military-reforms-pete-hegseth",
+    "https://www.quantamagazine.org/novel-experiments-expand-the-hunt-for-ultralight-dark-matter-20261125/",
+    "https://www.laphamsquarterly.org/roundtable/none-were-faster",
+    "https://www.worksinprogress.news/p/the-invention-of-the-supermarket",
+    "https://plato.stanford.edu/entries/art-ethical-value/",
+    "https://plato.stanford.edu/entries/schutz/",
+    "https://3quarksdaily.com/3quarksdaily/2026/12/hallucinations-vs-confabulations-in-ai.html",
+    "https://www.technologyreview.com/2026/12/04/1150807/air-breathing-electric-propulsion-race-for-very-low-earth-orbit/",
+    "https://nautil.us/20-years-ago-nasa-announced-strong-evidence-of-water-on-mars-1287391/",
+    "https://spectrum.ieee.org/robot-sounds",
+    "https://cinephilia.net/92793/",
+    "https://www.themarginalian.org/2026/12/01/traversal-blue/",
+    "https://crookedtimber.org/2026/12/06/naomi-klein-and-astra-taylor-on-end-times-fascism/",
+    "https://blog.apaonline.org/2026/11/30/what-is-stupidity/",
+    "https://neurosciencenews.com/brain-circuit-threat-escape-ptsd-32458/",
+    "https://www.nakedcapitalism.com/2026/12/profit-seeking-e-book-companies-are-squeezing-public-libraries-with-rising-rates.html"
   ],
   "picks": [
     {
@@ -385,6 +406,29 @@
       "readingMinutes": 17
     },
     {
+      "id": "2026-12-07-01-henrikkarlsson-xyz",
+      "title": "Bliss—a-second-by-second joy and gratitude at the gift of being alive, conscious—lies on the other side of crushing, crushing boredom",
+      "author": "Henrik Karlsson",
+      "sourceName": "Escaping Flatland",
+      "tier": "indie",
+      "url": "https://www.henrikkarlsson.xyz/p/boredom",
+      "publishedAt": "2026-12-06",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.7,
+        "evidence": 9.2,
+        "precision": 9.8,
+        "interdisciplinary": 9.4,
+        "longevity": 9.5
+      },
+      "curatorNote": "Henrik Karlsson 从大卫·福斯特·华莱士《苍白之王》的创作笔记切入，以近四千字解剖“极度无聊”背后究竟藏着怎样的意识结构：当注意力不再被碎片刺激劫持，穿透枯燥表层后，主体经验如何重新显现为纯粹的在场与觉察。",
+      "excerpt": "Bliss—a-second-by-second joy and gratitude at the gift of being alive, conscious—lies on the other side of crushing, crushing boredom.",
+      "readingMinutes": 18,
+      "satireScene": "philosopher:hourglass:clouds",
+      "sourceDomain": "henrikkarlsson.xyz",
+      "score": 9.52
+    },
+    {
       "id": "2026-12-05-12-cinephiliabeyond-org",
       "title": "‘Network’: Sidney Lumet and Paddy Chayefsky’s Gruesome Prophecy Turned Reality—Revisiting a Masterpiece on Its 50th Anniversary",
       "author": "cinephiliabeyond",
@@ -429,6 +473,29 @@
       "readingMinutes": 18
     },
     {
+      "id": "2026-12-07-03-propublica-org",
+      "title": "“We’ve Gone Backward”: How Pete Hegseth Is Unraveling Efforts to Prevent Military Sexual Assault",
+      "author": "Raquel Rutledge, Patricia Callahan & Doris Burke",
+      "sourceName": "ProPublica",
+      "tier": "mainstream",
+      "url": "https://www.propublica.org/article/sexual-violence-military-reforms-pete-hegseth",
+      "publishedAt": "2026-12-07",
+      "domain": "politics",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.8,
+        "precision": 9.5,
+        "interdisciplinary": 8.9,
+        "longevity": 9.8
+      },
+      "curatorNote": "ProPublica 深度调查团队历时追踪的近七千字一手报道，凭内部备忘录、国会听证档案与现役及退役军官访谈，系统记录美国国防部近年建立的军中性侵预防与独立申诉机制正如何被逐层拆解，展现扎实的数据与制度调查力。",
+      "excerpt": "Through internal memos and interviews across military branches, ProPublica documents how hard-won reforms designed to prevent military sexual assault are being dismantled.",
+      "readingMinutes": 31,
+      "satireScene": "bureaucrat:scales:rain",
+      "sourceDomain": "propublica.org",
+      "score": 9.46
+    },
+    {
       "id": "2026-12-05-38-quantamagazine-org",
       "title": "‘They Should Be Dead’: How Snow Insects Survive Freezing Temps",
       "author": "Rohini Subrahmanyam",
@@ -471,6 +538,29 @@
       "curatorNote": "ProPublica 招牌级深度调查报道，以一手入学合同条款与州教育补贴法案为证，揭示拿取公共财政券的私立学校如何凭借单方“免责退学权”规避正当程序与反歧视监督，直击公共资金与私法契约的制度灰色地带。",
       "excerpt": "Publicly funded private-school vouchers collide with unilateral enrollment contracts, exposing a growing governance gap where taxpayer dollars operate beyond due-process accountability.",
       "readingMinutes": 22
+    },
+    {
+      "id": "2026-12-07-06-laphamsquarterly-org",
+      "title": "None Were Faster",
+      "author": "Lapham’s Quarterly",
+      "sourceName": "Lapham’s Quarterly",
+      "tier": "mainstream",
+      "url": "https://www.laphamsquarterly.org/roundtable/none-were-faster",
+      "publishedAt": "2026-12-07",
+      "domain": "history",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.6,
+        "precision": 9.7,
+        "interdisciplinary": 9.1,
+        "longevity": 9.4
+      },
+      "curatorNote": "《Lapham’s Quarterly》历史专栏以 1850 年代淘金热期间涌入旧金山湾的加州飞剪船（Clipper Ships）为主角，透过航海日志、造船图纸与电报山信号史，书写人类帆船时代将速度美学推至极限却又转瞬谢幕的海洋史诗。",
+      "excerpt": "They began to arrive in the spring of 1850: the biggest, fastest, most beautiful vessels ever to sail the oceans, built with knife-sharp bows to clip weeks off the voyage to San Francisco.",
+      "readingMinutes": 12,
+      "satireScene": "historian:boat:stars",
+      "sourceDomain": "laphamsquarterly.org",
+      "score": 9.41
     },
     {
       "id": "2026-12-05-55-themarginalian-org",
@@ -761,6 +851,52 @@
       "curatorNote": "一篇极为罕见的一手生物工程长文：作者以囊性纤维化患者兼科研者的双重身份，讲述从古老的“咸汗诅咒”民间谚语到现代离子通道小分子与基因编辑疗法的突破历程，科学精准与生命张力兼具。",
       "excerpt": "An old European folk saying warned that a child whose brow tasted salty was doomed—tracing the arc from medieval mystery to molecular CFTR modulators and gene-editing frontiers.",
       "readingMinutes": 19
+    },
+    {
+      "id": "2026-12-07-04-quantamagazine-org",
+      "title": "Novel Experiments Expand the Hunt for ‘Ultralight’ Dark Matter",
+      "author": "Jay Bennett",
+      "sourceName": "Quanta Magazine",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/novel-experiments-expand-the-hunt-for-ultralight-dark-matter-20261125/",
+      "publishedAt": "2026-11-25",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.8,
+        "precision": 9.5,
+        "interdisciplinary": 8.4,
+        "longevity": 9.4
+      },
+      "curatorNote": "当传统大质量弱相互作用粒子（WIMP）探测屡屡落空，《Quanta》系统梳理全球物理实验室正转向“超轻暗物质”与轴子波动的新一代精密桌面实验——从超导谐振腔到原子钟干涉阵列，清晰勾勒暗物质搜寻范式的转向。",
+      "excerpt": "Scientists are inventing new ways to search for the missing mass of the universe, turning from heavy WIMPs toward tabletop quantum experiments tuned for ultralight dark matter waves.",
+      "readingMinutes": 10,
+      "satireScene": "scientist:telescope:orbit",
+      "sourceDomain": "quantamagazine.org",
+      "score": 9.32
+    },
+    {
+      "id": "2026-12-07-09-plato-stanford-edu",
+      "title": "Alfred Schutz",
+      "author": "Michael Barber",
+      "sourceName": "Stanford Encyclopedia of Philosophy",
+      "tier": "mainstream",
+      "url": "https://plato.stanford.edu/entries/schutz/",
+      "publishedAt": "2026-11-28",
+      "domain": "consciousness",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.9,
+        "precision": 9.6,
+        "interdisciplinary": 7.8,
+        "longevity": 9.2
+      },
+      "curatorNote": "斯坦福哲学百科全书最新大幅修订词条，系统重述现象学思想家阿尔弗雷德·舒茨如何把胡塞尔的意识现象学与韦伯的社会行动理论打通，追问“生活世界”中的主体间性、时间流与日常常识究竟如何构成人类意识的底层结构。",
+      "excerpt": "Alfred Schutz bridged Husserlian phenomenology and Weberian sociology to investigate how intersubjectivity, typification, and everyday consciousness constitute the shared lifeworld.",
+      "readingMinutes": 35,
+      "satireScene": "philosopher:mirror:stairs",
+      "sourceDomain": "plato.stanford.edu",
+      "score": 9.32
     },
     {
       "id": "2026-12-06-13-stratechery-com",
@@ -1142,6 +1278,52 @@
       "readingMinutes": 10
     },
     {
+      "id": "2026-12-07-02-nautil-us",
+      "title": "20 Years Ago, NASA Announced Strong Evidence of Water on Mars",
+      "author": "David Nield",
+      "sourceName": "Nautilus",
+      "tier": "mainstream",
+      "url": "https://nautil.us/20-years-ago-nasa-announced-strong-evidence-of-water-on-mars-1287391/",
+      "publishedAt": "2026-12-06",
+      "domain": "science",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.4,
+        "precision": 9.3,
+        "interdisciplinary": 9.2,
+        "longevity": 9.5
+      },
+      "curatorNote": "回望 2006 年 NASA 凭火星全球探勘者号（Mars Global Surveyor）撞击坑沟壑影像宣布火星晚近液态水证据的二十周年节点，梳理这一突破如何重塑行星地质学、天体生物学与火星宜居性探测路线图。",
+      "excerpt": "Twenty years ago, Mars Global Surveyor images revealed bright new deposits running down southern crater gullies, permanently transforming how planetary scientists search for water on Mars.",
+      "readingMinutes": 6,
+      "satireScene": "scientist:telescope:rain",
+      "sourceDomain": "nautil.us",
+      "score": 9.29
+    },
+    {
+      "id": "2026-12-07-08-plato-stanford-edu",
+      "title": "Art and Ethical Value",
+      "author": "A. W. Eaton & Nils-Hennes Stear",
+      "sourceName": "Stanford Encyclopedia of Philosophy",
+      "tier": "mainstream",
+      "url": "https://plato.stanford.edu/entries/art-ethical-value/",
+      "publishedAt": "2026-12-06",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.9,
+        "precision": 9.6,
+        "interdisciplinary": 7.9,
+        "longevity": 8.9
+      },
+      "curatorNote": "斯坦福哲学百科全书最新上线的美学重磅词条，从杜波依斯 1926 年经典演讲出发，严谨梳理自治论、道德主义与温和伦理主义百年争论：一件艺术作品的道德缺陷究竟会折损其审美价值，还是二者处于彼此独立的评价维度？",
+      "excerpt": "In a 1926 lecture on art, W.E.B. DuBois asked what beauty has to do with justice—a question at the heart of modern debates over whether ethical flaws diminish aesthetic value.",
+      "readingMinutes": 35,
+      "satireScene": "philosopher:scales:curtain",
+      "sourceDomain": "plato.stanford.edu",
+      "score": 9.29
+    },
+    {
       "id": "2026-12-05-37-oneusefulthing-org",
       "title": "The Organizational AI Gap",
       "author": "Ethan Mollick",
@@ -1184,6 +1366,29 @@
       "curatorNote": "Henrik Karlsson 以极简而锋利的笔触提炼出解决复杂创作与人生僵局的四个元问题——从“为什么感觉不对劲”到精准辨认隐藏约束，把抽象的系统思维落实成了可每日调用的心智脚手架。",
       "excerpt": "Most complex creative stalls dissolve once subjected to four deceptively plain diagnostic questions—starting with taking subtle emotional friction seriously as structural data.",
       "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-07-05-spectrum-ieee-org",
+      "title": "The Ups and Downs of Robot Sounds",
+      "author": "Naomi Fitter",
+      "sourceName": "IEEE Spectrum",
+      "tier": "mainstream",
+      "url": "https://spectrum.ieee.org/robot-sounds",
+      "publishedAt": "2026-12-05",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.2,
+        "precision": 9.1,
+        "interdisciplinary": 9.4,
+        "longevity": 9.5
+      },
+      "curatorNote": "俄勒冈州立大学人机交互实验室负责人 Naomi Fitter 亲撰，拆解非语言声音设计在实体机器人交互中的工程学价值：为何类似 R2-D2 与瓦力的功能音、变形音与情绪旋律往往比拟人语音更能建立信任并降低恐怖谷效应。",
+      "excerpt": "Instead of speech, beloved robots rely on functional, transformative, and emotional sounds—and robotics labs are discovering why non-verbal audio improves real-world human-robot interaction.",
+      "readingMinutes": 5,
+      "satireScene": "robot:megaphone:spotlight",
+      "sourceDomain": "spectrum.ieee.org",
+      "score": 9.28
     },
     {
       "id": "2026-12-05-59-theintrinsicperspective-com",
@@ -1252,6 +1457,53 @@
       "readingMinutes": 9
     },
     {
+      "id": "2026-12-07-12-cinephilia-net",
+      "title": "山崎贵谈《哥斯拉-0.0》：近处是真废墟，远处是微缩模型，地平线交给CG",
+      "author": "Kambole Campbell",
+      "sourceName": "Cinephilia 迷影",
+      "tier": "indie",
+      "lang": "zh",
+      "url": "https://cinephilia.net/92793/",
+      "publishedAt": "2026-12-07",
+      "domain": "film",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 9.7
+      },
+      "curatorNote": "迷影译介《哥斯拉-1.0》与新作导演兼视效总监山崎贵的深度工艺访谈，细谈他如何在仅一千多万美元预算下，把日本特摄传统中的实景废墟、木偶皮套与微缩模型触感编织进现代数字合成流程，回应好莱坞纯 CG 视觉疲劳。",
+      "excerpt": "这位导演兼视觉效果总监，在20世纪中叶的微缩模型与当代电脑特效之间找到了一条延续至今的脉络：近处是真废墟，远处是微缩模型，地平线交给CG。",
+      "readingMinutes": 8,
+      "satireScene": "director:blueprint:spotlight",
+      "sourceDomain": "cinephilia.net",
+      "score": 9.27
+    },
+    {
+      "id": "2026-12-07-13-themarginalian-org",
+      "title": "How Blue Is Blue: The Color of Wonder and the Chemical Code of Creation",
+      "author": "Maria Popova",
+      "sourceName": "The Marginalian",
+      "tier": "indie",
+      "url": "https://www.themarginalian.org/2026/12/01/traversal-blue/",
+      "publishedAt": "2026-12-01",
+      "domain": "art-music",
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 8.8,
+        "precision": 9.7,
+        "interdisciplinary": 9.5,
+        "longevity": 9.2
+      },
+      "curatorNote": "Maria Popova 以极富文学质地的散文穿过光学、矿物颜料史与艺术凝视：物体呈现的蓝色其实是它拒绝吸收而抛回宇宙的那段光谱——从青金石到行星大气，一场将化学密码与审美惊奇编织在一起的短章佳作。",
+      "excerpt": "We look at a thing—a bird, a ball, a planet—and perceive it to be a certain color. But what we are really seeing is the portion of the spectrum it shirks and flings back into our eyes.",
+      "readingMinutes": 5,
+      "satireScene": "musician:telescope:stars",
+      "sourceDomain": "themarginalian.org",
+      "score": 9.27
+    },
+    {
       "id": "2026-12-05-04-craigmod-com",
       "title": "[RIDGELINE] SHŌWA COLOSSUS — A Jazz Kissa Pop-up",
       "author": "Craig Mod",
@@ -1294,6 +1546,29 @@
       "curatorNote": "深度细读哈尔·阿什比（Hal Ashby）1975 年经典《洗发水》（Shampoo），将理发师乔治被琐碎情事吞噬的中年困境置于 1968 年美国政治幻灭的夜色里，写出了新好莱坞喜剧表层下罕见的苍凉质感。",
       "excerpt": "In Hal Ashby’s Shampoo, personal drift collides with 1968 election-night disillusionment, turning a bedroom farce into an unexpectedly melancholy autopsy of American desire.",
       "readingMinutes": 14
+    },
+    {
+      "id": "2026-12-07-14-crookedtimber-org",
+      "title": "Naomi Klein and Astra Taylor on End Times Fascism",
+      "author": "Ingrid Robeyns",
+      "sourceName": "Crooked Timber",
+      "tier": "indie",
+      "url": "https://crookedtimber.org/2026/12/06/naomi-klein-and-astra-taylor-on-end-times-fascism/",
+      "publishedAt": "2026-12-06",
+      "domain": "politics",
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.5,
+        "interdisciplinary": 8.6,
+        "longevity": 9.6
+      },
+      "curatorNote": "政治哲学家 Ingrid Robeyns 在 Crooked Timber 深度剖析娜奥米·克莱因与阿斯特拉·泰勒新作《末世法西斯主义》：揭示科技加速派、宗教末世论者与地堡求生派如何结成脱离公共共同体的危险同盟，以及民主制度该如何重塑公共归属感。",
+      "excerpt": "Klein and Taylor trace the surprising alliance between tech-fascists, religious end-timers, and billionaire bunker preppers—tribes no longer committed to shared civic communities.",
+      "readingMinutes": 17,
+      "satireScene": "bureaucrat:pedestal:curtain",
+      "sourceDomain": "crookedtimber.org",
+      "score": 9.26
     },
     {
       "id": "2026-12-06-07-ruanyifeng-com",
@@ -1428,6 +1703,52 @@
       "readingMinutes": 12
     },
     {
+      "id": "2026-12-07-07-worksinprogress-news",
+      "title": "The invention of the supermarket",
+      "author": "Virginia Postrel",
+      "sourceName": "Works in Progress",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/the-invention-of-the-supermarket",
+      "publishedAt": "2026-12-01",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.6,
+        "interdisciplinary": 8.8,
+        "longevity": 8.6
+      },
+      "curatorNote": "文化与经济史作家 Virginia Postrel 在《Works in Progress》重访现代超市的商业模式革命：为什么早期“冷冰冰、无人寒暄”的自助货架恰恰成了颠覆传统杂货店的关键制度创新，将规模周转、透明标价与消费者自主权合为一体。",
+      "excerpt": "The first supermarkets were cold and impersonal. That was their virtue—turning everyday grocery shopping into a high-turnover, self-service retail revolution.",
+      "readingMinutes": 6,
+      "satireScene": "banker:vending:stairs",
+      "sourceDomain": "worksinprogress.news",
+      "score": 9.25
+    },
+    {
+      "id": "2026-12-07-11-technologyreview-com",
+      "title": "Air-breathing engines are in a race for the lowest Earth orbits",
+      "author": "David Hambling",
+      "sourceName": "MIT Technology Review",
+      "tier": "mainstream",
+      "url": "https://www.technologyreview.com/2026/12/04/1150807/air-breathing-electric-propulsion-race-for-very-low-earth-orbit/",
+      "publishedAt": "2026-12-04",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 8.5,
+        "longevity": 9.6
+      },
+      "curatorNote": "《MIT 科技评论》详述全球航天工程团队竞逐“超低地球轨道（VLEO，400 公里以下）”的关键突破：如何以吸气式电推进引擎直接收集稀薄高层大气作为工质，在剧烈气动阻力下维持低轨卫星长期驻留并重构遥感与通信边界。",
+      "excerpt": "Multiple engineering teams are racing to build air-breathing electric propulsion that scoops up Earth’s wispy upper atmosphere as propellant to keep satellites alive in very low Earth orbit.",
+      "readingMinutes": 8,
+      "satireScene": "robot:blueprint:orbit",
+      "sourceDomain": "technologyreview.com",
+      "score": 9.25
+    },
+    {
       "id": "2026-12-06-08-yufree-cn",
       "title": "名教授柯北之老白干",
       "author": "于淼",
@@ -1536,6 +1857,29 @@
       "curatorNote": "著名政治哲学家 Elizabeth Anderson（《私人政府》作者）在 Crooked Timber 撰文，借科技巨头高管职场专制争议重申其核心命题：即便在高薪股权激励下，缺乏退出与制衡机制的现代公司内部依然构成一种“私人威权政府”。",
       "excerpt": "Even at the highest compensation tiers of Silicon Valley, unchecked executive dominance inside corporations illustrates why workplace governance remains a core question of political philosophy.",
       "readingMinutes": 14
+    },
+    {
+      "id": "2026-12-07-10-3quarksdaily-com",
+      "title": "Hallucinations vs. Confabulations in AI",
+      "author": "Muhammad Aurangzeb Ahmad",
+      "sourceName": "3 Quarks Daily",
+      "tier": "mainstream",
+      "url": "https://3quarksdaily.com/3quarksdaily/2026/12/hallucinations-vs-confabulations-in-ai.html",
+      "publishedAt": "2026-12-07",
+      "domain": "tech",
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9,
+        "precision": 9.2,
+        "interdisciplinary": 8.9,
+        "longevity": 9.6
+      },
+      "curatorNote": "作者借阿凡提故事与神经精神病学概念，锋利辨析大语言模型出错时为什么称之为“虚构症（Confabulation）”远比“幻觉（Hallucination）”准确：前者揭示的是在信息缺口处自动补全连贯叙事的生成机理，从而直接改变评测与工程防错思路。",
+      "excerpt": "Calling LLM fabrications hallucinations misdiagnoses the mechanism; confabulation—smoothly filling informational gaps with plausible narrative—captures what generative models actually do.",
+      "readingMinutes": 9,
+      "satireScene": "robot:megaphone:clouds",
+      "sourceDomain": "3quarksdaily.com",
+      "score": 9.24
     },
     {
       "id": "2026-12-06-06-cinephilia-net",
@@ -2137,6 +2481,29 @@
       "readingMinutes": 8
     },
     {
+      "id": "2026-12-07-15-blog-apaonline-org",
+      "title": "What is Stupidity?",
+      "author": "Thomas J. Spiegel",
+      "sourceName": "Blog of the APA",
+      "tier": "indie",
+      "url": "https://blog.apaonline.org/2026/11/30/what-is-stupidity/",
+      "publishedAt": "2026-11-30",
+      "domain": "psychology",
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 8.9,
+        "precision": 9.4,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "curatorNote": "哲学与认知研究者 Thomas J. Spiegel 拆解日常高频却极少被严格界定的心理现象“愚蠢”：将其区分为认知能力受限、智力恶习与道德失察三套作用机制，解释为什么高智商个体同样会在群体与动机盲区中陷入系统性愚蠢。",
+      "excerpt": "The history of philosophy offers no single theory of stupidity, yet three distinct accounts emerge: cognitive inability, intellectual vice, and moral failing.",
+      "readingMinutes": 6,
+      "satireScene": "goose:scales:spotlight",
+      "sourceDomain": "blog.apaonline.org",
+      "score": 9.18
+    },
+    {
       "id": "2026-12-06-05-bitsaboutmoney-com",
       "title": "One Regulation E, Two Very Different Regimes",
       "author": "Patrick McKenzie (patio11)",
@@ -2223,6 +2590,52 @@
       "curatorNote": "在贸易政策不确定性创历史新高的背景下，美联储研究团队用跨国高频贸易数据拆解全球贸易为何依然展现超预期韧性：前置囤货、转口绕道与供应链重新布线共同塑造了新的宏观均衡。",
       "excerpt": "Despite historic spikes in trade policy uncertainty, global merchandise flows have defied pessimistic models through front-loading, rerouting, and rapid supply-chain reallocation.",
       "readingMinutes": 15
+    },
+    {
+      "id": "2026-12-07-16-neurosciencenews-com",
+      "title": "Brain Circuit Connects Threat Detection to Escape",
+      "author": "Neuroscience News",
+      "sourceName": "Neuroscience News",
+      "tier": "mainstream",
+      "url": "https://neurosciencenews.com/brain-circuit-threat-escape-ptsd-32458/",
+      "publishedAt": "2026-12-04",
+      "domain": "psychology",
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 9.5,
+        "precision": 8.9,
+        "interdisciplinary": 8.6,
+        "longevity": 9.5
+      },
+      "curatorNote": "光遗传学与行为神经科学一线实证研究解读：科学家在下丘脑中定位出一条串联威胁侦测、策略性逃逸、心率飙升与滞后性免疫炎症的完整神经环路，为理解创伤后应激障碍（PTSD）与慢性焦虑为何持续损伤躯体提供机制图谱。",
+      "excerpt": "Researchers identified a specific hypothalamic neural circuit coordinating strategic escape behaviors, accelerated heart function, and lingering immune inflammation long after danger passes.",
+      "readingMinutes": 6,
+      "satireScene": "detective:labyrinth:lightning",
+      "sourceDomain": "neurosciencenews.com",
+      "score": 9.15
+    },
+    {
+      "id": "2026-12-07-17-nakedcapitalism-com",
+      "title": "Profit-Seeking E-Book Companies Are Squeezing Public Libraries With Rising Rates",
+      "author": "Conor Gallagher",
+      "sourceName": "Naked Capitalism",
+      "tier": "mainstream",
+      "url": "https://www.nakedcapitalism.com/2026/12/profit-seeking-e-book-companies-are-squeezing-public-libraries-with-rising-rates.html",
+      "publishedAt": "2026-12-07",
+      "domain": "finance",
+      "breakdown": {
+        "originality": 9,
+        "evidence": 9.3,
+        "precision": 9,
+        "interdisciplinary": 8.8,
+        "longevity": 9.7
+      },
+      "curatorNote": "剖析私募资本与大型电子书平台如何利用按次计费与过期授权协议不断推高公共图书馆采购成本，在公共文化预算缩水的夹击下，将原本一次性买断的纸书公共借阅权改造成持续抽租的商业许可模式。",
+      "excerpt": "Profit-seeking e-book licensing regimes and private-equity ownership are squeezing public library budgets with recurring, expiring digital terms far steeper than print.",
+      "readingMinutes": 5,
+      "satireScene": "banker:cage:rain",
+      "sourceDomain": "nakedcapitalism.com",
+      "score": 9.15
     },
     {
       "id": "2026-12-05-47-mindhacks-com",

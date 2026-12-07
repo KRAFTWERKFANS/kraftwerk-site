@@ -41,7 +41,7 @@ export const GET: APIRoute = async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(`${SITE.name} — 科技 & 科学兼容订阅源 (原新事物 >9.0)`)}</title>
+    <title>${escapeXml(`${SITE.name} — 科技 & 科学兼容订阅源 (原新事物 加权总分 >9.0)`)}</title>
     <link>${SITE.url}/library/tech/</link>
     <description>${escapeXml(`原「新事物 (emerging)」订阅源已拆分为「科技」(${SITE.url}/rss/tech.xml) 与「科学」(${SITE.url}/rss/science.xml)，本兼容源持续合并推送两个板块的高分精选，避免旧订阅器断链。`)}</description>
     <language>zh-CN</language>
