@@ -38,6 +38,9 @@ npx wrangler pages secret put GITHUB_REPO --project-name kraftwerk-site
 
 # 4. 可选：启用 Gemini 2.5 Flash 智能编排（未配置时自动降级为内置确定性规则编排器，100% 可用）
 npx wrangler pages secret put LLM_API_KEY --project-name kraftwerk-site
+
+# 5. 可选：启用 /research 或 /搜 指令（Tavily 全网检索 5 篇文章 + 3 个视频 -> Gemini 5 维 >9.0 筛水文生成草稿）
+npx wrangler pages secret put TAVILY_API_KEY --project-name kraftwerk-site
 ```
 
 > **不知道自己的数字 User ID？**  
@@ -71,8 +74,9 @@ node scripts/setup-telegram-webhook.mjs
 | :--- | :--- |
 | **直接发送文字**（或带配文图片） | 自动分段、标划关键字 `<u class="kw-key">`、加粗核心论点段并直发至「个人写作」 |
 | `/draft <内容>` | 自动编排并以 `draft: true` 保存草稿，不公开显示 |
+| `/research <一句话>` · `/搜 <一句话>` | 触发 Tavily（5 篇文章 + 3 个视频）+ Gemini 5 维 >9.0 打分筛水文，生成结构化中文研究草稿（`draft: true`） |
 | `/start_essay` | 开启 24 小时多条思绪缓冲区（存于 `COMMUNITY_KV`），期间连发文字与图片自动累积 |
 | `/publish` | 将缓冲区内所有思绪与配图合并编排为一篇完整文章发布并清空缓冲 |
 | `/publish_draft` | 将缓冲区合并编排为草稿（`draft: true`）并清空缓冲 |
 | `/cancel` | 清空当前思绪缓冲区 |
-| `/id` · `/start` · `/help` | 返回你的数字 User ID、中文操作指南与当前引擎/KV 状态 |
+| `/id` · `/start` · `/help` | 返回你的数字 User ID、中文操作指南与当前引擎/KV/Tavily 状态 |

@@ -15,6 +15,7 @@ import {
   arrangeThoughtToArticle,
   type EditorialImageAttachment,
 } from '../../../src/lib/telegram-editorial.ts';
+import { runResearchToDraft } from '../../../src/lib/research-curator.ts';
 
 export interface TelegramWebhookEnv {
   TELEGRAM_BOT_TOKEN?: string;
@@ -27,6 +28,7 @@ export interface TelegramWebhookEnv {
   PUBLISH_MODE?: 'direct' | 'pr';
   LLM_API_KEY?: string;
   LLM_MODEL?: string;
+  TAVILY_API_KEY?: string;
 }
 
 export interface TelegramWebhookDeps {
@@ -97,12 +99,14 @@ function parseTelegramCommand(rawText: string): { command: string | null; rest: 
   if (!trimmed.startsWith('/')) {
     return { command: null, rest: trimmed };
   }
-  const match = trimmed.match(/^(\/[a-zA-Z0-9_]+)(?:@[a-zA-Z0-9_]+)?(?:\s+([\s\S]*))?$/);
+  const match = trimmed.match(/^(\/[a-zA-Z0-9_\u4e00-\u9fff]+)(?:@[a-zA-Z0-9_]+)?(?:\s+([\s\S]*))?$/);
   if (!match) {
     return { command: null, rest: trimmed };
   }
+  const rawCmd = match[1].toLowerCase();
+  const command = rawCmd === '/搜' ? '/research' : rawCmd;
   return {
-    command: match[1].toLowerCase(),
+    command,
     rest: (match[2] || '').trim(),
   };
 }
@@ -209,6 +213,7 @@ async function uploadTelegramPhotoToGitHub(opts: {
 function buildHelpMessage(userId: string, env: TelegramWebhookEnv): string {
   const kvReady = Boolean(env.COMMUNITY_KV);
   const llmReady = Boolean(env.LLM_API_KEY?.trim());
+  const tavilyReady = Boolean(env.TAVILY_API_KEY?.trim());
   return [
     '智站 · 个人写作私人机器人 (kraftwerk.site)',
     `你的数字 User ID：${userId}`,
@@ -216,14 +221,15 @@ function buildHelpMessage(userId: string, env: TelegramWebhookEnv): string {
     '可用方式：',
     '1. 直接发文字（或带配文的图片）→ 自动排版、标划关键字、加粗核心段并发布到「个人写作」',
     '2. /draft <内容> → 编排并以草稿（draft: true）保存，不公开显示',
-    '3. 多条思绪合并模式（24h 缓冲）：',
+    '3. /research <一句话> 或 /搜 <一句话> → Tavily 搜 5 篇文章 + 3 个视频，Gemini 按 5 维 >9.0 筛掉水文并生成结构化专栏草稿',
+    '4. 多条思绪合并模式（24h 缓冲）：',
     '   • /start_essay 开启草稿缓冲',
     '   • 连续发送多条想法或图片',
     '   • /publish 合并成一篇完整文章发布（或 /publish_draft 存草稿）',
     '   • /cancel 清空缓冲',
-    '4. /id 或 /help → 查看数字 ID 与指南',
+    '5. /id 或 /help → 查看数字 ID 与指南',
     '',
-    `当前状态：编排引擎=${llmReady ? 'Gemini 2.5 Flash + 规则兜底' : '确定性规则编排'} · 多条缓冲=${kvReady ? '已就绪' : '未绑定 COMMUNITY_KV'}`,
+    `当前状态：编排引擎=${llmReady ? 'Gemini 2.5 Flash + 规则兜底' : '确定性规则编排'} · 多条缓冲=${kvReady ? '已就绪' : '未绑定 COMMUNITY_KV'} · 研究检索=${tavilyReady ? 'Tavily 已就绪' : '未配置 TAVILY_API_KEY'}`,
   ].join('\n');
 }
 
@@ -459,6 +465,124 @@ export async function handleTelegramWebhookPost(
   };
 
   try {
+    // Research pipeline: /research <query> or /搜 <query>
+    if (command === '/research') {
+      if (!rest) {
+        await sendTelegramReply(
+          botToken,
+          chatId,
+          '用法：发送 `/research 一句话主题` 或 `/搜 一句话主题`，自动调用 Tavily（5 文 + 3 视频）与 Gemini 5 维 >9.0 筛选并生成专栏草稿。',
+          fetchImpl
+        );
+        return jsonNoStore({ ok: true, action: 'research_empty' }, 200);
+      }
+
+      const tavilyKey = env.TAVILY_API_KEY?.trim();
+      if (!tavilyKey) {
+        await sendTelegramReply(
+          botToken,
+          chatId,
+          '⚠️ 尚未在 Cloudflare Pages 配置 TAVILY_API_KEY，无法执行全网原材料检索。',
+          fetchImpl
+        );
+        return jsonNoStore({ ok: false, error: 'Missing TAVILY_API_KEY environment variable.' }, 200);
+      }
+
+      const { search, curated } = await runResearchToDraft({
+        query: rest,
+        tavilyApiKey: tavilyKey,
+        llmApiKey: env.LLM_API_KEY,
+        llmModel: env.LLM_MODEL,
+        draft: true,
+        nowMs,
+        fetchImpl,
+      });
+
+      const doc = buildMarkdownDocument({
+        title: curated.title,
+        slug: curated.slug,
+        date: curated.date,
+        category: curated.category,
+        tags: curated.tags,
+        summary: curated.summary,
+        body: curated.body,
+        draft: true,
+      });
+      if (!doc.ok) {
+        await sendTelegramReply(botToken, chatId, `⚠️ 研究草稿校验失败：${doc.error}`, fetchImpl);
+        return jsonNoStore({ ok: false, error: doc.error }, 200);
+      }
+
+      let commitUrl: string | undefined;
+      let prUrl: string | undefined;
+      if (ghToken) {
+        const commitRes = await commitFileToGitHub({
+          repo,
+          baseBranch: branch,
+          token: ghToken,
+          mode,
+          filePath: doc.repoPath,
+          contentBase64: encodeBase64Utf8(doc.markdown),
+          commitMessage: `draft(telegram-research): ${doc.slug}`,
+          prTitle: `[Research Draft] ${curated.title}`,
+          prBody: `Generated via Telegram /research.\n\n- Query: ${curated.query}\n- Raw materials: ${search.articles.length} articles + ${search.videos.length} videos\n- Passed (>9.0): ${curated.selectedMaterials.length}\n- Filtered out: ${curated.filteredOutMaterials.length}`,
+          branchPrefix: `tg-research/${doc.slug}`,
+          fetchImpl,
+        });
+        commitUrl = commitRes.commitUrl;
+        prUrl = commitRes.prUrl;
+      }
+
+      const topLines = curated.selectedMaterials
+        .slice(0, 4)
+        .map(
+          (item, i) =>
+            `${i + 1}. [${item.score.toFixed(2)}][${item.material.kind === 'video' ? '视频' : '文章'}] ${item.material.title}`
+        );
+
+      const receiptLines = [
+        commitUrl
+          ? '🔎 研究草稿已生成并保存至专栏（draft: true，不公开展示）'
+          : '🔎 研究草稿预览已生成（未配置 GITHUB_TOKEN，暂未写入仓库）',
+        '',
+        `命题：${curated.query}`,
+        `标题：${curated.title}`,
+        `板块：${curated.category}`,
+        `原材料：文章 ${search.articles.length} 篇 + 视频 ${search.videos.length} 个 → >9.0 精选 ${curated.selectedMaterials.length} 条 · 筛除水文 ${curated.filteredOutMaterials.length} 条`,
+        `排版标注：关键字下划线 ${curated.keywordCount} 处 · 加粗重点段 ${curated.boldParagraphCount} 段`,
+        `评判引擎：${curated.engine === 'gemini' ? 'Gemini 2.5 Flash (5维>9.0)' : '内置 5维>9.0 规则引擎'}`,
+        ...(topLines.length > 0 ? ['', '高分精选：', ...topLines] : ['', '高分精选：本轮候选未突破 9.0，草稿中已附筛除说明与延伸建议。']),
+        '',
+        `摘要：${curated.summary}`,
+        ...(commitUrl ? [`草稿路径：${doc.repoPath}`, `GitHub Commit：${commitUrl}`] : []),
+        ...(prUrl ? [`GitHub PR：${prUrl}`] : []),
+      ];
+      await sendTelegramReply(botToken, chatId, receiptLines.join('\n'), fetchImpl);
+
+      return jsonNoStore(
+        {
+          ok: true,
+          action: commitUrl ? 'research_draft_saved' : 'research_draft_preview',
+          query: curated.query,
+          slug: doc.slug,
+          path: doc.repoPath,
+          title: curated.title,
+          domainId: curated.domainId,
+          category: curated.category,
+          rawArticles: search.articles.length,
+          rawVideos: search.videos.length,
+          passedCount: curated.selectedMaterials.length,
+          filteredCount: curated.filteredOutMaterials.length,
+          keywordCount: curated.keywordCount,
+          boldParagraphCount: curated.boldParagraphCount,
+          engine: curated.engine,
+          commitUrl,
+          prUrl,
+        },
+        200
+      );
+    }
+
     // Multi-message buffer mode: /start_essay
     if (command === '/start_essay') {
       if (!kv) {
