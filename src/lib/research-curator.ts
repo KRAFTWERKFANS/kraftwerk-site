@@ -1,25 +1,40 @@
 /**
  * Gemini Research Curator & Structured Draft Composer (`src/lib/research-curator.ts`).
  *
- * Strict separation of responsibilities:
- * - Receives raw materials gathered by `tavily-research.ts` (5 articles + 3 videos).
- * - Uses the exact 5-dimension weighted rubric from `src/lib/rubric-core.ts`
- *   (originality 25%, evidence 25%, precision 20%, interdisciplinary 15%, longevity 15%;
- *   strict threshold > 9.0) — the single source of truth shared with `workers/daily-curator/src/scorer.ts`.
- * - Filters out low-signal fluff / SEO / clickbait, writes Chinese summaries, and composes a
- *   structured editorial Markdown draft with `<u class="kw-key">...</u>` keyword underlines
- *   and standalone `**bold key insight paragraphs**`.
- * - Dual-engine: Gemini 2.5 Flash primary when `LLM_API_KEY` is configured, deterministic
- *   rubric + structured draft fallback when offline or unconfigured.
+ * Enforces all 5 Gemini Scoring Iron Laws from `src/lib/rubric-core.ts`:
+ *  1. `generationConfig.temperature` strictly set to `0.1`.
+ *  2. All 5 dimensions carry explicit 9-point (>=9.0) and 7-point (~7.0) anchor criteria.
+ *  3. Each dimension MUST return a verbatim source-text `quote`; any dimension without
+ *     a verified quote in the evaluated body text is deterministically capped to <= 8.9.
+ *  4. Feeds full body text (`rawContent`, >= 2000 chars when available) instead of title+snippet.
+ *     Materials with insufficient body text (< 2000 chars) are explicitly flagged and cannot be
+ *     inflated into automatic > 9.2 admission.
+ *  5. 3-tier scoring boundaries:
+ *     - `> 9.2` (auto_admit): high-confidence selected picks included directly in draft
+ *     - `8.5–9.2` (manual_review): held for `/studio` human confirmation (never auto-admitted)
+ *     - `< 8.5` (reject): filtered out as fluff/sub-threshold
  */
 
 import { DOMAINS, getDomainMeta, type DomainId } from './categories.ts';
 import {
   clampScore,
+  classifyScoreTier,
   computeWeightedScore,
+  DIMENSION_KEYS,
+  enforceDimensionEvidence,
+  extractDeterministicEvidenceQuotes,
+  MAX_RESEARCH_MATERIAL_CHARS,
+  MAX_UNVERIFIED_DIMENSION_SCORE,
+  MIN_FULLTEXT_CHARS,
+  parseDimensionBreakdownInput,
+  REVIEW_BAND_MIN_SCORE,
   RUBRIC_DIMENSIONS_PROMPT,
+  SCORING_TEMPERATURE,
   STRICT_SCORE_THRESHOLD,
+  type DimensionKey,
   type ScoreBreakdown,
+  type ScoreDecisionTier,
+  type ScoreEvidenceMap,
 } from './rubric-core.ts';
 import {
   buildArticleSlug,
@@ -41,17 +56,24 @@ import {
 export interface ScoredResearchMaterial {
   material: ResearchMaterial;
   breakdown: ScoreBreakdown;
+  quotes: ScoreEvidenceMap;
+  cappedDimensions: DimensionKey[];
+  capReasons: string[];
   score: number;
+  tier: ScoreDecisionTier;
   passed: boolean;
+  needsManualReview: boolean;
   domainId: DomainId;
   verdict: string;
   zhSummary: string;
+  contentCharCount: number;
 }
 
 export interface ResearchCuratorInput {
   query: string;
   materials: readonly ResearchMaterial[];
   threshold?: number;
+  reviewMinThreshold?: number;
   draft?: boolean;
   nowMs?: number;
   llmApiKey?: string;
@@ -71,8 +93,10 @@ export interface ResearchDraftResult {
   body: string;
   draft: boolean;
   threshold: number;
+  reviewMinThreshold: number;
   scoredMaterials: ScoredResearchMaterial[];
   selectedMaterials: ScoredResearchMaterial[];
+  reviewMaterials: ScoredResearchMaterial[];
   filteredOutMaterials: ScoredResearchMaterial[];
   keywordCount: number;
   boldParagraphCount: number;
@@ -87,6 +111,7 @@ export interface RunResearchToDraftOptions {
   articleLimit?: number;
   videoLimit?: number;
   threshold?: number;
+  reviewMinThreshold?: number;
   draft?: boolean;
   nowMs?: number;
   fetchImpl?: typeof fetch;
@@ -123,15 +148,44 @@ function sanitizeDomainId(raw: unknown, fallback: DomainId): DomainId {
 }
 
 /**
+ * Resolves the body text window fed to Gemini (full text or >=2000 chars up to maxChars).
+ */
+export function getMaterialEvaluationBody(
+  material: ResearchMaterial,
+  maxChars = MAX_RESEARCH_MATERIAL_CHARS
+): {
+  evalText: string;
+  actualCharCount: number;
+  sufficientFullText: boolean;
+} {
+  const raw = typeof material.rawContent === 'string' ? material.rawContent.trim() : '';
+  const snip = typeof material.snippet === 'string' ? material.snippet.trim() : '';
+  const full = raw.length >= snip.length ? raw : snip;
+  const actualCharCount =
+    typeof material.contentCharCount === 'number' && material.contentCharCount > full.length
+      ? material.contentCharCount
+      : full.length;
+  return {
+    evalText: full.slice(0, maxChars),
+    actualCharCount,
+    sufficientFullText: actualCharCount >= MIN_FULLTEXT_CHARS,
+  };
+}
+
+/**
  * Deterministic 5-dimension heuristic scorer for raw Tavily materials.
- * Used as offline / fallback evaluator when LLM_API_KEY is absent or Gemini fails.
+ * Uses full `rawContent` (falling back to `snippet`), extracts verbatim quotes,
+ * enforces Rule 3 (<=8.9 without verified quote), Rule 4 (no inflation when body < 2000),
+ * and Rule 5 (>9.2 auto_admit, 8.5-9.2 manual_review, <8.5 reject).
  */
 export function heuristicScoreMaterial(
   material: ResearchMaterial,
   query: string,
-  threshold: number = STRICT_SCORE_THRESHOLD
+  threshold: number = STRICT_SCORE_THRESHOLD,
+  reviewMinThreshold: number = REVIEW_BAND_MIN_SCORE
 ): ScoredResearchMaterial {
-  const combined = `${material.title} ${material.snippet}`;
+  const { evalText, actualCharCount, sufficientFullText } = getMaterialEvaluationBody(material);
+  const combined = `${material.title} ${evalText}`;
   const lower = combined.toLowerCase();
   const domainInfo = classifyThoughtDomain(`${query} ${combined}`);
 
@@ -148,60 +202,112 @@ export function heuristicScoreMaterial(
     0
   );
 
-  const snippetLen = material.snippet.trim().length;
-  const tavilyBoost = typeof material.tavilyScore === 'number' ? Math.min(0.6, material.tavilyScore * 0.6) : 0.25;
+  const tavilyBoost =
+    typeof material.tavilyScore === 'number' ? Math.min(0.55, material.tavilyScore * 0.55) : 0.25;
 
-  let breakdown: ScoreBreakdown;
-  let verdict: string;
+  let rawBreakdown: ScoreBreakdown;
+  let baseVerdict: string;
 
-  if (fluffHits > 0 || snippetLen < 45) {
-    breakdown = {
+  if (fluffHits > 0 || actualCharCount < 45) {
+    rawBreakdown = {
       originality: clampScore(5.8 - fluffHits * 0.6),
       evidence: clampScore(5.2 - fluffHits * 0.7),
       precision: clampScore(6.0 - fluffHits * 0.5),
       interdisciplinary: clampScore(6.4 - fluffHits * 0.3),
       longevity: clampScore(5.5 - fluffHits * 0.5),
     };
-    verdict =
+    baseVerdict =
       fluffHits > 0
         ? '命中营销/水文特征（标题党或浅层清单体），缺乏一手证据与原创判断，予以筛除。'
-        : '摘要信息量过薄，难以支撑深度论证，暂不纳入精选。';
+        : '正文与摘要信息量过薄，难以支撑深度论证，予以筛除。';
   } else {
-    const lengthBonus = snippetLen >= 220 ? 0.9 : snippetLen >= 120 ? 0.5 : 0;
+    const lengthBonus = sufficientFullText ? 1.05 : actualCharCount >= 600 ? 0.5 : 0.15;
     const isQualityVideo =
       material.kind === 'video' &&
       /(lecture|talk|course|symposium|documentary|公开课|讲座|访谈|深度|解析|ted)/i.test(lower);
 
-    breakdown = {
-      originality: clampScore(7.5 + Math.min(2.2, originalityHits * 0.65) + (isQualityVideo ? 0.4 : 0) + tavilyBoost),
-      evidence: clampScore(7.3 + Math.min(2.4, evidenceHits * 0.6) + lengthBonus + (isQualityVideo ? 0.4 : 0)),
-      precision: clampScore(7.7 + Math.min(1.6, (evidenceHits + originalityHits) * 0.28) + lengthBonus * 0.5),
-      interdisciplinary: clampScore(7.4 + Math.min(1.7, (originalityHits + (material.kind === 'video' ? 1 : 0)) * 0.45)),
-      longevity: clampScore(7.6 + Math.min(1.8, (evidenceHits * 0.4 + originalityHits * 0.35)) + (material.publishedAt ? 0.3 : 0)),
+    rawBreakdown = {
+      originality: clampScore(
+        7.5 + Math.min(2.2, originalityHits * 0.55) + (isQualityVideo ? 0.45 : 0) + tavilyBoost
+      ),
+      evidence: clampScore(
+        7.3 + Math.min(2.4, evidenceHits * 0.55) + lengthBonus + (isQualityVideo ? 0.45 : 0)
+      ),
+      precision: clampScore(
+        7.7 + Math.min(1.7, (evidenceHits + originalityHits) * 0.26) + lengthBonus * 0.5
+      ),
+      interdisciplinary: clampScore(
+        7.5 + Math.min(1.8, (originalityHits + (material.kind === 'video' ? 1 : 0)) * 0.42)
+      ),
+      longevity: clampScore(
+        7.6 + Math.min(1.9, evidenceHits * 0.36 + originalityHits * 0.34) + (material.publishedAt ? 0.35 : 0)
+      ),
     };
-
-    const previewScore = computeWeightedScore(breakdown);
-    verdict =
-      previewScore > threshold
-        ? `信息密度高，具备明确的问题机制与一手论据支撑，通过 >${threshold.toFixed(1)} 精选门槛。`
-        : `有一定参考价值，但在原创模型或一手证据深度上未达 >${threshold.toFixed(1)} 精选线。`;
+    baseVerdict = '';
   }
 
-  const score = computeWeightedScore(breakdown);
-  const passed = score > threshold;
-  const cleanSnippet = stripInlineMarkup(sanitizeEditorialInput(material.snippet));
+  // Rule 3: Attach verbatim quotes from evaluated body text and enforce hard cap <= 8.9
+  const rawQuotes = extractDeterministicEvidenceQuotes(evalText);
+  const enforced = enforceDimensionEvidence(rawBreakdown, rawQuotes, evalText);
+  const finalBreakdown: ScoreBreakdown = { ...enforced.breakdown };
+  const cappedDimensions = [...enforced.cappedDimensions];
+  const capReasons = [...enforced.capReasons];
+
+  // Rule 4: Articles with insufficient body (< 2000 chars) cannot be inflated into >= 9.0
+  if (material.kind === 'article' && !sufficientFullText) {
+    let bodyCapped = false;
+    for (const dim of DIMENSION_KEYS) {
+      if (finalBreakdown[dim] >= 9.0) {
+        finalBreakdown[dim] = MAX_UNVERIFIED_DIMENSION_SCORE;
+        if (!cappedDimensions.includes(dim)) cappedDimensions.push(dim);
+        bodyCapped = true;
+      }
+    }
+    if (bodyCapped) {
+      capReasons.push(
+        `文章正文仅 ${actualCharCount} 字（不足 ${MIN_FULLTEXT_CHARS} 字），保守封顶至 <= ${MAX_UNVERIFIED_DIMENSION_SCORE.toFixed(1)}`
+      );
+    }
+  }
+
+  const score = computeWeightedScore(finalBreakdown);
+  const tier = classifyScoreTier(score, threshold, reviewMinThreshold);
+  const passed = tier === 'auto_admit';
+  const needsManualReview = tier === 'manual_review';
+
+  let verdict = baseVerdict;
+  if (!verdict) {
+    if (tier === 'auto_admit') {
+      verdict = `信息密度高且具备可核验原文证据（正文 ${actualCharCount} 字），通过 >${threshold.toFixed(1)} 自动收录线。`;
+    } else if (tier === 'manual_review') {
+      verdict = `落在 ${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 边界区间（正文 ${actualCharCount} 字），不自动收录，已转入 /studio 待人工确认。`;
+    } else {
+      verdict = `综合得分 ${score.toFixed(2)}（<${reviewMinThreshold.toFixed(1)}），证据深度或原创性不足，予以筛除。`;
+    }
+  }
+  if (capReasons.length > 0) {
+    verdict = `${verdict} [降档：${capReasons[0]}]`.slice(0, 180);
+  }
+
+  const cleanSnippet = stripInlineMarkup(sanitizeEditorialInput(material.snippet || evalText));
   const zhSummary = formatBilingualTypography(
     cleanSnippet.length > 140 ? `${cleanSnippet.slice(0, 138)}…` : cleanSnippet
   );
 
   return {
     material,
-    breakdown,
+    breakdown: finalBreakdown,
+    quotes: enforced.quotes,
+    cappedDimensions,
+    capReasons,
     score,
+    tier,
     passed,
+    needsManualReview,
     domainId: domainInfo.domainId,
     verdict,
     zhSummary,
+    contentCharCount: actualCharCount,
   };
 }
 
@@ -212,11 +318,13 @@ function escapeMdLinkText(text: string): string {
 function buildDeterministicDraftMarkdown(opts: {
   query: string;
   selected: readonly ScoredResearchMaterial[];
+  review: readonly ScoredResearchMaterial[];
   filteredOut: readonly ScoredResearchMaterial[];
   threshold: number;
+  reviewMinThreshold: number;
   category: string;
 }): string {
-  const { query, selected, filteredOut, threshold, category } = opts;
+  const { query, selected, review, filteredOut, threshold, reviewMinThreshold, category } = opts;
   const selectedArticles = selected.filter((s) => s.material.kind === 'article');
   const selectedVideos = selected.filter((s) => s.material.kind === 'video');
 
@@ -224,17 +332,17 @@ function buildDeterministicDraftMarkdown(opts: {
 
   if (selected.length > 0) {
     blocks.push(
-      `围绕「${query}」这一议题，本草稿先通过全网检索汇集原始文章与视频线索，再依据智站 5 维加权标尺（原创 25% · 深度 25% · 写作 20% · 跨学科可读性 15% · 耐读时效 15%，严控门槛 > ${threshold.toFixed(1)}）筛除营销水文，共留下 ${selected.length} 条高信噪比原材料（文章 ${selectedArticles.length} 篇 · 视频 ${selectedVideos.length} 个），归入「${category}」专栏待进一步成稿。`
+      `围绕「${query}」这一议题，本草稿先通过全网全文检索汇集原始文章与视频线索，再依据智站 5 维加权标尺（原创 25% · 深度 25% · 写作 20% · 跨学科可读性 15% · 耐读时效 15%，严格核验原文逐字引用证据）完成三档分流：自动入选（> ${threshold.toFixed(1)}）共 ${selected.length} 条（文章 ${selectedArticles.length} 篇 · 视频 ${selectedVideos.length} 个），边界待审（${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)}，已转入 /studio 人工确认）${review.length} 条，筛除水文（< ${reviewMinThreshold.toFixed(1)}）${filteredOut.length} 条，归入「${category}」专栏待进一步成稿。`
     );
     blocks.push(
-      `本质上，研究「${query}」最容易陷入二手复述与情绪化结论；真正有价值的切入点，在于顺着下述通过 > ${threshold.toFixed(1)} 门槛的一手材料，拆解背后的核心机制、证据链与长期变量。`
+      `本质上，研究「${query}」最容易陷入二手复述与情绪化结论；真正有价值的切入点，在于顺着下述通过 > ${threshold.toFixed(1)} 门槛且具备原文证据链的一手材料，拆解背后的核心机制、证据链与长期变量。`
     );
   } else {
     blocks.push(
-      `围绕「${query}」执行全网原材料检索后，全部 ${filteredOut.length} 条候选线索在 5 维加权标尺下均未突破 > ${threshold.toFixed(1)} 门槛。为避免水文污染专栏，本草稿仅保留筛选记录与进一步缩小检索范围的建议。`
+      `围绕「${query}」执行全网全文检索后，本轮共有 ${review.length} 条候选落在 ${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 边界区间（已转入 /studio 人工确认，未自动收录），另有 ${filteredOut.length} 条低于 ${reviewMinThreshold.toFixed(1)} 被筛除，暂未产生直接突破 > ${threshold.toFixed(1)} 的高置信精选。`
     );
     blocks.push(
-      `关键在于，当一个主题在公开网络上充斥着浅层转述与情绪标题时，应当补充英文学术关键词、原始报告名或具体研究者姓名再次检索，才能触及真正耐读的一手证据。`
+      `关键在于，当一个主题在公开网络上充斥着浅层转述或边界材料时，先在 /studio 复核边界候选的原文引用证据，并补充英文学术关键词或原始报告名再次检索，才能触及真正耐读的一手证据。`
     );
   }
 
@@ -244,7 +352,7 @@ function buildDeterministicDraftMarkdown(opts: {
       const b = item.breakdown;
       blocks.push(
         `### [${escapeMdLinkText(item.material.title)}](${item.material.url})\n\n` +
-          `> 来源：${item.material.source} · 综合评分：**${item.score.toFixed(2)}**（原创 ${b.originality} / 深度 ${b.evidence} / 写作 ${b.precision} / 可读性 ${b.interdisciplinary} / 时效 ${b.longevity}）\n\n` +
+          `> 来源：${item.material.source} · 综合评分：**${item.score.toFixed(2)}**（原创 ${b.originality} / 深度 ${b.evidence} / 写作 ${b.precision} / 可读性 ${b.interdisciplinary} / 时效 ${b.longevity}） · 正文 ${item.contentCharCount} 字\n\n` +
           `${item.zhSummary}\n\n` +
           `策展判断：${item.verdict}`
       );
@@ -257,15 +365,24 @@ function buildDeterministicDraftMarkdown(opts: {
       const b = item.breakdown;
       blocks.push(
         `### [${escapeMdLinkText(item.material.title)}](${item.material.url})\n\n` +
-          `> 平台：${item.material.source} · 综合评分：**${item.score.toFixed(2)}**（原创 ${b.originality} / 深度 ${b.evidence} / 写作 ${b.precision} / 可读性 ${b.interdisciplinary} / 时效 ${b.longevity}）\n\n` +
+          `> 平台：${item.material.source} · 综合评分：**${item.score.toFixed(2)}**（原创 ${b.originality} / 深度 ${b.evidence} / 写作 ${b.precision} / 可读性 ${b.interdisciplinary} / 时效 ${b.longevity}） · 文本 ${item.contentCharCount} 字\n\n` +
           `${item.zhSummary}\n\n` +
           `策展判断：${item.verdict}`
       );
     }
   }
 
+  if (review.length > 0) {
+    blocks.push(`## 边界待审候选（${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)}，已入 /studio 队列）`);
+    const lines = review.map(
+      (item) =>
+        `- **${item.score.toFixed(2)}** · [${item.material.kind === 'video' ? '视频' : '文章'}] [${escapeMdLinkText(item.material.title)}](${item.material.url})（${item.material.source}）：${item.verdict}`
+    );
+    blocks.push(lines.join('\n'));
+  }
+
   if (filteredOut.length > 0) {
-    blocks.push(`## 筛除水文与未达标线索（<= ${threshold.toFixed(1)}）`);
+    blocks.push(`## 筛除水文与未达标线索（< ${reviewMinThreshold.toFixed(1)}）`);
     const lines = filteredOut.map(
       (item) =>
         `- **${item.score.toFixed(2)}** · [${item.material.kind === 'video' ? '视频' : '文章'}] ${escapeMdLinkText(item.material.title)}（${item.material.source}）：${item.verdict}`
@@ -284,35 +401,42 @@ function buildDeterministicDraftMarkdown(opts: {
 export function buildGeminiResearchPrompt(
   query: string,
   materials: readonly ResearchMaterial[],
-  threshold: number = STRICT_SCORE_THRESHOLD
+  threshold: number = STRICT_SCORE_THRESHOLD,
+  reviewMinThreshold: number = REVIEW_BAND_MIN_SCORE
 ): string {
   const serialized = materials
-    .map((m, idx) =>
-      [
+    .map((m, idx) => {
+      const { evalText, actualCharCount, sufficientFullText } = getMaterialEvaluationBody(m);
+      const bodyWarning = sufficientFullText
+        ? `full/long body >= ${MIN_FULLTEXT_CHARS} chars`
+        : `SHORT/INCOMPLETE < ${MIN_FULLTEXT_CHARS} chars — DO NOT INFLATE SCORE`;
+      return [
         `=== MATERIAL [${idx}] (${m.kind.toUpperCase()}) ===`,
         `Title: ${m.title}`,
         `Source: ${m.source}`,
         `URL: ${m.url}`,
         m.publishedAt ? `Published: ${m.publishedAt}` : '',
-        `Snippet: ${m.snippet.slice(0, 850)}`,
+        `Body Length: ${actualCharCount} chars (fed: ${evalText.length} chars; ${bodyWarning})`,
+        `Body Text:\n${evalText}`,
       ]
         .filter(Boolean)
-        .join('\n')
-    )
+        .join('\n');
+    })
     .join('\n\n');
 
   return [
     '你是 kraftwerk.site（智站-Be wise up）的主编兼研究助理。',
-    '主人发来了一句话研究命题，Tavily 已经全网搜回了原始文章与视频材料。请你一次性完成两项工作并输出严格 JSON：',
+    '主人发来了一句话研究命题，Tavily 已经全网搜回了原始文章与视频正文材料。请你严格执行 5 条评分铁律，一次性完成两项工作并输出严格 JSON：',
     '',
-    '【任务 1：严格 5 维加权打分与筛除水文】',
+    '【任务 1：严格 5 维加权打分、逐维原文证据引用与三档分流】',
     RUBRIC_DIMENSIONS_PROMPT,
-    `- 对下方全部 ${materials.length} 条原材料逐一打出 1.0–10.0 分，计算逻辑由后台严格按 25%/25%/20%/15%/15% 加权并校验 > ${threshold.toFixed(1)}。`,
+    `- 对下方全部 ${materials.length} 条原材料逐一打出 1.0–10.0 分，后台严格按 25%/25%/20%/15%/15% 重算加权分并执行三档判定：> ${threshold.toFixed(1)} 自动入选，${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 进入 /studio 人工确认队列，< ${reviewMinThreshold.toFixed(1)} 直接筛除。`,
+    '- 每个维度（originality / evidence / precision / interdisciplinary / longevity）都必须返回 `{ "score": number, "quote": "从该材料 Body Text 中逐字复制的一句完整原文" }`；严禁编造、改写或留空！任何缺失可核验原文引用的维度将被后台硬封顶至 <= 8.9。',
     '- 凡是营销号、标题党、二手搬运、空洞清单、浅层资讯复述，必须如实打低分（<= 7.8）并在 verdict 说明筛除原因。',
     '- 为每条材料撰写 60–140 字克制、信息密度高的中文摘要（zhSummary），杜绝“总而言之/引人深思/干货满满”等 AI 套话。',
     '',
     '【任务 2：基于高分材料排版成结构化 Markdown 专栏草稿】',
-    `- 只围绕真正值得深读的高分材料（加权分 > ${threshold.toFixed(1)}）组织正文（若无材料超过 ${threshold.toFixed(1)}，则诚实说明并整理最有参考价值的线索与下一步检索方向）。`,
+    `- 只围绕真正值得深读的高置信精选材料（加权分 > ${threshold.toFixed(1)}）组织正文（若无材料超过 ${threshold.toFixed(1)}，则诚实说明，列出需去 /studio 人工复核的边界候选与下一步检索方向）。`,
     '- 正文结构清晰，包含核心问题判断、分节 `##` 导读（区分文章与视频，保留原始 Markdown 链接 `[标题](URL)`）、关键洞见提炼，以及给主人的下一步成稿追问。',
     '- 格式排版铁律：',
     '  1) 提炼 4–10 个核心概念或关键术语，使用 `<u class="kw-key">关键字</u>` 标注（每词 2–12 字，绝不整句乱划）。',
@@ -330,7 +454,13 @@ export function buildGeminiResearchPrompt(
     '    {',
     '      "index": 0,',
     '      "domain": "tech",',
-    '      "breakdown": { "originality": 9.3, "evidence": 9.5, "precision": 9.1, "interdisciplinary": 8.4, "longevity": 9.2 },',
+    '      "breakdown": {',
+    '        "originality": { "score": 9.4, "quote": "Exact verbatim sentence copied from Body Text" },',
+    '        "evidence": { "score": 9.6, "quote": "Exact verbatim sentence copied from Body Text" },',
+    '        "precision": { "score": 9.2, "quote": "Exact verbatim sentence copied from Body Text" },',
+    '        "interdisciplinary": { "score": 8.6, "quote": "Exact verbatim sentence copied from Body Text" },',
+    '        "longevity": { "score": 9.3, "quote": "Exact verbatim sentence copied from Body Text" }',
+    '      },',
     '      "verdict": "简明中文评语或筛除理由（<= 80字）",',
     '      "zhSummary": "60-140字高密度中文摘要"',
     '    }',
@@ -340,7 +470,7 @@ export function buildGeminiResearchPrompt(
     '',
     `【主人命题】${query}`,
     '',
-    '【Tavily 原始材料】',
+    '【Tavily 全文/正文原材料】',
     serialized,
   ].join('\n');
 }
@@ -352,16 +482,24 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
   const nowMs = input.nowMs ?? Date.now();
   const date = getBeijingDateString(nowMs);
   const threshold = input.threshold ?? STRICT_SCORE_THRESHOLD;
+  const reviewMinThreshold = Math.min(input.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE, threshold);
   const cleanQuery = formatBilingualTypography(sanitizeEditorialInput(input.query));
 
   const scoredMaterials = input.materials
-    .map((m) => heuristicScoreMaterial(m, cleanQuery, threshold))
+    .map((m) => heuristicScoreMaterial(m, cleanQuery, threshold, reviewMinThreshold))
     .sort((a, b) => b.score - a.score);
 
-  const selectedMaterials = scoredMaterials.filter((s) => s.passed);
-  const filteredOutMaterials = scoredMaterials.filter((s) => !s.passed);
+  const selectedMaterials = scoredMaterials.filter((s) => s.tier === 'auto_admit');
+  const reviewMaterials = scoredMaterials.filter((s) => s.tier === 'manual_review');
+  const filteredOutMaterials = scoredMaterials.filter((s) => s.tier === 'reject');
 
-  const domainContext = `${cleanQuery}\n${(selectedMaterials.length > 0 ? selectedMaterials : scoredMaterials)
+  const domainPool =
+    selectedMaterials.length > 0
+      ? selectedMaterials
+      : reviewMaterials.length > 0
+        ? reviewMaterials
+        : scoredMaterials;
+  const domainContext = `${cleanQuery}\n${domainPool
     .map((s) => `${s.material.title} ${s.material.snippet}`)
     .join('\n')}`;
   const { domainId, category } = classifyThoughtDomain(domainContext);
@@ -373,16 +511,18 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
   const rawBody = buildDeterministicDraftMarkdown({
     query: cleanQuery,
     selected: selectedMaterials,
+    review: reviewMaterials,
     filteredOut: filteredOutMaterials,
     threshold,
+    reviewMinThreshold,
     category,
   });
 
   const highlighted = ensureEditorialHighlights(rawBody, 6);
   const summary = formatBilingualTypography(
     selectedMaterials.length > 0
-      ? `围绕「${cleanQuery}」全网检索 ${scoredMaterials.length} 条原材料，经 5 维标尺（>${threshold.toFixed(1)}）筛出 ${selectedMaterials.length} 条高信噪比文章与视频并整理为中文研究草稿。`
-      : `围绕「${cleanQuery}」检索 ${scoredMaterials.length} 条原材料，按 >${threshold.toFixed(1)} 严选标准完成水文筛除与线索梳理。`
+      ? `围绕「${cleanQuery}」检索 ${scoredMaterials.length} 条材料，按 5 维标尺（>${threshold.toFixed(1)}）自动入选 ${selectedMaterials.length} 条、${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 待审 ${reviewMaterials.length} 条、筛除 ${filteredOutMaterials.length} 条。`
+      : `围绕「${cleanQuery}」检索 ${scoredMaterials.length} 条材料，${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 待审 ${reviewMaterials.length} 条，筛除 ${filteredOutMaterials.length} 条，完成线索梳理。`
   ).slice(0, 150);
 
   const tags = Array.from(new Set([category, '研究草稿', '精选研读'])).slice(0, 5);
@@ -400,8 +540,10 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
     body: highlighted.body,
     draft: input.draft ?? true,
     threshold,
+    reviewMinThreshold,
     scoredMaterials,
     selectedMaterials,
+    reviewMaterials,
     filteredOutMaterials,
     keywordCount: highlighted.keywordCount,
     boldParagraphCount: highlighted.boldParagraphCount,
@@ -411,10 +553,12 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
 
 /**
  * Dual-engine research curator:
- * - Gemini 2.5 Flash evaluates all raw materials on the 5-dimension rubric (>9.0),
- *   writes Chinese summaries, and drafts a structured editorial Markdown post.
- * - Strictly recomputes weighted scores in code so >9.0 filtering cannot be hallucinated.
- * - Falls back seamlessly to `curateResearchDeterministic` if unconfigured or on error.
+ * - Gemini 2.5 Flash (temperature = 0.1) evaluates full-body materials on the 5-dimension
+ *   rubric with explicit 9/7 anchors and mandatory verbatim quotes per dimension.
+ * - Deterministically verifies every quote against the fed body text (hard-capping missing/
+ *   unverified dimensions to <= 8.9) and recomputes weighted scores in code.
+ * - Splits results strictly into `> 9.2` (auto_admit), `8.5–9.2` (manual_review for /studio),
+ *   and `< 8.5` (reject).
  */
 export async function curateResearchMaterials(
   input: ResearchCuratorInput
@@ -427,6 +571,7 @@ export async function curateResearchMaterials(
   const nowMs = input.nowMs ?? Date.now();
   const date = getBeijingDateString(nowMs);
   const threshold = input.threshold ?? STRICT_SCORE_THRESHOLD;
+  const reviewMinThreshold = Math.min(input.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE, threshold);
   const cleanQuery = formatBilingualTypography(sanitizeEditorialInput(input.query));
   const model = input.llmModel?.trim() || 'gemini-2.5-flash';
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -435,8 +580,9 @@ export async function curateResearchMaterials(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  // Rule 1: Pin scoring temperature strictly to 0.1
   const generationConfig: Record<string, unknown> = {
-    temperature: 0.2,
+    temperature: SCORING_TEMPERATURE,
     responseMimeType: 'application/json',
     maxOutputTokens: 4096,
   };
@@ -455,7 +601,16 @@ export async function curateResearchMaterials(
       body: JSON.stringify({
         contents: [
           {
-            parts: [{ text: buildGeminiResearchPrompt(cleanQuery, input.materials, threshold) }],
+            parts: [
+              {
+                text: buildGeminiResearchPrompt(
+                  cleanQuery,
+                  input.materials,
+                  threshold,
+                  reviewMinThreshold
+                ),
+              },
+            ],
           },
         ],
         generationConfig,
@@ -499,25 +654,54 @@ export async function curateResearchMaterials(
       .map((material, idx) => {
         const ev = evalByIdx.get(idx);
         if (!ev) {
-          return heuristicScoreMaterial(material, cleanQuery, threshold);
+          return heuristicScoreMaterial(material, cleanQuery, threshold, reviewMinThreshold);
         }
-        const rawB = (ev.breakdown as Record<string, unknown>) || {};
-        const breakdown: ScoreBreakdown = {
-          originality: clampScore(Number(rawB.originality ?? 5)),
-          evidence: clampScore(Number(rawB.evidence ?? 5)),
-          precision: clampScore(Number(rawB.precision ?? 5)),
-          interdisciplinary: clampScore(Number(rawB.interdisciplinary ?? 5)),
-          longevity: clampScore(Number(rawB.longevity ?? 5)),
-        };
-        const score = computeWeightedScore(breakdown);
-        const passed = score > threshold;
+        const { evalText, actualCharCount, sufficientFullText } = getMaterialEvaluationBody(material);
+        const parsedDim = parseDimensionBreakdownInput(ev.breakdown, ev.quotes ?? ev.evidenceQuotes);
+
+        // Rule 3: Deterministic hard verification of per-dimension verbatim quotes
+        const enforced = enforceDimensionEvidence(parsedDim.breakdown, parsedDim.quotes, evalText);
+        const finalBreakdown: ScoreBreakdown = { ...enforced.breakdown };
+        const cappedDimensions = [...enforced.cappedDimensions];
+        const capReasons = [...enforced.capReasons];
+
+        // Rule 4: Articles with insufficient body (< 2000 chars) cannot be inflated to >= 9.0
+        if (material.kind === 'article' && !sufficientFullText) {
+          let bodyCapped = false;
+          for (const dim of DIMENSION_KEYS) {
+            if (finalBreakdown[dim] >= 9.0) {
+              finalBreakdown[dim] = MAX_UNVERIFIED_DIMENSION_SCORE;
+              if (!cappedDimensions.includes(dim)) cappedDimensions.push(dim);
+              bodyCapped = true;
+            }
+          }
+          if (bodyCapped) {
+            capReasons.push(
+              `文章正文不足 ${MIN_FULLTEXT_CHARS} 字（仅 ${actualCharCount} 字），封顶至 <= ${MAX_UNVERIFIED_DIMENSION_SCORE.toFixed(1)}`
+            );
+          }
+        }
+
+        const score = computeWeightedScore(finalBreakdown);
+        const tier = classifyScoreTier(score, threshold, reviewMinThreshold);
+        const passed = tier === 'auto_admit';
+        const needsManualReview = tier === 'manual_review';
         const domainId = sanitizeDomainId(ev.domain, fallbackDomain);
-        const verdict =
+
+        const baseVerdict =
           typeof ev.verdict === 'string' && ev.verdict.trim()
             ? formatBilingualTypography(stripInlineMarkup(sanitizeEditorialInput(ev.verdict))).slice(0, 140)
-            : passed
-              ? `综合评分 ${score.toFixed(2)}，通过 >${threshold.toFixed(1)} 精选门槛。`
-              : `综合评分 ${score.toFixed(2)}，未达 >${threshold.toFixed(1)} 精选线。`;
+            : tier === 'auto_admit'
+              ? `综合评分 ${score.toFixed(2)}，通过 >${threshold.toFixed(1)} 自动入选线。`
+              : tier === 'manual_review'
+                ? `综合评分 ${score.toFixed(2)}，落入 ${reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)} 边界区间，待 /studio 人工确认。`
+                : `综合评分 ${score.toFixed(2)}，低于 ${reviewMinThreshold.toFixed(1)} 筛除线。`;
+
+        const verdict =
+          capReasons.length > 0
+            ? `${baseVerdict} [证据硬校验降档：${capReasons.join('；')}]`.slice(0, 220)
+            : baseVerdict;
+
         const zhSummary =
           typeof ev.zhSummary === 'string' && ev.zhSummary.trim()
             ? formatBilingualTypography(stripInlineMarkup(sanitizeEditorialInput(ev.zhSummary))).slice(0, 220)
@@ -525,20 +709,30 @@ export async function curateResearchMaterials(
 
         return {
           material,
-          breakdown,
+          breakdown: finalBreakdown,
+          quotes: enforced.quotes,
+          cappedDimensions,
+          capReasons,
           score,
+          tier,
           passed,
+          needsManualReview,
           domainId,
           verdict,
           zhSummary,
+          contentCharCount: actualCharCount,
         };
       })
       .sort((a, b) => b.score - a.score);
 
-    const selectedMaterials = scoredMaterials.filter((s) => s.passed);
-    const filteredOutMaterials = scoredMaterials.filter((s) => !s.passed);
+    const selectedMaterials = scoredMaterials.filter((s) => s.tier === 'auto_admit');
+    const reviewMaterials = scoredMaterials.filter((s) => s.tier === 'manual_review');
+    const filteredOutMaterials = scoredMaterials.filter((s) => s.tier === 'reject');
 
-    const domainId = sanitizeDomainId(parsed.domain, selectedMaterials[0]?.domainId || fallbackDomain);
+    const domainId = sanitizeDomainId(
+      parsed.domain,
+      selectedMaterials[0]?.domainId || reviewMaterials[0]?.domainId || fallbackDomain
+    );
     const category = getDomainMeta(domainId).zh;
 
     const rawTitle =
@@ -549,7 +743,6 @@ export async function curateResearchMaterials(
           : `${cleanQuery.slice(0, 22)}：深研草稿`;
     const title = formatBilingualTypography(sanitizeEditorialInput(rawTitle));
 
-    // If Gemini omitted a valid body OR if zero items passed >9.0, guarantee a clean honest structured body
     const llmBody = typeof parsed.body === 'string' ? parsed.body.trim() : '';
     const baseBody =
       llmBody.length >= 40
@@ -557,8 +750,10 @@ export async function curateResearchMaterials(
         : buildDeterministicDraftMarkdown({
             query: cleanQuery,
             selected: selectedMaterials,
+            review: reviewMaterials,
             filteredOut: filteredOutMaterials,
             threshold,
+            reviewMinThreshold,
             category,
           });
 
@@ -567,7 +762,7 @@ export async function curateResearchMaterials(
     const rawSummary =
       typeof parsed.summary === 'string' && parsed.summary.trim().length >= 8
         ? stripInlineMarkup(sanitizeEditorialInput(parsed.summary.trim()))
-        : `围绕「${cleanQuery}」全网检索 ${scoredMaterials.length} 条原材料，经 5 维标尺（>${threshold.toFixed(1)}）筛选出 ${selectedMaterials.length} 条精选内容并生成中文研究草稿。`;
+        : `围绕「${cleanQuery}」全网检索 ${scoredMaterials.length} 条原材料，按 5 维标尺（>${threshold.toFixed(1)}）精选 ${selectedMaterials.length} 条、边界待审 ${reviewMaterials.length} 条并生成中文研究草稿。`;
     const summary = formatBilingualTypography(rawSummary).slice(0, 150);
 
     const rawTags = Array.isArray(parsed.tags)
@@ -590,8 +785,10 @@ export async function curateResearchMaterials(
       body: highlighted.body,
       draft: input.draft ?? true,
       threshold,
+      reviewMinThreshold,
       scoredMaterials,
       selectedMaterials,
+      reviewMaterials,
       filteredOutMaterials,
       keywordCount: highlighted.keywordCount,
       boldParagraphCount: highlighted.boldParagraphCount,
@@ -606,8 +803,9 @@ export async function curateResearchMaterials(
 
 /**
  * End-to-end research pipeline:
- *  1) Tavily gathers 5 articles + 3 videos as raw materials.
- *  2) Gemini evaluates with the 5D >9.0 rubric, filters fluff, and writes a structured Markdown draft.
+ *  1) Tavily gathers 5 articles + 3 videos with full raw_content / HTML fallback (>=2000 chars).
+ *  2) Gemini (temperature 0.1) evaluates with explicit 9/7 anchors + verbatim quotes,
+ *     enforcing <=8.9 cap without quotes and splitting into >9.2 / 8.5-9.2 / <8.5 tiers.
  */
 export async function runResearchToDraft(
   opts: RunResearchToDraftOptions
@@ -624,6 +822,7 @@ export async function runResearchToDraft(
     query: search.query,
     materials: search.materials,
     threshold: opts.threshold ?? STRICT_SCORE_THRESHOLD,
+    reviewMinThreshold: opts.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE,
     draft: opts.draft ?? true,
     nowMs: opts.nowMs,
     llmApiKey: opts.llmApiKey,

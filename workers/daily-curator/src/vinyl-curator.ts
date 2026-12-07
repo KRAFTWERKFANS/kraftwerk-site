@@ -551,7 +551,7 @@ export async function extractHighScoreAlbumsWithLlm(
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.15,
+          temperature: 0.1,
           responseMimeType: 'application/json',
         },
       }),
@@ -571,7 +571,7 @@ export async function extractHighScoreAlbumsWithLlm(
       },
       body: JSON.stringify({
         model: llm.model || 'gpt-4.1-mini',
-        temperature: 0.15,
+        temperature: 0.1,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: 'Return strict JSON only.' },
@@ -593,7 +593,7 @@ export async function extractHighScoreAlbumsWithLlm(
       body: JSON.stringify({
         model: llm.model || 'claude-3-7-sonnet-latest',
         max_tokens: 800,
-        temperature: 0.15,
+        temperature: 0.1,
         messages: [{ role: 'user', content: prompt }],
       }),
     });

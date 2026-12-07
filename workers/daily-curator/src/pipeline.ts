@@ -19,9 +19,12 @@ import {
 } from './filters.ts';
 import {
   BATCH_SCORE_SIZE,
+  classifyScoreTier,
   DAILY_MAX_PICKS,
+  MIN_FULLTEXT_CHARS,
   NINE_DOMAINS,
   PICKS_PER_DOMAIN,
+  REVIEW_BAND_MIN_SCORE,
   scoreArticle,
   scoreArticlesBatch,
   selectTopPicksByDomain,
@@ -30,6 +33,7 @@ import {
   type LlmConfig,
   type ScoreBreakdown,
   type ScoredCandidate,
+  type ScoreEvidenceMap,
 } from './scorer.ts';
 
 export interface StoredPick {
@@ -44,10 +48,12 @@ export interface StoredPick {
   domain: string;
   score: number;
   breakdown: ScoreBreakdown;
+  quotes?: ScoreEvidenceMap;
   curatorNote: string;
   excerpt: string;
   satireScene?: string;
   readingMinutes?: number;
+  manuallyApproved?: boolean;
 }
 
 export interface SeedSource {
@@ -275,7 +281,7 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
   const evaluatedRaw = await mapConcurrent(candidatePool, concurrency, async (entry) => {
     let text = entry.summary || '';
     let linkCount = 0;
-    if (fetchFullHtml || text.length < 1200) {
+    if (fetchFullHtml || text.length < MIN_FULLTEXT_CHARS) {
       try {
         const artRes = await fetchWithTimeout(entry.url, timeoutMs);
         if (artRes.ok) {
@@ -303,28 +309,28 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
       linkCount,
     };
     const rule = evaluateRuleFilter(candidate);
-    return { candidate, rule };
+    return { candidate, rule, hasFullBody: text.length >= MIN_FULLTEXT_CHARS };
   });
 
   for (const item of evaluatedRaw) {
-    if (!item.rule.pass) {
+    if (!item.rule.pass || !item.hasFullBody) {
       rejectedByRules += 1;
       continue;
     }
     passedCandidates.push(item.candidate);
   }
 
+  const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const allScored: ScoredCandidate[] = [];
   for (const candidate of passedCandidates) {
     try {
-      const scored = await scoreArticle(candidate, opts.llm);
+      const scored = await scoreArticle(candidate, opts.llm, { threshold });
       allScored.push(scored);
     } catch {
       // Skip candidate on transient LLM failure
     }
   }
 
-  const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const dailyMax = opts.dailyMaxPicks ?? DAILY_MAX_PICKS;
   const selected = selectTopPicksByDomain(allScored, threshold, picksPerDomain).slice(0, dailyMax);
 
@@ -389,7 +395,7 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
 export const DEFAULT_SHARD_COUNT = 12;
 export const DEFAULT_MAX_PICKS_PER_DOMAIN = 25;
 export const DEFAULT_MIN_PICKS_PER_DOMAIN = 10;
-export const DEFAULT_MAX_HTML_FETCHES = 4;
+export const DEFAULT_MAX_HTML_FETCHES = 6;
 
 /**
  * Deterministic rolling shard index derived from wall-clock timestamp so every
@@ -452,6 +458,7 @@ export interface MergeUpgradeOptions {
   candidates: readonly ScoredCandidate[];
   date: string;
   threshold?: number;
+  reviewMinThreshold?: number;
   maxPerDomain?: number;
   minPerDomainFloor?: number;
   domains?: readonly string[];
@@ -467,8 +474,10 @@ export interface MergeUpgradeResult {
   mergedPicks: StoredPick[];
   added: StoredPick[];
   replaced: ReplacedPickPair[];
+  pendingManualReview: ScoredCandidate[];
   skippedDuplicate: number;
   skippedBelowThreshold: number;
+  rejectedBelowReviewFloor: number;
   skippedNotBetterThanDomainFloor: number;
   changed: boolean;
 }
@@ -487,6 +496,7 @@ function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredP
     domain: s.candidate.domain,
     score: s.score,
     breakdown: s.breakdown,
+    ...(s.quotes ? { quotes: s.quotes } : {}),
     curatorNote: s.curatorNote,
     excerpt: s.excerpt,
     ...(s.satireScene ? { satireScene: s.satireScene } : {}),
@@ -495,17 +505,19 @@ function toStoredPick(s: ScoredCandidate, date: string, serial: number): StoredP
 }
 
 /**
- * Merges newly discovered scored candidates into the existing curated library (V8):
+ * Merges newly discovered scored candidates into the existing curated library (V12 / 5 Iron Laws):
  * - Preserves all existing high-quality picks (zero data loss).
  * - Strictly deduplicates against all historical URLs (and normalized titles).
- * - Admits a new candidate when:
- *   1. score > threshold (strictly > 9.0), AND
- *   2. If the domain has fewer than `maxPerDomain` (25) picks -> admit directly!
- *      Once the domain is at cap (>= 25) -> require score strictly higher than that
- *      domain's current minimum entry score and evict ONLY the single lowest entry.
+ * - Enforces Rule 5 3-tier decision split:
+ *   1. `score > threshold` (default > 9.2): auto-admit (directly if domain < maxPerDomain, or
+ *      evicting the single lowest pick when domain is at cap and score > domainFloor).
+ *   2. `8.5 <= score <= threshold` (default 8.5–9.2): NEVER auto-admit; route to
+ *      `pendingManualReview` for `/studio` human confirmation in `COMMUNITY_KV`.
+ *   3. `score < 8.5`: discard immediately (`rejectedBelowReviewFloor`).
  */
 export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeResult {
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
+  const reviewMin = Math.min(opts.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE, threshold);
   const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
   const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
@@ -546,8 +558,10 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
   const sortedCandidates = [...opts.candidates].sort((a, b) => b.score - a.score);
   const added: StoredPick[] = [];
   const replaced: ReplacedPickPair[] = [];
+  const pendingManualReview: ScoredCandidate[] = [];
   let skippedDuplicate = 0;
   let skippedBelowThreshold = 0;
+  let rejectedBelowReviewFloor = 0;
   let skippedNotBetterThanDomainFloor = 0;
   let serial = 1;
 
@@ -563,7 +577,16 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
       continue;
     }
 
-    if (cand.score <= threshold) {
+    const tier = classifyScoreTier(cand.score, threshold, reviewMin);
+    if (tier === 'manual_review') {
+      pendingManualReview.push(cand);
+      skippedBelowThreshold += 1;
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      continue;
+    }
+    if (tier === 'reject') {
+      rejectedBelowReviewFloor += 1;
       skippedBelowThreshold += 1;
       continue;
     }
@@ -618,8 +641,10 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
     mergedPicks,
     added,
     replaced,
+    pendingManualReview,
     skippedDuplicate,
     skippedBelowThreshold,
+    rejectedBelowReviewFloor,
     skippedNotBetterThanDomainFloor,
     changed: added.length > 0,
   };
@@ -657,6 +682,7 @@ export interface ContinuousDiscoveryReport {
   unseenEntries: number;
   passedRuleFilter: number;
   rejectedByRules: number;
+  skippedInsufficientBody: number;
   evaluatedCandidates: number;
   htmlFetchesUsed: number;
   llmApiCalls: number;
@@ -722,12 +748,14 @@ export async function runContinuousDiscoveryPipeline(
   let htmlFetchCount = 0;
   const passedCandidates: CandidateArticle[] = [];
   let rejectedByRules = 0;
+  let skippedInsufficientBody = 0;
 
   for (const entry of candidatePool) {
     if (passedCandidates.length >= maxToScore) break;
     let text = entry.summary || '';
     let linkCount = 0;
-    if (text.length < 900 && htmlFetchCount < maxHtmlFetches) {
+    // Rule 4: Ensure full text or at least first 2000 body characters before scoring
+    if (text.length < MIN_FULLTEXT_CHARS && htmlFetchCount < maxHtmlFetches) {
       htmlFetchCount += 1;
       try {
         const artRes = await fetchWithTimeout(entry.url, timeoutMs, fetchImpl);
@@ -742,6 +770,11 @@ export async function runContinuousDiscoveryPipeline(
       } catch {
         // Fall back to feed excerpt
       }
+    }
+
+    if (text.length < MIN_FULLTEXT_CHARS) {
+      skippedInsufficientBody += 1;
+      continue;
     }
 
     const candidate: CandidateArticle = {
@@ -763,11 +796,12 @@ export async function runContinuousDiscoveryPipeline(
     passedCandidates.push(candidate);
   }
 
-  // Batch score up to 6 candidates per single Gemini API call (slashes 12 subrequests -> 1-2)
+  // Batch score up to 6 candidates per single Gemini API call (temperature=0.1, quote evidence, >=2000 chars)
   const batchResult = await scoreArticlesBatch(passedCandidates, opts.llm, {
     batchSize,
     calibrationSamples: opts.calibrationSamples,
     fetchImpl,
+    threshold,
   });
   const scoredCandidates = batchResult.scored;
 
@@ -795,7 +829,7 @@ export async function runContinuousDiscoveryPipeline(
     mode: 'daily',
     issueNumber: `CURATED ${date}`,
     editionTitle: `${date} 精选新刊 · 九大板块高分编选`,
-    editorialIntro: `由智站-Be wise up 自动策展引擎巡检 ${shardSources.length}/${opts.sources.length} 个实测信源（分片 ${shardIndex + 1}/${shardCount}，评估 ${scoredCandidates.length} 篇候选），收录 ${merge.added.length} 篇严格高于 ${threshold.toFixed(1)}/10 的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    editorialIntro: `由智站-Be wise up 自动策展引擎巡检 ${shardSources.length}/${opts.sources.length} 个实测信源（分片 ${shardIndex + 1}/${shardCount}，评估 ${scoredCandidates.length} 篇全文候选），自动收录 ${merge.added.length} 篇严格高于 ${threshold.toFixed(1)}/10 的深度长文（另有 ${merge.pendingManualReview.length} 篇 8.5–${threshold.toFixed(1)} 边界候选留待 /studio 人工确认）。绝不搬运全文，请点击外链直达原作者站点阅读。`,
     generatedAt: new Date(nowMs).toISOString(),
     scannedSources: shardSources.length,
     evaluatedCandidates: scoredCandidates.length,
@@ -803,6 +837,7 @@ export async function runContinuousDiscoveryPipeline(
     shardCount,
     addedCount: merge.added.length,
     replacedCount: merge.replaced.length,
+    pendingManualReviewCount: merge.pendingManualReview.length,
     tierDistribution,
     domainDistribution,
     picks: merge.added,
@@ -818,6 +853,7 @@ export async function runContinuousDiscoveryPipeline(
     unseenEntries: unseen.length,
     passedRuleFilter: passedCandidates.length,
     rejectedByRules,
+    skippedInsufficientBody,
     evaluatedCandidates: scoredCandidates.length,
     htmlFetchesUsed: htmlFetchCount,
     llmApiCalls: batchResult.apiCalls,

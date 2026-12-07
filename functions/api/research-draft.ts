@@ -20,11 +20,17 @@ import {
   encodeBase64Utf8,
   verifyRequestAuth,
 } from '../../src/lib/publish-core.ts';
-import { jsonNoStore, SITE_ORIGIN } from '../../src/lib/community-core.ts';
+import {
+  enqueueCurationReviewItem,
+  jsonNoStore,
+  SITE_ORIGIN,
+  type KVNamespaceLike,
+} from '../../src/lib/community-core.ts';
 import { runResearchToDraft } from '../../src/lib/research-curator.ts';
-import { STRICT_SCORE_THRESHOLD } from '../../src/lib/rubric-core.ts';
+import { REVIEW_BAND_MIN_SCORE, STRICT_SCORE_THRESHOLD } from '../../src/lib/rubric-core.ts';
 
 export interface ResearchDraftEnv {
+  COMMUNITY_KV?: KVNamespaceLike;
   PUBLISH_TOKEN?: string;
   TAVILY_API_KEY?: string;
   LLM_API_KEY?: string;
@@ -136,6 +142,36 @@ export async function handleResearchDraftPost(
       return jsonNoStore({ ok: false, error: doc.error }, doc.status);
     }
 
+    // Rule 5: Queue 8.5–9.2 borderline candidates into COMMUNITY_KV for /studio human confirmation
+    const queuedReviewIds: string[] = [];
+    if (env.COMMUNITY_KV && curated.reviewMaterials.length > 0) {
+      for (const item of curated.reviewMaterials) {
+        const enq = await enqueueCurationReviewItem(env.COMMUNITY_KV, {
+          source: 'research-draft',
+          target: 'research-draft',
+          kind: item.material.kind,
+          title: item.material.title,
+          url: item.material.url,
+          author: item.material.source,
+          sourceName: item.material.source,
+          tier: 'indie',
+          domain: item.domainId,
+          publishedAt: item.material.publishedAt || curated.date,
+          score: item.score,
+          breakdown: item.breakdown,
+          quotes: item.quotes,
+          capReasons: item.capReasons,
+          curatorNote: `${item.zhSummary}${item.verdict ? `（${item.verdict}）` : ''}`,
+          excerpt: item.material.snippet.slice(0, 220),
+          contentCharCount: item.contentCharCount,
+          researchQuery: curated.query,
+          providerUsed: curated.engine,
+          createdAt: new Date(nowMs).toISOString(),
+        });
+        if (enq.saved) queuedReviewIds.push(enq.record.id);
+      }
+    }
+
     let commitUrl: string | undefined;
     let prUrl: string | undefined;
     let savedMode: 'direct' | 'pr' | undefined;
@@ -162,12 +198,13 @@ export async function handleResearchDraftPost(
         commitMessage: `${isDraft ? 'draft' : 'publish'}(research): ${doc.slug}`,
         prTitle: `${isDraft ? '[Research Draft] ' : '[Research] '}${curated.title}`,
         prBody: [
-          `Generated via Tavily + Gemini 5D (> ${threshold.toFixed(1)}) research curator.`,
+          `Generated via Tavily + Gemini 5D (> ${threshold.toFixed(1)} auto / ${REVIEW_BAND_MIN_SCORE.toFixed(1)}–${threshold.toFixed(1)} /studio review) research curator.`,
           '',
           `- Query: ${curated.query}`,
           `- Raw materials: ${search.articles.length} articles + ${search.videos.length} videos`,
-          `- Passed (> ${threshold.toFixed(1)}): ${curated.selectedMaterials.length}`,
-          `- Filtered out: ${curated.filteredOutMaterials.length}`,
+          `- Auto-selected (> ${threshold.toFixed(1)}): ${curated.selectedMaterials.length}`,
+          `- Borderline queued for /studio (${curated.reviewMinThreshold.toFixed(1)}–${threshold.toFixed(1)}): ${curated.reviewMaterials.length}`,
+          `- Filtered out (< ${curated.reviewMinThreshold.toFixed(1)}): ${curated.filteredOutMaterials.length}`,
           `- Slug: \`${doc.slug}\``,
           `- Path: \`${doc.repoPath}\``,
         ].join('\n'),
@@ -190,11 +227,18 @@ export async function handleResearchDraftPost(
         draft: curated.draft,
         engine: curated.engine,
         threshold: curated.threshold,
+        reviewBand: {
+          min: curated.reviewMinThreshold,
+          max: curated.threshold,
+        },
+        studioReviewUrl: `${SITE_ORIGIN}/studio#curation-review-panel`,
         stats: {
           rawArticles: search.articles.length,
           rawVideos: search.videos.length,
           totalRaw: search.materials.length,
           passedCount: curated.selectedMaterials.length,
+          pendingReviewCount: curated.reviewMaterials.length,
+          queuedToStudioCount: queuedReviewIds.length,
           filteredCount: curated.filteredOutMaterials.length,
           keywordCount: curated.keywordCount,
           boldParagraphCount: curated.boldParagraphCount,
@@ -214,8 +258,10 @@ export async function handleResearchDraftPost(
         },
         materials: {
           selected: curated.selectedMaterials,
+          pendingReview: curated.reviewMaterials,
           filteredOut: curated.filteredOutMaterials,
         },
+        queuedReviewIds,
         warnings: search.warnings,
         commitUrl,
         prUrl,
