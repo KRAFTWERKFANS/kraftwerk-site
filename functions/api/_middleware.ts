@@ -15,10 +15,13 @@ export interface ApiGateEnv {
  *  - GET /api/guestbook/moderate (HMAC-SHA256 signed one-click email moderation link)
  *  - POST /api/telegram/webhook (Telegram Bot webhook — gated internally by constant-time
  *    X-Telegram-Bot-Api-Secret-Token header + TELEGRAM_ALLOWED_USER_ID whitelist)
+ *  - GET / POST /api/wechat/webhook (WeChat Official Account / WeCom webhook — gated internally
+ *    by constant-time SHA-1 WECHAT_TOKEN signature verification + WECHAT_ALLOWED_OPENIDS whitelist)
  *
  * All other endpoints (GET /api/auth, GET /api/feedback, POST /api/publish,
- * POST /api/upload-image, GET/POST /api/studio/moderation, GET /api/telegram/webhook, etc.)
- * require a valid signed session cookie or Authorization: Bearer <PUBLISH_TOKEN>, else HTTP 401 no-store.
+ * POST /api/upload-image, POST /api/research-draft, GET/POST /api/studio/moderation,
+ * GET /api/telegram/webhook, etc.) require a valid signed session cookie or
+ * Authorization: Bearer <PUBLISH_TOKEN>, else HTTP 401 no-store.
  */
 export async function handleApiGate(
   request: Request,
@@ -36,7 +39,8 @@ export async function handleApiGate(
     (path === '/api/guestbook/notes' && (method === 'GET' || method === 'POST')) ||
     (path === '/api/guestbook/register' && method === 'POST') ||
     (path === '/api/guestbook/moderate' && method === 'GET') ||
-    (path === '/api/telegram/webhook' && method === 'POST');
+    (path === '/api/telegram/webhook' && method === 'POST') ||
+    (path === '/api/wechat/webhook' && (method === 'GET' || method === 'POST'));
 
   if (!isPublicAllowed) {
     const auth = await verifyRequestAuth(request, undefined, env.PUBLISH_TOKEN);

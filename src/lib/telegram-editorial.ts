@@ -407,7 +407,37 @@ export function countEditorialHighlights(markdown: string): {
   };
 }
 
-function stripInlineMarkup(text: string): string {
+/**
+ * Ensures any editorial Markdown body has restrained <u class="kw-key"> keyword
+ * underlines and 1–3 standalone **bold key paragraphs**, then sanitizes HTML.
+ */
+export function ensureEditorialHighlights(
+  markdown: string,
+  desiredKeywords?: number
+): { body: string; keywordCount: number; boldParagraphCount: number } {
+  let body = formatBilingualTypography(sanitizeEditorialMarkdown(markdown));
+  let metrics = countEditorialHighlights(body);
+  if (metrics.keywordCount === 0 || metrics.boldParagraphCount === 0) {
+    let paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+    if (metrics.keywordCount === 0) {
+      const targetKw = desiredKeywords ?? Math.min(10, Math.max(4, Math.round(body.length / 80)));
+      const kws = extractCandidateKeywords(body, targetKw);
+      paras = applyKeywordUnderlines(paras, kws, targetKw);
+    }
+    if (metrics.boldParagraphCount === 0) {
+      paras = selectAndBoldKeyParagraphs(paras);
+    }
+    body = sanitizeEditorialMarkdown(paras.join('\n\n'));
+    metrics = countEditorialHighlights(body);
+  }
+  return {
+    body,
+    keywordCount: metrics.keywordCount,
+    boldParagraphCount: metrics.boldParagraphCount,
+  };
+}
+
+export function stripInlineMarkup(text: string): string {
   return text
     .replace(/<u\s+class=["']kw-key["']>([^<>]+)<\/u>/gi, '$1')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
@@ -896,7 +926,7 @@ function buildGeminiEditorialPrompt(cleanedRaw: string, images: EditorialImageAt
   ].join('\n');
 }
 
-function parseJsonObjectFromLlm(raw: string): Record<string, unknown> | null {
+export function parseJsonObjectFromLlm(raw: string): Record<string, unknown> | null {
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -943,6 +973,14 @@ export async function arrangeThoughtToArticle(input: EditorialInput): Promise<Ed
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 18_000);
 
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.25,
+    responseMimeType: 'application/json',
+  };
+  if (/2\.5-flash/i.test(model)) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   try {
     const res = await fetchImpl(url, {
       method: 'POST',
@@ -950,10 +988,7 @@ export async function arrangeThoughtToArticle(input: EditorialInput): Promise<Ed
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ parts: [{ text: buildGeminiEditorialPrompt(effectiveRaw, input.images) }] }],
-        generationConfig: {
-          temperature: 0.25,
-          responseMimeType: 'application/json',
-        },
+        generationConfig,
       }),
     });
 
@@ -962,9 +997,16 @@ export async function arrangeThoughtToArticle(input: EditorialInput): Promise<Ed
     }
 
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      }>;
     };
-    const rawOut = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const nonThought = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text || '')
+      .join('');
+    const rawOut = nonThought || parts[0]?.text || '';
     const parsed = parseJsonObjectFromLlm(rawOut);
     if (!parsed || typeof parsed.body !== 'string' || parsed.body.trim().length < 10) {
       return arrangeThoughtDeterministic(input);
@@ -987,19 +1029,12 @@ export async function arrangeThoughtToArticle(input: EditorialInput): Promise<Ed
     body = ensureImagesInBody(body, input.images);
 
     // Guarantee <u class="kw-key"> and bold key paragraphs even if LLM omitted one
-    let metrics = countEditorialHighlights(body);
-    if (metrics.keywordCount === 0 || metrics.boldParagraphCount === 0) {
-      let paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-      if (metrics.keywordCount === 0) {
-        const kws = extractCandidateKeywords(body, 6);
-        paras = applyKeywordUnderlines(paras, kws, 6);
-      }
-      if (metrics.boldParagraphCount === 0) {
-        paras = selectAndBoldKeyParagraphs(paras);
-      }
-      body = sanitizeEditorialMarkdown(paras.join('\n\n'));
-      metrics = countEditorialHighlights(body);
-    }
+    const highlighted = ensureEditorialHighlights(body, 6);
+    body = highlighted.body;
+    const metrics = {
+      keywordCount: highlighted.keywordCount,
+      boldParagraphCount: highlighted.boldParagraphCount,
+    };
 
     const rawSummary =
       typeof parsed.summary === 'string' && parsed.summary.trim().length >= 6

@@ -6,14 +6,14 @@
 
 import type { CandidateArticle } from './filters.ts';
 import { countContentUnits, evaluateRuleFilter } from './filters.ts';
+import {
+  clampScore,
+  computeWeightedScore,
+  STRICT_SCORE_THRESHOLD,
+  type ScoreBreakdown,
+} from '../../../src/lib/rubric-core.ts';
 
-export interface ScoreBreakdown {
-  originality: number;
-  evidence: number;
-  precision: number;
-  interdisciplinary: number;
-  longevity: number;
-}
+export { computeWeightedScore, STRICT_SCORE_THRESHOLD, type ScoreBreakdown };
 
 export interface ScoredCandidate {
   candidate: CandidateArticle;
@@ -45,7 +45,6 @@ export interface DownvotedPickSample {
 
 export const BATCH_SCORE_SIZE = 6;
 
-export const STRICT_SCORE_THRESHOLD = 9.0;
 export const DAILY_MAX_PICKS = 90;
 export const PICKS_PER_DOMAIN = 10;
 export const NINE_DOMAINS = [
@@ -68,16 +67,6 @@ export function sanitizeDomain(raw: unknown, fallback: string): string {
     if (NINE_DOMAINS_SET.has(clean)) return clean;
   }
   return NINE_DOMAINS_SET.has(fallback) ? fallback : 'tech';
-}
-
-export function computeWeightedScore(b: ScoreBreakdown): number {
-  const raw =
-    b.originality * 0.25 +
-    b.evidence * 0.25 +
-    b.precision * 0.2 +
-    b.interdisciplinary * 0.15 +
-    b.longevity * 0.15;
-  return Math.round(raw * 100) / 100;
 }
 
 export function selectTopPicks(
@@ -117,10 +106,6 @@ export function selectTopPicksByDomain(
   }
 
   return selected.sort((a, b) => b.score - a.score);
-}
-
-function clampScore(v: number): number {
-  return Math.round(Math.max(1, Math.min(10, v)) * 10) / 10;
 }
 
 /**

@@ -11,6 +11,7 @@
     "check": "astro check && tsc --noEmit",
     "verify": "node scripts/verify.mjs",
     "verify:seeds": "node scripts/verify-seeds.mjs",
+    "test:bots": "node scripts/test-wechat-research.mjs",
     "calibrate": "node scripts/calibrate-scorer.mjs",
     "curate:dry": "node workers/daily-curator/src/cli.ts --dry-run"
   },
