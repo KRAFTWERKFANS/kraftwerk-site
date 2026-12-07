@@ -1,5 +1,17 @@
 import type { DomainId } from './categories';
 import { SITE } from './site';
+import seedSourcesData from '../../data/seed-sources.json';
+import {
+  buildDynamicEditorialIntro,
+  computeIssueStats,
+  isClassicPickForDate,
+  type IssueComputedStats,
+} from './edition-intro';
+
+export { buildDynamicEditorialIntro, computeIssueStats, type IssueComputedStats };
+export const TOTAL_SEED_SOURCES = Array.isArray(seedSourcesData.sources)
+  ? seedSourcesData.sources.length
+  : Number(seedSourcesData.totalSources || 0);
 
 export type SourceTier = 'mainstream' | 'indie';
 
@@ -55,6 +67,7 @@ export interface DailyPickIssue {
   issueNumber: string;
   editionTitle: string;
   editorialIntro: string;
+  editorialNote?: string;
   generatedAt: string;
   mode?: 'daily' | 'continuous';
   scannedSources: number;
@@ -62,6 +75,7 @@ export interface DailyPickIssue {
   adaptiveWindow?: string;
   tierDistribution?: { mainstream: number; indie: number };
   domainDistribution?: Record<string, number>;
+  stats?: IssueComputedStats;
   historyRail?: HistoryRailEdition;
   picks: CuratedPick[];
 }
@@ -91,24 +105,40 @@ const issueModules = import.meta.glob<DailyPickIssue>('../data/picks/*.json', {
 export function getAllPickIssues(): DailyPickIssue[] {
   return Object.entries(issueModules)
     .filter(([filePath, issue]) => DATE_ISSUE_PATH_RE.test(filePath) && Array.isArray(issue?.picks))
-    .map(([, issue]) => ({
-      ...issue,
+    .map(([, issue]) => {
       // Hard guard: only display items strictly > 9.0
-      picks: issue.picks
+      const filteredPicks = issue.picks
         .filter((p) => Number(p.score) > SITE.picksThreshold)
-        .sort((a, b) => b.score - a.score),
-    }))
+        .sort((a, b) => b.score - a.score);
+      const stats = computeIssueStats(filteredPicks, issue.date, TOTAL_SEED_SOURCES);
+      const domainDistribution: Record<string, number> = {};
+      for (const p of filteredPicks) {
+        domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
+      }
+      return {
+        ...issue,
+        picks: filteredPicks,
+        tierDistribution: {
+          mainstream: stats.mainstreamCount,
+          indie: stats.indieCount,
+        },
+        domainDistribution,
+        stats,
+        editorialIntro: buildDynamicEditorialIntro({
+          picks: filteredPicks,
+          referenceDate: issue.date,
+          totalSources: TOTAL_SEED_SOURCES,
+          threshold: SITE.picksThreshold,
+          editorialNote: issue.editorialNote,
+        }),
+      };
+    })
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function isClassicReread(publishedAt: string, referenceDate?: string): boolean {
-  const pubMs = Date.parse(`${String(publishedAt || '').slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(pubMs)) return false;
   const refIso = referenceDate || getLatestPickIssue()?.date || new Date().toISOString().slice(0, 10);
-  const refMs = Date.parse(`${refIso.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(refMs)) return false;
-  const ageDays = (refMs - pubMs) / 86_400_000;
-  return ageDays > 30;
+  return isClassicPickForDate(publishedAt, refIso);
 }
 
 export function estimateIssueReadingMinutes(issue: Pick<DailyPickIssue, 'picks'>): number {

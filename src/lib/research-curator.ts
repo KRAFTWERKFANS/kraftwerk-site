@@ -52,6 +52,49 @@ import {
   type ResearchMaterial,
   type TavilyResearchResult,
 } from './tavily-research.ts';
+import {
+  CurationDedupIndex,
+  DEFAULT_MAX_PER_SOURCE_PER_EDITION,
+  type DedupReferenceItem,
+} from './curation-dedup.ts';
+
+export const DEFAULT_ARCHIVE_INDEX_URL = 'https://kraftwerk.site/data/archive.json';
+
+async function fetchPublishedHistoricalItems(
+  fetchImpl: typeof fetch,
+  archiveUrl = DEFAULT_ARCHIVE_INDEX_URL
+): Promise<DedupReferenceItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2_500);
+  try {
+    const res = await fetchImpl(archiveUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: unknown; picks?: unknown };
+    const list = Array.isArray(data.items)
+      ? data.items
+      : Array.isArray(data.picks)
+        ? data.picks
+        : [];
+    return list
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => ({
+        url: typeof item.url === 'string' ? item.url : undefined,
+        title: typeof item.title === 'string' ? item.title : undefined,
+        sourceName: typeof item.sourceName === 'string' ? item.sourceName : undefined,
+        sourceDomain: typeof item.sourceDomain === 'string' ? item.sourceDomain : undefined,
+        excerpt: typeof item.excerpt === 'string' ? item.excerpt : undefined,
+        curatorNote: typeof item.curatorNote === 'string' ? item.curatorNote : undefined,
+      }));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface ScoredResearchMaterial {
   material: ResearchMaterial;
@@ -79,6 +122,13 @@ export interface ResearchCuratorInput {
   llmApiKey?: string;
   llmModel?: string;
   fetchImpl?: typeof fetch;
+  historicalItems?: readonly DedupReferenceItem[];
+  maxPerSource?: number;
+}
+
+export interface DedupedResearchMaterial {
+  material: ResearchMaterial;
+  reason: string;
 }
 
 export interface ResearchDraftResult {
@@ -98,6 +148,7 @@ export interface ResearchDraftResult {
   selectedMaterials: ScoredResearchMaterial[];
   reviewMaterials: ScoredResearchMaterial[];
   filteredOutMaterials: ScoredResearchMaterial[];
+  dedupedMaterials: DedupedResearchMaterial[];
   keywordCount: number;
   boldParagraphCount: number;
   engine: 'gemini' | 'deterministic';
@@ -115,6 +166,8 @@ export interface RunResearchToDraftOptions {
   draft?: boolean;
   nowMs?: number;
   fetchImpl?: typeof fetch;
+  historicalItems?: readonly DedupReferenceItem[];
+  maxPerSource?: number;
 }
 
 export interface RunResearchToDraftResult {
@@ -475,6 +528,73 @@ export function buildGeminiResearchPrompt(
   ].join('\n');
 }
 
+function partitionScoredWithDedup(
+  scoredMaterials: readonly ScoredResearchMaterial[],
+  historicalItems: readonly DedupReferenceItem[] | undefined,
+  maxPerSource: number
+): {
+  selectedMaterials: ScoredResearchMaterial[];
+  reviewMaterials: ScoredResearchMaterial[];
+  filteredOutMaterials: ScoredResearchMaterial[];
+  dedupedMaterials: DedupedResearchMaterial[];
+} {
+  const dedupIndex = new CurationDedupIndex();
+  if (historicalItems) {
+    for (const h of historicalItems) {
+      dedupIndex.addHistorical(h);
+    }
+  }
+
+  const selectedMaterials: ScoredResearchMaterial[] = [];
+  const reviewMaterials: ScoredResearchMaterial[] = [];
+  const filteredOutMaterials: ScoredResearchMaterial[] = [];
+  const dedupedMaterials: DedupedResearchMaterial[] = [];
+
+  for (const item of scoredMaterials) {
+    if (item.tier === 'reject') {
+      filteredOutMaterials.push(item);
+      continue;
+    }
+
+    const dedupRef: DedupReferenceItem = {
+      url: item.material.url,
+      title: item.material.title,
+      sourceName: item.material.source,
+      snippet: item.material.snippet,
+      curatorNote: item.zhSummary,
+      kind: item.material.kind,
+    };
+
+    const match = dedupIndex.check(dedupRef, {
+      maxPerSource: item.material.kind === 'article' ? maxPerSource : Number.POSITIVE_INFINITY,
+      checkTopicAgainstAdmitted: false,
+    });
+    if (match.isDuplicate) {
+      const reason = match.reason || 'duplicate';
+      dedupedMaterials.push({ material: item.material, reason });
+      filteredOutMaterials.push({
+        ...item,
+        tier: 'reject',
+        passed: false,
+        needsManualReview: false,
+        verdict: `${item.verdict} [去重/限流拦截：${reason}]`.slice(0, 220),
+      });
+      continue;
+    }
+
+    dedupIndex.recordAdmitted(dedupRef, {
+      countTowardsSourceCap: item.material.kind === 'article',
+    });
+    if (item.tier === 'auto_admit') {
+      selectedMaterials.push(item);
+    } else {
+      reviewMaterials.push(item);
+    }
+  }
+
+  return { selectedMaterials, reviewMaterials, filteredOutMaterials, dedupedMaterials };
+}
+
 /**
  * Deterministic research curation & Markdown draft builder (100% available offline).
  */
@@ -483,15 +603,18 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
   const date = getBeijingDateString(nowMs);
   const threshold = input.threshold ?? STRICT_SCORE_THRESHOLD;
   const reviewMinThreshold = Math.min(input.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE, threshold);
+  const maxPerSource =
+    typeof input.maxPerSource === 'number' && input.maxPerSource > 0
+      ? input.maxPerSource
+      : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
   const cleanQuery = formatBilingualTypography(sanitizeEditorialInput(input.query));
 
   const scoredMaterials = input.materials
     .map((m) => heuristicScoreMaterial(m, cleanQuery, threshold, reviewMinThreshold))
     .sort((a, b) => b.score - a.score);
 
-  const selectedMaterials = scoredMaterials.filter((s) => s.tier === 'auto_admit');
-  const reviewMaterials = scoredMaterials.filter((s) => s.tier === 'manual_review');
-  const filteredOutMaterials = scoredMaterials.filter((s) => s.tier === 'reject');
+  const { selectedMaterials, reviewMaterials, filteredOutMaterials, dedupedMaterials } =
+    partitionScoredWithDedup(scoredMaterials, input.historicalItems, maxPerSource);
 
   const domainPool =
     selectedMaterials.length > 0
@@ -545,6 +668,7 @@ export function curateResearchDeterministic(input: ResearchCuratorInput): Resear
     selectedMaterials,
     reviewMaterials,
     filteredOutMaterials,
+    dedupedMaterials,
     keywordCount: highlighted.keywordCount,
     boldParagraphCount: highlighted.boldParagraphCount,
     engine: 'deterministic',
@@ -725,9 +849,12 @@ export async function curateResearchMaterials(
       })
       .sort((a, b) => b.score - a.score);
 
-    const selectedMaterials = scoredMaterials.filter((s) => s.tier === 'auto_admit');
-    const reviewMaterials = scoredMaterials.filter((s) => s.tier === 'manual_review');
-    const filteredOutMaterials = scoredMaterials.filter((s) => s.tier === 'reject');
+    const maxPerSource =
+      typeof input.maxPerSource === 'number' && input.maxPerSource > 0
+        ? input.maxPerSource
+        : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
+    const { selectedMaterials, reviewMaterials, filteredOutMaterials, dedupedMaterials } =
+      partitionScoredWithDedup(scoredMaterials, input.historicalItems, maxPerSource);
 
     const domainId = sanitizeDomainId(
       parsed.domain,
@@ -790,6 +917,7 @@ export async function curateResearchMaterials(
       selectedMaterials,
       reviewMaterials,
       filteredOutMaterials,
+      dedupedMaterials,
       keywordCount: highlighted.keywordCount,
       boldParagraphCount: highlighted.boldParagraphCount,
       engine: 'gemini',
@@ -803,19 +931,33 @@ export async function curateResearchMaterials(
 
 /**
  * End-to-end research pipeline:
- *  1) Tavily gathers 5 articles + 3 videos with full raw_content / HTML fallback (>=2000 chars).
+ *  1) Tavily gathers 5 articles + 3 videos with full raw_content / HTML fallback (>=2000 chars),
+ *     enforcing cross-edition topic dedup against published editions and same-source throttling.
  *  2) Gemini (temperature 0.1) evaluates with explicit 9/7 anchors + verbatim quotes,
- *     enforcing <=8.9 cap without quotes and splitting into >9.2 / 8.5-9.2 / <8.5 tiers.
+ *     enforcing <=8.9 cap without quotes, splitting into >9.2 / 8.5-9.2 / <8.5 tiers, and
+ *     re-verifying cross-edition topic & same-source caps after scoring.
  */
 export async function runResearchToDraft(
   opts: RunResearchToDraftOptions
 ): Promise<RunResearchToDraftResult> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const historicalItems =
+    opts.historicalItems !== undefined
+      ? opts.historicalItems
+      : await fetchPublishedHistoricalItems(fetchImpl);
+  const maxPerSource =
+    typeof opts.maxPerSource === 'number' && opts.maxPerSource > 0
+      ? opts.maxPerSource
+      : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
+
   const search = await searchResearchMaterials({
     query: opts.query,
     apiKey: opts.tavilyApiKey,
     articleLimit: opts.articleLimit ?? 5,
     videoLimit: opts.videoLimit ?? 3,
-    fetchImpl: opts.fetchImpl,
+    fetchImpl,
+    historicalItems,
+    maxPerSource,
   });
 
   const curated = await curateResearchMaterials({
@@ -827,7 +969,9 @@ export async function runResearchToDraft(
     nowMs: opts.nowMs,
     llmApiKey: opts.llmApiKey,
     llmModel: opts.llmModel,
-    fetchImpl: opts.fetchImpl,
+    fetchImpl,
+    historicalItems,
+    maxPerSource,
   });
 
   return { search, curated };

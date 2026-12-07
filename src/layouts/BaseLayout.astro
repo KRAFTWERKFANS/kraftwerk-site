@@ -545,12 +545,15 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
 
             function buildProfileTag(bars, score, isClassic) {
-              var strongest = bars[0];
+              var rankedDesc = bars.slice().sort(function (a, b) { return b.v - a.v; });
+              var strongest = rankedDesc[0];
+              var secondStrongest = rankedDesc[1] || strongest;
               var weakest = bars[0];
+              var longevityBar = bars[0];
               var highCount = 0;
               for (var i = 0; i < bars.length; i++) {
-                if (bars[i].v > strongest.v) strongest = bars[i];
                 if (bars[i].v < weakest.v) weakest = bars[i];
+                if (bars[i].k === 'longevity') longevityBar = bars[i];
                 if (bars[i].v >= 9.3) highCount += 1;
               }
               if (score >= 9.5 && highCount >= 4) {
@@ -559,13 +562,13 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (weakest.k === 'interdisciplinary' && weakest.v < 8.5) {
                 return { text: '偏硬核 · 可读 ' + weakest.v.toFixed(1), tone: 'is-hardcore' };
               }
-              if ((isClassic || weakest.k === 'longevity') && weakest.v < 8.5) {
-                return { text: '经典长青 · 时效 ' + weakest.v.toFixed(1), tone: 'is-archival' };
+              if ((isClassic && longevityBar.v < 8.5) || (weakest.k === 'longevity' && weakest.v < 8.5)) {
+                return { text: '经典长青 · 时效 ' + longevityBar.v.toFixed(1), tone: 'is-archival' };
               }
-              if (weakest.v < 8.8) {
-                return { text: '强项：' + strongest.s + ' ' + strongest.v.toFixed(1) + ' · ' + weakest.s + ' ' + weakest.v.toFixed(1), tone: 'is-contrast' };
-              }
-              return { text: '强项：' + strongest.s + ' ' + strongest.v.toFixed(1), tone: 'is-peak' };
+              return {
+                text: '强项：' + strongest.s + ' ' + strongest.v.toFixed(1) + ' · ' + secondStrongest.s + ' ' + secondStrongest.v.toFixed(1),
+                tone: weakest.v < 8.8 ? 'is-contrast' : 'is-peak'
+              };
             }
 
             function buildArchiveCard(item, idx) {

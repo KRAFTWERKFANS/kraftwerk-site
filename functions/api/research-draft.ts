@@ -240,6 +240,7 @@ export async function handleResearchDraftPost(
           pendingReviewCount: curated.reviewMaterials.length,
           queuedToStudioCount: queuedReviewIds.length,
           filteredCount: curated.filteredOutMaterials.length,
+          dedupedCount: curated.dedupedMaterials.length,
           keywordCount: curated.keywordCount,
           boldParagraphCount: curated.boldParagraphCount,
         },

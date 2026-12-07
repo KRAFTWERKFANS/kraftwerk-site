@@ -12,6 +12,10 @@
  */
 
 import { MIN_FULLTEXT_CHARS } from './rubric-core.ts';
+import {
+  CurationDedupIndex,
+  type DedupReferenceItem,
+} from './curation-dedup.ts';
 
 export type MaterialKind = 'article' | 'video';
 export type MaterialContentSource = 'tavily_raw' | 'html_fetch' | 'tavily_snippet';
@@ -45,6 +49,8 @@ export interface TavilySearchOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   enableHtmlFallback?: boolean;
+  historicalItems?: readonly DedupReferenceItem[];
+  maxPerSource?: number;
 }
 
 interface TavilyRawItem {
@@ -227,14 +233,16 @@ export function extractCleanBodyText(raw: string, maxLen = MAX_STORED_RAW_CONTEN
 function normalizeTavilyItems(
   rawItems: readonly TavilyRawItem[],
   forcedKind: MaterialKind,
-  seenUrls: Set<string>,
-  limit: number
+  dedupIndex: CurationDedupIndex,
+  limit: number,
+  maxPerSource: number,
+  skippedReasons?: string[]
 ): ResearchMaterial[] {
   const out: ResearchMaterial[] = [];
   for (const item of rawItems) {
     if (out.length >= limit) break;
     const url = canonicalizeMaterialUrl(item.url || '');
-    if (!url || seenUrls.has(url)) continue;
+    if (!url) continue;
 
     const detectedVideo = isVideoUrl(url);
     if (forcedKind === 'article' && detectedVideo) continue;
@@ -249,7 +257,26 @@ function normalizeTavilyItems(
 
     if (!title || effectiveBody.length < 12) continue;
 
-    seenUrls.add(url);
+    const source = inferSourceLabel(url);
+    const dedupRef: DedupReferenceItem = {
+      url,
+      title,
+      sourceName: source,
+      snippet: snippet || effectiveBody.slice(0, 400),
+      kind: forcedKind,
+    };
+    const match = dedupIndex.check(dedupRef, {
+      maxPerSource: forcedKind === 'article' ? maxPerSource : Number.POSITIVE_INFINITY,
+      checkTopicAgainstAdmitted: false,
+    });
+    if (match.isDuplicate) {
+      if (skippedReasons && match.reason) {
+        skippedReasons.push(`${title.slice(0, 48)} (${match.reason})`);
+      }
+      continue;
+    }
+
+    dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: forcedKind === 'article' });
     out.push({
       kind: forcedKind,
       title,
@@ -258,7 +285,7 @@ function normalizeTavilyItems(
       rawContent: effectiveBody,
       contentCharCount: effectiveBody.length,
       contentSource,
-      source: inferSourceLabel(url),
+      source,
       publishedAt:
         typeof item.published_date === 'string' && item.published_date.trim()
           ? item.published_date.trim().slice(0, 32)
@@ -433,9 +460,37 @@ export async function searchResearchMaterials(
     throw new Error(warnings.join(' | '));
   }
 
-  const seenUrls = new Set<string>();
-  let articles = normalizeTavilyItems(rawArticles, 'article', seenUrls, articleLimit);
-  const videos = normalizeTavilyItems(rawVideos, 'video', seenUrls, videoLimit);
+  const dedupIndex = new CurationDedupIndex();
+  if (opts.historicalItems) {
+    for (const h of opts.historicalItems) {
+      dedupIndex.addHistorical(h);
+    }
+  }
+  const maxPerSource =
+    typeof opts.maxPerSource === 'number' && opts.maxPerSource > 0
+      ? opts.maxPerSource
+      : Number.POSITIVE_INFINITY;
+  const skippedDedupReasons: string[] = [];
+
+  let articles = normalizeTavilyItems(
+    rawArticles,
+    'article',
+    dedupIndex,
+    articleLimit,
+    maxPerSource,
+    skippedDedupReasons
+  );
+  const videos = normalizeTavilyItems(
+    rawVideos,
+    'video',
+    dedupIndex,
+    videoLimit,
+    Number.POSITIVE_INFINITY,
+    skippedDedupReasons
+  );
+  if (skippedDedupReasons.length > 0) {
+    warnings.push(`去重/限流已拦截 ${skippedDedupReasons.length} 条重复或同站候选。`);
+  }
 
   if (enableHtmlFallback && articles.some((a) => (a.contentCharCount ?? a.snippet.length) < MIN_FULLTEXT_CHARS)) {
     articles = await enrichShortArticlesWithFullText(articles, fetchImpl, timeoutMs);

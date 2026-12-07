@@ -341,14 +341,12 @@ const SEED_NOTES: SeedStickyNote[] = [
 
     function prependLiveNotes(notes) {
       if (!Array.isArray(notes) || !notes.length) return;
-      var firstSeed = grid.querySelector('[data-seed-note="true"]');
       for (var i = notes.length - 1; i >= 0; i--) {
         var n = notes[i];
         if (!n || !n.id) continue;
         if (grid.querySelector('[data-note-id="' + n.id.replace(/"/g, '') + '"]')) continue;
         var el = buildNoteCardEl(n, i);
-        if (firstSeed) grid.insertBefore(el, firstSeed);
-        else grid.prepend(el);
+        grid.prepend(el);
       }
     }
 

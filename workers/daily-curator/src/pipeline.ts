@@ -10,6 +10,12 @@
 
 import { extractArticleTextFromHtml, parseFeedXml } from './extractor.ts';
 import {
+  CurationDedupIndex,
+  DEFAULT_MAX_PER_SOURCE_PER_EDITION,
+  type DedupReferenceItem,
+} from '../../../src/lib/curation-dedup.ts';
+import { buildDynamicEditorialIntro } from '../../../src/lib/edition-intro.ts';
+import {
   canonicalizeUrl,
   deduplicateCandidates,
   evaluateRuleFilter,
@@ -343,33 +349,42 @@ export async function runCurationPipeline(opts: PipelineOptions): Promise<Pipeli
     domainDistribution[s.candidate.domain] = (domainDistribution[s.candidate.domain] || 0) + 1;
   }
 
+  const storedPicks = selected.map((s, idx) => ({
+    id: `${date}-${idx + 1}-${extractRegistrableDomain(s.candidate.url).replace(/[^a-z0-9]+/g, '-')}`,
+    title: s.candidate.title,
+    author: s.candidate.author,
+    sourceName: s.candidate.sourceName,
+    sourceDomain: extractRegistrableDomain(s.candidate.url),
+    tier: (s.candidate.tier === 'mainstream' ? 'mainstream' : 'indie') as SourceTier,
+    url: s.candidate.url,
+    publishedAt: s.candidate.publishedAt,
+    domain: s.candidate.domain,
+    score: s.score,
+    breakdown: s.breakdown,
+    curatorNote: s.curatorNote,
+    excerpt: s.excerpt,
+    readingMinutes: s.readingMinutes,
+  }));
+  const editorialNote = `本期由 kraftwerk.site 自动策展引擎巡检自适应时间窗 ${windowUsed} 并初筛评估 ${allScored.length} 篇候选文章。`;
   const issueJson = {
     date,
     issueNumber: `AUTO ${date}`,
     editionTitle: `${date} 精选文库 · 九大板块高分编选`,
-    editorialIntro: `本期由 kraftwerk.site 自动策展引擎扫描 ${sourcesToScan.length} 个主流深度媒体与独立博客信源（自适应时间窗：${windowUsed}），初筛评估 ${allScored.length} 篇候选文章，按 9 大板块每板块严选 Top ${picksPerDomain} 篇严格高于 ${threshold.toFixed(1)}/10 的作品，共收录 ${selected.length} 篇。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    editorialNote,
+    editorialIntro: buildDynamicEditorialIntro({
+      picks: storedPicks,
+      referenceDate: date,
+      totalSources: opts.sources.length,
+      threshold,
+      editorialNote,
+    }),
     generatedAt: new Date().toISOString(),
     scannedSources: sourcesToScan.length,
     evaluatedCandidates: allScored.length,
     adaptiveWindow: windowUsed,
     tierDistribution,
     domainDistribution,
-    picks: selected.map((s, idx) => ({
-      id: `${date}-${idx + 1}-${extractRegistrableDomain(s.candidate.url).replace(/[^a-z0-9]+/g, '-')}`,
-      title: s.candidate.title,
-      author: s.candidate.author,
-      sourceName: s.candidate.sourceName,
-      sourceDomain: extractRegistrableDomain(s.candidate.url),
-      tier: s.candidate.tier === 'mainstream' ? 'mainstream' : 'indie',
-      url: s.candidate.url,
-      publishedAt: s.candidate.publishedAt,
-      domain: s.candidate.domain,
-      score: s.score,
-      breakdown: s.breakdown,
-      curatorNote: s.curatorNote,
-      excerpt: s.excerpt,
-      readingMinutes: s.readingMinutes,
-    })),
+    picks: storedPicks,
   };
 
   return {
@@ -455,12 +470,14 @@ export function selectSourceShard(
 export interface MergeUpgradeOptions {
   existingPicks: readonly StoredPick[];
   historicalUrls?: ReadonlySet<string>;
+  historicalItems?: readonly DedupReferenceItem[];
   candidates: readonly ScoredCandidate[];
   date: string;
   threshold?: number;
   reviewMinThreshold?: number;
   maxPerDomain?: number;
   minPerDomainFloor?: number;
+  maxPerSourcePerEdition?: number;
   domains?: readonly string[];
 }
 
@@ -476,6 +493,8 @@ export interface MergeUpgradeResult {
   replaced: ReplacedPickPair[];
   pendingManualReview: ScoredCandidate[];
   skippedDuplicate: number;
+  skippedTopicDuplicate: number;
+  skippedSameSourceCap: number;
   skippedBelowThreshold: number;
   rejectedBelowReviewFloor: number;
   skippedNotBetterThanDomainFloor: number;
@@ -519,26 +538,38 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const reviewMin = Math.min(opts.reviewMinThreshold ?? REVIEW_BAND_MIN_SCORE, threshold);
   const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
+  const maxPerSourcePerEdition =
+    typeof opts.maxPerSourcePerEdition === 'number' && opts.maxPerSourcePerEdition > 0
+      ? opts.maxPerSourcePerEdition
+      : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
   const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
 
-  const seenUrls = new Set<string>();
-  const seenTitles = new Set<string>();
+  const dedupIndex = new CurationDedupIndex();
   if (opts.historicalUrls) {
     for (const u of opts.historicalUrls) {
-      if (u) seenUrls.add(canonicalizeUrl(u));
+      if (u) dedupIndex.addHistoricalUrl(canonicalizeUrl(u));
+    }
+  }
+  if (opts.historicalItems) {
+    for (const h of opts.historicalItems) {
+      dedupIndex.addHistorical(h);
     }
   }
 
   const byDomain = new Map<string, StoredPick[]>();
   for (const d of domains) byDomain.set(d, []);
 
-  // Load existing picks without dropping any valid item
+  // Load existing picks without dropping any valid item (registered as historical for cross-edition topic dedup)
   for (const existing of opts.existingPicks) {
-    const canon = canonicalizeUrl(existing.url);
-    const normTitle = existing.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
-    seenUrls.add(canon);
-    if (normTitle.length >= 12) seenTitles.add(normTitle);
+    dedupIndex.addHistorical({
+      url: canonicalizeUrl(existing.url),
+      title: existing.title,
+      sourceName: existing.sourceName,
+      sourceDomain: existing.sourceDomain,
+      excerpt: existing.excerpt,
+      curatorNote: existing.curatorNote,
+    });
     const list = byDomain.get(existing.domain);
     if (list) {
       list.push({ ...existing });
@@ -560,6 +591,8 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
   const replaced: ReplacedPickPair[] = [];
   const pendingManualReview: ScoredCandidate[] = [];
   let skippedDuplicate = 0;
+  let skippedTopicDuplicate = 0;
+  let skippedSameSourceCap = 0;
   let skippedBelowThreshold = 0;
   let rejectedBelowReviewFloor = 0;
   let skippedNotBetterThanDomainFloor = 0;
@@ -567,27 +600,59 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
 
   for (const cand of sortedCandidates) {
     const canon = canonicalizeUrl(cand.candidate.url);
-    const normTitle = cand.candidate.title
-      .toLowerCase()
-      .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '')
-      .trim();
-
-    if (seenUrls.has(canon) || (normTitle.length >= 12 && seenTitles.has(normTitle))) {
-      skippedDuplicate += 1;
-      continue;
-    }
+    const dedupRef: DedupReferenceItem = {
+      url: canon,
+      title: cand.candidate.title,
+      sourceName: cand.candidate.sourceName,
+      sourceDomain: extractRegistrableDomain(canon),
+      excerpt: cand.excerpt,
+      curatorNote: cand.curatorNote,
+    };
 
     const tier = classifyScoreTier(cand.score, threshold, reviewMin);
-    if (tier === 'manual_review') {
-      pendingManualReview.push(cand);
-      skippedBelowThreshold += 1;
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
-      continue;
-    }
     if (tier === 'reject') {
+      const urlCheck = dedupIndex.check(dedupRef, {
+        maxPerSource: Number.POSITIVE_INFINITY,
+        checkTopicAgainstAdmitted: false,
+      });
+      if (urlCheck.isDuplicate) {
+        skippedDuplicate += 1;
+        if (urlCheck.reasonKind === 'topic' || urlCheck.reasonKind === 'slug') {
+          skippedTopicDuplicate += 1;
+        }
+        continue;
+      }
       rejectedBelowReviewFloor += 1;
       skippedBelowThreshold += 1;
+      continue;
+    }
+
+    if (tier === 'manual_review') {
+      const reviewDupCheck = dedupIndex.check(dedupRef, {
+        maxPerSource: Number.POSITIVE_INFINITY,
+        checkTopicAgainstAdmitted: false,
+      });
+      if (reviewDupCheck.isDuplicate) {
+        skippedDuplicate += 1;
+        if (reviewDupCheck.reasonKind === 'topic' || reviewDupCheck.reasonKind === 'slug') {
+          skippedTopicDuplicate += 1;
+        }
+        continue;
+      }
+      pendingManualReview.push(cand);
+      skippedBelowThreshold += 1;
+      dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: false });
+      continue;
+    }
+
+    const dupCheck = dedupIndex.check(dedupRef, { maxPerSource: maxPerSourcePerEdition });
+    if (dupCheck.isDuplicate) {
+      skippedDuplicate += 1;
+      if (dupCheck.reasonKind === 'topic' || dupCheck.reasonKind === 'slug') {
+        skippedTopicDuplicate += 1;
+      } else if (dupCheck.reasonKind === 'same-source-cap') {
+        skippedSameSourceCap += 1;
+      }
       continue;
     }
 
@@ -611,8 +676,7 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
       const stored = toStoredPick(cand, opts.date, serial++);
       domainList.push(stored);
       sortDomainDesc(domainList);
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: true });
       added.push(stored);
       replaced.push({ domain, added: stored, evicted });
     } else {
@@ -620,8 +684,7 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
       const stored = toStoredPick(cand, opts.date, serial++);
       domainList.push(stored);
       sortDomainDesc(domainList);
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: true });
       added.push(stored);
     }
   }
@@ -643,6 +706,8 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
     replaced,
     pendingManualReview,
     skippedDuplicate,
+    skippedTopicDuplicate,
+    skippedSameSourceCap,
     skippedBelowThreshold,
     rejectedBelowReviewFloor,
     skippedNotBetterThanDomainFloor,
@@ -654,27 +719,38 @@ export interface MergeStoredPicksOptions {
   existingPicks: readonly StoredPick[];
   incomingPicks: readonly StoredPick[];
   historicalUrls?: ReadonlySet<string>;
+  historicalItems?: readonly DedupReferenceItem[];
   threshold?: number;
   maxPerDomain?: number;
+  maxPerSourcePerEdition?: number;
   domains?: readonly string[];
 }
 
 /**
  * Merges pre-scored StoredPick items (e.g. KV staging pool + final 20:00 shard)
- * into the live curated library while strictly enforcing historical dedup, >9.0
- * weighted score threshold, and per-domain cap (25, replacing only the lowest).
+ * into the live curated library while strictly enforcing cross-edition topic dedup,
+ * single-edition same-source/same-site throttling, >9.0 weighted score threshold,
+ * and per-domain cap (25, replacing only the lowest).
  */
 export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): MergeUpgradeResult {
   const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
   const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
+  const maxPerSourcePerEdition =
+    typeof opts.maxPerSourcePerEdition === 'number' && opts.maxPerSourcePerEdition > 0
+      ? opts.maxPerSourcePerEdition
+      : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
   const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
 
-  const seenUrls = new Set<string>();
-  const seenTitles = new Set<string>();
+  const dedupIndex = new CurationDedupIndex();
   if (opts.historicalUrls) {
     for (const u of opts.historicalUrls) {
-      if (u) seenUrls.add(canonicalizeUrl(u));
+      if (u) dedupIndex.addHistoricalUrl(canonicalizeUrl(u));
+    }
+  }
+  if (opts.historicalItems) {
+    for (const h of opts.historicalItems) {
+      dedupIndex.addHistorical(h);
     }
   }
 
@@ -682,10 +758,14 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
   for (const d of domains) byDomain.set(d, []);
 
   for (const existing of opts.existingPicks) {
-    const canon = canonicalizeUrl(existing.url);
-    const normTitle = existing.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
-    seenUrls.add(canon);
-    if (normTitle.length >= 12) seenTitles.add(normTitle);
+    dedupIndex.addHistorical({
+      url: canonicalizeUrl(existing.url),
+      title: existing.title,
+      sourceName: existing.sourceName,
+      sourceDomain: existing.sourceDomain,
+      excerpt: existing.excerpt,
+      curatorNote: existing.curatorNote,
+    });
     const list = byDomain.get(existing.domain);
     if (list) {
       list.push({ ...existing });
@@ -710,15 +790,30 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
   const added: StoredPick[] = [];
   const replaced: ReplacedPickPair[] = [];
   let skippedDuplicate = 0;
+  let skippedTopicDuplicate = 0;
+  let skippedSameSourceCap = 0;
   let skippedBelowThreshold = 0;
   let skippedNotBetterThanDomainFloor = 0;
 
   for (const item of sortedIncoming) {
     const canon = canonicalizeUrl(item.url);
-    const normTitle = item.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
+    const dedupRef: DedupReferenceItem = {
+      url: canon,
+      title: item.title,
+      sourceName: item.sourceName,
+      sourceDomain: item.sourceDomain || extractRegistrableDomain(canon),
+      excerpt: item.excerpt,
+      curatorNote: item.curatorNote,
+    };
 
-    if (seenUrls.has(canon) || (normTitle.length >= 12 && seenTitles.has(normTitle))) {
+    const dupCheck = dedupIndex.check(dedupRef, { maxPerSource: maxPerSourcePerEdition });
+    if (dupCheck.isDuplicate) {
       skippedDuplicate += 1;
+      if (dupCheck.reasonKind === 'topic' || dupCheck.reasonKind === 'slug') {
+        skippedTopicDuplicate += 1;
+      } else if (dupCheck.reasonKind === 'same-source-cap') {
+        skippedSameSourceCap += 1;
+      }
       continue;
     }
 
@@ -743,15 +838,13 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
       const evicted = domainList.pop()!;
       domainList.push(normalizedItem);
       sortDomainDesc(domainList);
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: true });
       added.push(normalizedItem);
       replaced.push({ domain: item.domain, added: normalizedItem, evicted });
     } else {
       domainList.push(normalizedItem);
       sortDomainDesc(domainList);
-      seenUrls.add(canon);
-      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      dedupIndex.recordAdmitted(dedupRef, { countTowardsSourceCap: true });
       added.push(normalizedItem);
     }
   }
@@ -773,6 +866,8 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
     replaced,
     pendingManualReview: [],
     skippedDuplicate,
+    skippedTopicDuplicate,
+    skippedSameSourceCap,
     skippedBelowThreshold,
     rejectedBelowReviewFloor: 0,
     skippedNotBetterThanDomainFloor,
@@ -870,9 +965,9 @@ export async function runContinuousDiscoveryPipeline(
   });
 
   const rawEntries = perSourceEntries.flat();
-  const unseen = deduplicateCandidates(rawEntries, historicalUrls).sort((a, b) =>
-    b.publishedAt.localeCompare(a.publishedAt)
-  );
+  const unseen = deduplicateCandidates(rawEntries, historicalUrls, {
+    historicalItems: opts.existingPicks,
+  }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const candidatePool = balanceByDomain(unseen, maxToScore * 2);
 
   let htmlFetchCount = 0;
@@ -954,12 +1049,20 @@ export async function runContinuousDiscoveryPipeline(
     domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
   }
 
+  const shardNote = `由智站-Be wise up 自动策展引擎巡检分片 ${shardIndex + 1}/${shardCount}（评估 ${scoredCandidates.length} 篇全文候选，另有 ${merge.pendingManualReview.length} 篇边界候选留待 /studio 人工确认）。`;
   const issueJson = {
     date,
     mode: 'daily',
     issueNumber: `CURATED ${date}`,
     editionTitle: `${date} 精选新刊 · 九大板块高分编选`,
-    editorialIntro: `由智站-Be wise up 自动策展引擎巡检 ${shardSources.length}/${opts.sources.length} 个实测信源（分片 ${shardIndex + 1}/${shardCount}，评估 ${scoredCandidates.length} 篇全文候选），自动收录 ${merge.added.length} 篇严格高于 ${threshold.toFixed(1)}/10 的深度长文（另有 ${merge.pendingManualReview.length} 篇 8.5–${threshold.toFixed(1)} 边界候选留待 /studio 人工确认）。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+    editorialNote: shardNote,
+    editorialIntro: buildDynamicEditorialIntro({
+      picks: merge.added,
+      referenceDate: date,
+      totalSources: opts.sources.length,
+      threshold,
+      editorialNote: shardNote,
+    }),
     generatedAt: new Date(nowMs).toISOString(),
     scannedSources: shardSources.length,
     evaluatedCandidates: scoredCandidates.length,
