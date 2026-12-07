@@ -12,9 +12,20 @@ interface Props {
   referenceDate?: string;
   headingTag?: 'h2' | 'h3';
   initialHidden?: boolean;
+  useSprite?: boolean;
+  scoreTooltip?: string;
 }
 
-const { pick, index, feedItem = true, referenceDate, headingTag = 'h3', initialHidden = false } = Astro.props;
+const {
+  pick,
+  index,
+  feedItem = true,
+  referenceDate,
+  headingTag = 'h3',
+  initialHidden = false,
+  useSprite = false,
+  scoreTooltip = '5 维加权总分（满分 10 分，仅收录加权总分 > 9.0/10）',
+} = Astro.props;
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
@@ -32,7 +43,7 @@ const previewJson = JSON.stringify({
   ...(pick.coverImage ? { c: pick.coverImage } : {}),
 });
 const palette = getDomainPalette(pick.domain);
-const artSvg = renderSatireArtSvg(pick);
+const artSvg = pick.coverImage ? '' : renderSatireArtSvg(pick, { useSprite });
 const isMediaRight = index % 2 === 1;
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
@@ -72,9 +83,7 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
       )
     }
     <span class="kw-card-media-badge mono">{domain.index} · {domain.zh}</span>
-    <span class="kw-card-score-pill mono" title="5 维加权总分（加权总分 > 9.0/10）">
-      {pick.score.toFixed(2)}
-    </span>
+    <span class="kw-card-score-pill mono" title={scoreTooltip}><em>总分</em> {pick.score.toFixed(2)}<small>/10</small></span>
   </div>
 
   <div class="kw-card-copy">

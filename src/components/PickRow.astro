@@ -1,15 +1,25 @@
 ---
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
+import { getDomainPalette } from '../lib/domain-art';
+import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
   feedItem?: boolean;
   referenceDate?: string;
+  useSprite?: boolean;
+  scoreTooltip?: string;
 }
 
-const { pick, feedItem = false, referenceDate } = Astro.props;
+const {
+  pick,
+  feedItem = false,
+  referenceDate,
+  useSprite = true,
+  scoreTooltip = '5 维加权总分（满分 10 分，仅收录加权总分 > 9.0/10）',
+} = Astro.props;
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
@@ -26,6 +36,8 @@ const previewJson = JSON.stringify({
   ],
   ...(pick.coverImage ? { c: pick.coverImage } : {}),
 });
+const palette = getDomainPalette(pick.domain);
+const artSvg = pick.coverImage ? '' : renderSatireArtSvg(pick, { useSprite });
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
@@ -45,7 +57,7 @@ const searchBlob = [
 ---
 
 <article
-  class="lw-pick-item"
+  class="lw-pick-item is-illustrated"
   data-pick-id={pick.id}
   data-pick-domain={pick.domain}
   data-pick-score={pick.score.toFixed(2)}
@@ -56,9 +68,28 @@ const searchBlob = [
   data-search-text={searchBlob}
   data-hover-preview={previewJson}
 >
-  <span class="lw-row-score" title="5 维加权总分（仅收录加权总分 > 9.0/10，单维允许 7.2–9.9 长短板分化）">
-    {pick.score.toFixed(2)}
-  </span>
+  <div
+    class="kw-card-media lw-pick-media"
+    style={`--domain-tint: ${palette.bgLight}; --domain-accent: ${palette.accent};`}
+  >
+    {
+      pick.coverImage ? (
+        <img
+          class="kw-card-cover-img"
+          src={pick.coverImage}
+          alt={pick.title}
+          width="360"
+          height="228"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <Fragment set:html={artSvg} />
+      )
+    }
+    <span class="kw-card-media-badge mono">{domain.index} · {domain.zh}</span>
+    <span class="kw-card-score-pill mono" title={scoreTooltip}><em>总分</em> {pick.score.toFixed(2)}<small>/10</small></span>
+  </div>
 
   <div class="lw-pick-main">
     <div class="lw-row-title-wrap">

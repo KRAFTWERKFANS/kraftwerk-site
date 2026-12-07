@@ -258,7 +258,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           // 3. Full-bleed Daily Single 4K Entry Cover controller (zero manual switcher)
           var coverEl = document.getElementById('kw-entry-cover');
           if (coverEl) {
-            var coverPool = [];
             var coverPoolUrl = coverEl.getAttribute('data-cover-pool-url') || '';
             var editionDate = coverEl.getAttribute('data-edition-date') || '';
             var coverImg = document.getElementById('kw-cover-img');
@@ -468,6 +467,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var bindDownvoteBtn = function () {};
           var bindPreviewTrigger = function () {};
 
+          var KW_DOMAINS = {
+            'art-music': { i: '01', z: '艺术音乐', e: 'Art & Music', b: '#F7ECE6', a: '#A85D44' },
+            film: { i: '02', z: '电影', e: 'Film', b: '#F4EAE8', a: '#8E4348' },
+            finance: { i: '03', z: '金融', e: 'Finance', b: '#EAF1EC', a: '#3F6A4A' },
+            tech: { i: '04', z: '科技', e: 'Tech', b: '#EBF0F6', a: '#3F6085' },
+            science: { i: '05', z: '科学', e: 'Science', b: '#E8F3F5', a: '#2D6872' },
+            psychology: { i: '06', z: '心理学', e: 'Psychology', b: '#F3ECF6', a: '#6F5284' },
+            consciousness: { i: '07', z: '意识', e: 'Consciousness', b: '#EBF3F2', a: '#3B6F6C' },
+            politics: { i: '08', z: '政治', e: 'Politics', b: '#F5EFE5', a: '#8B683B' },
+            history: { i: '09', z: '历史', e: 'History', b: '#F4ECE2', a: '#7D5A3C' }
+          };
+
           // 4. Homepage Archive Stream: On-Demand /data/archive.json Sharding + Real-Time Search + Filters + Load More (20/batch)
           var feedTabs = document.querySelectorAll('[data-feed-tab]');
           var feedTierPills = document.querySelectorAll('[data-feed-tier]');
@@ -498,6 +509,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var initialArchiveTotal = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-archive-total')) || 0);
             var libraryTotalCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-library-total')) || initialArchiveTotal);
             var featuredTodayCount = Number((bentoStreamEl && bentoStreamEl.getAttribute('data-featured-count')) || 0);
+            var libraryDimRange = (bentoStreamEl && bentoStreamEl.getAttribute('data-library-dim-range')) || '';
             var visibleLimit = initialSsrCount;
             var feedCountEl = document.getElementById('frontpage-visible-count');
             var feedScopeEl = document.getElementById('frontpage-count-scope');
@@ -510,18 +522,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var archiveCache = null;
             var archivePromise = null;
             var filterSeq = 0;
-
-            var KW_DOMAINS = {
-              'art-music': { i: '01', z: '艺术音乐', e: 'Art & Music', b: '#F7ECE6', a: '#A85D44' },
-              film: { i: '02', z: '电影', e: 'Film', b: '#F4EAE8', a: '#8E4348' },
-              finance: { i: '03', z: '金融', e: 'Finance', b: '#EAF1EC', a: '#3F6A4A' },
-              tech: { i: '04', z: '科技', e: 'Tech', b: '#EBF0F6', a: '#3F6085' },
-              science: { i: '05', z: '科学', e: 'Science', b: '#E8F3F5', a: '#2D6872' },
-              psychology: { i: '06', z: '心理学', e: 'Psychology', b: '#F3ECF6', a: '#6F5284' },
-              consciousness: { i: '07', z: '意识', e: 'Consciousness', b: '#EBF3F2', a: '#3B6F6C' },
-              politics: { i: '08', z: '政治', e: 'Politics', b: '#F5EFE5', a: '#8B683B' },
-              history: { i: '09', z: '历史', e: 'History', b: '#F4ECE2', a: '#7D5A3C' }
-            };
 
             function escHtml(str) {
               return String(str == null ? '' : str)
@@ -596,28 +596,16 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }).join('') + '<span class="kw-profile-tag ' + tag.tone + '">' + escHtml(tag.text) + '</span>';
 
               var previewPayload = {
-                kind: 'pick',
-                id: item.id,
-                author: item.author,
-                sourceName: item.sourceName,
-                tier: tier,
-                tierLabel: tierLabel,
-                publishedAt: item.publishedAt,
-                domain: item.domain,
-                domainZh: dm.z,
-                domainEn: dm.e,
-                domainIndex: dm.i,
-                score: Number(sc.toFixed(2)),
-                scores: {
-                  originality: Number(bars[1].v.toFixed(1)),
-                  evidence: Number(bars[0].v.toFixed(1)),
-                  craft: Number(bars[3].v.toFixed(1)),
-                  depth: Number(bars[4].v.toFixed(1)),
-                  longevity: Number(bars[2].v.toFixed(1))
-                },
-                readingMinutes: item.readingMinutes,
-                coverImage: item.coverImage
+                k: 'p',
+                s: [
+                  Number(bars[1].v.toFixed(1)),
+                  Number(bars[0].v.toFixed(1)),
+                  Number(bars[3].v.toFixed(1)),
+                  Number(bars[4].v.toFixed(1)),
+                  Number(bars[2].v.toFixed(1))
+                ]
               };
+              if (item.coverImage) previewPayload.c = item.coverImage;
 
               var mediaInner = item.coverImage
                 ? '<img class="kw-card-cover-img" src="' + escHtml(item.coverImage) + '" alt="' + escHtml(item.title) + '" width="480" height="320" loading="lazy" decoding="async">'
@@ -635,11 +623,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               art.setAttribute('data-feed-kind', 'library');
               art.setAttribute('data-feed-domain', item.domain);
               art.setAttribute('data-hover-preview', JSON.stringify(previewPayload));
+              var scoreTitle = '5 维加权总分/10' + (libraryDimRange ? ' · 全库单维 ' + libraryDimRange : '');
               art.innerHTML =
                 '<div class="kw-card-media" style="--domain-tint:' + dm.b + ';--domain-accent:' + dm.a + ';" aria-hidden="true">' +
                   mediaInner +
                   '<span class="kw-card-media-badge mono">' + dm.i + ' · ' + escHtml(dm.z) + '</span>' +
-                  '<span class="kw-card-score-pill mono" title="5 维加权总分（仅收录加权总分 > 9.0/10，单维允许 7.2–9.9 长短板分化）">' + sc.toFixed(2) + '</span>' +
+                  '<span class="kw-card-score-pill mono" title="' + escHtml(scoreTitle) + '"><em>总分</em> ' + sc.toFixed(2) + '<small>/10</small></span>' +
                 '</div>' +
                 '<div class="kw-card-copy">' +
                   '<div class="kw-card-tags">' +
@@ -676,6 +665,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 archivePromise = fetch(archiveUrl)
                   .then(function (r) { return r.ok ? r.json() : { items: [] }; })
                   .then(function (d) {
+                    if (d && d.libraryStats && d.libraryStats.dimRangeText) {
+                      libraryDimRange = d.libraryStats.dimRangeText;
+                    }
                     var list = Array.isArray(d && d.items) ? d.items : [];
                     list.forEach(function (it) {
                       var dm = KW_DOMAINS[it.domain] || { z: it.domain, e: it.domain };
@@ -991,115 +983,113 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           var vinylWidget = document.getElementById('kw-vinyl-widget');
           var vinylNextBtn = document.getElementById('kw-vinyl-next');
           if (vinylWidget && vinylNextBtn) {
-            var albums = null;
-            var albumsPromise = null;
+            var VKEY = 'kw_vinyl_manual_v1', albums = null, albumsPromise = null;
             var albumsUrl = vinylWidget.getAttribute('data-albums-url') || '';
             var rawInlineAlbums = vinylWidget.getAttribute('data-albums');
-            if (rawInlineAlbums) {
-              try { albums = JSON.parse(rawInlineAlbums); } catch (e) { albums = null; }
+            if (rawInlineAlbums) { try { albums = JSON.parse(rawInlineAlbums); } catch (e) { albums = null; } }
+            var vSync = vinylWidget.getAttribute('data-vinyl-sync') || 'daily';
+            var vBuilt = vinylWidget.getAttribute('data-vinyl-date') || '';
+            var defIdx = Number(vinylWidget.getAttribute('data-default-album-index') || vinylWidget.getAttribute('data-album-index') || 0);
+            var albumIdx = defIdx, isManual = false;
+            var vReset = document.getElementById('kw-vinyl-reset');
+            var vPill = document.getElementById('kw-vinyl-custom-pill');
+            var vDateEl = document.getElementById('kw-vinyl-date');
+            function readSavedVinyl() {
+              var raw = null;
+              try { raw = localStorage.getItem(VKEY); } catch (e) {}
+              if (!raw) { try { raw = sessionStorage.getItem(VKEY); } catch (e) {} }
+              if (!raw) return null;
+              try { var p = JSON.parse(raw); return p && p.album && p.album.album ? p : null; } catch (e) { return null; }
             }
-            var albumIdx = Number(vinylWidget.getAttribute('data-album-index') || 0);
-
+            function writeSavedVinyl(a, idx) {
+              var s = JSON.stringify({ id: a.id || '', idx: idx, album: a });
+              try { localStorage.setItem(VKEY, s); } catch (e) {}
+              try { sessionStorage.setItem(VKEY, s); } catch (e) {}
+            }
+            function clearSavedVinyl() {
+              try { localStorage.removeItem(VKEY); } catch (e) {}
+              try { sessionStorage.removeItem(VKEY); } catch (e) {}
+            }
+            function setManualUi(on) {
+              isManual = Boolean(on);
+              vinylWidget.classList.toggle('is-manual', isManual);
+              if (isManual) vinylWidget.setAttribute('data-vinyl-manual', '1');
+              else vinylWidget.removeAttribute('data-vinyl-manual');
+              if (vPill) vPill.hidden = !isManual;
+              if (vReset) vReset.hidden = !isManual;
+            }
             function ensureVinylAlbums() {
               if (Array.isArray(albums) && albums.length > 0) return Promise.resolve(albums);
               if (!albumsUrl) return Promise.resolve([]);
               if (!albumsPromise) {
                 albumsPromise = fetch(albumsUrl)
                   .then(function (r) { return r.ok ? r.json() : []; })
-                  .then(function (list) {
-                    albums = Array.isArray(list) ? list : [];
-                    return albums;
-                  })
-                  .catch(function () {
-                    albumsPromise = null;
-                    return [];
-                  });
+                  .then(function (list) { albums = Array.isArray(list) ? list : []; return albums; })
+                  .catch(function () { albumsPromise = null; return []; });
               }
               return albumsPromise;
             }
-
-            function preloadVinylCover(list, idx) {
-              var target = list[idx % list.length];
-              if (target && target.cover) {
-                var pre = new Image();
-                pre.src = target.cover;
-              }
-            }
-
             function renderVinylAlbum(a, animate) {
               if (!a) return;
-              var yearEl = document.getElementById('kw-vinyl-year');
-              var genreEl = document.getElementById('kw-vinyl-genre');
-              var albumEl = document.getElementById('kw-vinyl-album');
-              var artistEl = document.getElementById('kw-vinyl-artist');
-              var rymEl = document.getElementById('kw-vinyl-rym');
-              var aotyEl = document.getElementById('kw-vinyl-aoty');
-              var noteEl = document.getElementById('kw-vinyl-note');
-              var coverEl = document.getElementById('kw-vinyl-cover');
-              var aotyLink = document.getElementById('kw-vinyl-aoty-link');
-              var rymLink = document.getElementById('kw-vinyl-rym-link');
-
-              if (yearEl) yearEl.textContent = String(a.year || '');
-              if (genreEl) {
-                var genres = Array.isArray(a.genres) ? a.genres : [];
-                genreEl.textContent = genres[0] || '';
-                genreEl.setAttribute('title', genres.join(' · '));
-              }
-              if (albumEl) {
-                albumEl.textContent = a.album || '';
-                albumEl.setAttribute('title', a.album || '');
-              }
-              if (artistEl) {
-                artistEl.textContent = a.artist || '';
-                artistEl.setAttribute('title', a.artist || '');
-              }
-              if (rymEl) rymEl.textContent = String(a.rymScore || '');
-              if (aotyEl) aotyEl.textContent = String(a.aotyScore || '');
-              if (noteEl) noteEl.textContent = a.note || '';
-              if (aotyLink && a.aotyUrl) aotyLink.setAttribute('href', a.aotyUrl);
-              if (rymLink && a.rymUrl) rymLink.setAttribute('href', a.rymUrl);
-              if (a.accentColor) {
-                vinylWidget.style.setProperty('--vinyl-accent', a.accentColor);
-              }
-              if (coverEl && a.cover) {
-                if (animate) {
-                  vinylWidget.classList.add('is-switching');
-                  setTimeout(function () {
-                    vinylWidget.classList.remove('is-switching');
-                  }, 220);
-                }
-                coverEl.setAttribute('src', a.cover);
-                coverEl.setAttribute('alt', (a.artist || '') + ' — ' + (a.album || ''));
+              var g = document.getElementById('kw-vinyl-genre'), al = document.getElementById('kw-vinyl-album'),
+                  ar = document.getElementById('kw-vinyl-artist'), cv = document.getElementById('kw-vinyl-cover'),
+                  ay = document.getElementById('kw-vinyl-aoty-link'), ry = document.getElementById('kw-vinyl-rym-link');
+              var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = String(v || ''); };
+              setT('kw-vinyl-year', a.year); setT('kw-vinyl-rym', a.rymScore);
+              setT('kw-vinyl-aoty', a.aotyScore); setT('kw-vinyl-note', a.note);
+              if (g) { var gs = Array.isArray(a.genres) ? a.genres : []; g.textContent = gs[0] || ''; g.setAttribute('title', gs.join(' · ')); }
+              if (al) { al.textContent = a.album || ''; al.setAttribute('title', a.album || ''); }
+              if (ar) { ar.textContent = a.artist || ''; ar.setAttribute('title', a.artist || ''); }
+              if (ay && a.aotyUrl) ay.setAttribute('href', a.aotyUrl);
+              if (ry && a.rymUrl) ry.setAttribute('href', a.rymUrl);
+              if (a.accentColor) vinylWidget.style.setProperty('--vinyl-accent', a.accentColor);
+              if (cv && a.cover) {
+                if (animate) { vinylWidget.classList.add('is-switching'); setTimeout(function () { vinylWidget.classList.remove('is-switching'); }, 220); }
+                cv.setAttribute('src', a.cover); cv.setAttribute('alt', (a.artist || '') + ' — ' + (a.album || ''));
               }
             }
-
-            // Sync Vinyl Mood date & deterministic daily selection to 20:00 CST editorial date
-            var vinylBuiltDate = vinylWidget.getAttribute('data-vinyl-date') || '';
-            var vinylDateEl = document.getElementById('kw-vinyl-date');
-            if (vinylDateEl) {
-              vinylDateEl.textContent = activeEditorialIso;
-              vinylDateEl.setAttribute('datetime', activeEditorialIso);
+            if (vSync !== 'pinned') {
+              if (vDateEl) { vDateEl.textContent = activeEditorialIso; vDateEl.setAttribute('datetime', activeEditorialIso); }
+              vinylWidget.setAttribute('data-vinyl-date', activeEditorialIso);
+              vinylWidget.setAttribute('aria-label', '今日黑胶推荐 (' + activeEditorialIso + ') · RYM & AOTY 高分小众专辑');
             }
-            vinylWidget.setAttribute('data-vinyl-date', activeEditorialIso);
-            vinylWidget.setAttribute('aria-label', '今日黑胶推荐 (' + activeEditorialIso + ') · RYM & AOTY 高分小众专辑');
-            if (vinylBuiltDate && activeEditorialIso !== vinylBuiltDate) {
+            function restoreDefaultVinyl(animate) {
+              setManualUi(false);
               ensureVinylAlbums().then(function (list) {
-                if (!list || list.length === 0) return;
-                albumIdx = ((activeEditorialDaySerial % list.length) + list.length) % list.length;
+                if (!list || !list.length) return;
+                albumIdx = vSync === 'pinned' ? ((defIdx % list.length) + list.length) % list.length : ((activeEditorialDaySerial % list.length) + list.length) % list.length;
                 vinylWidget.setAttribute('data-album-index', String(albumIdx));
-                renderVinylAlbum(list[albumIdx], false);
+                renderVinylAlbum(list[albumIdx], Boolean(animate));
               });
             }
-
+            function syncVinylFromStorage(fromEvent) {
+              var saved = readSavedVinyl();
+              if (saved) {
+                if (typeof saved.idx === 'number' && !Number.isNaN(saved.idx)) albumIdx = saved.idx;
+                vinylWidget.setAttribute('data-album-index', String(albumIdx));
+                renderVinylAlbum(saved.album, false); setManualUi(true); return;
+              }
+              if (fromEvent && isManual) { restoreDefaultVinyl(false); return; }
+              setManualUi(false);
+              if (vSync !== 'pinned' && vBuilt && activeEditorialIso !== vBuilt) restoreDefaultVinyl(false);
+            }
+            syncVinylFromStorage(false);
             vinylNextBtn.addEventListener('click', function () {
               ensureVinylAlbums().then(function (list) {
-                if (!list || list.length === 0) return;
-                albumIdx = (albumIdx + 1) % list.length;
+                if (!list || !list.length) return;
+                var saved = readSavedVinyl(), cur = albumIdx;
+                if (saved && saved.id) { var f = list.findIndex(function (it) { return it && it.id === saved.id; }); if (f !== -1) cur = f; }
+                albumIdx = (cur + 1) % list.length;
+                var next = list[albumIdx];
                 vinylWidget.setAttribute('data-album-index', String(albumIdx));
-                renderVinylAlbum(list[albumIdx], true);
-                preloadVinylCover(list, albumIdx + 1);
+                renderVinylAlbum(next, true); writeSavedVinyl(next, albumIdx); setManualUi(true);
+                var preTarget = list[(albumIdx + 1) % list.length];
+                if (preTarget && preTarget.cover) { var pre = new Image(); pre.src = preTarget.cover; }
               });
             });
+            if (vReset) vReset.addEventListener('click', function () { clearSavedVinyl(); restoreDefaultVinyl(true); });
+            window.addEventListener('pageshow', function (ev) { if (ev.persisted) syncVinylFromStorage(true); });
+            window.addEventListener('storage', function (ev) { if (!ev.key || ev.key === VKEY) syncVinylFromStorage(true); });
           }
 
           var calWidget = document.getElementById('kw-calendar-widget');
@@ -1371,16 +1361,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 .replace(/'/g, '&#39;');
             }
 
-            function seedHash(str) {
-              var h = 2166136261;
-              var s = String(str || '');
-              for (var i = 0; i < s.length; i++) {
-                h ^= s.charCodeAt(i);
-                h = Math.imul(h, 16777619);
-              }
-              return h >>> 0;
-            }
-
             function renderRadarSvg(scores) {
               var s = scores || {};
               var dims = [
@@ -1470,15 +1450,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               );
             }
 
-            var PREVIEW_ACCENTS = {
-              'art-music': '#A85D44', film: '#8E4348', finance: '#3F6A4A', tech: '#3F6085', science: '#2D6872',
-              psychology: '#6F5284', consciousness: '#3B6F6C', politics: '#8B683B', history: '#7D5A3C', writing: '#426C46'
-            };
-
             function renderDomainArtSvg(domain, domainIndex, domainEn) {
-              var motif = PREVIEW_ACCENTS[domain] ? domain : 'writing';
+              var dm = KW_DOMAINS[domain];
+              var motif = dm ? domain : 'writing';
+              var accent = dm ? dm.a : '#426C46';
               return (
-                '<svg class="kw-thumb-svg" style="--domain-accent:' + PREVIEW_ACCENTS[motif] + '" viewBox="0 0 240 152" role="img" aria-label="' +
+                '<svg class="kw-thumb-svg" style="--domain-accent:' + accent + '" viewBox="0 0 240 152" role="img" aria-label="' +
                 esc(domainEn || domain) +
                 ' 视觉配图"><use href="#motif-' + motif + '"/>' +
                 '<text class="kw-motif-caption" x="14" y="144">' +
@@ -1574,7 +1551,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 '<span class="kw-preview-tier ' + (data.tier === 'mainstream' ? 'is-mainstream' : 'is-indie') + '">' + esc(data.tierLabel) + '</span>' +
                 '<span class="mono muted">' + esc(data.publishedAt) + '</span>' +
                 '</div>' +
-                '<span class="kw-preview-score mono">' + Number(data.score).toFixed(2) + ' / 10</span>' +
+                '<span class="kw-preview-score mono"><em>总分</em> ' + Number(data.score).toFixed(2) + ' / 10</span>' +
                 '</div>' +
                 '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
                 '<div class="kw-preview-visual">' +
@@ -1649,17 +1626,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
               if (data.k === 'p') {
                 var domId = triggerEl.getAttribute('data-pick-domain') || 'tech';
-                var domMeta = {
-                  'art-music': ['01', '艺术音乐', 'Art & Music'],
-                  film: ['02', '电影', 'Film'],
-                  finance: ['03', '金融', 'Finance'],
-                  tech: ['04', '科技', 'Tech'],
-                  science: ['05', '科学', 'Science'],
-                  psychology: ['06', '心理学', 'Psychology'],
-                  consciousness: ['07', '意识', 'Consciousness'],
-                  politics: ['08', '政治', 'Politics'],
-                  history: ['09', '历史', 'History'],
-                }[domId] || ['00', domId, domId];
+                var dmObj = KW_DOMAINS[domId] || { i: '00', z: domId, e: domId };
+                var domMeta = [dmObj.i, dmObj.z, dmObj.e];
                 var tierVal = triggerEl.getAttribute('data-pick-tier') === 'mainstream' ? 'mainstream' : 'indie';
                 var metaSpans = triggerEl.querySelectorAll('.kw-card-author span, .lw-row-meta span');
                 var authorTxt = metaSpans[0] ? metaSpans[0].textContent.trim() : '';

@@ -12,6 +12,7 @@ import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
 import { getDomainPalette } from '../lib/domain-art';
 import { renderSatireArtSvg } from '../lib/satire-art';
+import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
 import seedData from '../../data/seed-sources.json';
 import heroStillsManifest from '../data/hero-stills.json';
 import {
@@ -34,6 +35,16 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 
 const latestIssue = getLatestPickIssue();
 const allPicks = getAllPicksFlat();
+const libraryScoreStats = computePickScoreStats(allPicks);
+const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
+const todayScoreTooltip = buildScoreTooltip({
+  scopeLabel: '本期',
+  scopeDimRange: todayScoreStats.dimRangeText,
+  libraryDimRange: libraryScoreStats.dimRangeText,
+});
+const libraryScoreTooltip = buildScoreTooltip({
+  libraryDimRange: libraryScoreStats.dimRangeText,
+});
 
 const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
 const todayUrlSet = new Set(todayPicks.map((p) => p.url));
@@ -201,6 +212,14 @@ const writingPalette = getDomainPalette('writing');
 
           <p class="kw-today-intro">{latestIssue.editorialIntro}</p>
 
+          <p class="kw-score-legend mono" aria-label="评分刻度与区间口径说明">
+            <span>总分满分 10 分（仅收录加权总分 &gt; 9.0/10）</span>
+            <span aria-hidden="true">·</span>
+            <span>本期单维 {todayScoreStats.dimRangeText}</span>
+            <span aria-hidden="true">·</span>
+            <span>全库单维 {libraryScoreStats.dimRangeText}（五维条统一按 6.5–10.0 标尺）</span>
+          </p>
+
           <div id="kw-today-stream" class="kw-bento-stream">
             {
               todayPicks.map((pick, idx) => (
@@ -210,6 +229,7 @@ const writingPalette = getDomainPalette('writing');
                   feedItem={false}
                   referenceDate={latestIssue.date}
                   headingTag="h2"
+                  scoreTooltip={todayScoreTooltip}
                 />
               ))
             }
@@ -281,6 +301,7 @@ const writingPalette = getDomainPalette('writing');
         data-archive-url="/data/archive.json"
         data-archive-total={String(archivePicks.length)}
         data-library-total={String(allPicks.length)}
+        data-library-dim-range={libraryScoreStats.dimRangeText}
         data-featured-count={String(todayPreviewCount)}
         data-archive-ssr={String(initialArchivePicks.length)}
         data-reference-date={latestIssue?.date || ''}
@@ -371,6 +392,7 @@ const writingPalette = getDomainPalette('writing');
               index={homepagePosts.length + idx}
               feedItem={true}
               referenceDate={latestIssue?.date}
+              scoreTooltip={libraryScoreTooltip}
             />
           ))
         }

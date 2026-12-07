@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
 import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
 import { renderSatireArtSvg, resolveSatireSceneId } from '../../lib/satire-art';
+import { computePickScoreStats } from '../../lib/score-stats';
 
 export const prerender = true;
 
 export const GET: APIRoute = () => {
   const latestIssue = getLatestPickIssue();
   const allPicks = getAllPicksFlat();
+  const libraryStats = computePickScoreStats(allPicks);
   const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
   const todayUrlSet = new Set(todayPicks.map((p) => p.url));
   const referenceDate = latestIssue?.date || new Date().toISOString().slice(0, 10);
@@ -21,6 +23,7 @@ export const GET: APIRoute = () => {
     featuredCount: todayPicks.length,
     totalArchive: archivePicks.length,
     ssrCount: 12,
+    libraryStats,
     items: allPicks.map((p) => ({
       id: p.id,
       title: p.title,
