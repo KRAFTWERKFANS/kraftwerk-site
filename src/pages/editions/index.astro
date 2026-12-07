@@ -43,25 +43,25 @@ const calendars: MonthCalendar[] = monthKeys.map((key) => {
 
 <BaseLayout
   title={`往期日历 Editions — ${SITE.name}`}
-  description={`${SITE.name} 每日精选按期归档日历：高亮显示所有已发布刊期日期，点击直达对应期号完整列表。`}
+  description={`${SITE.name} 每日北京时间 20:00 更新的精选按期归档日历：高亮显示所有已发布刊期日期，点击直达对应期号完整列表。`}
   showHistoryRail={true}
 >
   <div class="lw-feed-column">
     <section class="lw-section">
       <div style="margin-bottom: 0.6rem; font-size: 0.82rem;">
-        <a href="/" class="muted" style="text-decoration: none;">← 返回首页今日一期</a>
+        <a href="/" class="muted" style="text-decoration: none;">← 返回首页最新一期</a>
       </div>
 
       <div class="lw-section-head">
         <h1 class="lw-section-title">
           <span>往期日历 · Editions</span>
-          <span class="lw-section-sub">共 {issues.length} 期归档</span>
+          <span class="lw-section-sub">共 {issues.length} 期归档 · 每日 20:00（北京时间）更新</span>
         </h1>
         <a class="lw-section-more" href="/library/">浏览全部精选文库 →</a>
       </div>
 
       <p class="secondary" style="margin: 0 0 1.2rem; font-size: 0.9rem; line-height: 1.65;">
-        日历中高亮标注的日期代表当日已产出新一期精选刊号，点击日期即可直达对应归档页查看当期全部高分文章与预计阅读时长。
+        本站精选刊号固定于<strong>每日北京时间 20:00 更新</strong>（后台全天滚动分片静默采集缓冲，每晚 20:00 统一去重定稿发刊并同步刷新封面与长卷，20:15 自动兜底巡检）。日历中高亮标注的日期代表当日已发布精选刊号，点击即可直达对应归档页查看当期全部高分文章与预计阅读时长。
       </p>
 
       <div class="kw-editions-calendars">

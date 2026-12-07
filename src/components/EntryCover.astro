@@ -2,10 +2,11 @@
 import BrandMark from './BrandMark.astro';
 import coversManifest from '../data/covers.json';
 import dailyEdition from '../data/daily-edition.json';
+import { getActiveEditorialDate } from '../lib/editorial-date';
 import { SITE } from '../lib/site';
 
 const pool = coversManifest.covers;
-const beijingToday = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+const activeEditorialDate = getActiveEditorialDate();
 
 function pickBuildCoverForDate(isoDate: string) {
   const parts = isoDate.split('-');
@@ -24,11 +25,11 @@ function pickBuildCoverForDate(isoDate: string) {
   return list[(hash >>> 0) % list.length];
 }
 
-const useEditionCover = dailyEdition.date >= beijingToday;
-const editionDate = useEditionCover ? dailyEdition.date : beijingToday;
+const useEditionCover = dailyEdition.date >= activeEditorialDate;
+const editionDate = useEditionCover ? dailyEdition.date : activeEditorialDate;
 const editionCover = useEditionCover
   ? pool.find((c) => c.id === dailyEdition.cover?.id) || dailyEdition.cover || pool[0]
-  : pickBuildCoverForDate(beijingToday);
+  : pickBuildCoverForDate(activeEditorialDate);
 ---
 
 <section

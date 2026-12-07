@@ -72,9 +72,20 @@ import {
   createBudgetedFetch,
   CURATOR_TELEMETRY_KEY,
   executeContinuousCuration,
+  executePublishCuration,
+  executeStageCuration,
   executeWatchdogCheck,
+  getActiveEditorialDate,
   getBeijingIsoDate,
+  getPublishTargetEditionDate,
+  getPublishedKvKey,
+  getStagingKvKey,
+  getStagingTargetEditionDate,
+  PUBLISH_CRON,
+  STAGE_CRON,
+  WATCHDOG_CRON,
 } from '../workers/daily-curator/src/index.ts';
+import { getEditionFreshnessLabel } from '../src/lib/editorial-date.ts';
 import {
   buildDailyEditionJson,
   buildFallbackHistoryRail,
@@ -583,6 +594,8 @@ function verifyDistBuild() {
     indexHtml.includes('fetchpriority="high"') &&
     indexHtml.includes('id="today-edition"') &&
     indexHtml.includes('id="kw-today-label"') &&
+    indexHtml.includes('id="kw-today-schedule"') &&
+    indexHtml.includes('每日 20:00（北京时间）更新') &&
     indexHtml.includes('Curated NO. 003') &&
     indexHtml.includes('2026-12-07') &&
     indexHtml.includes('本期共') &&
@@ -2764,11 +2777,34 @@ async function runUnitTests() {
   assert.equal(budgetTracker.getUsed(), 3);
   await assert.rejects(() => budgetTracker.fetch('https://example.com/4'), /Subrequest budget exhausted/);
 
-  // Worker Dry-Run Self-Check (executes real 12-shard rolling pipeline with mocked HTTP + KV telemetry)
+  // Worker Dry-Run Self-Check (executes real 12-shard rolling pipeline with mocked Gemini >9.2 scoring + KV telemetry)
+  const mockEmpiricalQuote = 'Empirical archive manuscript dataset experiment ledger benchmark latency paradox counterintuitive hypothesis mechanism structural equilibrium taxonomy history economics cognitive philosophy consciousness cinema engineering governance sovereignty.';
+  const makeMockGeminiBatchRes = () => {
+    const arr = Array.from({ length: 6 }, (_, idx) => ({
+      index: idx,
+      breakdown: {
+        originality: { score: 9.5, quote: mockEmpiricalQuote },
+        evidence: { score: 9.6, quote: mockEmpiricalQuote },
+        precision: { score: 9.2, quote: mockEmpiricalQuote },
+        interdisciplinary: { score: 8.9, quote: mockEmpiricalQuote },
+        longevity: { score: 9.4, quote: mockEmpiricalQuote },
+      },
+      curatorNote: `第 ${idx + 1} 篇实证深度长文导读。`,
+      excerpt: mockEmpiricalQuote,
+      satireScene: 'robot:blueprint:orbit',
+    }));
+    return new Response(
+      JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(arr) }] } }] }),
+      { status: 200 }
+    );
+  };
+
   let mockFeedSeq = 0;
   const dryRunResult = await executeContinuousCuration(
     {
       COMMUNITY_KV: v8Kv,
+      LLM_PROVIDER: 'gemini',
+      LLM_API_KEY: 'mock-dryrun-gemini-key',
       SHARD_COUNT: '12',
       MAX_HTML_FETCHES: '6',
       MAX_SUBREQUESTS_PER_CYCLE: '30',
@@ -2778,9 +2814,12 @@ async function runUnitTests() {
       dryRun: true,
       overrideShardIndex: 1,
       nowMs: Date.parse('2026-12-06T01:00:00Z'),
-      fetchImpl: async () => {
+      fetchImpl: async (url, init) => {
+        if (String(url).includes('generativelanguage.googleapis.com')) {
+          return makeMockGeminiBatchRes(init?.body);
+        }
         mockFeedSeq += 1;
-        const body = 'Empirical archive manuscript dataset experiment ledger benchmark latency paradox counterintuitive hypothesis mechanism structural equilibrium taxonomy history economics cognitive philosophy consciousness cinema engineering governance sovereignty. '.repeat(26);
+        const body = `${mockEmpiricalQuote} `.repeat(26);
         const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Journal ${mockFeedSeq}</title><item><title>Deep Empirical Monograph #${mockFeedSeq}: Quantum Cryptography &amp; Institutions</title><link>https://deep-${mockFeedSeq}.example.org/quantum-archive-2026</link><pubDate>Sat, 06 Dec 2026 02:00:00 GMT</pubDate><description>${body}</description></item></channel></rss>`;
         return new Response(xml, { status: 200 });
       },
@@ -2815,18 +2854,249 @@ async function runUnitTests() {
   assert.equal(studioModData.pickFeedbacks[0].count, 2);
   assert.equal(studioModData.curatorTelemetry.lastRun.ok, true);
 
-  // 07:30 Beijing watchdog check
-  assert.equal(getBeijingIsoDate(Date.parse('2026-12-06T23:30:00Z')), '2026-12-07');
+  // V12 20:00 CST Editorial Day-Rollover Boundary + Two-Stage Worker (Stage -> 20:00 Publish -> 20:15 Watchdog) Unit Tests
+  assert.equal(getBeijingIsoDate(Date.parse('2026-12-07T11:59:59Z')), '2026-12-07');
+  assert.equal(getActiveEditorialDate(Date.parse('2026-12-07T11:59:59Z')), '2026-12-06'); // 19:59:59 CST -> yesterday
+  assert.equal(getStagingTargetEditionDate(Date.parse('2026-12-07T11:59:59Z')), '2026-12-07'); // 19:59:59 CST -> tonight's 20:00 edition
+  assert.equal(getActiveEditorialDate(Date.parse('2026-12-07T12:00:00Z')), '2026-12-07'); // 20:00:00 CST -> today
+  assert.equal(getStagingTargetEditionDate(Date.parse('2026-12-07T12:00:00Z')), '2026-12-08'); // 20:00:00 CST -> tomorrow's 20:00 edition
+  assert.equal(getActiveEditorialDate(Date.parse('2026-12-07T16:00:00Z')), '2026-12-07'); // 00:00:00 CST Dec 8 -> still Dec 7 until 20:00
+  assert.equal(getStagingTargetEditionDate(Date.parse('2026-12-07T16:00:00Z')), '2026-12-08'); // 00:00:00 CST Dec 8 -> Dec 8 20:00 edition
+  assert.equal(getPublishTargetEditionDate(Date.parse('2026-12-07T12:00:00Z')), '2026-12-07');
+  assert.equal(getPublishTargetEditionDate(Date.parse('2026-12-07T12:15:00Z')), '2026-12-07');
+  // Year boundary check
+  assert.equal(getActiveEditorialDate(Date.parse('2026-12-31T11:59:00Z')), '2026-12-30');
+  assert.equal(getStagingTargetEditionDate(Date.parse('2026-12-31T11:59:00Z')), '2026-12-31');
+  assert.equal(getActiveEditorialDate(Date.parse('2026-12-31T12:00:00Z')), '2026-12-31');
+  assert.equal(getStagingTargetEditionDate(Date.parse('2026-12-31T12:00:00Z')), '2027-01-01');
+  // Honest freshness labels relative to 20:00 CST active editorial date
+  assert.equal(getEditionFreshnessLabel('2026-12-07', '2026-12-07').zh, '今日一期');
+  assert.equal(getEditionFreshnessLabel('2026-12-06', '2026-12-07').zh, '昨日一期');
+  assert.equal(getEditionFreshnessLabel('2026-12-05', '2026-12-07').zh, '最新一期');
+
+  // Verify wrangler.toml crons match Worker constants verbatim
+  const wranglerToml = fs.readFileSync(
+    path.join(ROOT, 'workers', 'daily-curator', 'wrangler.toml'),
+    'utf8'
+  );
+  assert.ok(wranglerToml.includes(`"${STAGE_CRON}"`), 'wrangler.toml missing silent stage cron');
+  assert.ok(wranglerToml.includes(`"${PUBLISH_CRON}"`), 'wrangler.toml missing 20:00 CST (12:00 UTC) publish cron');
+  assert.ok(wranglerToml.includes(`"${WATCHDOG_CRON}"`), 'wrangler.toml missing 20:15 CST (12:15 UTC) watchdog cron');
+
+  // Two-stage Worker E2E mock: Stage (zero GitHub writes) -> 20:00 Publish (merge + atomic commit <=30 req) -> 20:15 Watchdog (safe no-op)
+  const v12KvMap = new Map();
+  const v12Kv = {
+    async get(k) {
+      return v12KvMap.has(k) ? v12KvMap.get(k).value : null;
+    },
+    async put(k, value, opts) {
+      v12KvMap.set(k, { value, opts });
+    },
+    async delete(k) {
+      v12KvMap.delete(k);
+    },
+    async list({ prefix = '' } = {}) {
+      const keys = [];
+      for (const name of v12KvMap.keys()) {
+        if (name.startsWith(prefix)) keys.push({ name });
+      }
+      return { keys, list_complete: true };
+    },
+  };
+
+  let v12StageGhWrites = 0;
+  let v12FeedSeq = 0;
+  const latestIdxDisk = fs.readFileSync(
+    path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'),
+    'utf8'
+  );
+  const latestIdxB64 = Buffer.from(latestIdxDisk, 'utf8').toString('base64');
+
+  const stageRes = await executeStageCuration(
+    {
+      COMMUNITY_KV: v12Kv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_v12_mock_token',
+      LLM_PROVIDER: 'gemini',
+      LLM_API_KEY: 'mock-v12-stage-key',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '2',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 3,
+      nowMs: Date.parse('2026-12-08T02:00:00Z'), // 2026-12-08 10:00 CST -> targets 2026-12-08 20:00 edition
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('generativelanguage.googleapis.com')) {
+          return makeMockGeminiBatchRes(init?.body);
+        }
+        if (u.includes('api.github.com')) {
+          if (method !== 'GET') v12StageGhWrites += 1;
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        v12FeedSeq += 1;
+        const body = `${mockEmpiricalQuote} `.repeat(26);
+        const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Stage Journal ${v12FeedSeq}</title><item><title>Staged Empirical Monograph #${v12FeedSeq}: Distributed Memory &amp; Civic Order</title><link>https://staged-${v12FeedSeq}.example.org/civic-archive-2026</link><pubDate>Tue, 08 Dec 2026 01:00:00 GMT</pubDate><description>${body}</description></item></channel></rss>`;
+        return new Response(xml, { status: 200 });
+      },
+    }
+  );
+  assert.equal(stageRes.ok, true);
+  assert.equal(stageRes.mode, 'stage');
+  assert.equal(stageRes.editionDate, '2026-12-08');
+  assert.equal(stageRes.committed, false, 'Stage mode must NEVER commit to GitHub');
+  assert.equal(v12StageGhWrites, 0, 'Stage mode must make ZERO GitHub write calls');
+  assert.equal(stageRes.reason, 'staged-to-kv');
+  assert.ok(stageRes.stagedCount >= 1, 'Stage mode must buffer >=1 qualified candidate in KV');
+  assert.ok(stageRes.subrequestsUsed <= 30, `Stage mode subrequests exceeded 30: ${stageRes.subrequestsUsed}`);
+  assert.equal(stageRes.telemetry.mode, 'stage');
+  assert.equal(stageRes.telemetry.nextPublishAt, '2026-12-08 20:00 CST');
+  const stageKvEntry = v12KvMap.get(getStagingKvKey('2026-12-08'));
+  assert.ok(stageKvEntry, 'KV staging key curator:staging:2026-12-08 must exist');
+  assert.equal(stageKvEntry.opts?.expirationTtl, 48 * 3600, 'Staging KV entry must carry 48h TTL');
+
+  // Stage run AFTER 20:00 CST (e.g. 22:00 CST) must target NEXT day's edition (2026-12-09)
+  const lateStageRes = await executeStageCuration(
+    {
+      COMMUNITY_KV: v12Kv,
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '1',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+      SCORE_THRESHOLD: '9.0',
+    },
+    {
+      dryRun: true,
+      overrideShardIndex: 7,
+      nowMs: Date.parse('2026-12-08T14:00:00Z'), // 2026-12-08 22:00 CST
+      fetchImpl: async () => new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 }),
+    }
+  );
+  assert.equal(lateStageRes.editionDate, '2026-12-09', 'Post-20:00 CST stage run must target next day edition');
+
+  // Publish run at 20:00 CST (UTC 12:00): merges KV staging pool + final shard, commits atomically <= 30 subrequests, clears staging pool
+  const v12CommittedBlobs = [];
+  let v12GhCommits = 0;
+  let v12PubFeedSeq = 100;
+  const publishRes = await executePublishCuration(
+    {
+      COMMUNITY_KV: v12Kv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_v12_mock_token',
+      LLM_PROVIDER: 'gemini',
+      LLM_API_KEY: 'mock-v12-publish-key',
+      CURATOR_MODE: 'direct',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '2',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 5,
+      nowMs: Date.parse('2026-12-08T12:00:00Z'), // 2026-12-08 20:00 CST
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('generativelanguage.googleapis.com')) {
+          return makeMockGeminiBatchRes(init?.body);
+        }
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main')) {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-v12' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-v12')) {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-v12' } }), { status: 200 });
+          }
+          if (u.includes('/git/blobs') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            v12CommittedBlobs.push(payload.content);
+            return new Response(JSON.stringify({ sha: `blob-sha-${v12CommittedBlobs.length}` }), { status: 201 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'new-tree-v12' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            v12GhCommits += 1;
+            return new Response(JSON.stringify({ sha: 'new-commit-v12', html_url: 'https://github.com/KRAFTWERKFANS/kraftwerk-site/commit/new-commit-v12' }), { status: 201 });
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-v12' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        v12PubFeedSeq += 1;
+        const body = 'Empirical archive manuscript dataset experiment ledger benchmark latency paradox counterintuitive hypothesis mechanism structural equilibrium taxonomy history economics cognitive philosophy consciousness cinema engineering governance sovereignty. '.repeat(26);
+        const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Final Shard ${v12PubFeedSeq}</title><item><title>Final Shard Monograph #${v12PubFeedSeq}: Institutional Memory &amp; Optics</title><link>https://final-${v12PubFeedSeq}.example.org/optics-2026</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate><description>${body}</description></item></channel></rss>`;
+        return new Response(xml, { status: 200 });
+      },
+    }
+  );
+  assert.equal(publishRes.ok, true);
+  assert.equal(publishRes.mode, 'publish');
+  assert.equal(publishRes.editionDate, '2026-12-08');
+  assert.equal(publishRes.committed, true, '20:00 CST publish run must commit atomically');
+  assert.equal(publishRes.reason, 'daily-edition-published');
+  assert.equal(v12GhCommits, 1, '20:00 CST publish must execute exactly 1 atomic GitHub commit');
+  assert.ok(publishRes.stagedMergedCount >= 1, `Publish must merge staged KV picks, got ${publishRes.stagedMergedCount}`);
+  assert.ok(publishRes.subrequestsUsed <= 30, `Publish subrequests exceeded 30: ${publishRes.subrequestsUsed}`);
+  assert.ok(!v12KvMap.has(getStagingKvKey('2026-12-08')), 'Consumed KV staging pool must be cleaned up after publish');
+  assert.ok(v12KvMap.has(getPublishedKvKey('2026-12-08')), 'Published marker must be persisted to KV');
+  assert.ok(
+    v12CommittedBlobs.some((b) => b.includes('"historyRail"') && b.includes('NO. 004') && b.includes('2026-12-08')),
+    'Published edition JSON must contain NO. 004, 2026-12-08, and 12-era historyRail'
+  );
+
+  // Idempotency: calling publish a second time on 2026-12-08 must no-op with 0 GitHub commits
+  let dupCalls = 0;
+  const dupPubRes = await executePublishCuration(
+    {
+      COMMUNITY_KV: v12Kv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_TOKEN: 'ghp_v12_mock_token',
+    },
+    {
+      nowMs: Date.parse('2026-12-08T12:05:00Z'),
+      fetchImpl: async () => {
+        dupCalls += 1;
+        return new Response('{}', { status: 200 });
+      },
+    }
+  );
+  assert.equal(dupPubRes.ok, true);
+  assert.equal(dupPubRes.committed, false);
+  assert.equal(dupPubRes.reason, 'already-published');
+  assert.equal(dupCalls, 0, 'Already-published check via KV must consume 0 fetch subrequests');
+
+  // 20:15 Beijing watchdog check (UTC 12:15): safe no-op when today's edition is already published
+  let watchdogFetches = 0;
   const watchdogOk = await executeWatchdogCheck(
-    { COMMUNITY_KV: v8Kv, SHARD_COUNT: '12' },
-    { nowMs: Date.parse('2026-12-06T23:30:00Z'), fetchImpl: async () => new Response('{}', { status: 200 }) }
+    { COMMUNITY_KV: v12Kv, SHARD_COUNT: '12' },
+    {
+      nowMs: Date.parse('2026-12-08T12:15:00Z'), // 2026-12-08 20:15 CST
+      fetchImpl: async () => {
+        watchdogFetches += 1;
+        return new Response('{}', { status: 200 });
+      },
+    }
   );
   assert.equal(watchdogOk.ok, true);
+  assert.equal(watchdogOk.committed, false);
   assert.equal(watchdogOk.reason, 'watchdog-fresh-ok');
+  assert.equal(watchdogFetches, 0, '20:15 watchdog must short-circuit with 0 fetch subrequests when KV confirms published');
 
   pass(
-    'V8 Worker Dry-Run self-check, KV telemetry, 07:30 Beijing watchdog & /api/pick-feedback -> /studio loop verified',
-    `scannedSources=${dryRunResult.discovery.scannedSources}, evaluated=${dryRunResult.discovery.evaluatedCandidates}, selected=${dryRunResult.discovery.merge.added.length}, subrequests=${dryRunResult.subrequestsUsed}/30`
+    'V12 20:00 CST editorial boundary + Two-Stage Worker (Stage -> 20:00 Publish -> 20:15 Watchdog) & /studio loop verified',
+    `stageReq=${stageRes.subrequestsUsed}/30 (staged=${stageRes.stagedCount}, ghWrites=0), publishReq=${publishRes.subrequestsUsed}/30 (stagedMerged=${publishRes.stagedMergedCount}), watchdog=no-op`
   );
 
   // 6g. Private Telegram Bot Webhook, Security Gates, Buffer Mode, Editorial Engine & XSS Sanitization

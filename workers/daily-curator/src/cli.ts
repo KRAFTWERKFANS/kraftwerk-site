@@ -17,7 +17,11 @@ import {
   type SeedSource,
   type StoredPick,
 } from './pipeline.ts';
-import { createBudgetedFetch, DEFAULT_MAX_SUBREQUESTS, getBeijingIsoDate } from './index.ts';
+import {
+  createBudgetedFetch,
+  DEFAULT_MAX_SUBREQUESTS,
+  getStagingTargetEditionDate,
+} from './index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -55,7 +59,7 @@ async function main() {
   const existingPicks = Array.from(existingMap.values());
 
   const tracker = createBudgetedFetch(fetch, DEFAULT_MAX_SUBREQUESTS);
-  const editionDate = getBeijingIsoDate();
+  const editionDate = getStagingTargetEditionDate();
 
   if (!jsonOut) {
     console.log(

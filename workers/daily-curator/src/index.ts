@@ -1,14 +1,17 @@
-// Cloudflare Worker entrypoint for kraftwerk-daily-curator (V8).
-// Triggers:
-//  - `0 */2 * * *` : 12 rolling shards/day (<= 30 subrequests/run, 100% source coverage in 24h)
-//  - `30 23 * * *` : 07:30 Beijing (UTC+8) daily freshness watchdog with fallback pull & email alert
+// Cloudflare Worker entrypoint for kraftwerk-daily-curator (V12).
+// Unified Daily Publishing Schedule: 20:00 Asia/Shanghai (12:00 UTC).
 //
-// V8 Architecture Highlights:
+// Triggers:
+//  - `0 0,2,4,6,8,10,14,16,18,20,22 * * *` : 11 silent rolling shard runs/day -> buffer >9.0 picks into COMMUNITY_KV (0 GitHub commits)
+//  - `0 12 * * *`                           : 20:00 Beijing (12:00 UTC) daily publish -> 12th shard + merge KV staging pool + atomic GitHub commit & Pages deploy
+//  - `15 12 * * *`                          : 20:15 Beijing (12:15 UTC) watchdog -> safe no-op if 20:00 succeeded; fallback publish & alert email if missed
+//
+// Engineering Guarantees:
 //  1. Hard subrequest budget tracker (`<= 30` subrequests/run, safely below CF Free's 50 limit).
-//  2. Single-fetch GitHub state read via `src/data/picks/latest-index.json`.
+//  2. Two-stage decoupled architecture: daytime shards ONLY stage to KV; GitHub + Pages rebuild fires ONCE per day at 20:00 CST.
 //  3. Batch Gemini scoring (up to 6 candidates per 1 API call) + KV reader-downvote calibration loop.
 //  4. Unblocked admission rule: admit any unseen >9.0 essay while domain < 25; replace lowest at cap 25.
-//  5. Vinyl discovery ONLY on even shards (`shardIndex % 2 === 0`) capped at <= 3 subrequests.
+//  5. Automatic per-edition 12-era HistoryRail generation + daily 4K cover rotation at 20:00 CST.
 //  6. Structured telemetry written to `COMMUNITY_KV` (`curator:last-run` & `curator:history`) on EVERY run.
 
 import seedSourcesData from '../../../data/seed-sources.json' with { type: 'json' };
@@ -16,6 +19,12 @@ import coversManifestData from '../../../src/data/covers.json' with { type: 'jso
 import bundledDailyEdition from '../../../src/data/daily-edition.json' with { type: 'json' };
 import bundledLatestIndex from '../../../src/data/picks/latest-index.json' with { type: 'json' };
 import bundledVinylCatalog from '../../../src/data/vinyl-albums.json' with { type: 'json' };
+import {
+  getActiveEditorialDate,
+  getBeijingCalendarDate,
+  getPublishTargetEditionDate,
+  getStagingTargetEditionDate,
+} from '../../../src/lib/editorial-date.ts';
 import {
   buildDailyEditionJson,
   buildPureMuralPanels,
@@ -40,6 +49,7 @@ import {
   DEFAULT_MAX_PICKS_PER_DOMAIN,
   DEFAULT_MIN_PICKS_PER_DOMAIN,
   DEFAULT_SHARD_COUNT,
+  mergeStoredPicksIntoLibrary,
   runContinuousDiscoveryPipeline,
   type ContinuousDiscoveryReport,
   type SeedSource,
@@ -59,17 +69,35 @@ import { canonicalizeUrl, extractRegistrableDomain } from './filters.ts';
 import {
   MAX_VINYL_ALBUMS,
   runVinylDiscoveryPipeline,
+  type VinylAlbumEntry,
   type VinylCatalogFile,
   type VinylDiscoveryReport,
 } from './vinyl-curator.ts';
+
+export {
+  getActiveEditorialDate,
+  getBeijingCalendarDate,
+  getPublishTargetEditionDate,
+  getStagingTargetEditionDate,
+};
 
 export const DEFAULT_MAX_SUBREQUESTS = 30;
 export const CURATOR_TELEMETRY_KEY = 'curator:last-run';
 export const CURATOR_HISTORY_KEY = 'curator:history';
 export const CURATOR_ALERT_KEY = 'curator:last-alert';
+export const STAGING_KEY_PREFIX = 'curator:staging:';
+export const PUBLISHED_KEY_PREFIX = 'curator:published:';
+export const STAGING_TTL_SECONDS = 48 * 3600;
+export const PUBLISHED_TTL_SECONDS = 14 * 86_400;
+export const MAX_STAGED_CANDIDATES = 90;
 export const PICK_FEEDBACK_PREFIX = 'pick-feedback:';
 export const DEFAULT_ALERT_RECIPIENT = 'zoggieliu@gmail.com';
-const WATCHDOG_CRON = '30 23 * * *';
+
+export const STAGE_CRON = '0 0,2,4,6,8,10,14,16,18,20,22 * * *';
+export const PUBLISH_CRON = '0 12 * * *';
+export const WATCHDOG_CRON = '15 12 * * *';
+
+export type CuratorRunMode = 'stage' | 'publish';
 
 export interface KVNamespaceLike {
   get(key: string): Promise<string | null>;
@@ -111,9 +139,30 @@ export interface Env {
   ALERT_RECIPIENT?: string;
 }
 
+export interface StagingPoolRecord {
+  editionDate: string;
+  updatedAt: string;
+  shardsScanned: number[];
+  totalScannedSources: number;
+  totalEvaluatedCandidates: number;
+  candidates: StoredPick[];
+  vinylAdded?: VinylAlbumEntry[];
+}
+
+export interface PublishedMarkerRecord {
+  editionDate: string;
+  publishedAt: string;
+  issueNumber: string;
+  picksCount: number;
+  stagedMergedCount: number;
+  liveAddedCount: number;
+  commitUrl?: string;
+}
+
 export interface CuratorTelemetryRecord {
   lastRunAt: string;
   trigger: 'cron' | 'watchdog' | 'manual' | 'dry-run';
+  mode: 'stage' | 'publish' | 'watchdog' | 'dry-run';
   ok: boolean;
   committed: boolean;
   reason: string;
@@ -121,6 +170,11 @@ export interface CuratorTelemetryRecord {
   addedCount: number;
   replacedCount: number;
   queuedForReviewCount?: number;
+  stagedCount?: number;
+  stagedMergedCount?: number;
+  nextPublishAt?: string;
+  publishedEditionDate?: string | null;
+  publishedAt?: string | null;
   scannedSources: number;
   evaluatedCandidates: number;
   subrequestsUsed: number;
@@ -170,7 +224,161 @@ export function createBudgetedFetch(
  * Returns the calendar date (YYYY-MM-DD) in Asia/Shanghai (UTC+8).
  */
 export function getBeijingIsoDate(nowMs = Date.now()): string {
-  return new Date(nowMs + 8 * 3_600_000).toISOString().slice(0, 10);
+  return getBeijingCalendarDate(nowMs);
+}
+
+export function getStagingKvKey(editionDate: string): string {
+  return `${STAGING_KEY_PREFIX}${editionDate.slice(0, 10)}`;
+}
+
+export function getPublishedKvKey(editionDate: string): string {
+  return `${PUBLISHED_KEY_PREFIX}${editionDate.slice(0, 10)}`;
+}
+
+function normalizeTitleKey(title: string): string {
+  return String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '')
+    .trim();
+}
+
+export function mergeStagingCandidates(
+  existingStaged: readonly StoredPick[],
+  incoming: readonly StoredPick[],
+  historicalUrls?: ReadonlySet<string>,
+  threshold = 9.0,
+  maxCandidates = MAX_STAGED_CANDIDATES
+): StoredPick[] {
+  const blockedUrls = new Set<string>();
+  if (historicalUrls) {
+    for (const u of historicalUrls) {
+      if (u) blockedUrls.add(canonicalizeUrl(u));
+    }
+  }
+
+  const byUrl = new Map<string, StoredPick>();
+  const byTitle = new Map<string, string>();
+
+  const consider = (pick: StoredPick) => {
+    if (!pick || !pick.url || Number(pick.score) <= threshold) return;
+    const canon = canonicalizeUrl(pick.url);
+    if (blockedUrls.has(canon)) return;
+    const normTitle = normalizeTitleKey(pick.title);
+
+    const prevByUrl = byUrl.get(canon);
+    if (prevByUrl) {
+      if (pick.score > prevByUrl.score) {
+        byUrl.set(canon, { ...pick, url: canon });
+      }
+      return;
+    }
+
+    if (normTitle.length >= 12 && byTitle.has(normTitle)) {
+      const existingUrl = byTitle.get(normTitle)!;
+      const existingItem = byUrl.get(existingUrl);
+      if (existingItem && pick.score > existingItem.score) {
+        byUrl.delete(existingUrl);
+        byUrl.set(canon, { ...pick, url: canon });
+        byTitle.set(normTitle, canon);
+      }
+      return;
+    }
+
+    byUrl.set(canon, { ...pick, url: canon });
+    if (normTitle.length >= 12) byTitle.set(normTitle, canon);
+  };
+
+  for (const p of existingStaged) consider(p);
+  for (const p of incoming) consider(p);
+
+  return Array.from(byUrl.values())
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
+    })
+    .slice(0, maxCandidates);
+}
+
+function mergeVinylEntries(
+  existingCatalog: VinylCatalogFile,
+  incomingAlbums: readonly VinylAlbumEntry[],
+  nowIso: string
+): { catalogJson: VinylCatalogFile; added: VinylAlbumEntry[]; changed: boolean } {
+  if (!incomingAlbums.length) {
+    return { catalogJson: existingCatalog, added: [], changed: false };
+  }
+  const existingAlbums = Array.isArray(existingCatalog.albums) ? existingCatalog.albums : [];
+  const seenKeys = new Set<string>(
+    existingAlbums.map((a) => `${a.artist.toLowerCase()}::${a.album.toLowerCase()}`)
+  );
+  const seenIds = new Set<string>(existingAlbums.map((a) => a.id));
+  const added: VinylAlbumEntry[] = [];
+
+  for (const cand of incomingAlbums) {
+    if (!cand || !cand.artist || !cand.album) continue;
+    const key = `${cand.artist.toLowerCase()}::${cand.album.toLowerCase()}`;
+    if (seenKeys.has(key) || seenIds.has(cand.id)) continue;
+    if (existingAlbums.length + added.length >= MAX_VINYL_ALBUMS) break;
+    seenKeys.add(key);
+    seenIds.add(cand.id);
+    added.push(cand);
+  }
+
+  if (added.length === 0) {
+    return { catalogJson: existingCatalog, added: [], changed: false };
+  }
+
+  return {
+    catalogJson: {
+      ...existingCatalog,
+      updatedAt: nowIso,
+      albums: [...existingAlbums, ...added].slice(0, MAX_VINYL_ALBUMS),
+    },
+    added,
+    changed: true,
+  };
+}
+
+async function readStagingPoolFromKv(
+  kv: KVNamespaceLike | undefined,
+  editionDate: string
+): Promise<StagingPoolRecord | null> {
+  if (!kv) return null;
+  try {
+    const raw = await kv.get(getStagingKvKey(editionDate));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StagingPoolRecord>;
+    if (!parsed || !Array.isArray(parsed.candidates)) return null;
+    return {
+      editionDate: parsed.editionDate || editionDate,
+      updatedAt: parsed.updatedAt || new Date().toISOString(),
+      shardsScanned: Array.isArray(parsed.shardsScanned) ? parsed.shardsScanned : [],
+      totalScannedSources: Number(parsed.totalScannedSources || 0),
+      totalEvaluatedCandidates: Number(parsed.totalEvaluatedCandidates || 0),
+      candidates: parsed.candidates as StoredPick[],
+      vinylAdded: Array.isArray(parsed.vinylAdded) ? (parsed.vinylAdded as VinylAlbumEntry[]) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function readPublishedMarkerFromKv(
+  kv: KVNamespaceLike | undefined,
+  editionDate: string
+): Promise<PublishedMarkerRecord | null> {
+  if (!kv) return null;
+  try {
+    const raw = await kv.get(getPublishedKvKey(editionDate));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PublishedMarkerRecord>;
+    if (parsed && parsed.editionDate === editionDate) {
+      return parsed as PublishedMarkerRecord;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 async function readDownvotedCalibrationSamples(
@@ -218,7 +426,7 @@ async function writeTelemetryToKv(
         if (Array.isArray(parsed)) history = parsed as CuratorTelemetryRecord[];
       } catch {}
     }
-    const nextHistory = [record, ...history].slice(0, 12);
+    const nextHistory = [record, ...history].slice(0, 16);
     await kv.put(CURATOR_HISTORY_KEY, JSON.stringify(nextHistory));
   } catch {
     // Non-fatal: never crash Worker on telemetry write failure
@@ -234,10 +442,10 @@ async function sendWatchdogAlertEmail(opts: {
   fetchImpl: typeof fetch;
 }): Promise<boolean> {
   const recipient = (opts.env.ALERT_RECIPIENT || DEFAULT_ALERT_RECIPIENT).trim();
-  const subject = `[智站-Be wise up 告警] ${opts.editionDate} 07:30 巡检未产出新一期`;
+  const subject = `[智站-Be wise up 告警] ${opts.editionDate} 20:15 巡检未产出新一期`;
   const text = [
-    '智站-Be wise up (kraftwerk.site) 07:30 北京时间自动新鲜度巡检告警',
-    `目标日期：${opts.editionDate}`,
+    '智站-Be wise up (kraftwerk.site) 20:15 北京时间（UTC 12:15）发刊兜底巡检告警',
+    `目标刊期：${opts.editionDate}（每日 20:00 CST 发刊）`,
     `时间 (UTC)：${new Date().toISOString()}`,
     `原因：${opts.reason}`,
     `错误详情：${opts.error || '无'}`,
@@ -297,17 +505,26 @@ export async function executeContinuousCuration(
   env: Env,
   opts?: {
     dryRun?: boolean;
+    mode?: CuratorRunMode;
     overrideShardIndex?: number;
     trigger?: 'cron' | 'watchdog' | 'manual' | 'dry-run';
     nowMs?: number;
     fetchImpl?: typeof fetch;
     forceCoverRotation?: boolean;
+    forcePublish?: boolean;
   }
 ) {
   const dryRun = Boolean(opts?.dryRun);
+  const mode: CuratorRunMode = opts?.mode ?? (opts?.trigger === 'watchdog' ? 'publish' : 'stage');
   const trigger = opts?.trigger ?? (dryRun ? 'dry-run' : 'cron');
   const nowMs = opts?.nowMs ?? Date.now();
-  const editionDate = getBeijingIsoDate(nowMs);
+  const editionDate =
+    mode === 'stage' ? getStagingTargetEditionDate(nowMs) : getPublishTargetEditionDate(nowMs);
+  const nextPublishAt =
+    mode === 'stage'
+      ? `${editionDate} 20:00 CST`
+      : `${getStagingTargetEditionDate(nowMs)} 20:00 CST`;
+
   const sources = (seedSourcesData.sources || []) as SeedSource[];
   const threshold = Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD));
   const shardCount = Math.max(1, Number(env.SHARD_COUNT || String(DEFAULT_SHARD_COUNT)));
@@ -338,12 +555,18 @@ export async function executeContinuousCuration(
   let telemetry: CuratorTelemetryRecord = {
     lastRunAt: new Date(nowMs).toISOString(),
     trigger,
+    mode: dryRun ? 'dry-run' : mode,
     ok: false,
     committed: false,
     reason: 'initializing',
     selectedPicksCount: 0,
     addedCount: 0,
     replacedCount: 0,
+    stagedCount: 0,
+    stagedMergedCount: 0,
+    nextPublishAt,
+    publishedEditionDate: null,
+    publishedAt: null,
     scannedSources: 0,
     evaluatedCandidates: 0,
     subrequestsUsed: 0,
@@ -354,6 +577,80 @@ export async function executeContinuousCuration(
   };
 
   try {
+    // Fast idempotency check for publish mode: if KV already recorded today's edition as published, exit with 0 fetch subrequests!
+    if (mode === 'publish' && !dryRun && !opts?.forcePublish) {
+      const kvPublished = await readPublishedMarkerFromKv(env.COMMUNITY_KV, editionDate);
+      if (kvPublished) {
+        const emptyDiscovery: ContinuousDiscoveryReport = {
+          date: editionDate,
+          shardIndex,
+          shardCount,
+          totalSeedSources: sources.length,
+          scannedSources: 0,
+          fetchedEntries: 0,
+          unseenEntries: 0,
+          passedRuleFilter: 0,
+          rejectedByRules: 0,
+          skippedInsufficientBody: 0,
+          evaluatedCandidates: 0,
+          htmlFetchesUsed: 0,
+          llmApiCalls: 0,
+          llmErrors: [],
+          pipelineSubrequests: 0,
+          merge: {
+            mergedPicks: (bundledLatestIndex.picks || []) as StoredPick[],
+            added: [],
+            replaced: [],
+            pendingManualReview: [],
+            skippedDuplicate: 0,
+            skippedBelowThreshold: 0,
+            rejectedBelowReviewFloor: 0,
+            skippedNotBetterThanDomainFloor: 0,
+            changed: false,
+          },
+          issueJson: {},
+        };
+        telemetry = {
+          ...telemetry,
+          ok: true,
+          committed: false,
+          reason: 'already-published',
+          publishedEditionDate: editionDate,
+          publishedAt: kvPublished.publishedAt,
+          stagedMergedCount: kvPublished.stagedMergedCount,
+          subrequestsUsed: tracker.getUsed(),
+        };
+        await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
+        return {
+          ok: true,
+          mode,
+          editionDate,
+          committed: false,
+          reason: 'already-published',
+          coverRotated: false,
+          stagedCount: 0,
+          stagedMergedCount: 0,
+          subrequestsUsed: tracker.getUsed(),
+          queuedForReviewCount: 0,
+          queuedReviewKeys: [] as string[],
+          discovery: emptyDiscovery,
+          vinylDiscovery: {
+            scannedFeeds: 0,
+            fetchedItems: 0,
+            extractedCandidates: 0,
+            qualifiedCandidates: 0,
+            verifiedCount: 0,
+            added: [],
+            totalAlbums: (bundledVinylCatalog.albums || []).length,
+            changed: false,
+            catalogJson: bundledVinylCatalog as unknown as VinylCatalogFile,
+          } satisfies VinylDiscoveryReport,
+          dailyEdition: bundledDailyEdition as unknown as DailyEditionData,
+          telemetry,
+        };
+      }
+    }
+
     const baseBranch = env.GITHUB_BRANCH || 'main';
     const bundledPicks = (bundledLatestIndex.picks || []) as StoredPick[];
     let existingPicks: StoredPick[] = bundledPicks;
@@ -364,8 +661,8 @@ export async function executeContinuousCuration(
     );
     let existingEditions: string[] = Array.isArray(bundledLatestIndex.editions)
       ? [...bundledLatestIndex.editions]
-      : [bundledLatestIndex.latestDate || '2026-12-06'];
-    let latestRecordedDate: string = bundledLatestIndex.latestDate || bundledDailyEdition.date || '2026-12-06';
+      : [bundledLatestIndex.latestDate || '2026-12-07'];
+    let latestRecordedDate: string = bundledLatestIndex.latestDate || bundledDailyEdition.date || '2026-12-07';
     let latestCoverDate: string =
       (bundledLatestIndex as unknown as LatestPicksIndexFile).latestCoverDate ||
       bundledDailyEdition.date ||
@@ -382,8 +679,13 @@ export async function executeContinuousCuration(
     let coverPool: ArchivalCover[] = (coversManifestData.covers || []) as ArchivalCover[];
     let existingVinylCatalog: VinylCatalogFile = bundledVinylCatalog as unknown as VinylCatalogFile;
 
-    // KV calibration samples (0 fetch subrequests!)
-    const calibrationSamples = await readDownvotedCalibrationSamples(env.COMMUNITY_KV);
+    // Zero-subrequest KV reads: calibration samples + staging pool for target editionDate
+    const [calibrationSamples, existingStagingPool] = await Promise.all([
+      readDownvotedCalibrationSamples(env.COMMUNITY_KV),
+      readStagingPoolFromKv(env.COMMUNITY_KV, editionDate),
+    ]);
+    const stagedCandidates: StoredPick[] = existingStagingPool?.candidates ?? [];
+    const stagedVinylAdded: VinylAlbumEntry[] = existingStagingPool?.vinylAdded ?? [];
 
     // Stage 1: Single-fetch GitHub library state via latest-index.json (1 subrequest!)
     const isEvenShard = shardIndex % 2 === 0;
@@ -405,8 +707,104 @@ export async function executeContinuousCuration(
       if (libraryState.recentCoverIds?.length) recentCoverIds = libraryState.recentCoverIds;
       if (libraryState.lastCoverKind) lastCoverKind = libraryState.lastCoverKind as CoverKind;
 
-      // Only load vinyl catalog on even shards when vinyl discovery actually runs
-      if (isEvenShard && !dryRun && tracker.getRemaining() > 16) {
+      // In publish mode, double-check GitHub state to guarantee zero duplicate commits for the same Beijing date
+      if (
+        mode === 'publish' &&
+        !dryRun &&
+        !opts?.forcePublish &&
+        libraryState.filesLoaded > 0 &&
+        latestRecordedDate === editionDate &&
+        existingEditions.includes(editionDate)
+      ) {
+        if (env.COMMUNITY_KV) {
+          await env.COMMUNITY_KV.put(
+            getPublishedKvKey(editionDate),
+            JSON.stringify({
+              editionDate,
+              publishedAt: new Date(nowMs).toISOString(),
+              issueNumber: latestEditionNumberRecorded,
+              picksCount: 0,
+              stagedMergedCount: 0,
+              liveAddedCount: 0,
+            } satisfies PublishedMarkerRecord),
+            { expirationTtl: PUBLISHED_TTL_SECONDS }
+          );
+        }
+        const emptyDiscovery: ContinuousDiscoveryReport = {
+          date: editionDate,
+          shardIndex,
+          shardCount,
+          totalSeedSources: sources.length,
+          scannedSources: 0,
+          fetchedEntries: 0,
+          unseenEntries: 0,
+          passedRuleFilter: 0,
+          rejectedByRules: 0,
+          skippedInsufficientBody: 0,
+          evaluatedCandidates: 0,
+          htmlFetchesUsed: 0,
+          llmApiCalls: 0,
+          llmErrors: [],
+          pipelineSubrequests: 0,
+          merge: {
+            mergedPicks: existingPicks,
+            added: [],
+            replaced: [],
+            pendingManualReview: [],
+            skippedDuplicate: 0,
+            skippedBelowThreshold: 0,
+            rejectedBelowReviewFloor: 0,
+            skippedNotBetterThanDomainFloor: 0,
+            changed: false,
+          },
+          issueJson: {},
+        };
+        telemetry = {
+          ...telemetry,
+          ok: true,
+          committed: false,
+          reason: 'already-published',
+          publishedEditionDate: editionDate,
+          publishedAt: new Date(nowMs).toISOString(),
+          subrequestsUsed: tracker.getUsed(),
+          githubStateLoaded,
+        };
+        await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
+        return {
+          ok: true,
+          mode,
+          editionDate,
+          committed: false,
+          reason: 'already-published',
+          coverRotated: false,
+          stagedCount: stagedCandidates.length,
+          stagedMergedCount: 0,
+          subrequestsUsed: tracker.getUsed(),
+          queuedForReviewCount: 0,
+          queuedReviewKeys: [] as string[],
+          discovery: emptyDiscovery,
+          vinylDiscovery: {
+            scannedFeeds: 0,
+            fetchedItems: 0,
+            extractedCandidates: 0,
+            qualifiedCandidates: 0,
+            verifiedCount: 0,
+            added: [],
+            totalAlbums: existingVinylCatalog.albums.length,
+            changed: false,
+            catalogJson: existingVinylCatalog,
+          } satisfies VinylDiscoveryReport,
+          dailyEdition: bundledDailyEdition as unknown as DailyEditionData,
+          telemetry,
+        };
+      }
+
+      // Only load remote vinyl catalog when actually needed (stage even shard or publish with staged vinyl)
+      const needsRemoteVinyl =
+        !dryRun &&
+        ((mode === 'stage' && isEvenShard && tracker.getRemaining() > 18) ||
+          (mode === 'publish' && stagedVinylAdded.length > 0 && tracker.getRemaining() > 14));
+      if (needsRemoteVinyl) {
         const remoteVinyl = await fetchRepoJsonFile<VinylCatalogFile>({
           repo: env.GITHUB_REPO,
           branch: baseBranch,
@@ -418,22 +816,38 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Reserve at least 11 subrequests for optional 1-call HistoryRail LLM + GitHub commit + deploy hook so total stays <= 30
-    const discoveryCap = Math.max(12, maxSubrequests - 11);
-    const discoveryFetch = createBudgetedFetch(tracker.fetch, Math.max(1, discoveryCap - tracker.getUsed()));
+    // Exclude already-staged URLs from the live shard scan so daytime shards don't re-score duplicates
+    const scanHistoricalUrls = new Set<string>(historicalUrls);
+    for (const st of stagedCandidates) {
+      if (st.url) scanHistoricalUrls.add(canonicalizeUrl(st.url));
+    }
 
-    // Stage 2: Rolling shard scan (12 shards), max 4 HTML fetches, batch Gemini scoring (<= 2 calls)
+    // Reserve strict subrequest headroom:
+    // - stage mode: no GitHub commit needed (only optional 3-req vinyl on even shards), keep total <= 30
+    // - publish mode: reserve >= 11 subrequests for optional 1-call HistoryRail LLM + atomic GitHub commit (9-10) + deploy hook (1)
+    const reservedAfterDiscovery = mode === 'publish' ? 11 : isEvenShard ? 4 : 1;
+    const discoveryCap = Math.max(10, maxSubrequests - reservedAfterDiscovery);
+    const discoveryFetch = createBudgetedFetch(
+      tracker.fetch,
+      Math.max(1, discoveryCap - tracker.getUsed())
+    );
+    const effectiveMaxHtmlFetches =
+      mode === 'publish'
+        ? Math.min(maxHtmlFetches, stagedCandidates.length >= 6 ? 1 : 2)
+        : maxHtmlFetches;
+
+    // Stage 2: Rolling shard scan (12 shards), HTML extraction, batch Gemini 5D scoring (<= 2 calls)
     discovery = await runContinuousDiscoveryPipeline({
       sources,
       existingPicks,
-      historicalUrls,
+      historicalUrls: scanHistoricalUrls,
       date: editionDate,
       nowMs,
       shardIndex,
       shardCount,
       maxItemsPerFeed: 4,
       maxCandidatesToScore,
-      maxHtmlFetches,
+      maxHtmlFetches: effectiveMaxHtmlFetches,
       batchSize: BATCH_SCORE_SIZE,
       threshold,
       maxPerDomain,
@@ -444,7 +858,7 @@ export async function executeContinuousCuration(
       fetchImpl: discoveryFetch.fetch,
     });
 
-    // Stage 2b: Vinyl discovery ONLY on even shards (`shardIndex % 2 === 0`) and capped at <= 3 subrequests
+    // Stage 2b: Vinyl discovery ONLY during silent stage mode on even shards (`<= 3` subrequests)
     let vinylDiscovery: VinylDiscoveryReport = {
       scannedFeeds: 0,
       fetchedItems: 0,
@@ -457,7 +871,7 @@ export async function executeContinuousCuration(
       catalogJson: existingVinylCatalog,
     };
 
-    if (isEvenShard && tracker.getRemaining() >= 11) {
+    if (mode === 'stage' && isEvenShard && tracker.getRemaining() >= 4) {
       const vinylBudget = createBudgetedFetch(tracker.fetch, 3);
       try {
         vinylDiscovery = await runVinylDiscoveryPipeline({
@@ -475,41 +889,12 @@ export async function executeContinuousCuration(
           fetchImpl: vinylBudget.fetch,
         });
       } catch {
-        // Non-fatal: never interrupt the core essay curation cycle
+        // Non-fatal: never interrupt core essay curation
       }
-    }
-
-    // Stage 3: Daily unique 4K cover rotation when crossing into a new Beijing calendar date
-    const coverNeedsRotation = Boolean(opts?.forceCoverRotation) || latestCoverDate !== editionDate;
-    let updatedEdition: DailyEditionData | undefined;
-    const nextEditionNumber = formatEditionNumber(existingEditions, editionDate);
-
-    if (coverNeedsRotation) {
-      if (env.ENABLE_WIKIMEDIA_DISCOVERY === 'true' && tracker.getRemaining() >= 10) {
-        const wikiCandidate = await discoverWikimediaCoverCandidate(undefined, tracker.fetch);
-        if (wikiCandidate && !coverPool.some((c) => c.id === wikiCandidate.id)) {
-          coverPool = [...coverPool, wikiCandidate];
-        }
-      }
-
-      const coverSelection = selectDailyCover({
-        covers: coverPool,
-        date: editionDate,
-        recentCoverIds,
-        lastCoverKind,
-      });
-
-      updatedEdition = buildDailyEditionJson({
-        date: editionDate,
-        editionNumber: `${nextEditionNumber} · ${editionDate}`,
-        cover: coverSelection.cover,
-        recentCoverIds: coverSelection.recentCoverIds,
-        mural: { panels: buildPureMuralPanels() },
-      });
     }
 
     // Rule 5: Persist 8.5–9.2 borderline candidates into COMMUNITY_KV for /studio human confirmation
-    // (0 fetch subrequests; NEVER auto-committed to GitHub)
+    // (0 fetch subrequests; NEVER auto-committed to GitHub; runs in BOTH stage & publish passes)
     const queuedReviewKeys: string[] = [];
     if (!dryRun && env.COMMUNITY_KV && discovery.merge.pendingManualReview.length > 0) {
       for (const cand of discovery.merge.pendingManualReview as ScoredCandidate[]) {
@@ -541,20 +926,181 @@ export async function executeContinuousCuration(
       }
     }
 
-    const baseTelemetry: CuratorTelemetryRecord = {
+    // ==================== PHASE A: SILENT SHARD STAGING (ZERO GITHUB COMMITS) ====================
+    if (mode === 'stage') {
+      const nextStagedCandidates = mergeStagingCandidates(
+        stagedCandidates,
+        discovery.merge.added,
+        historicalUrls,
+        threshold
+      );
+      const nextStagedVinylMap = new Map<string, VinylAlbumEntry>();
+      for (const a of stagedVinylAdded) nextStagedVinylMap.set(a.id, a);
+      for (const a of vinylDiscovery.added) nextStagedVinylMap.set(a.id, a);
+      const nextStagedVinyl = Array.from(nextStagedVinylMap.values());
+
+      const shardsScanned = Array.from(
+        new Set([...(existingStagingPool?.shardsScanned ?? []), shardIndex])
+      ).sort((a, b) => a - b);
+
+      const nextPoolRecord: StagingPoolRecord = {
+        editionDate,
+        updatedAt: new Date(nowMs).toISOString(),
+        shardsScanned,
+        totalScannedSources:
+          (existingStagingPool?.totalScannedSources ?? 0) + discovery.scannedSources,
+        totalEvaluatedCandidates:
+          (existingStagingPool?.totalEvaluatedCandidates ?? 0) + discovery.evaluatedCandidates,
+        candidates: nextStagedCandidates,
+        ...(nextStagedVinyl.length ? { vinylAdded: nextStagedVinyl } : {}),
+      };
+
+      if (!dryRun && env.COMMUNITY_KV) {
+        await env.COMMUNITY_KV.put(getStagingKvKey(editionDate), JSON.stringify(nextPoolRecord), {
+          expirationTtl: STAGING_TTL_SECONDS,
+        });
+      }
+
+      const stageReason = dryRun
+        ? 'dry-run'
+        : discovery.merge.added.length > 0 || vinylDiscovery.added.length > 0
+          ? 'staged-to-kv'
+          : queuedReviewKeys.length > 0
+            ? 'queued-for-studio-review'
+            : 'staged-no-new-picks';
+
+      telemetry = {
+        lastRunAt: new Date(nowMs).toISOString(),
+        trigger,
+        mode: dryRun ? 'dry-run' : 'stage',
+        ok: true,
+        committed: false,
+        reason: stageReason,
+        selectedPicksCount: discovery.merge.added.length,
+        addedCount: discovery.merge.added.length,
+        replacedCount: 0,
+        queuedForReviewCount: dryRun
+          ? discovery.merge.pendingManualReview.length
+          : queuedReviewKeys.length,
+        stagedCount: nextStagedCandidates.length,
+        stagedMergedCount: 0,
+        nextPublishAt,
+        publishedEditionDate: null,
+        publishedAt: null,
+        scannedSources: discovery.scannedSources,
+        evaluatedCandidates: discovery.evaluatedCandidates,
+        subrequestsUsed: tracker.getUsed(),
+        shardIndex: discovery.shardIndex,
+        shardCount: discovery.shardCount,
+        editionDate,
+        error: null,
+        ...(discovery.llmErrors.length ? { llmErrors: discovery.llmErrors } : {}),
+        githubStateLoaded,
+      };
+      await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
+
+      return {
+        ok: true,
+        mode,
+        editionDate,
+        committed: false,
+        reason: stageReason,
+        coverRotated: false,
+        stagedCount: nextStagedCandidates.length,
+        stagedMergedCount: 0,
+        subrequestsUsed: tracker.getUsed(),
+        queuedForReviewCount: dryRun
+          ? discovery.merge.pendingManualReview.length
+          : queuedReviewKeys.length,
+        queuedReviewKeys,
+        discovery,
+        vinylDiscovery,
+        dailyEdition: bundledDailyEdition as unknown as DailyEditionData,
+        telemetry,
+      };
+    }
+
+    // ==================== PHASE B: 20:00 CST DAILY PUBLISH (ATOMIC COMMIT) ====================
+    // Merge KV staging pool + final 12th-shard qualified picks against live GitHub library
+    const stagedUrlSet = new Set<string>(stagedCandidates.map((p) => canonicalizeUrl(p.url)));
+    const combinedIncoming: StoredPick[] = [...stagedCandidates, ...discovery.merge.added];
+    const finalMerge = mergeStoredPicksIntoLibrary({
+      existingPicks,
+      incomingPicks: combinedIncoming,
+      historicalUrls,
+      threshold,
+      maxPerDomain,
+    });
+    const stagedMergedCount = finalMerge.added.filter((p) =>
+      stagedUrlSet.has(canonicalizeUrl(p.url))
+    ).length;
+    const liveAddedCount = finalMerge.added.length - stagedMergedCount;
+
+    // Merge any buffered vinyl albums discovered during daytime shards
+    const finalVinyl = mergeVinylEntries(
+      existingVinylCatalog,
+      stagedVinylAdded,
+      new Date(nowMs).toISOString()
+    );
+    vinylDiscovery = {
+      ...vinylDiscovery,
+      added: finalVinyl.added,
+      totalAlbums: finalVinyl.catalogJson.albums.length,
+      changed: finalVinyl.changed,
+      catalogJson: finalVinyl.catalogJson,
+    };
+
+    // Daily unique 4K cover rotation for this 20:00 CST edition date
+    const coverNeedsRotation = Boolean(opts?.forceCoverRotation) || latestCoverDate !== editionDate;
+    let updatedEdition: DailyEditionData | undefined;
+    const nextEditionNumber = formatEditionNumber(existingEditions, editionDate);
+
+    if (coverNeedsRotation) {
+      if (env.ENABLE_WIKIMEDIA_DISCOVERY === 'true' && tracker.getRemaining() >= 12) {
+        const wikiCandidate = await discoverWikimediaCoverCandidate(undefined, tracker.fetch);
+        if (wikiCandidate && !coverPool.some((c) => c.id === wikiCandidate.id)) {
+          coverPool = [...coverPool, wikiCandidate];
+        }
+      }
+
+      const coverSelection = selectDailyCover({
+        covers: coverPool,
+        date: editionDate,
+        recentCoverIds,
+        lastCoverKind,
+      });
+
+      updatedEdition = buildDailyEditionJson({
+        date: editionDate,
+        editionNumber: `${nextEditionNumber} · ${editionDate}`,
+        cover: coverSelection.cover,
+        recentCoverIds: coverSelection.recentCoverIds,
+        mural: { panels: buildPureMuralPanels() },
+      });
+    }
+
+    const basePublishTelemetry: CuratorTelemetryRecord = {
       lastRunAt: new Date(nowMs).toISOString(),
       trigger,
+      mode: dryRun ? 'dry-run' : 'publish',
       ok: true,
       committed: false,
       reason: 'dry-run',
-      selectedPicksCount: discovery.merge.added.length,
-      addedCount: discovery.merge.added.length,
-      replacedCount: discovery.merge.replaced.length,
+      selectedPicksCount: finalMerge.added.length,
+      addedCount: finalMerge.added.length,
+      replacedCount: finalMerge.replaced.length,
       queuedForReviewCount: dryRun
         ? discovery.merge.pendingManualReview.length
         : queuedReviewKeys.length,
-      scannedSources: discovery.scannedSources,
-      evaluatedCandidates: discovery.evaluatedCandidates,
+      stagedCount: stagedCandidates.length,
+      stagedMergedCount,
+      nextPublishAt,
+      publishedEditionDate: null,
+      publishedAt: null,
+      scannedSources:
+        (existingStagingPool?.totalScannedSources ?? 0) + discovery.scannedSources,
+      evaluatedCandidates:
+        (existingStagingPool?.totalEvaluatedCandidates ?? 0) + discovery.evaluatedCandidates,
       subrequestsUsed: tracker.getUsed(),
       shardIndex: discovery.shardIndex,
       shardCount: discovery.shardCount,
@@ -564,38 +1110,55 @@ export async function executeContinuousCuration(
       githubStateLoaded,
     };
 
+    const mergedDiscoveryReport: ContinuousDiscoveryReport = {
+      ...discovery,
+      merge: {
+        ...finalMerge,
+        pendingManualReview: discovery.merge.pendingManualReview,
+        rejectedBelowReviewFloor: discovery.merge.rejectedBelowReviewFloor,
+      },
+    };
+
     if (dryRun) {
-      telemetry = { ...baseTelemetry, reason: 'dry-run' };
+      telemetry = { ...basePublishTelemetry, reason: 'dry-run' };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
       return {
         ok: true,
+        mode,
+        editionDate,
         committed: false,
         reason: 'dry-run',
         coverRotated: coverNeedsRotation,
+        stagedCount: stagedCandidates.length,
+        stagedMergedCount,
         subrequestsUsed: tracker.getUsed(),
         queuedForReviewCount: 0,
         queuedReviewKeys,
-        discovery,
+        discovery: mergedDiscoveryReport,
         vinylDiscovery,
         dailyEdition: updatedEdition ?? (bundledDailyEdition as unknown as DailyEditionData),
         telemetry,
       };
     }
 
-    if (!discovery.merge.changed && !coverNeedsRotation && !vinylDiscovery.changed) {
+    if (!finalMerge.changed && !coverNeedsRotation && !vinylDiscovery.changed) {
       const noCommitReason =
         queuedReviewKeys.length > 0 ? 'queued-for-studio-review' : 'no-new-qualified-picks';
-      telemetry = { ...baseTelemetry, reason: noCommitReason };
+      telemetry = { ...basePublishTelemetry, reason: noCommitReason };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
       return {
         ok: true,
+        mode,
+        editionDate,
         committed: false,
         reason: noCommitReason,
         coverRotated: false,
+        stagedCount: stagedCandidates.length,
+        stagedMergedCount: 0,
         subrequestsUsed: tracker.getUsed(),
         queuedForReviewCount: queuedReviewKeys.length,
         queuedReviewKeys,
-        discovery,
+        discovery: mergedDiscoveryReport,
         vinylDiscovery,
         dailyEdition: bundledDailyEdition as unknown as DailyEditionData,
         telemetry,
@@ -606,68 +1169,68 @@ export async function executeContinuousCuration(
       throw new Error('Missing GITHUB_REPO or GITHUB_TOKEN worker secret.');
     }
 
-    // Build daily edition JSON + latest-index.json atomically
+    // Build daily edition JSON (`src/data/picks/<editionDate>.json`) + `latest-index.json` atomically
     let dailyJsonContent: string | undefined;
     const extraFiles: ExtraCommitFile[] = [];
 
-    if (discovery.merge.changed) {
-      let todayExistingPicks: StoredPick[] = [];
-      let existingHistoryRail: HistoryRailEdition | undefined;
-      if (existingEditions.includes(editionDate) && tracker.getRemaining() >= 9) {
-        const existingTodayFile = await fetchRepoJsonFile<{
-          picks?: StoredPick[];
-          historyRail?: HistoryRailEdition;
-        }>({
-          repo: env.GITHUB_REPO,
-          branch: baseBranch,
-          path: `src/data/picks/${editionDate}.json`,
-          token: env.GITHUB_TOKEN,
-          fetchImpl: tracker.fetch,
-        });
-        if (existingTodayFile?.picks?.length) {
-          todayExistingPicks = existingTodayFile.picks;
-        }
-        if (
-          existingTodayFile?.historyRail &&
-          Array.isArray(existingTodayFile.historyRail.eras) &&
-          existingTodayFile.historyRail.eras.length === 12
-        ) {
-          existingHistoryRail = existingTodayFile.historyRail;
-        }
-      }
-      const combinedTodayMap = new Map<string, StoredPick>();
-      for (const p of todayExistingPicks) combinedTodayMap.set(p.url, p);
-      for (const p of discovery.merge.added) combinedTodayMap.set(p.url, p);
-      const combinedTodayPicks = Array.from(combinedTodayMap.values()).sort((a, b) => b.score - a.score);
+    // Calculate exact commit subrequests needed so we NEVER exceed maxSubrequests (<= 30):
+    // ref(1) + commit(1) + blobs(N) + tree(1) + commit(1) + patchRef(1) + optional deployHook(1)
+    const plannedFileCount =
+      (finalMerge.changed ? 1 : 0) +
+      (updatedEdition ? 1 : 0) +
+      1 + // latest-index.json
+      (vinylDiscovery.changed ? 1 : 0);
+    const commitNeededReqs = 5 + plannedFileCount + (env.PAGES_DEPLOY_HOOK_URL ? 1 : 0);
 
-      // Auto-generate a fresh 12-era HistoryRail for every new edition (reusing existing same-day LLM/editorial rail to save subrequests)
-      const needsFreshHistoryRail =
-        !existingHistoryRail ||
-        existingHistoryRail.date !== editionDate ||
-        (String(existingHistoryRail.generatedBy || '').startsWith('fallback') &&
-          combinedTodayPicks.length >= 6 &&
-          tracker.getRemaining() >= 11);
+    if (finalMerge.changed) {
+      const combinedTodayPicks = [...finalMerge.added].sort((a, b) => b.score - a.score);
+      const railPickPool =
+        combinedTodayPicks.length >= 8
+          ? combinedTodayPicks
+          : [...combinedTodayPicks, ...finalMerge.mergedPicks.slice(0, 12)];
 
-      let editionHistoryRail = existingHistoryRail;
-      if (needsFreshHistoryRail) {
-        const railPickPool =
-          combinedTodayPicks.length >= 8
-            ? combinedTodayPicks
-            : [...combinedTodayPicks, ...discovery.merge.mergedPicks.slice(0, 12)];
-        editionHistoryRail = await generateDailyHistoryRail({
-          date: editionDate,
-          issueNumber: nextEditionNumber,
-          picks: railPickPool,
-          llm: llmConfig,
-          fetchImpl: tracker.fetch,
-          allowLlm: tracker.getRemaining() >= 11,
-        });
+      const allowRailLlm = tracker.getRemaining() >= commitNeededReqs + 1;
+      const editionHistoryRail: HistoryRailEdition = await generateDailyHistoryRail({
+        date: editionDate,
+        issueNumber: nextEditionNumber,
+        picks: railPickPool,
+        llm: llmConfig,
+        fetchImpl: tracker.fetch,
+        allowLlm: allowRailLlm,
+      });
+
+      const tierDistribution = { mainstream: 0, indie: 0 };
+      const domainDistribution: Record<string, number> = {};
+      for (const p of combinedTodayPicks) {
+        const t = p.tier === 'mainstream' ? 'mainstream' : 'indie';
+        tierDistribution[t] += 1;
+        domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
       }
+
+      const totalShardsCovered = new Set([
+        ...(existingStagingPool?.shardsScanned ?? []),
+        shardIndex,
+      ]).size;
 
       const dailyIssuePayload = {
-        ...discovery.issueJson,
+        date: editionDate,
+        mode: 'daily',
         issueNumber: nextEditionNumber,
         editionTitle: `${nextEditionNumber} · ${editionDate} 精选新刊（${combinedTodayPicks.length} 篇）`,
+        editorialIntro: `每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 ${totalShardsCovered}/${shardCount} 轮分片静默巡检 ${sources.length} 个实测信源（汇集暂存池 ${stagedMergedCount} 篇 + 终轮新增 ${liveAddedCount} 篇），经跨轮去重与 5 维加权 Rubric 评分，严格收录 ${combinedTodayPicks.length} 篇加权总分高于 ${threshold.toFixed(1)}/10 的深度长文。绝不搬运全文，请点击外链直达原作者站点阅读。`,
+        generatedAt: new Date(nowMs).toISOString(),
+        scannedSources:
+          (existingStagingPool?.totalScannedSources ?? 0) + discovery.scannedSources,
+        evaluatedCandidates:
+          (existingStagingPool?.totalEvaluatedCandidates ?? 0) + discovery.evaluatedCandidates,
+        shardIndex,
+        shardCount,
+        stagedMergedCount,
+        liveAddedCount,
+        addedCount: combinedTodayPicks.length,
+        replacedCount: finalMerge.replaced.length,
+        tierDistribution,
+        domainDistribution,
         historyRail: editionHistoryRail,
         picks: combinedTodayPicks,
       };
@@ -675,28 +1238,28 @@ export async function executeContinuousCuration(
     }
 
     const updatedEditions = Array.from(
-      new Set(discovery.merge.changed ? [editionDate, ...existingEditions] : existingEditions)
+      new Set(finalMerge.changed ? [editionDate, ...existingEditions] : existingEditions)
     ).sort((a, b) => b.localeCompare(a));
 
     const updatedHistoricalUrls = Array.from(
       new Set([
         ...Array.from(historicalUrls),
-        ...discovery.merge.mergedPicks.map((p) => p.url),
+        ...finalMerge.mergedPicks.map((p) => p.url),
       ])
     );
 
     const nextIndex: LatestPicksIndexFile = {
       schemaVersion: '9.0',
-      latestDate: discovery.merge.changed ? editionDate : latestRecordedDate,
+      latestDate: finalMerge.changed ? editionDate : latestRecordedDate,
       latestCoverDate: coverNeedsRotation ? editionDate : latestCoverDate,
-      latestEditionNumber: discovery.merge.changed ? nextEditionNumber : latestEditionNumberRecorded,
+      latestEditionNumber: finalMerge.changed ? nextEditionNumber : latestEditionNumberRecorded,
       updatedAt: new Date(nowMs).toISOString(),
       editions: updatedEditions,
-      totalPicks: discovery.merge.mergedPicks.length,
+      totalPicks: finalMerge.mergedPicks.length,
       recentCoverIds: updatedEdition?.recentCoverIds ?? recentCoverIds,
       lastCoverKind: updatedEdition?.cover.kind ?? lastCoverKind,
       historicalUrls: updatedHistoricalUrls,
-      picks: discovery.merge.mergedPicks,
+      picks: finalMerge.mergedPicks,
     };
 
     extraFiles.push({
@@ -720,9 +1283,9 @@ export async function executeContinuousCuration(
       mode: env.CURATOR_MODE === 'pr' ? 'pr' : 'direct',
       date: editionDate,
       jsonContent: dailyJsonContent,
-      pickCount: discovery.merge.mergedPicks.length,
-      addedCount: discovery.merge.added.length,
-      replacedCount: discovery.merge.replaced.length,
+      pickCount: finalMerge.mergedPicks.length,
+      addedCount: finalMerge.added.length,
+      replacedCount: finalMerge.replaced.length,
       dailyEditionJsonContent: updatedEdition
         ? JSON.stringify(updatedEdition, null, 2) + '\n'
         : undefined,
@@ -730,34 +1293,64 @@ export async function executeContinuousCuration(
         ? `${updatedEdition.cover.title} (${updatedEdition.cover.kind})`
         : undefined,
       extraFiles,
-      pagesDeployHookUrl: env.PAGES_DEPLOY_HOOK_URL,
+      pagesDeployHookUrl:
+        tracker.getRemaining() >= commitNeededReqs ? env.PAGES_DEPLOY_HOOK_URL : undefined,
       fetchImpl: tracker.fetch,
     });
 
-    const reason = discovery.merge.changed
-      ? 'library-upgraded'
+    const publishedAt = new Date().toISOString();
+    const reason = finalMerge.changed
+      ? 'daily-edition-published'
       : vinylDiscovery.changed
         ? 'vinyl-catalog-updated'
         : 'daily-cover-rotated';
 
+    // Persist published marker & clear consumed staging buffer in KV
+    if (env.COMMUNITY_KV) {
+      if (finalMerge.changed) {
+        await env.COMMUNITY_KV.put(
+          getPublishedKvKey(editionDate),
+          JSON.stringify({
+            editionDate,
+            publishedAt,
+            issueNumber: nextEditionNumber,
+            picksCount: finalMerge.added.length,
+            stagedMergedCount,
+            liveAddedCount,
+            commitUrl: commit.commitUrl,
+          } satisfies PublishedMarkerRecord),
+          { expirationTtl: PUBLISHED_TTL_SECONDS }
+        );
+      }
+      await env.COMMUNITY_KV.delete(getStagingKvKey(editionDate)).catch(() => {});
+    }
+
     telemetry = {
-      ...baseTelemetry,
+      ...basePublishTelemetry,
       committed: true,
       reason,
+      stagedCount: 0,
+      stagedMergedCount,
+      publishedEditionDate: finalMerge.changed ? editionDate : null,
+      publishedAt: finalMerge.changed ? publishedAt : null,
       subrequestsUsed: tracker.getUsed(),
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
 
     return {
       ok: true,
+      mode,
+      editionDate,
       committed: true,
       reason,
       coverRotated: coverNeedsRotation,
+      stagedCount: 0,
+      stagedMergedCount,
       subrequestsUsed: tracker.getUsed(),
       queuedForReviewCount: queuedReviewKeys.length,
       queuedReviewKeys,
       commit,
-      discovery,
+      discovery: mergedDiscoveryReport,
       vinylDiscovery,
       dailyEdition: updatedEdition ?? (bundledDailyEdition as unknown as DailyEditionData),
       telemetry,
@@ -783,50 +1376,89 @@ export async function executeContinuousCuration(
   }
 }
 
+export function executeStageCuration(
+  env: Env,
+  opts?: Omit<Parameters<typeof executeContinuousCuration>[1], 'mode'>
+) {
+  return executeContinuousCuration(env, { ...opts, mode: 'stage' });
+}
+
+export function executePublishCuration(
+  env: Env,
+  opts?: Omit<Parameters<typeof executeContinuousCuration>[1], 'mode'>
+) {
+  return executeContinuousCuration(env, { ...opts, mode: 'publish' });
+}
+
 /**
- * 07:30 Beijing time (`30 23 * * *` UTC) daily freshness watchdog:
- * Checks whether today's Beijing edition has already been published.
- * If not, triggers a fallback curation pull; if that still fails, alerts zoggieliu@gmail.com
- * and persists alert status in COMMUNITY_KV.
+ * 20:15 Beijing time (`15 12 * * *` UTC) daily publish watchdog:
+ * Checks whether today's 20:00 Beijing edition has already been published (via KV marker or GitHub).
+ * - If already published -> safe silent no-op (zero duplicate commits).
+ * - If missed -> immediately triggers fallback publish consuming `curator:staging:<todayCST>`.
+ * - If fallback still fails -> alerts zoggieliu@gmail.com and persists alert telemetry in KV.
  */
 export async function executeWatchdogCheck(
   env: Env,
   opts?: { nowMs?: number; fetchImpl?: typeof fetch }
 ): Promise<CuratorTelemetryRecord> {
   const nowMs = opts?.nowMs ?? Date.now();
-  const editionDate = getBeijingIsoDate(nowMs);
+  const editionDate = getPublishTargetEditionDate(nowMs);
   const baseFetch = opts?.fetchImpl ?? fetch;
   const checkTracker = createBudgetedFetch(baseFetch, 10);
 
   let alreadyFresh = false;
-  if (env.GITHUB_REPO && env.GITHUB_TOKEN) {
-    const idx = await fetchRepoJsonFile<LatestPicksIndexFile>({
-      repo: env.GITHUB_REPO,
-      branch: env.GITHUB_BRANCH || 'main',
-      path: 'src/data/picks/latest-index.json',
-      token: env.GITHUB_TOKEN,
-      fetchImpl: checkTracker.fetch,
-    });
-    if (idx?.latestDate === editionDate && Array.isArray(idx.editions) && idx.editions.includes(editionDate)) {
-      alreadyFresh = true;
-    }
-  } else if (
-    bundledDailyEdition.date === editionDate ||
-    (Array.isArray(bundledLatestIndex.editions) && bundledLatestIndex.editions.includes(editionDate))
-  ) {
+  let publishedAt: string | null = null;
+
+  // 1. Check KV published marker first (0 subrequests)
+  const kvMarker = await readPublishedMarkerFromKv(env.COMMUNITY_KV, editionDate);
+  if (kvMarker) {
     alreadyFresh = true;
+    publishedAt = kvMarker.publishedAt;
+  }
+
+  // 2. Otherwise verify against GitHub latest-index.json (or bundled state in offline tests)
+  if (!alreadyFresh) {
+    if (env.GITHUB_REPO && env.GITHUB_TOKEN) {
+      const idx = await fetchRepoJsonFile<LatestPicksIndexFile>({
+        repo: env.GITHUB_REPO,
+        branch: env.GITHUB_BRANCH || 'main',
+        path: 'src/data/picks/latest-index.json',
+        token: env.GITHUB_TOKEN,
+        fetchImpl: checkTracker.fetch,
+      });
+      if (
+        idx?.latestDate === editionDate &&
+        Array.isArray(idx.editions) &&
+        idx.editions.includes(editionDate)
+      ) {
+        alreadyFresh = true;
+        publishedAt = idx.updatedAt || null;
+      }
+    } else if (
+      bundledDailyEdition.date === editionDate ||
+      (Array.isArray(bundledLatestIndex.editions) && bundledLatestIndex.editions.includes(editionDate))
+    ) {
+      alreadyFresh = true;
+      publishedAt = bundledDailyEdition.generatedAt || null;
+    }
   }
 
   if (alreadyFresh) {
     const okRecord: CuratorTelemetryRecord = {
       lastRunAt: new Date(nowMs).toISOString(),
       trigger: 'watchdog',
+      mode: 'watchdog',
       ok: true,
       committed: false,
       reason: 'watchdog-fresh-ok',
       selectedPicksCount: 0,
       addedCount: 0,
       replacedCount: 0,
+      stagedCount: 0,
+      stagedMergedCount: 0,
+      nextPublishAt: `${getStagingTargetEditionDate(nowMs)} 20:00 CST`,
+      publishedEditionDate: editionDate,
+      publishedAt,
       scannedSources: 0,
       evaluatedCandidates: 0,
       subrequestsUsed: checkTracker.getUsed(),
@@ -841,10 +1473,11 @@ export async function executeWatchdogCheck(
     return okRecord;
   }
 
-  // Fallback pull because today's edition has not been published by 07:30 Beijing time
+  // Fallback publish because today's edition was not published at 20:00 Beijing time
   try {
     const fallbackRes = await executeContinuousCuration(env, {
       dryRun: false,
+      mode: 'publish',
       trigger: 'watchdog',
       nowMs,
       fetchImpl: baseFetch,
@@ -857,7 +1490,7 @@ export async function executeWatchdogCheck(
     const alertSent = await sendWatchdogAlertEmail({
       env,
       editionDate,
-      reason: `Fallback pull finished without committing (${fallbackRes.reason})`,
+      reason: `20:15 fallback publish finished without committing (${fallbackRes.reason})`,
       error: fallbackRes.telemetry.error,
       subrequestsUsed: fallbackRes.subrequestsUsed + checkTracker.getUsed(),
       fetchImpl: baseFetch,
@@ -866,13 +1499,17 @@ export async function executeWatchdogCheck(
     const record: CuratorTelemetryRecord = {
       ...fallbackRes.telemetry,
       trigger: 'watchdog',
+      mode: 'watchdog',
       reason: 'watchdog-fallback-no-commit',
       alertSent,
       alertAt: alertSent ? alertAt : null,
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, record);
     if (env.COMMUNITY_KV) {
-      await env.COMMUNITY_KV.put(CURATOR_ALERT_KEY, JSON.stringify({ editionDate, alertSent, alertAt, reason: record.reason }));
+      await env.COMMUNITY_KV.put(
+        CURATOR_ALERT_KEY,
+        JSON.stringify({ editionDate, alertSent, alertAt, reason: record.reason })
+      );
     }
     return record;
   } catch (err) {
@@ -880,7 +1517,7 @@ export async function executeWatchdogCheck(
     const alertSent = await sendWatchdogAlertEmail({
       env,
       editionDate,
-      reason: 'Watchdog fallback curation threw an exception',
+      reason: '20:15 watchdog fallback publish threw an exception',
       error: errMsg,
       subrequestsUsed: checkTracker.getUsed(),
       fetchImpl: baseFetch,
@@ -889,12 +1526,18 @@ export async function executeWatchdogCheck(
     const record: CuratorTelemetryRecord = {
       lastRunAt: new Date(nowMs).toISOString(),
       trigger: 'watchdog',
+      mode: 'watchdog',
       ok: false,
       committed: false,
       reason: 'watchdog-fallback-failed',
       selectedPicksCount: 0,
       addedCount: 0,
       replacedCount: 0,
+      stagedCount: 0,
+      stagedMergedCount: 0,
+      nextPublishAt: `${getStagingTargetEditionDate(nowMs)} 20:00 CST`,
+      publishedEditionDate: null,
+      publishedAt: null,
       scannedSources: 0,
       evaluatedCandidates: 0,
       subrequestsUsed: checkTracker.getUsed(),
@@ -907,7 +1550,10 @@ export async function executeWatchdogCheck(
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, record);
     if (env.COMMUNITY_KV) {
-      await env.COMMUNITY_KV.put(CURATOR_ALERT_KEY, JSON.stringify({ editionDate, alertSent, alertAt, error: errMsg }));
+      await env.COMMUNITY_KV.put(
+        CURATOR_ALERT_KEY,
+        JSON.stringify({ editionDate, alertSent, alertAt, error: errMsg })
+      );
     }
     return record;
   }
@@ -919,8 +1565,25 @@ export default {
       ctx.waitUntil(executeWatchdogCheck(env));
       return;
     }
+    if (controller.cron === PUBLISH_CRON) {
+      ctx.waitUntil(
+        executeContinuousCuration(env, {
+          dryRun: false,
+          mode: 'publish',
+          trigger: 'cron',
+        }).catch(() => {
+          // Error telemetry already persisted to COMMUNITY_KV
+        })
+      );
+      return;
+    }
+    // Silent shard staging run (`STAGE_CRON`) -> buffers qualified picks into KV only, never commits GitHub
     ctx.waitUntil(
-      executeContinuousCuration(env, { dryRun: false, trigger: 'cron' }).catch(() => {
+      executeContinuousCuration(env, {
+        dryRun: false,
+        mode: 'stage',
+        trigger: 'cron',
+      }).catch(() => {
         // Error telemetry already persisted to COMMUNITY_KV
       })
     );
@@ -929,22 +1592,35 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
+      const nowMs = Date.now();
+      const activeEditorialDate = getActiveEditorialDate(nowMs);
+      const stagingTargetDate = getStagingTargetEditionDate(nowMs);
       let lastRun: CuratorTelemetryRecord | null = null;
+      let stagedCount = 0;
       if (env.COMMUNITY_KV) {
         try {
-          const raw = await env.COMMUNITY_KV.get(CURATOR_TELEMETRY_KEY);
-          if (raw) lastRun = JSON.parse(raw) as CuratorTelemetryRecord;
+          const [rawLast, stagingPool] = await Promise.all([
+            env.COMMUNITY_KV.get(CURATOR_TELEMETRY_KEY),
+            readStagingPoolFromKv(env.COMMUNITY_KV, stagingTargetDate),
+          ]);
+          if (rawLast) lastRun = JSON.parse(rawLast) as CuratorTelemetryRecord;
+          if (stagingPool) stagedCount = stagingPool.candidates.length;
         } catch {}
       }
       return Response.json({
         ok: true,
         service: 'kraftwerk-daily-curator',
         siteName: '智站-Be wise up',
-        version: '8.0',
-        schedules: ['0 */2 * * *', WATCHDOG_CRON],
+        version: '12.0',
+        publishSchedule: '每日北京时间 20:00 (UTC 12:00)',
+        watchdogSchedule: '每日北京时间 20:15 (UTC 12:15)',
+        schedules: [STAGE_CRON, PUBLISH_CRON, WATCHDOG_CRON],
+        activeEditorialDate,
+        stagingTargetDate,
+        stagedCount,
         mode: env.CURATOR_MODE || 'direct',
-        continuousDiscovery: true,
-        vinylDiscovery: 'even-shards-only (<= 3 subrequests)',
+        twoStagePipeline: true,
+        vinylDiscovery: 'stage-even-shards-only (<= 3 subrequests)',
         vinylCatalogCount: (bundledVinylCatalog.albums || []).length,
         seedCount: seedSourcesData.sources.length,
         shardCount: Number(env.SHARD_COUNT || String(DEFAULT_SHARD_COUNT)),
@@ -978,18 +1654,28 @@ export default {
         return Response.json(record);
       }
       const dryRun = url.searchParams.get('dry') === '1';
+      const modeParam = (url.searchParams.get('mode') || '').toLowerCase();
+      const mode: CuratorRunMode =
+        modeParam === 'publish' ? 'publish' : modeParam === 'stage' ? 'stage' : 'stage';
       const shardParam = url.searchParams.get('shard');
       const overrideShard = shardParam !== null ? Number(shardParam) : undefined;
+      const forcePublish = url.searchParams.get('force') === '1';
       const result = await executeContinuousCuration(env, {
         dryRun,
+        mode,
         overrideShardIndex: overrideShard,
         trigger: dryRun ? 'dry-run' : 'manual',
+        forcePublish,
       });
       return Response.json({
         ok: result.ok,
+        mode: result.mode,
+        editionDate: result.editionDate,
         committed: result.committed,
         reason: result.reason,
         coverRotated: result.coverRotated,
+        stagedCount: result.stagedCount,
+        stagedMergedCount: result.stagedMergedCount,
         subrequestsUsed: result.subrequestsUsed,
         shardIndex: result.discovery.shardIndex,
         shardCount: result.discovery.shardCount,

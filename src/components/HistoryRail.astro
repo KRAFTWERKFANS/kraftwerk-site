@@ -8,6 +8,7 @@
  */
 
 import vinylCatalog from '../data/vinyl-albums.json';
+import { getActiveEditorialDate, getEditorialDaySerial } from '../lib/editorial-date';
 import { getAllPickIssues } from '../lib/picks';
 import { getResolvedHistoryRail } from '../lib/history-rail';
 
@@ -37,9 +38,9 @@ interface VinylAlbum {
 }
 
 const VINYL_ALBUMS: VinylAlbum[] = (vinylCatalog.albums || []) as VinylAlbum[];
-const beijingToday = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
-const beijingDayNumber = Math.floor(Date.parse(`${beijingToday}T00:00:00Z`) / 86_400_000);
-const defaultAlbumIdx = ((beijingDayNumber % Math.max(1, VINYL_ALBUMS.length)) + Math.max(1, VINYL_ALBUMS.length)) % Math.max(1, VINYL_ALBUMS.length);
+const activeEditorialDate = getActiveEditorialDate();
+const editorialDayNumber = getEditorialDaySerial(activeEditorialDate);
+const defaultAlbumIdx = ((editorialDayNumber % Math.max(1, VINYL_ALBUMS.length)) + Math.max(1, VINYL_ALBUMS.length)) % Math.max(1, VINYL_ALBUMS.length);
 const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 ---
 
@@ -58,15 +59,15 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
     <section
       class="kw-bento-card kw-vinyl-card"
       id="kw-vinyl-widget"
-      aria-label={`今日黑胶推荐 (${beijingToday}) · RYM & AOTY 高分小众专辑`}
+      aria-label={`今日黑胶推荐 (${activeEditorialDate}) · RYM & AOTY 高分小众专辑`}
       data-albums-url="/data/vinyl.json"
       data-album-index={String(defaultAlbumIdx)}
-      data-vinyl-date={beijingToday}
+      data-vinyl-date={activeEditorialDate}
       style={`--vinyl-accent: ${defaultAlbum.accentColor};`}
     >
       <div class="kw-vinyl-day-bar">
         <span class="kw-vinyl-day-title">今日黑胶推荐</span>
-        <time id="kw-vinyl-date" class="kw-vinyl-day-date mono" datetime={beijingToday}>{beijingToday}</time>
+        <time id="kw-vinyl-date" class="kw-vinyl-day-date mono" datetime={activeEditorialDate}>{activeEditorialDate}</time>
       </div>
       <div class="kw-vinyl-top">
         <div class="kw-vinyl-disc-wrap" aria-hidden="true">

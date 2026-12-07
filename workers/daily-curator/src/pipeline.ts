@@ -650,6 +650,136 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
   };
 }
 
+export interface MergeStoredPicksOptions {
+  existingPicks: readonly StoredPick[];
+  incomingPicks: readonly StoredPick[];
+  historicalUrls?: ReadonlySet<string>;
+  threshold?: number;
+  maxPerDomain?: number;
+  domains?: readonly string[];
+}
+
+/**
+ * Merges pre-scored StoredPick items (e.g. KV staging pool + final 20:00 shard)
+ * into the live curated library while strictly enforcing historical dedup, >9.0
+ * weighted score threshold, and per-domain cap (25, replacing only the lowest).
+ */
+export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): MergeUpgradeResult {
+  const threshold = opts.threshold ?? STRICT_SCORE_THRESHOLD;
+  const maxPerDomain = Math.max(1, opts.maxPerDomain ?? DEFAULT_MAX_PICKS_PER_DOMAIN);
+  const domains = opts.domains ?? NINE_DOMAINS;
+  const allowedDomains = new Set(domains);
+
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  if (opts.historicalUrls) {
+    for (const u of opts.historicalUrls) {
+      if (u) seenUrls.add(canonicalizeUrl(u));
+    }
+  }
+
+  const byDomain = new Map<string, StoredPick[]>();
+  for (const d of domains) byDomain.set(d, []);
+
+  for (const existing of opts.existingPicks) {
+    const canon = canonicalizeUrl(existing.url);
+    const normTitle = existing.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
+    seenUrls.add(canon);
+    if (normTitle.length >= 12) seenTitles.add(normTitle);
+    const list = byDomain.get(existing.domain);
+    if (list) {
+      list.push({ ...existing });
+    } else if (allowedDomains.has(existing.domain)) {
+      byDomain.set(existing.domain, [{ ...existing }]);
+    }
+  }
+
+  const sortDomainDesc = (list: StoredPick[]) => {
+    list.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.publishedAt.localeCompare(a.publishedAt);
+    });
+  };
+  for (const list of byDomain.values()) sortDomainDesc(list);
+
+  const sortedIncoming = [...opts.incomingPicks].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+
+  const added: StoredPick[] = [];
+  const replaced: ReplacedPickPair[] = [];
+  let skippedDuplicate = 0;
+  let skippedBelowThreshold = 0;
+  let skippedNotBetterThanDomainFloor = 0;
+
+  for (const item of sortedIncoming) {
+    const canon = canonicalizeUrl(item.url);
+    const normTitle = item.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '').trim();
+
+    if (seenUrls.has(canon) || (normTitle.length >= 12 && seenTitles.has(normTitle))) {
+      skippedDuplicate += 1;
+      continue;
+    }
+
+    if (Number(item.score) <= threshold) {
+      skippedBelowThreshold += 1;
+      continue;
+    }
+
+    const domainList = byDomain.get(item.domain);
+    if (!domainList) continue;
+
+    sortDomainDesc(domainList);
+    const lowestExisting = domainList.length > 0 ? domainList[domainList.length - 1] : undefined;
+    const domainFloor = lowestExisting ? Math.max(threshold, lowestExisting.score) : threshold;
+    const normalizedItem: StoredPick = { ...item, url: canon };
+
+    if (domainList.length >= maxPerDomain) {
+      if (normalizedItem.score <= domainFloor) {
+        skippedNotBetterThanDomainFloor += 1;
+        continue;
+      }
+      const evicted = domainList.pop()!;
+      domainList.push(normalizedItem);
+      sortDomainDesc(domainList);
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      added.push(normalizedItem);
+      replaced.push({ domain: item.domain, added: normalizedItem, evicted });
+    } else {
+      domainList.push(normalizedItem);
+      sortDomainDesc(domainList);
+      seenUrls.add(canon);
+      if (normTitle.length >= 12) seenTitles.add(normTitle);
+      added.push(normalizedItem);
+    }
+  }
+
+  const mergedPicks: StoredPick[] = [];
+  for (const d of domains) {
+    const list = byDomain.get(d) || [];
+    sortDomainDesc(list);
+    mergedPicks.push(...list);
+  }
+  mergedPicks.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.publishedAt.localeCompare(a.publishedAt);
+  });
+
+  return {
+    mergedPicks,
+    added,
+    replaced,
+    pendingManualReview: [],
+    skippedDuplicate,
+    skippedBelowThreshold,
+    rejectedBelowReviewFloor: 0,
+    skippedNotBetterThanDomainFloor,
+    changed: added.length > 0,
+  };
+}
+
 export interface ContinuousPipelineOptions {
   sources: readonly SeedSource[];
   existingPicks: readonly StoredPick[];

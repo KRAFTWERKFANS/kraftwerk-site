@@ -481,7 +481,7 @@ const today = new Date().toISOString().slice(0, 10);
             var hist = Array.isArray(tel.history) ? tel.history : [];
             if (!lr) {
               if (curatorTelemetryBadge) curatorTelemetryBadge.textContent = '暂无运行记录';
-              curatorTelemetryBox.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">Worker 尚未写入 curator:last-run 遥测（等待下一次 2h Cron 或 07:30 巡检触发）。</p>';
+              curatorTelemetryBox.innerHTML = '<p class="muted" style="margin:0;font-size:0.84rem;">Worker 尚未写入 curator:last-run 遥测（等待后台分片静默采集或每晚 20:00 / 20:15 北京时间发刊巡检触发）。</p>';
             } else {
               if (curatorTelemetryBadge) {
                 curatorTelemetryBadge.textContent = (lr.ok ? 'OK' : 'ERR') + ' · ' + (lr.subrequestsUsed || 0) + '/30 req';
@@ -501,10 +501,11 @@ const today = new Date().toISOString().slice(0, 10);
                 '<span class="mono" style="color:' + (lr.ok ? 'var(--accent)' : '#B01A12') + ';">' + (lr.ok ? '正常' : '异常') + ' · ' + (lr.committed ? '已提交' : '未提交') + '</span>' +
                 '</div>' +
                 '<div class="mono muted" style="font-size:0.76rem;">' +
-                '期号日期: ' + escapeHtml(lr.editionDate || '-') + ' · 原因: ' + escapeHtml(lr.reason || '-') + '<br/>' +
-                '扫描信源: ' + (lr.scannedSources || 0) + ' · 评估候选: ' + (lr.evaluatedCandidates || 0) + ' · 自动收录(>9.2): ' + (lr.selectedPicksCount || 0) + ' · 边界待审(8.5-9.2): ' + (lr.queuedForReviewCount || 0) + ' · 子请求: ' + (lr.subrequestsUsed || 0) + '/30' +
+                '模式: ' + escapeHtml(lr.mode || '-') + ' · 期号日期: ' + escapeHtml(lr.editionDate || '-') + ' · 原因: ' + escapeHtml(lr.reason || '-') + '<br/>' +
+                '扫描信源: ' + (lr.scannedSources || 0) + ' · 评估候选: ' + (lr.evaluatedCandidates || 0) + ' · 自动收录(>9.2): ' + (lr.selectedPicksCount || 0) + ' · 边界待审(8.5-9.2): ' + (lr.queuedForReviewCount || 0) + ' · 暂存池: ' + (lr.stagedCount || 0) + ' · 子请求: ' + (lr.subrequestsUsed || 0) + '/30' +
+                (lr.nextPublishAt ? '<br/>下次发刊: ' + escapeHtml(lr.nextPublishAt) : '') +
                 (lr.error ? '<br/><span style="color:#B01A12;">错误: ' + escapeHtml(lr.error) + '</span>' : '') +
-                (lr.alertSent ? '<br/><span style="color:#B01A12;">已触发 07:30 告警邮件 (' + escapeHtml(lr.alertAt || '') + ')</span>' : '') +
+                (lr.alertSent ? '<br/><span style="color:#B01A12;">已触发 20:15 兜底告警邮件 (' + escapeHtml(lr.alertAt || '') + ')</span>' : '') +
                 '</div>' +
                 (histRows ? '<div style="margin-top:0.55rem;display:flex;flex-direction:column;gap:0.25rem;">' + histRows + '</div>' : '') +
                 '</div>';

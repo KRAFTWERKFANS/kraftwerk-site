@@ -14,27 +14,18 @@ import { getDomainPalette } from '../lib/domain-art';
 import { renderSatireArtSvg } from '../lib/satire-art';
 import seedData from '../../data/seed-sources.json';
 import heroStillsManifest from '../data/hero-stills.json';
+import {
+  EDITORIAL_SCHEDULE_SHORT_ZH,
+  getActiveEditorialDate,
+  getEditionFreshnessLabel,
+  getEditorialDaySerial,
+} from '../lib/editorial-date';
 
-function getBeijingIsoDate(nowMs = Date.now()): string {
-  return new Date(nowMs + 8 * 3_600_000).toISOString().slice(0, 10);
-}
-
-function getEditionFreshnessLabel(editionDate: string, todayBeijing: string): { zh: string; en: string } {
-  const edMs = Date.parse(`${editionDate.slice(0, 10)}T00:00:00Z`);
-  const tdMs = Date.parse(`${todayBeijing.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(edMs) || Number.isNaN(tdMs)) {
-    return { zh: '最新一期', en: 'LATEST EDITION' };
-  }
-  const diffDays = Math.round((tdMs - edMs) / 86_400_000);
-  if (diffDays === 0) return { zh: '今日一期', en: 'TODAY’S EDITION' };
-  if (diffDays === 1) return { zh: '昨日一期', en: 'YESTERDAY’S EDITION' };
-  return { zh: '最新一期', en: 'LATEST EDITION' };
-}
-
-const beijingToday = getBeijingIsoDate();
+const activeEditorialDate = getActiveEditorialDate();
 const heroStills = heroStillsManifest.stills || [];
-const beijingDaySerial = Math.floor(Date.parse(`${beijingToday}T00:00:00Z`) / 86_400_000);
-const heroStill = heroStills[((beijingDaySerial % heroStills.length) + heroStills.length) % heroStills.length];
+const editorialDaySerial = getEditorialDaySerial(activeEditorialDate);
+const heroStill =
+  heroStills[((editorialDaySerial % heroStills.length) + heroStills.length) % heroStills.length];
 
 // Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
 const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft && !data.sample)).sort(
@@ -51,8 +42,8 @@ const todayPreviewCount = todayPicks.length;
 const todayTotalMinutes = latestIssue ? estimateIssueReadingMinutes(latestIssue) : 0;
 const hasMoreInToday = todayTotalCount > todayPreviewCount;
 const editionLabel = latestIssue
-  ? getEditionFreshnessLabel(latestIssue.date, beijingToday)
-  : { zh: '最新一期', en: 'LATEST EDITION' };
+  ? getEditionFreshnessLabel(latestIssue.date, activeEditorialDate)
+  : { zh: '最新一期', en: 'LATEST EDITION', diffDays: 999 };
 
 // Archive stream defaults to all historical picks not already displayed in Today's Edition preview.
 // V8.1 true on-demand sharding: SSR only the first 12 archive cards (+ 8 Today = 20 total in initial HTML),
@@ -138,13 +129,13 @@ const writingPalette = getDomainPalette('writing');
       </div>
     </section>
 
-    {/* 2. Daily Rotating 4K Cinema & Archival Hero Frame (Beijing Date Rotation, LCP Hero) */}
+    {/* 2. Daily Rotating 4K Cinema & Archival Hero Frame (20:00 CST Editorial Date Rotation, LCP Hero) */}
     <figure
       id="kw-cinema-hero"
       class="kw-cinema-hero"
-      data-hero-date={beijingToday}
+      data-hero-date={activeEditorialDate}
       data-hero-pool-url="/data/hero-stills.json"
-      aria-label={`每日剧照 (${beijingToday})：${heroStill.title} (${heroStill.year})`}
+      aria-label={`每日剧照 (${activeEditorialDate})：${heroStill.title} (${heroStill.year})`}
     >
       <img
         id="kw-cinema-img"
@@ -164,7 +155,7 @@ const writingPalette = getDomainPalette('writing');
           <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
         </span>
         <span class="kw-cinema-meta-tags">
-          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={beijingToday}>{beijingToday}</time>
+          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={activeEditorialDate}>{activeEditorialDate}</time>
           <span id="kw-cinema-tag" class="kw-cinema-tag mono">{heroStill.tag}</span>
         </span>
       </figcaption>
@@ -183,6 +174,8 @@ const writingPalette = getDomainPalette('writing');
             <div class="kw-today-title-group">
               <div class="kw-today-kicker mono">
                 <span id="kw-today-label">{editionLabel.zh} · {editionLabel.en}</span>
+                <span aria-hidden="true">·</span>
+                <span id="kw-today-schedule" class="kw-today-schedule">{EDITORIAL_SCHEDULE_SHORT_ZH}</span>
                 <span aria-hidden="true">·</span>
                 <span class="kw-today-duration">
                   {hasMoreInToday

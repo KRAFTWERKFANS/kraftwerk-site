@@ -105,18 +105,18 @@ function isDomainCurrent(domainId: string): boolean {
     </ul>
   </nav>
 
-  {/* Bento Card 3: Live Digital Clock Card */}
-  <section class="kw-bento-card kw-clock-card" aria-label="实时数字时钟">
-    <div class="kw-clock-kicker mono">LOCAL TIME</div>
+  {/* Bento Card 3: Live Digital Clock Card (Real Beijing Time UTC+8) */}
+  <section class="kw-bento-card kw-clock-card" aria-label="实时北京时间时钟">
+    <div class="kw-clock-kicker mono">BEIJING TIME · UTC+8</div>
     <div id="kw-live-clock" class="kw-clock-digits mono" aria-live="off">-- : -- : --</div>
-    <div id="kw-live-date" class="kw-clock-date">同步本地时间中…</div>
+    <div id="kw-live-date" class="kw-clock-date">同步北京时间中…</div>
   </section>
 
   {/* Bento Card 4: Site Discovery Status Card */}
   <section class="kw-bento-card kw-stats-card" aria-label="站点信源统计">
     <div class="kw-stats-head">
       <span class="kw-status-dot" aria-hidden="true"></span>
-      <span>全天候自动挖掘</span>
+      <span>每日 20:00（北京时间）更新</span>
     </div>
     <div class="kw-stats-line">
       <strong class="mono">{seedData.totalSources}</strong> 个实测信源 · 仅收录加权总分 <strong class="mono">&gt; 9.0</strong>

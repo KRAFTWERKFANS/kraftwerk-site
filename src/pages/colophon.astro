@@ -6,7 +6,7 @@ import seedData from '../../data/seed-sources.json';
 
 <BaseLayout
   title={`技术说明 Colophon — ${SITE.name}`}
-  description={`${SITE.name} (${SITE.domain}) 视觉排版体系、LessWrong 启发式可折叠布局、WCAG AAA 对比度色板与全时段持续精选架构。`}
+  description={`${SITE.name} (${SITE.domain}) 视觉排版体系、LessWrong 启发式可折叠布局、WCAG AAA 对比度色板与每日北京时间 20:00 更新架构。`}
 >
   <div class="lw-feed-column">
     <article class="lw-article-paper">
@@ -16,7 +16,7 @@ import seedData from '../../data/seed-sources.json';
         </div>
         <h1 class="lw-article-title">技术说明 (Colophon)</h1>
         <p class="lw-article-summary">
-          记录 {SITE.name}（{SITE.domain}）的信息架构、中英独立品牌字体、可折叠沉浸阅读侧栏、4K 艺术静态封面、纯净纸面融合长卷与全时段持续挖掘工程约束。
+          记录 {SITE.name}（{SITE.domain}）的信息架构、中英独立品牌字体、可折叠沉浸阅读侧栏、4K 艺术静态封面、纯净纸面融合长卷与每日北京时间 20:00 定时发刊工程约束。
         </p>
       </header>
 
@@ -25,7 +25,7 @@ import seedData from '../../data/seed-sources.json';
         <ul>
           <li><strong>可折叠三栏学术索引</strong>：参照 LessWrong 的经典结构，采用 56px 极简顶栏与一键折叠/展开的左侧板块导航栏（支持 <code>localStorage</code> 无闪烁状态记忆与快捷键 <code>[</code>），隐藏侧栏后居中主栏自动释放更充裕的阅读呼吸空间；宽屏右侧呈现零边框、零文字干扰的纯净纸面融合水彩钢笔长卷。</li>
           <li><strong>中英双字体品牌字标</strong>：品牌名「<strong>{SITE.name}</strong>」将中文人文宋体字重与英文编辑部斜体衬线（ETBook / Newsreader / Georgia Italic）清晰分层，兼顾中文端庄与西文灵动。</li>
-          <li><strong>4K 艺术静态封面</strong>：进入主页前以 Criterion Collection / 黑胶封套审美呈现 3840×2160 响应式 WebP 艺术静帧，跨自然日自动轮换，并保留完整静态 DOM 可读性。</li>
+          <li><strong>4K 艺术静态封面与整站 20:00 换日线</strong>：进入主页前以 Criterion Collection / 黑胶封套审美呈现 3840×2160 响应式 WebP 艺术静帧，并与主页剧照、黑胶推荐及历史长卷统一遵循<strong>每日北京时间 20:00</strong> 刊期换日线同步切换，保留完整静态 DOM 可读性。</li>
           <li><strong>三栏长文阅读</strong>：文章页采用左侧粘性章节目录轨（含当前章节高亮与阅读进度）、居中 700px 书籍正文栏（<code>line-height: 1.82</code>）以及宽屏（<code>≥ 1320px</code>）右侧零 JS 旁注，中窄屏旁注自动折叠为内联注释。</li>
         </ul>
 
@@ -79,10 +79,10 @@ import seedData from '../../data/seed-sources.json';
           </tbody>
         </table>
 
-        <h2>3. 工程栈与全时段持续精选</h2>
+        <h2>3. 工程栈与每日北京时间 20:00 更新流水线</h2>
         <ul>
           <li><strong>静态预渲染</strong>：Astro 5 纯静态输出，全部公开页零前端框架依赖、零外部 JS 包，保持极低 HTML 体积与瞬时首屏。</li>
-          <li><strong>全时段持续挖掘流水线</strong>：由 Cloudflare Workers 每 2 小时全天候滚动分片巡检 {seedData.totalSources} 个主流深度媒体与独立博客信源库，执行跨轮 URL 去重、反内容农场过滤与 5 维 Rubric 评分；仅当发现加权总分严格 <code>&gt; 9.0/10</code> 且优于对应板块当前门槛的新文章时才自动追加并优胜劣汰直推上线，无更佳文章时静默结束、零无效提交。</li>
+          <li><strong>两阶段每日发刊流水线（每日北京时间 20:00 更新）</strong>：由 Cloudflare Workers 在非发刊时段分 11 轮滚动分片静默巡检 {seedData.totalSources} 个主流深度媒体与独立博客信源库，完成 URL 去重、反内容农场过滤与 5 维 Rubric 评分并将加权总分严格 <code>&gt; 9.0/10</code> 的候选暂存至 KV 缓冲区；每晚 <strong>北京时间 20:00（UTC 12:00）</strong> 执行终轮分片合并、去重定稿、生成当期 12 节历史长卷并原子提交上线触发 Pages 重建，<strong>20:15（UTC 12:15）</strong> 自动执行兜底巡检（当日已发刊则静默跳过，未发刊则立即补发）。</li>
         </ul>
       </div>
     </article>

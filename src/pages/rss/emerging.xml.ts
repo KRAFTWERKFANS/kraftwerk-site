@@ -22,7 +22,7 @@ export const GET: APIRoute = async () => {
 
   const itemsXml = picks
     .map((pick) => {
-      const pubDate = new Date(`${pick.publishedAt}T07:00:00Z`).toUTCString();
+      const pubDate = new Date(`${pick.publishedAt}T12:00:00Z`).toUTCString();
       const domLabel = pick.domain === 'science' ? '科学' : '科技';
       const summary = `[${pick.score.toFixed(2)}/10 · ${domLabel}] 作者：${pick.author}（${pick.sourceName}）。${pick.curatorNote} 短摘：“${pick.excerpt}” —— 原文直链：${pick.url}`;
       const editionUrl = `${SITE.url}/editions/${pick.issueDate}/`;

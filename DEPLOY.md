@@ -1,6 +1,6 @@
 # 智站-Be wise up (kraftwerk.site) 部署与上线操作手册 (DEPLOY.md)
 
-本手册提供将 **智站-Be wise up**（`kraftwerk.site`）静态博客、私密写作门禁 Cloudflare Pages Functions 以及 `workers/daily-curator` 全时段持续精选 Worker 部署到生产环境的精确步骤。
+本手册提供将 **智站-Be wise up**（`kraftwerk.site`）静态博客、私密写作门禁 Cloudflare Pages Functions 以及 `workers/daily-curator` 每日北京时间 20:00 准时发刊 Worker 部署到生产环境的精确步骤。
 
 > **上线前提醒**：本地仓库已完成全部构建、静态校验与单元测试，**尚未**推送到 GitHub、**尚未**改动 Spaceship DNS、**尚未**部署到 Cloudflare。请按以下步骤确认并执行。
 
@@ -108,21 +108,30 @@ git push -u origin main
 
 ---
 
-## 五、部署全时段持续精选 Worker (`workers/daily-curator`) 与自动重建闭环
+## 五、部署每日北京时间 20:00 定时发刊 Worker (`workers/daily-curator`) 与自动重建闭环
 
-1. `workers/daily-curator/wrangler.toml` 已配置为 V5 全时段持续挖掘模式：
-   - **Cron 轮巡**：`crons = ["0 */2 * * *"]`（每 2 小时滚动分片扫描 116 个主流深度媒体与独立博客种子源，一天 12 轮持续巡检）。
-   - **直推上线**：`CURATOR_MODE = "direct"`，仅当发现库中尚不存在、且 5 维 Rubric 严格 `> 9.0` 并优于该板块当前门槛的更佳文章（或跨自然日轮换今日唯一 4K 封面）时，原子提交到 `KRAFTWERKFANS/kraftwerk-site` 的 `main` 分支；无更佳文章时静默结束、零无效 commit。
+1. `workers/daily-curator/wrangler.toml` 已配置为 V12 两阶段流水线（**每日北京时间 20:00 / UTC 12:00 唯一准时发刊**）：
+   - **阶段 A · 静默分片采集缓冲**：`0 0,2,4,6,8,10,14,16,18,20,22 * * *`（UTC，每天 11 轮，避开 UTC 12:00；滚动覆盖 159 个主流深度媒体与独立博客信源，经规则过滤与 Gemini 5 维加权评分，仅将 `> 9.0` 达标候选暂存至 `COMMUNITY_KV` 的 `curator:staging:<nextEditionDate>`，**绝不提前提交 GitHub 或触发 Pages 重建**）。
+   - **阶段 B · 每日主发刊（北京时间 20:00）**：`0 12 * * *`（UTC 12:00 = 北京时间 20:00；执行终轮分片扫描并与 KV 暂存池合并去重，生成当期完整 `src/data/picks/<todayCST>.json`、12 节 `historyRail`、轮换 4K 封面并原子提交至 `KRAFTWERKFANS/kraftwerk-site` 的 `main` 分支，清理已消费暂存池）。
+   - **每日兜底巡检（北京时间 20:15）**：`15 12 * * *`（UTC 12:15 = 北京时间 20:15；核查当日刊期是否已发布，已发布则静默跳过零重复提交，若 20:00 因瞬时故障未发布则立即补发并在失败时发送告警邮件）。
    - **模型与密钥**：沿用远端 `LLM_PROVIDER = "gemini"` 与 `LLM_MODEL = "gemini-2.5-flash"`，并通过 `wrangler secret put` 维护 `GITHUB_TOKEN`、`LLM_API_KEY`、`CURATOR_TRIGGER_TOKEN`。
 2. **Worker 提交 → Cloudflare Pages 自动重建闭环**：
-   - `kraftwerk-site` Cloudflare Pages 项目已关联 GitHub（`Git Provider: Yes`），因此 Worker 直推 `main` 分支后会自动触发 Pages 构建并更新 `https://kraftwerk.site`。
-   - 此外 Worker 原生支持可选 `PAGES_DEPLOY_HOOK_URL` Secret：如需双保险或后续切回 Direct Upload，可在 Cloudflare Pages → **Settings → Builds & deployments → Deploy hooks** 创建 `main` 分支 Hook 并执行 `npx wrangler secret put PAGES_DEPLOY_HOOK_URL`，每次 commit 成功后 Worker 将自动 POST 触发重建。
+   - `kraftwerk-site` Cloudflare Pages 项目已关联 GitHub（`Git Provider: Yes`），因此 Worker 于每日 20:00 直推 `main` 分支后会自动触发 Pages 构建并更新 `https://kraftwerk.site`（前端 4K 封面、主页剧照、黑胶推荐、历史长卷与「今日一期」标签同样遵循北京时间 20:00 刊期换日线同步切换）。
+   - 个人写作通道（Telegram Bot `/api/telegram/webhook` 与 `/studio`）保持随时触发即刻发布，不受 20:00 定时发刊限制。
+   - 此外 Worker 原生支持可选 `PAGES_DEPLOY_HOOK_URL` Secret：如需双保险，可在 Cloudflare Pages → **Settings → Builds & deployments → Deploy hooks** 创建 `main` 分支 Hook 并执行 `npx wrangler secret put PAGES_DEPLOY_HOOK_URL`，每次发刊 commit 成功后 Worker 将自动 POST 触发重建。
 3. 部署与手动演练：
 
 ```powershell
 cd C:\Users\admin\kraftwerk-site\workers\daily-curator
 npx wrangler deploy
+# 安全干跑（不写 GitHub、不改 KV 暂存池）
 curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/run?dry=1" `
+  -H "Authorization: Bearer <YOUR_CURATOR_TRIGGER_TOKEN>"
+# 手动触发单轮分片缓冲（仅写 KV 暂存池）
+curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/run?mode=stage" `
+  -H "Authorization: Bearer <YOUR_CURATOR_TRIGGER_TOKEN>"
+# 手动触发 20:00 发刊合并提交（若当日已发布将安全跳过）
+curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/run?mode=publish" `
   -H "Authorization: Bearer <YOUR_CURATOR_TRIGGER_TOKEN>"
 ```
 
@@ -137,4 +146,4 @@ curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/r
 2. **Lighthouse 审计**：目标 Performance `>= 98`、Accessibility `>= 98`、Best Practices `100`、SEO `100`。
 3. **W3C HTML & Feed 校验**：校验首页 HTML、`/rss.xml`、`/picks/rss.xml` 与 `/feed.json`。
 4. **SSL Labs 评级**：访问 `https://www.ssllabs.com/ssltest/analyze.html?d=kraftwerk.site`，确认 **A / A+**。
-5. **Worker Cron 巡检**：次日 UTC 23:00（北京时间 07:00）后查看 Cloudflare Worker Logs 与 GitHub 自动生成的 PR。
+5. **Worker Cron 巡检**：每日北京时间 20:00（UTC 12:00）发刊与 20:15（UTC 12:15）兜底巡检后查看 Cloudflare Worker Logs、`/health` 与 `/studio` 实时遥测面板。

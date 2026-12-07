@@ -2,9 +2,16 @@ name = "kraftwerk-daily-curator"
 main = "src/index.ts"
 compatibility_date = "2025-05-01"
 
-# V8 Continuous 24/7 Discovery (12 rolling shards/day) + 07:30 Beijing (23:30 UTC) freshness watchdog
+# V12 Daily 20:00 Beijing (12:00 UTC) Two-Stage Publishing Pipeline:
+#  - Silent rolling shard buffer (11 runs/day, avoiding UTC 12:00): stage qualified >9.0 picks into COMMUNITY_KV (0 GitHub commits)
+#  - Daily publish (UTC 12:00 = 20:00 Asia/Shanghai): final 12th shard + merge KV staging pool + atomic GitHub commit & Pages rebuild
+#  - Daily watchdog (UTC 12:15 = 20:15 Asia/Shanghai): no-op if 20:00 published; fallback publish & alert if missed
 [triggers]
-crons = ["0 */2 * * *", "30 23 * * *"]
+crons = [
+  "0 0,2,4,6,8,10,14,16,18,20,22 * * *",
+  "0 12 * * *",
+  "15 12 * * *",
+]
 
 [[kv_namespaces]]
 binding = "COMMUNITY_KV"

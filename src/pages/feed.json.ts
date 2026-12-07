@@ -30,7 +30,7 @@ export const GET: APIRoute = async () => {
         title: `[${pick.score.toFixed(2)}/10] ${pick.title}`,
         summary: pick.curatorNote,
         content_text: `${pick.curatorNote}\n\n短摘：“${pick.excerpt}”\n原文直链：${pick.url}`,
-        date_published: `${pick.publishedAt}T07:00:00Z`,
+        date_published: `${pick.publishedAt}T12:00:00Z`,
         tags: ['持续精选', domain.zh, domain.en],
         authors: [{ name: `${pick.author} (${pick.sourceName})` }],
       };

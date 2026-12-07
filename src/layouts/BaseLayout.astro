@@ -276,8 +276,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               document.body.classList.add('kw-cover-lock');
             }
 
-            function getBeijingIsoDate() {
-              return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+            // Active editorial date using 20:00 Asia/Shanghai (UTC+8) day-rollover line:
+            // Before 20:00 CST -> yesterday YYYY-MM-DD; >= 20:00 CST -> today YYYY-MM-DD.
+            function getActiveEditorialIsoDate() {
+              return new Date(Date.now() - 12 * 3600000).toISOString().slice(0, 10);
             }
 
             function syncCoverAria(displayDate) {
@@ -337,8 +339,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverCredit) coverCredit.textContent = c.credit || c.sourceName || '';
             }
 
-            // Use daily-edition.json cover when built today (Asia/Shanghai); only lazy-fetch /data/covers.json if Beijing calendar is strictly newer than editionDate
-            var todayIso = getBeijingIsoDate();
+            // Use daily-edition.json cover when built for current 20:00 CST editorial day;
+            // only lazy-fetch /data/covers.json if active editorial date is strictly newer than editionDate
+            var todayIso = getActiveEditorialIsoDate();
             if (editionDate && todayIso > editionDate && coverPoolUrl) {
               fetch(coverPoolUrl)
                 .then(function (r) { return r.ok ? r.json() : []; })
@@ -405,9 +408,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }, { passive: true });
           }
 
-          // 3b. Honest Beijing Date Labels for Today's Edition + Daily Rotating Hero Still
-          var beijingTodayIso = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-          var beijingDaySerial = Math.floor(Date.parse(beijingTodayIso + 'T00:00:00Z') / 86400000);
+          // 3b. Honest 20:00 CST Editorial Date Labels for Today's Edition + Daily Rotating Hero Still
+          var activeEditorialIso = new Date(Date.now() - 12 * 3600000).toISOString().slice(0, 10);
+          var activeEditorialDaySerial = Math.floor(Date.parse(activeEditorialIso + 'T00:00:00Z') / 86400000);
 
           var todaySectionEl = document.getElementById('today-edition');
           var todayLabelEl = document.getElementById('kw-today-label');
@@ -415,7 +418,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var issueDateAttr = (todaySectionEl.getAttribute('data-edition-date') || '').slice(0, 10);
             if (issueDateAttr) {
               var edDay = Math.floor(Date.parse(issueDateAttr + 'T00:00:00Z') / 86400000);
-              var diffDays = beijingDaySerial - edDay;
+              var diffDays = activeEditorialDaySerial - edDay;
               if (diffDays === 0) todayLabelEl.textContent = '今日一期 · TODAY’S EDITION';
               else if (diffDays === 1) todayLabelEl.textContent = '昨日一期 · YESTERDAY’S EDITION';
               else todayLabelEl.textContent = '最新一期 · LATEST EDITION';
@@ -426,12 +429,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           if (heroFigureEl) {
             var heroBuiltDate = heroFigureEl.getAttribute('data-hero-date') || '';
             var heroPoolUrl = heroFigureEl.getAttribute('data-hero-pool-url') || '';
-            if (heroPoolUrl && heroBuiltDate && beijingTodayIso !== heroBuiltDate) {
+            if (heroPoolUrl && heroBuiltDate && activeEditorialIso !== heroBuiltDate) {
               fetch(heroPoolUrl)
                 .then(function (r) { return r.ok ? r.json() : []; })
                 .then(function (stills) {
                   if (!Array.isArray(stills) || !stills.length) return;
-                  var pickStill = stills[((beijingDaySerial % stills.length) + stills.length) % stills.length];
+                  var pickStill = stills[((activeEditorialDaySerial % stills.length) + stills.length) % stills.length];
                   if (!pickStill) return;
                   var imgEl = document.getElementById('kw-cinema-img');
                   var titleEl = document.getElementById('kw-cinema-title');
@@ -450,12 +453,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                     titleEl.appendChild(document.createTextNode(' (' + (pickStill.year || '') + ') · ' + (pickStill.creator || '')));
                   }
                   if (dateEl) {
-                    dateEl.textContent = beijingTodayIso;
-                    dateEl.setAttribute('datetime', beijingTodayIso);
+                    dateEl.textContent = activeEditorialIso;
+                    dateEl.setAttribute('datetime', activeEditorialIso);
                   }
                   if (tagEl && pickStill.tag) tagEl.textContent = pickStill.tag;
-                  heroFigureEl.setAttribute('data-hero-date', beijingTodayIso);
-                  heroFigureEl.setAttribute('aria-label', '每日剧照 (' + beijingTodayIso + ')：' + (pickStill.title || '') + ' (' + (pickStill.year || '') + ')');
+                  heroFigureEl.setAttribute('data-hero-date', activeEditorialIso);
+                  heroFigureEl.setAttribute('aria-label', '每日剧照 (' + activeEditorialIso + ')：' + (pickStill.title || '') + ' (' + (pickStill.year || '') + ')');
                 })
                 .catch(function () {});
             }
@@ -964,18 +967,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
           document.querySelectorAll('[data-pick-downvote]').forEach(bindDownvoteBtn);
 
-          // 4b. Left Sidebar Live Digital Clock + Right Rail Vinyl Mood & Monthly Calendar
+          // 4b. Live Real-Time Beijing Digital Clock (Unshifted UTC+8) + Right Rail Vinyl Mood & Monthly Calendar
           var clockEl = document.getElementById('kw-live-clock');
           var dateEl = document.getElementById('kw-live-date');
           if (clockEl) {
             var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
             function updateClock() {
-              var now = new Date();
+              var bj = new Date(Date.now() + 8 * 3600000);
               var p2 = function (n) { return String(n).padStart(2, '0'); };
-              clockEl.textContent = p2(now.getHours()) + ' : ' + p2(now.getMinutes()) + ' : ' + p2(now.getSeconds());
+              clockEl.textContent = p2(bj.getUTCHours()) + ' : ' + p2(bj.getUTCMinutes()) + ' : ' + p2(bj.getUTCSeconds());
               if (dateEl) {
                 dateEl.textContent =
-                  now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · ' + WEEKDAYS[now.getDay()];
+                  bj.getUTCFullYear() + '年' + (bj.getUTCMonth() + 1) + '月' + bj.getUTCDate() + '日 · ' + WEEKDAYS[bj.getUTCDay()];
               }
             }
             updateClock();
@@ -1067,19 +1070,19 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               }
             }
 
-            // Sync Vinyl Mood date & deterministic daily selection to current Beijing calendar date (Asia/Shanghai)
+            // Sync Vinyl Mood date & deterministic daily selection to 20:00 CST editorial date
             var vinylBuiltDate = vinylWidget.getAttribute('data-vinyl-date') || '';
             var vinylDateEl = document.getElementById('kw-vinyl-date');
             if (vinylDateEl) {
-              vinylDateEl.textContent = beijingTodayIso;
-              vinylDateEl.setAttribute('datetime', beijingTodayIso);
+              vinylDateEl.textContent = activeEditorialIso;
+              vinylDateEl.setAttribute('datetime', activeEditorialIso);
             }
-            vinylWidget.setAttribute('data-vinyl-date', beijingTodayIso);
-            vinylWidget.setAttribute('aria-label', '今日黑胶推荐 (' + beijingTodayIso + ') · RYM & AOTY 高分小众专辑');
-            if (vinylBuiltDate && beijingTodayIso !== vinylBuiltDate) {
+            vinylWidget.setAttribute('data-vinyl-date', activeEditorialIso);
+            vinylWidget.setAttribute('aria-label', '今日黑胶推荐 (' + activeEditorialIso + ') · RYM & AOTY 高分小众专辑');
+            if (vinylBuiltDate && activeEditorialIso !== vinylBuiltDate) {
               ensureVinylAlbums().then(function (list) {
                 if (!list || list.length === 0) return;
-                albumIdx = ((beijingDaySerial % list.length) + list.length) % list.length;
+                albumIdx = ((activeEditorialDaySerial % list.length) + list.length) % list.length;
                 vinylWidget.setAttribute('data-album-index', String(albumIdx));
                 renderVinylAlbum(list[albumIdx], false);
               });
@@ -1105,14 +1108,14 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             try { editionDatesList = JSON.parse((calWidget && calWidget.getAttribute('data-edition-dates')) || '[]'); } catch (e) {}
             var editionSet = {};
             editionDatesList.forEach(function (dt) { editionSet[dt] = true; });
-            var today = new Date();
-            var yr = today.getFullYear();
-            var mo = today.getMonth();
-            var curDay = today.getDate();
+            var bjNow = new Date(Date.now() + 8 * 3600000);
+            var yr = bjNow.getUTCFullYear();
+            var mo = bjNow.getUTCMonth();
+            var curDay = bjNow.getUTCDate();
             if (calTitle) calTitle.textContent = yr + '年 ' + (mo + 1) + '月';
             if (calTodayPill) calTodayPill.textContent = String(mo + 1).padStart(2, '0') + '/' + String(curDay).padStart(2, '0');
-            var firstDow = (new Date(yr, mo, 1).getDay() + 6) % 7; // Mon=0..Sun=6
-            var daysInMonth = new Date(yr, mo + 1, 0).getDate();
+            var firstDow = (new Date(Date.UTC(yr, mo, 1)).getUTCDay() + 6) % 7; // Mon=0..Sun=6
+            var daysInMonth = new Date(Date.UTC(yr, mo + 1, 0)).getUTCDate();
             var cells = [];
             for (var b = 0; b < firstDow; b++) {
               cells.push('<span class="kw-cal-day is-empty"></span>');
@@ -1263,17 +1266,17 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             var railSync = muralRail.getAttribute('data-rail-sync') || '';
             var railDate = (muralRail.getAttribute('data-rail-date') || '').slice(0, 10);
             var railPoolUrl = muralRail.getAttribute('data-rail-pool-url') || '';
-            if (railSync === 'daily' && railPoolUrl && railDate && beijingTodayIso > railDate) {
+            if (railSync === 'daily' && railPoolUrl && railDate && activeEditorialIso > railDate) {
               fetch(railPoolUrl)
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (manifest) {
                   if (!manifest) return;
                   var eds = Array.isArray(manifest.editions) ? manifest.editions : [];
                   var pool = Array.isArray(manifest.pool) ? manifest.pool : [];
-                  var target = eds.find(function (e) { return e && e.date === beijingTodayIso; });
+                  var target = eds.find(function (e) { return e && e.date === activeEditorialIso; });
                   var chosenIssue = target ? target.issueNumber : (muralRail.getAttribute('data-rail-issue') || 'DAILY');
                   if (!target && pool.length) {
-                    target = pool[((beijingDaySerial % pool.length) + pool.length) % pool.length];
+                    target = pool[((activeEditorialDaySerial % pool.length) + pool.length) % pool.length];
                     chosenIssue = 'DAILY';
                   }
                   if (!target || !Array.isArray(target.eras) || target.eras.length !== eras.length) return;
@@ -1283,14 +1286,14 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   var subEl = document.getElementById('kw-mural-sub');
                   if (issueEl) issueEl.textContent = chosenIssue;
                   if (dateEl) {
-                    dateEl.textContent = beijingTodayIso;
-                    dateEl.setAttribute('datetime', beijingTodayIso);
+                    dateEl.textContent = activeEditorialIso;
+                    dateEl.setAttribute('datetime', activeEditorialIso);
                   }
                   if (themeEl) themeEl.textContent = target.themeTitle || '';
                   if (subEl) subEl.textContent = target.subtitle || '';
-                  muralRail.setAttribute('data-rail-date', beijingTodayIso);
+                  muralRail.setAttribute('data-rail-date', activeEditorialIso);
                   muralRail.setAttribute('data-rail-issue', chosenIssue);
-                  muralRail.setAttribute('aria-label', '右栏氛围与历史长卷（卷 ' + chosenIssue + ' · ' + beijingTodayIso + '）');
+                  muralRail.setAttribute('aria-label', '右栏氛围与历史长卷（卷 ' + chosenIssue + ' · ' + activeEditorialIso + '）');
                   target.eras.forEach(function (item, i) {
                     var fig = eras[i];
                     if (!fig || !item) return;
