@@ -46,6 +46,12 @@ export {
   type ScoreEvidenceMap,
 };
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_FALLBACK_MODELS: readonly string[] = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+];
+
 export interface ScoredCandidate {
   candidate: CandidateArticle;
   score: number;
@@ -566,14 +572,78 @@ function parseJsonFromLlm(raw: string): {
   };
 }
 
+export async function callGeminiGenerateContent(opts: {
+  prompt: string;
+  apiKey: string;
+  model?: string;
+  temperature: number;
+  maxOutputTokens?: number;
+  responseMimeType?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ text: string; modelUsed: string }> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const apiKey = (opts.apiKey || '').trim();
+  const primary = (opts.model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const modelsToTry = [primary, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primary)];
+  let lastError: Error | null = null;
+
+  for (let idx = 0; idx < modelsToTry.length; idx += 1) {
+    const model = modelsToTry[idx];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig: Record<string, unknown> = {
+      temperature: opts.temperature,
+      ...(opts.responseMimeType ? { responseMimeType: opts.responseMimeType } : {}),
+      ...(opts.maxOutputTokens ? { maxOutputTokens: opts.maxOutputTokens } : {}),
+    };
+    if (/2\.5-flash/i.test(model)) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: opts.prompt }] }],
+        generationConfig,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+        }>;
+      };
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const nonThought = parts
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text || '')
+        .join('');
+      return {
+        text: nonThought || parts[0]?.text || '',
+        modelUsed: model,
+      };
+    }
+
+    const errText = (await res.text()).slice(0, 300);
+    lastError = new Error(`Gemini API error ${res.status}: ${errText}`);
+    // Automatically fall back to current stable Gemini Flash models when a configured model returns 404 (retired/unavailable)
+    if (res.status === 404 && idx < modelsToTry.length - 1) {
+      continue;
+    }
+    throw lastError;
+  }
+
+  throw lastError ?? new Error('Gemini API error: no available model');
+}
+
 async function callLlmPrompt(
   prompt: string,
   config: LlmConfig,
   fetchImpl: typeof fetch = fetch,
   maxTokens = 2400
-): Promise<string> {
+): Promise<{ text: string; modelUsed: string }> {
   if (config.provider === 'openai') {
     const base = (config.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const model = config.model || 'gpt-4.1-mini';
     const res = await fetchImpl(`${base}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -581,7 +651,7 @@ async function callLlmPrompt(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: config.model || 'gpt-4.1-mini',
+        model,
         temperature: SCORING_TEMPERATURE,
         messages: [
           { role: 'system', content: 'Return strict JSON only.' },
@@ -591,44 +661,23 @@ async function callLlmPrompt(
     });
     if (!res.ok) throw new Error(`OpenAI API error ${res.status}: ${await res.text()}`);
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    return data.choices?.[0]?.message?.content || '';
+    return { text: data.choices?.[0]?.message?.content || '', modelUsed: model };
   }
 
   if (config.provider === 'gemini') {
-    const model = (config.model || 'gemini-2.5-flash').trim();
-    const apiKey = (config.apiKey || '').trim();
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const generationConfig: Record<string, unknown> = {
+    return callGeminiGenerateContent({
+      prompt,
+      apiKey: config.apiKey || '',
+      model: config.model || DEFAULT_GEMINI_MODEL,
       temperature: SCORING_TEMPERATURE,
       responseMimeType: 'application/json',
       maxOutputTokens: Math.max(maxTokens, 4096),
-    };
-    if (/2\.5-flash/i.test(model)) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
-    }
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig,
-      }),
+      fetchImpl,
     });
-    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-      }>;
-    };
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const nonThought = parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text || '')
-      .join('');
-    return nonThought || parts[0]?.text || '';
   }
 
   if (config.provider === 'anthropic') {
+    const model = config.model || 'claude-3-7-sonnet-latest';
     const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -637,7 +686,7 @@ async function callLlmPrompt(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: config.model || 'claude-3-7-sonnet-latest',
+        model,
         max_tokens: maxTokens,
         temperature: SCORING_TEMPERATURE,
         messages: [{ role: 'user', content: prompt }],
@@ -645,10 +694,10 @@ async function callLlmPrompt(
     });
     if (!res.ok) throw new Error(`Anthropic API error ${res.status}: ${await res.text()}`);
     const data = (await res.json()) as { content?: Array<{ text?: string }> };
-    return data.content?.[0]?.text || '';
+    return { text: data.content?.[0]?.text || '', modelUsed: model };
   }
 
-  return '';
+  return { text: '', modelUsed: config.model || 'default' };
 }
 
 export async function scoreArticle(
@@ -689,8 +738,8 @@ export async function scoreArticle(
 
   const evalWindowText = fullText.slice(0, MAX_EVAL_BODY_CHARS_SINGLE);
   const prompt = buildRubricPrompt(article, opts?.calibrationSamples);
-  const rawText = await callLlmPrompt(prompt, config, opts?.fetchImpl ?? fetch, 1400);
-  const parsed = parseJsonFromLlm(rawText);
+  const llmOut = await callLlmPrompt(prompt, config, opts?.fetchImpl ?? fetch, 1400);
+  const parsed = parseJsonFromLlm(llmOut.text);
   const guarded = applyEvidenceAndLengthGuards(
     parsed.breakdown,
     parsed.quotes,
@@ -719,7 +768,7 @@ export async function scoreArticle(
     satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
     readingMinutes,
     passedThreshold: decisionTier === 'auto_admit',
-    providerUsed: `${config.provider}:${config.model || 'default'}`,
+    providerUsed: `${config.provider}:${llmOut.modelUsed || config.model || 'default'}`,
   };
 }
 
@@ -781,8 +830,8 @@ export async function scoreArticlesBatch(
     const prompt = buildBatchRubricPrompt(chunk, opts?.calibrationSamples);
     apiCalls += 1;
     try {
-      const rawText = await callLlmPrompt(prompt, config, fetchImpl, 6144);
-      const parsedItems = parseBatchJsonFromLlm(rawText);
+      const llmOut = await callLlmPrompt(prompt, config, fetchImpl, 6144);
+      const parsedItems = parseBatchJsonFromLlm(llmOut.text);
       const byIndex = new Map<number, ParsedBatchItem>();
       parsedItems.forEach((item, pos) => {
         const idx = typeof item.index === 'number' && item.index >= 0 && item.index < chunk.length ? item.index : pos;
@@ -825,7 +874,7 @@ export async function scoreArticlesBatch(
           satireScene: parsed.satireScene || inferHeuristicSatireScene(article),
           readingMinutes,
           passedThreshold: decisionTier === 'auto_admit',
-          providerUsed: `${config.provider}:${config.model || 'default'}:batch`,
+          providerUsed: `${config.provider}:${llmOut.modelUsed || config.model || 'default'}:batch`,
         });
       }
     } catch (err) {

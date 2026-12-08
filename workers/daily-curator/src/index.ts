@@ -69,6 +69,7 @@ import {
   DEFAULT_SHARD_COUNT,
   mergeStoredPicksIntoLibrary,
   runContinuousDiscoveryPipeline,
+  selectSourceShard,
   type ContinuousDiscoveryReport,
   type SeedSource,
   type StoredPick,
@@ -78,6 +79,7 @@ import {
 } from '../../../src/lib/community-core.ts';
 import {
   BATCH_SCORE_SIZE,
+  DEFAULT_GEMINI_MODEL,
   REVIEW_BAND_MIN_SCORE,
   STRICT_SCORE_THRESHOLD,
   type DownvotedPickSample,
@@ -550,6 +552,7 @@ export async function executeContinuousCuration(
     dryRun?: boolean;
     mode?: CuratorRunMode;
     overrideShardIndex?: number;
+    overrideEditionDate?: string;
     trigger?: 'cron' | 'watchdog' | 'manual' | 'dry-run';
     nowMs?: number;
     fetchImpl?: typeof fetch;
@@ -561,8 +564,13 @@ export async function executeContinuousCuration(
   const mode: CuratorRunMode = opts?.mode ?? (opts?.trigger === 'watchdog' ? 'publish' : 'stage');
   const trigger = opts?.trigger ?? (dryRun ? 'dry-run' : 'cron');
   const nowMs = opts?.nowMs ?? Date.now();
+  const explicitDate =
+    opts?.overrideEditionDate && /^\d{4}-\d{2}-\d{2}$/.test(opts.overrideEditionDate.trim())
+      ? opts.overrideEditionDate.trim()
+      : undefined;
   const editionDate =
-    mode === 'stage' ? getStagingTargetEditionDate(nowMs) : getPublishTargetEditionDate(nowMs);
+    explicitDate ??
+    (mode === 'stage' ? getStagingTargetEditionDate(nowMs) : getPublishTargetEditionDate(nowMs));
   const nextPublishAt =
     mode === 'stage'
       ? `${editionDate} 20:00 CST`
@@ -599,7 +607,7 @@ export async function executeContinuousCuration(
   const llmConfig = {
     provider,
     apiKey: env.LLM_API_KEY,
-    model: env.LLM_MODEL || 'gemini-2.5-flash',
+    model: env.LLM_MODEL || DEFAULT_GEMINI_MODEL,
     baseUrl: env.LLM_BASE_URL,
   };
 
@@ -882,12 +890,17 @@ export async function executeContinuousCuration(
     // - stage mode: no GitHub commit needed (only optional 3-req vinyl on even shards), keep total <= 30
     // - publish mode (no AI): reserve >= 11 subrequests for HistoryRail LLM + atomic GitHub commit + deploy hook
     // - publish mode (with Workers AI): dynamically reserve headroom for baseCommitReqs + reads + Hero/Mural
-    //   + all staged picks (plus mural backfill when budget permits) while staying safely under CF's 50 limit
+    //   + all staged picks (plus mural backfill when budget permits) while ALWAYS protecting feeds + 2 LLM calls
+    const actualShardSize = selectSourceShard(sources, shardIndex, shardCount).length;
+    const minDiscoveryNeed = tracker.getUsed() + actualShardSize + 2;
     const desiredPostDiscovery = stagedCandidates.length + 11;
     const reservedAfterDiscovery =
       mode === 'publish'
         ? artworkEnabledForRun
-          ? Math.min(Math.max(20, desiredPostDiscovery), Math.max(11, maxSubrequests - 15))
+          ? Math.min(
+              Math.max(20, desiredPostDiscovery),
+              Math.max(11, maxSubrequests - Math.max(15, minDiscoveryNeed))
+            )
           : 11
         : isEvenShard
           ? 4
@@ -896,8 +909,7 @@ export async function executeContinuousCuration(
     const discoveryBudget = Math.max(1, discoveryCap - tracker.getUsed());
     const discoveryFetch = createBudgetedFetch(tracker.fetch, discoveryBudget);
     // Always reserve >= 2 subrequests inside discoveryBudget for Gemini batch scoring so HTML fetches never starve LLM calls
-    const shardSizeEst = Math.ceil(sources.length / shardCount);
-    const maxHtmlWithinBudget = Math.max(0, discoveryBudget - shardSizeEst - 2);
+    const maxHtmlWithinBudget = Math.max(0, discoveryBudget - actualShardSize - 2);
     const effectiveMaxHtmlFetches = Math.min(
       maxHtmlFetches,
       mode === 'publish'
@@ -995,6 +1007,11 @@ export async function executeContinuousCuration(
       }
     }
 
+    const llmScoringFailedAll =
+      discovery.passedRuleFilter > 0 &&
+      discovery.evaluatedCandidates === 0 &&
+      discovery.llmErrors.length > 0;
+
     // ==================== PHASE A: SILENT SHARD STAGING (ZERO GITHUB COMMITS) ====================
     if (mode === 'stage') {
       const nextStagedCandidates = mergeStagingCandidates(
@@ -1034,17 +1051,19 @@ export async function executeContinuousCuration(
 
       const stageReason = dryRun
         ? 'dry-run'
-        : discovery.merge.added.length > 0 || vinylDiscovery.added.length > 0
-          ? 'staged-to-kv'
-          : queuedReviewKeys.length > 0
-            ? 'queued-for-studio-review'
-            : 'staged-no-new-picks';
+        : llmScoringFailedAll
+          ? 'llm-scoring-failed'
+          : discovery.merge.added.length > 0 || vinylDiscovery.added.length > 0
+            ? 'staged-to-kv'
+            : queuedReviewKeys.length > 0
+              ? 'queued-for-studio-review'
+              : 'staged-no-new-picks';
 
       telemetry = {
         lastRunAt: new Date(nowMs).toISOString(),
         trigger,
         mode: dryRun ? 'dry-run' : 'stage',
-        ok: true,
+        ok: !llmScoringFailedAll,
         committed: false,
         reason: stageReason,
         selectedPicksCount: discovery.merge.added.length,
@@ -1064,14 +1083,14 @@ export async function executeContinuousCuration(
         shardIndex: discovery.shardIndex,
         shardCount: discovery.shardCount,
         editionDate,
-        error: null,
+        error: llmScoringFailedAll ? discovery.llmErrors[0].slice(0, 500) : null,
         ...(discovery.llmErrors.length ? { llmErrors: discovery.llmErrors } : {}),
         githubStateLoaded,
       };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
 
       return {
-        ok: true,
+        ok: !llmScoringFailedAll,
         mode,
         editionDate,
         committed: false,
@@ -1151,11 +1170,12 @@ export async function executeContinuousCuration(
       });
     }
 
+    const publishLlmFailedWithoutEdition = llmScoringFailedAll && !finalMerge.changed;
     const basePublishTelemetry: CuratorTelemetryRecord = {
       lastRunAt: new Date(nowMs).toISOString(),
       trigger,
       mode: dryRun ? 'dry-run' : 'publish',
-      ok: true,
+      ok: !publishLlmFailedWithoutEdition,
       committed: false,
       reason: 'dry-run',
       selectedPicksCount: finalMerge.added.length,
@@ -1177,7 +1197,7 @@ export async function executeContinuousCuration(
       shardIndex: discovery.shardIndex,
       shardCount: discovery.shardCount,
       editionDate,
-      error: null,
+      error: publishLlmFailedWithoutEdition ? discovery.llmErrors[0].slice(0, 500) : null,
       ...(discovery.llmErrors.length ? { llmErrors: discovery.llmErrors } : {}),
       githubStateLoaded,
     };
@@ -1195,7 +1215,7 @@ export async function executeContinuousCuration(
       telemetry = { ...basePublishTelemetry, reason: 'dry-run' };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
       return {
-        ok: true,
+        ok: !publishLlmFailedWithoutEdition,
         mode,
         editionDate,
         committed: false,
@@ -1214,12 +1234,15 @@ export async function executeContinuousCuration(
     }
 
     if (!finalMerge.changed && !coverNeedsRotation && !vinylDiscovery.changed) {
-      const noCommitReason =
-        queuedReviewKeys.length > 0 ? 'queued-for-studio-review' : 'no-new-qualified-picks';
+      const noCommitReason = publishLlmFailedWithoutEdition
+        ? 'llm-scoring-failed'
+        : queuedReviewKeys.length > 0
+          ? 'queued-for-studio-review'
+          : 'no-new-qualified-picks';
       telemetry = { ...basePublishTelemetry, reason: noCommitReason };
       await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
       return {
-        ok: true,
+        ok: !publishLlmFailedWithoutEdition,
         mode,
         editionDate,
         committed: false,
@@ -1300,12 +1323,11 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Generate daily Moebius-style artwork (1 Hero + History Mural panels + ALL of today's featured picks
-    // + automatic backfill of unillustrated historical mural panels).
-    // Strictly bounded by remaining GitHub `/git/blobs` subrequest headroom (never hard-truncated below
-    // today's featured pick count) and fault-tolerant against unbound AI, timeouts, or 429 quota exhaustion.
+    // Generate daily Moebius-style artwork ONLY when a new daily edition is being published
+    // (`finalMerge.changed`). On cover-only runs (0 new picks), never waste Workers AI neurons
+    // re-illustrating stale picks or risk clobbering `public/daily/latest.json` / `mural-state.json`.
     let artworkResult: DailyArtworkResult | undefined;
-    const shouldProduceDailyArtworkContract = Boolean(editionHistoryRail);
+    const shouldProduceDailyArtworkContract = Boolean(finalMerge.changed && editionHistoryRail);
     if (shouldProduceDailyArtworkContract && editionHistoryRail) {
       const featuredPicksForArt =
         combinedTodayPicks.length > 0
@@ -1343,6 +1365,7 @@ export async function executeContinuousCuration(
     let finalTodayPicks: StoredPick[] = combinedTodayPicks;
     let finalHistoryRail: HistoryRailEdition | undefined = editionHistoryRail;
     let topHeroImageUrl: string | undefined;
+    let muralStateActuallyUpdated = false;
 
     if (artworkResult && editionHistoryRail) {
       const decorated = applyArtworkToEditionData({
@@ -1354,22 +1377,32 @@ export async function executeContinuousCuration(
       finalHistoryRail = decorated.historyRail;
       finalTodayPicks = decorated.picks;
 
-      // Binary PNGs (base64 -> `/git/blobs`) + static contract JSONs (inline UTF-8 tree entries -> 0 extra blob subrequests)
+      // Binary PNGs (base64 -> `/git/blobs`) + static contract JSONs (inline UTF-8 tree entries -> 0 extra blob subrequests).
+      // Guard: NEVER overwrite `public/daily/latest.json` when 0 artworks were generated (e.g. Workers AI 4006/429),
+      // and NEVER overwrite `public/daily/mural-state.json` when 0 mural panels updated, so existing live assets remain intact.
       for (const asset of artworkResult.assets) {
         extraFiles.push(asset);
       }
-      extraFiles.push({
-        path: 'public/daily/mural-state.json',
-        content: JSON.stringify(artworkResult.muralState, null, 2) + '\n',
-        encoding: 'utf-8',
-        inlineTree: true,
-      });
-      extraFiles.push({
-        path: 'public/daily/latest.json',
-        content: JSON.stringify(artworkResult.latestJson, null, 2) + '\n',
-        encoding: 'utf-8',
-        inlineTree: true,
-      });
+      muralStateActuallyUpdated =
+        artworkResult.report.muralRotatedUpdated ||
+        artworkResult.report.muralNowUpdated ||
+        artworkResult.report.muralBackfillGenerated > 0;
+      if (muralStateActuallyUpdated) {
+        extraFiles.push({
+          path: 'public/daily/mural-state.json',
+          content: JSON.stringify(artworkResult.muralState, null, 2) + '\n',
+          encoding: 'utf-8',
+          inlineTree: true,
+        });
+      }
+      if (artworkResult.report.generatedCount > 0) {
+        extraFiles.push({
+          path: 'public/daily/latest.json',
+          content: JSON.stringify(artworkResult.latestJson, null, 2) + '\n',
+          encoding: 'utf-8',
+          inlineTree: true,
+        });
+      }
     }
 
     if (finalMerge.changed && finalHistoryRail) {
@@ -1514,21 +1547,21 @@ export async function executeContinuousCuration(
           } satisfies PublishedMarkerRecord),
           { expirationTtl: PUBLISHED_TTL_SECONDS }
         );
+        await env.COMMUNITY_KV.delete(getStagingKvKey(editionDate)).catch(() => {});
       }
-      if (artworkResult) {
+      if (artworkResult && muralStateActuallyUpdated) {
         await env.COMMUNITY_KV.put(
           MURAL_STATE_KV_KEY,
           JSON.stringify(artworkResult.muralState)
         ).catch(() => {});
       }
-      await env.COMMUNITY_KV.delete(getStagingKvKey(editionDate)).catch(() => {});
     }
 
     telemetry = {
       ...basePublishTelemetry,
       committed: true,
       reason,
-      stagedCount: 0,
+      stagedCount: finalMerge.changed ? 0 : stagedCandidates.length,
       stagedMergedCount,
       publishedEditionDate: finalMerge.changed ? editionDate : null,
       publishedAt: finalMerge.changed ? publishedAt : null,
@@ -1538,13 +1571,13 @@ export async function executeContinuousCuration(
     await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
 
     return {
-      ok: true,
+      ok: !publishLlmFailedWithoutEdition,
       mode,
       editionDate,
       committed: true,
       reason,
       coverRotated: coverNeedsRotation,
-      stagedCount: 0,
+      stagedCount: finalMerge.changed ? 0 : stagedCandidates.length,
       stagedMergedCount,
       subrequestsUsed: tracker.getUsed(),
       queuedForReviewCount: queuedReviewKeys.length,
@@ -1674,7 +1707,8 @@ export async function executeWatchdogCheck(
     return okRecord;
   }
 
-  // Fallback publish because today's edition was not published at 20:00 Beijing time
+  // Fallback publish because today's edition was not published at 20:00 Beijing time.
+  // Never force a duplicate cover rotation when today's cover already rotated at 20:00 CST.
   try {
     const fallbackRes = await executeContinuousCuration(env, {
       dryRun: false,
@@ -1682,26 +1716,41 @@ export async function executeWatchdogCheck(
       trigger: 'watchdog',
       nowMs,
       fetchImpl: baseFetch,
-      forceCoverRotation: true,
+      forceCoverRotation: false,
     });
-    if (fallbackRes.committed) {
+    const editionPublished =
+      fallbackRes.committed &&
+      (fallbackRes.reason === 'daily-edition-published' ||
+        fallbackRes.telemetry.publishedEditionDate === editionDate);
+    if (editionPublished) {
       return fallbackRes.telemetry;
     }
 
+    const detailError =
+      fallbackRes.telemetry.error ||
+      fallbackRes.telemetry.llmErrors?.[0] ||
+      null;
+    const watchdogReason = fallbackRes.committed
+      ? 'watchdog-fallback-no-edition'
+      : 'watchdog-fallback-no-commit';
     const alertSent = await sendWatchdogAlertEmail({
       env,
       editionDate,
-      reason: `20:15 fallback publish finished without committing (${fallbackRes.reason})`,
-      error: fallbackRes.telemetry.error,
+      reason: fallbackRes.committed
+        ? `20:15 fallback committed (${fallbackRes.reason}) without publishing today's daily edition`
+        : `20:15 fallback publish finished without committing (${fallbackRes.reason})`,
+      error: detailError,
       subrequestsUsed: fallbackRes.subrequestsUsed + checkTracker.getUsed(),
       fetchImpl: baseFetch,
     });
     const alertAt = new Date().toISOString();
     const record: CuratorTelemetryRecord = {
       ...fallbackRes.telemetry,
+      ok: false,
       trigger: 'watchdog',
       mode: 'watchdog',
-      reason: 'watchdog-fallback-no-commit',
+      reason: watchdogReason,
+      error: detailError ? detailError.slice(0, 500) : fallbackRes.telemetry.error,
       alertSent,
       alertAt: alertSent ? alertAt : null,
     };
@@ -1709,7 +1758,13 @@ export async function executeWatchdogCheck(
     if (env.COMMUNITY_KV) {
       await env.COMMUNITY_KV.put(
         CURATOR_ALERT_KEY,
-        JSON.stringify({ editionDate, alertSent, alertAt, reason: record.reason })
+        JSON.stringify({
+          editionDate,
+          alertSent,
+          alertAt,
+          reason: record.reason,
+          ...(detailError ? { error: detailError.slice(0, 500) } : {}),
+        })
       );
     }
     return record;
@@ -1831,7 +1886,7 @@ export default {
         maxPicksPerDomain: Number(env.MAX_PICKS_PER_DOMAIN || String(DEFAULT_MAX_PICKS_PER_DOMAIN)),
         coverPoolCount: (coversManifestData.covers || []).length,
         llmProvider: env.LLM_PROVIDER || 'gemini',
-        llmModel: env.LLM_MODEL || 'gemini-2.5-flash',
+        llmModel: env.LLM_MODEL || DEFAULT_GEMINI_MODEL,
         threshold: Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD)),
         reviewBand: {
           min: REVIEW_BAND_MIN_SCORE,
@@ -1866,13 +1921,24 @@ export default {
         modeParam === 'publish' ? 'publish' : modeParam === 'stage' ? 'stage' : 'stage';
       const shardParam = url.searchParams.get('shard');
       const overrideShard = shardParam !== null ? Number(shardParam) : undefined;
+      const dateParam = url.searchParams.get('date');
+      if (dateParam !== null && !/^\d{4}-\d{2}-\d{2}$/.test(dateParam.trim())) {
+        return Response.json(
+          { ok: false, error: 'Invalid date parameter (expected YYYY-MM-DD)' },
+          { status: 400 }
+        );
+      }
+      const overrideEditionDate = dateParam !== null ? dateParam.trim() : undefined;
       const forcePublish = url.searchParams.get('force') === '1';
+      const forceCoverRotation = url.searchParams.get('forceCover') === '1';
       const result = await executeContinuousCuration(env, {
         dryRun,
         mode,
         overrideShardIndex: overrideShard,
+        overrideEditionDate,
         trigger: dryRun ? 'dry-run' : 'manual',
         forcePublish,
+        forceCoverRotation,
       });
       return Response.json({
         ok: result.ok,
@@ -1899,6 +1965,7 @@ export default {
         vinylScannedFeeds: result.vinylDiscovery.scannedFeeds,
         vinylAddedCount: result.vinylDiscovery.added.length,
         vinylTotalAlbums: result.vinylDiscovery.totalAlbums,
+        llmErrors: result.discovery.llmErrors,
         deployHookTriggered: 'commit' in result ? result.commit?.deployHookTriggered : false,
         artwork: 'artwork' in result ? result.artwork : undefined,
         telemetry: result.telemetry,

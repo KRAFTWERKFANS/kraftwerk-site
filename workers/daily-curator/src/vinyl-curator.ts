@@ -6,7 +6,7 @@
  *  - NEVER scrapes or touches anti-bot sites (albumoftheyear.org / rateyourmusic.com).
  *  - Reads ONLY compliant public music journalism RSS feeds (Pitchfork, Aquarium Drunkard,
  *    Stereogum, NPR Music, Bandcamp Daily, The Quietus, etc.).
- *  - Uses `gemini-2.5-flash` (or configured LLM) to identify acclaimed indie/cult albums
+ *  - Uses `gemini-3.5-flash-lite` (or configured LLM) to identify acclaimed indie/cult albums
  *    scoring strictly > 9.0 with concise Chinese listening notes.
  *  - Verifies album existence via the official open MusicBrainz API
  *    (`musicbrainz.org/ws/2/release-group/`) with polite User-Agent & >= 1.1s spacing.
@@ -16,7 +16,11 @@
 
 import { parseFeedXml } from './extractor.ts';
 import type { SeedSource } from './pipeline.ts';
-import type { LlmConfig } from './scorer.ts';
+import {
+  callGeminiGenerateContent,
+  DEFAULT_GEMINI_MODEL,
+  type LlmConfig,
+} from './scorer.ts';
 
 export const MAX_VINYL_ALBUMS = 60;
 export const VINYL_SCORE_THRESHOLD = 9.0;
@@ -543,24 +547,19 @@ export async function extractHighScoreAlbumsWithLlm(
   let rawText = '';
 
   if (llm.provider === 'gemini') {
-    const model = llm.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(llm.apiKey)}`;
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    try {
+      const llmOut = await callGeminiGenerateContent({
+        prompt,
+        apiKey: llm.apiKey,
+        model: llm.model || DEFAULT_GEMINI_MODEL,
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        fetchImpl,
+      });
+      rawText = llmOut.text;
+    } catch {
+      return [];
+    }
   } else if (llm.provider === 'openai') {
     const base = (llm.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
     const res = await fetchImpl(`${base}/chat/completions`, {

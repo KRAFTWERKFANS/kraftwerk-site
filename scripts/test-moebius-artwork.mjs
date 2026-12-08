@@ -355,6 +355,30 @@ async function runTests() {
   assert.equal(partialFailState.nextRotatePanel, 3, 'Failed rotated panel must keep nextRotatePanel=3 for retry');
   assert.equal(partialFailState.panels['3'].src, prevPanel3Src, 'Failed panel must retain prior valid image src');
   assert.equal(partialFailState.panels['12'].src, '/daily/2026-12-14/mural-panel-12.png', 'Successful Panel 12 must still update');
+
+  // Regression (2026-12-08 bug): same-day retry AFTER failed rotation must retry targetRotatePanel=3, NEVER regress to prevLast=2!
+  const sameDayFailedRetryPlan = planMuralRotation(partialFailState, '2026-12-14');
+  assert.equal(sameDayFailedRetryPlan.sameDayRetry, false, 'Failed rotation must NOT be misclassified as same-day completed retry');
+  assert.equal(sameDayFailedRetryPlan.targetRotatePanel, 3, 'Same-day retry after failure must stay on Panel 3, not regress to Panel 2');
+
+  // Regression (2026-12-08 bug): legacy state corrupted to lastRotatedPanel=1 & nextRotatePanel=1 self-heals to Panel 2 next day
+  const regressedDiskState = {
+    updatedAt: '2026-12-08',
+    issueDate: '2026-12-07',
+    lastRotatedPanel: 1,
+    nextRotatePanel: 1,
+    nowPanel: 12,
+    panels: {
+      '1': {
+        src: '/daily/2026-12-07/mural-panel-01.png',
+        updatedAt: '2026-12-08',
+        seed: 20260001,
+        caption: 'Panel 1',
+      },
+    },
+  };
+  const selfHealedPlan = planMuralRotation(regressedDiskState, '2026-12-08');
+  assert.equal(selfHealedPlan.targetRotatePanel, 2, 'Corrupted nextRotatePanel==lastRotatedPanel must self-heal to Panel 2');
   ok('Mural rotation state machine (1..11 wrap, NOW daily seed, same-day idempotency, self-heal, partial-failure safety) verified');
 
   // -------------------------------------------------------------------------
@@ -383,6 +407,15 @@ async function runTests() {
   });
   assert.equal(flux1Payload.prompt, 'Moebius owl');
   assert.equal(flux1Payload.seed, 42);
+  assert.equal(flux1Payload.steps, 4);
+  const flux1Clamped = buildWorkersAiImageInputs('@cf/black-forest-labs/flux-1-schnell', {
+    prompt: 'Moebius owl',
+    width: 768,
+    height: 576,
+    steps: 20,
+    seed: 42,
+  });
+  assert.equal(flux1Clamped.steps, 8, 'flux-1-schnell steps must be clamped <= 8 to avoid Workers AI schema error');
 
   assert.equal(await extractImageBase64({ image: MOCK_PNG_BASE64 }), MOCK_PNG_BASE64);
   assert.equal(await extractImageBase64(`data:image/png;base64,${MOCK_PNG_BASE64}`), MOCK_PNG_BASE64);
@@ -396,8 +429,13 @@ async function runTests() {
   assert.equal(await extractImageBase64(streamResult), MOCK_PNG_BASE64);
   assert.equal(isQuotaOrRateLimitError(new Error('HTTP 429 Too Many Requests')), true);
   assert.equal(isQuotaOrRateLimitError({ status: 429, message: 'daily free allocation exceeded' }), true);
+  assert.equal(
+    isQuotaOrRateLimitError(new Error('4006: you have used up your daily free allocation of 10,000 neurons')),
+    true,
+    'Workers AI error 4006 daily neuron exhaustion must be recognized as quota error'
+  );
   assert.equal(isQuotaOrRateLimitError(new Error('Invalid JSON')), false);
-  ok('Workers AI FLUX.2 multipart serialization, response base64 normalization, and 429 detection verified');
+  ok('Workers AI FLUX.2 multipart serialization, response base64 normalization, and 429/4006 detection verified');
 
   // 4a) Unbound AI graceful degradation
   const unboundLog = makeSilentLogger();
@@ -1025,11 +1063,12 @@ async function runTests() {
     })
   );
 
+  let degradedTreeEntries = [];
   const degradedPublish = await executePublishCuration(
     {
       AI: {
         async run() {
-          throw new Error('429 Too Many Requests: Workers AI daily quota exceeded');
+          throw new Error('4006: you have used up your daily free allocation of 10,000 neurons');
         },
       },
       COMMUNITY_KV: mockKv,
@@ -1066,6 +1105,8 @@ async function runTests() {
             return new Response(JSON.stringify({ sha: 'blob-sha-deg' }), { status: 201 });
           }
           if (u.includes('/git/trees') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            degradedTreeEntries = payload.tree || [];
             return new Response(JSON.stringify({ sha: 'new-tree-deg' }), { status: 201 });
           }
           if (u.includes('/git/commits') && method === 'POST') {
@@ -1081,10 +1122,82 @@ async function runTests() {
     }
   );
   assert.equal(degradedPublish.ok, true);
-  assert.equal(degradedPublish.committed, true, '429 Workers AI failure must NEVER block daily publish commit');
+  assert.equal(degradedPublish.committed, true, '4006/429 Workers AI failure must NEVER block daily publish commit');
   assert.equal(degradedPublish.artwork?.quotaExhausted, true);
   assert.equal(degradedPublish.artwork?.generatedCount, 0);
-  ok('Full-429 Workers AI outage degrades gracefully without blocking daily publish or GitHub commit');
+  const degradedPaths = new Set(degradedTreeEntries.map((e) => e.path));
+  assert.ok(degradedPaths.has('src/data/picks/2026-12-09.json'), 'Daily picks JSON must still commit on 4006 outage');
+  assert.ok(
+    !degradedPaths.has('public/daily/latest.json'),
+    'Zero-artwork 4006 outage must NOT overwrite public/daily/latest.json with empty hero/picks'
+  );
+  assert.ok(
+    !degradedPaths.has('public/daily/mural-state.json'),
+    'Zero-artwork 4006 outage must NOT overwrite public/daily/mural-state.json'
+  );
+
+  // (7) Cover-only publish (0 new picks) must NEVER call Workers AI or touch latest.json / mural-state.json
+  let coverOnlyAiCalls = 0;
+  let coverOnlyTreeEntries = [];
+  const coverOnlyPublish = await executePublishCuration(
+    {
+      AI: {
+        async run() {
+          coverOnlyAiCalls += 1;
+          return { image: MOCK_PNG_BASE64 };
+        },
+      },
+      COMMUNITY_KV: mockKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_test_token',
+      CURATOR_MODE: 'direct',
+      LLM_PROVIDER: 'heuristic',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '0',
+      MAX_PUBLISH_SUBREQUESTS: '44',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 2,
+      nowMs: Date.parse('2026-12-11T12:00:00Z'),
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main') && method === 'GET') {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-cov' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-cov') && method === 'GET') {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-cov' } }), { status: 200 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            coverOnlyTreeEntries = payload.tree || [];
+            return new Response(JSON.stringify({ sha: 'new-tree-cov' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'new-commit-cov', html_url: 'https://github.com/test/commit/cov' }), { status: 201 });
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-cov' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+      },
+    }
+  );
+  assert.equal(coverOnlyPublish.committed, true);
+  assert.equal(coverOnlyPublish.reason, 'daily-cover-rotated');
+  assert.equal(coverOnlyAiCalls, 0, 'Cover-only commit with 0 new picks must NOT waste Workers AI neurons');
+  const coverOnlyPaths = new Set(coverOnlyTreeEntries.map((e) => e.path));
+  assert.ok(!coverOnlyPaths.has('public/daily/latest.json'), 'Cover-only commit must NOT overwrite latest.json');
+  assert.ok(!coverOnlyPaths.has('public/daily/mural-state.json'), 'Cover-only commit must NOT overwrite mural-state.json');
+  ok('Full-4006/429 Workers AI outage & cover-only publish safely preserve latest.json and mural-state.json');
 
   console.log(`\nAll ${passed} daily Moebius artwork & mural rotation tests passed!`);
 }
