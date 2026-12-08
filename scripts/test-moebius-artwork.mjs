@@ -514,15 +514,15 @@ async function runTests() {
     concurrency: 1,
     logger: quotaLog.logger,
   });
-  assert.equal(quotaCalls, 2, 'Must stop immediately after 429 instead of hammering remaining 9 images');
+  assert.equal(quotaCalls, 2, 'Must stop immediately after 429 instead of hammering remaining images');
   assert.equal(quotaRes.report.quotaExhausted, true);
   assert.equal(quotaRes.report.reason, 'partial-quota-429');
   assert.equal(quotaRes.report.heroGenerated, true, 'Already-generated Hero must be preserved');
   assert.equal(quotaRes.report.generatedCount, 1);
-  assert.equal(quotaRes.report.skippedCount, 9);
+  assert.equal(quotaRes.report.skippedCount, 6);
   assert.equal(quotaRes.muralState.nextRotatePanel, 1, '429 abort must leave mural rotation pointer intact');
 
-  // 4d) Subrequest budget cap prioritizes Hero -> Panel 12 NOW -> Rotated Panel -> Featured Picks -> Mural Backfill
+  // 4d) Subrequest budget cap prioritizes Hero -> Panel 12 NOW -> Rotated Panel -> Featured Picks (capped at 5) -> Mural Backfill
   let budgetCalls = 0;
   const budgetLog = makeSilentLogger();
   const budgetRes = await generateDailyMoebiusArtwork({
@@ -547,7 +547,7 @@ async function runTests() {
   assert.equal(budgetRes.report.muralRotatedUpdated, true);
   assert.equal(budgetRes.report.picksGenerated, 1, 'Only top-1 pick should be generated under maxImages=4');
   assert.equal(budgetRes.report.muralBackfillGenerated, 0, 'Mural backfill must yield to higher-priority picks');
-  assert.equal(budgetRes.report.skippedCount, 17, 'Remaining 7 picks + 10 unillustrated mural panels should be skipped');
+  assert.equal(budgetRes.report.skippedCount, 14, 'Remaining 4 capped picks + 10 unillustrated mural panels should be skipped');
 
   // 4e) Full featured picks (>8) + unillustrated history mural backfill without hard 8-pick truncation
   const twelvePicks = Array.from({ length: 12 }, (_, i) =>
@@ -597,13 +597,13 @@ async function runTests() {
     existingMuralState: partialMuralState,
     logger: fullCovLog.logger,
   });
-  assert.equal(fullCovRes.report.picksRequested, 12, 'Must NOT hard-truncate featured picks to 8');
-  assert.equal(fullCovRes.report.picksGenerated, 12, 'All 12 featured picks must receive Moebius artwork');
+  assert.equal(fullCovRes.report.picksRequested, 5, 'Default artwork pipeline must cap featured picks to 5/day');
+  assert.equal(fullCovRes.report.picksGenerated, 5, 'All 5 capped featured picks must receive Moebius artwork');
   assert.equal(fullCovRes.report.muralRotatedUpdated, true);
   assert.equal(fullCovRes.report.muralBackfillRequested, 9);
   assert.equal(fullCovRes.report.muralBackfillGenerated, 9);
   assert.deepEqual(fullCovRes.report.muralBackfilledPanels, [3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  assert.equal(fullCovRes.report.generatedCount, 1 + 1 + 1 + 12 + 9, '1 hero + 1 NOW + 1 rotated + 12 picks + 9 mural backfills = 24');
+  assert.equal(fullCovRes.report.generatedCount, 1 + 1 + 1 + 5 + 9, '1 hero + 1 NOW + 1 rotated + 5 picks + 9 mural backfills = 17');
   for (let p = 1; p <= 12; p += 1) {
     assert.ok(
       fullCovRes.muralState.panels[String(p)].src.startsWith('/daily/'),
@@ -626,8 +626,8 @@ async function runTests() {
     logger: fullCovLog.logger,
   });
   assert.equal(steadyStateRes.report.muralBackfillRequested, 0, 'Steady-state mural should not backfill already-illustrated panels');
-  assert.equal(steadyStateRes.report.generatedCount, 1 + 1 + 1 + 12, 'Steady-state generates Hero + NOW + 1 rotated + all 12 picks');
-  ok('Fault tolerance, full >8 pick coverage, and unillustrated history mural backfill verified');
+  assert.equal(steadyStateRes.report.generatedCount, 1 + 1 + 1 + 5, 'Steady-state generates Hero + NOW + 1 rotated + 5 capped picks');
+  ok('Fault tolerance, 5-pick/day artwork cap, and unillustrated history mural backfill verified');
 
   // -------------------------------------------------------------------------
   // (5) End-to-End 20:00 CST Publish + Daytime Stage Isolation + Data Contracts
@@ -819,12 +819,12 @@ async function runTests() {
   assert.equal(publishRes.committed, true);
   assert.equal(publishRes.reason, 'daily-edition-published');
   assert.ok(publishRes.subrequestsUsed <= 44, `Publish subrequests (${publishRes.subrequestsUsed}) must stay <= 44 (< CF 50 limit)`);
-  assert.equal(aiCalls.length, 20, '20:00 publish must generate 1 Hero + 2 Mural + 8 Picks + 9 unillustrated Mural backfills = 20 images within budget');
+  assert.equal(aiCalls.length, 17, '20:00 publish must generate 1 Hero + 2 Mural + 5 capped Picks + 9 unillustrated Mural backfills = 17 images within budget');
   assert.ok(
     aiCalls.every((c) => c.model === DEFAULT_WORKERS_AI_IMAGE_MODEL),
     `All AI calls must use ${DEFAULT_WORKERS_AI_IMAGE_MODEL}`
   );
-  assert.ok(ghCommitMessage.includes('20 Moebius artworks'), `Commit message should note artworks: ${ghCommitMessage}`);
+  assert.ok(ghCommitMessage.includes('17 Moebius artworks'), `Commit message should note artworks: ${ghCommitMessage}`);
 
   // Verify exact file paths committed in GitHub Tree API
   const committedPaths = new Set(committedTreeEntries.map((e) => e.path));
@@ -836,10 +836,16 @@ async function runTests() {
   assert.ok(committedPaths.has('public/daily/latest.json'), 'Must commit public/daily/latest.json');
   assert.ok(committedPaths.has('src/data/picks/2026-12-08.json'), 'Must commit src/data/picks/2026-12-08.json');
 
-  for (const p of staged8) {
+  for (const p of staged8.slice(0, 5)) {
     assert.ok(
       committedPaths.has(`public/daily/2026-12-08/pick-${p.id}.png`),
-      `Must commit pick PNG for ${p.id}`
+      `Must commit pick PNG for top-5 pick ${p.id}`
+    );
+  }
+  for (const p of staged8.slice(5)) {
+    assert.ok(
+      !committedPaths.has(`public/daily/2026-12-08/pick-${p.id}.png`),
+      `Must NOT commit pick PNG beyond daily 5-pick cap for ${p.id}`
     );
   }
 
@@ -878,7 +884,7 @@ async function runTests() {
   assert.equal(latestOut.hero.src, '/daily/2026-12-08/hero.png');
   assert.equal(latestOut.hero.pickId, staged8[0].id, 'Hero must be themed after highest-scoring article');
   assert.ok(latestOut.hero.alt && latestOut.hero.caption);
-  assert.equal(Object.keys(latestOut.picks).length, 8);
+  assert.equal(Object.keys(latestOut.picks).length, 5);
   assert.equal(latestOut.picks[staged8[0].id].src, `/daily/2026-12-08/pick-${staged8[0].id}.png`);
   assert.ok(latestOut.picks[staged8[0].id].alt);
   assert.equal(latestOut.mural.rotatedPanel, 4);
@@ -891,7 +897,7 @@ async function runTests() {
   assert.ok(picksBlob, 'src/data/picks/2026-12-08.json blob must exist');
   const publishedIssue = JSON.parse(picksBlob.content);
   assert.equal(publishedIssue.heroImage, '/daily/2026-12-08/hero.png', 'Top-level heroImage must be written');
-  assert.equal(publishedIssue.picks.length, 8);
+  assert.equal(publishedIssue.picks.length, 5);
   for (const p of publishedIssue.picks) {
     assert.equal(p.illustrationUrl, `/daily/2026-12-08/pick-${p.id}.png`, `Pick ${p.id} must have illustrationUrl`);
     assert.ok(p.illustrationAlt && p.illustrationAlt.includes('墨比斯'), `Pick ${p.id} must have illustrationAlt`);
@@ -932,7 +938,7 @@ async function runTests() {
   assert.equal(applied.picks[1].illustrationUrl, undefined);
 
   ok(
-    `20:00 CST Publish E2E + atomic GitHub Tree commit verified (20 PNGs including 9 mural backfills + mural-state.json + latest.json + picks JSON, subrequests=${publishRes.subrequestsUsed}/44)`
+    `20:00 CST Publish E2E + atomic GitHub Tree commit verified (17 PNGs including 5 capped picks + 9 mural backfills + mural-state.json + latest.json + picks JSON, subrequests=${publishRes.subrequestsUsed}/44)`
   );
 
   // 5c) Verify 20:00 CST PUBLISH with 12 staged picks (>8!) covers ALL 12 picks without hard 8-pick truncation
@@ -1040,13 +1046,14 @@ async function runTests() {
   );
   assert.equal(publish12Res.ok, true);
   assert.equal(publish12Res.committed, true);
-  assert.ok(publish12Res.subrequestsUsed <= 44, `12-pick publish subrequests (${publish12Res.subrequestsUsed}) must stay <= 44`);
-  assert.equal(publish12Res.artwork?.picksRequested, 12, 'executePublishCuration must NOT truncate 12 picks to 8');
-  assert.equal(publish12Res.artwork?.picksGenerated, 12, 'All 12 picks in edition must get illustrations');
+  assert.ok(publish12Res.subrequestsUsed <= 44, `Capped publish subrequests (${publish12Res.subrequestsUsed}) must stay <= 44`);
+  assert.equal(publish12Res.discovery.merge.added.length, 5, 'executePublishCuration must cap daily publish merge at 5 picks/day');
+  assert.equal(publish12Res.artwork?.picksRequested, 5, 'executePublishCuration must cap pick artwork at 5/day');
+  assert.equal(publish12Res.artwork?.picksGenerated, 5, 'All 5 published picks must get illustrations');
   assert.equal(publish12Res.artwork?.muralBackfillRequested, 0, 'Steady-state fully illustrated mural needs 0 backfills');
-  assert.equal(full12AiCalls, 15, '1 Hero + 2 Mural + 12 Picks = 15 images');
+  assert.equal(full12AiCalls, 8, '1 Hero + 2 Mural + 5 Picks = 8 images');
   ok(
-    `20:00 CST Publish E2E (>8 picks) covered ALL 12/12 featured picks without truncation (subrequests=${publish12Res.subrequestsUsed}/44)`
+    `20:00 CST Publish E2E (12 staged -> 5/day cap) enforced merge + artwork cap cleanly (subrequests=${publish12Res.subrequestsUsed}/44)`
   );
 
   // -------------------------------------------------------------------------

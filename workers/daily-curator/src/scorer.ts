@@ -90,7 +90,7 @@ export interface DownvotedPickSample {
 
 export const BATCH_SCORE_SIZE = 6;
 
-export const DAILY_MAX_PICKS = 90;
+export const DAILY_MAX_PICKS = 5;
 export const PICKS_PER_DOMAIN = 10;
 export const NINE_DOMAINS = [
   'art-music',

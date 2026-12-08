@@ -36,7 +36,7 @@ export const DEFAULT_WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schn
 export const MURAL_PANEL_COUNT = 12;
 export const NOW_PANEL_NUMBER = 12;
 export const ROTATABLE_PANEL_COUNT = 11;
-export const DEFAULT_FEATURED_PICKS_COUNT = 8;
+export const DEFAULT_FEATURED_PICKS_COUNT = 5;
 export const DEFAULT_IMAGE_TIMEOUT_MS = 20_000;
 export const DEFAULT_TOTAL_ARTWORK_BUDGET_MS = 120_000;
 export const DEFAULT_ARTWORK_CONCURRENCY = 3;
@@ -987,11 +987,11 @@ export async function generateDailyMoebiusArtwork(
   const logger = opts.logger ?? console;
   const model = (opts.model || DEFAULT_WORKERS_AI_IMAGE_MODEL).trim() || DEFAULT_WORKERS_AI_IMAGE_MODEL;
   const updatedAt = opts.nowIso || new Date().toISOString();
-  // Never hard-truncate below today's featured pick count unless caller explicitly caps maxFeaturedPicks
+  // Enforce daily featured pick illustration cap (default 5/day) unless explicitly overridden
   const maxFeaturedPicks =
     typeof opts.maxFeaturedPicks === 'number' && Number.isFinite(opts.maxFeaturedPicks)
       ? Math.max(0, Math.floor(opts.maxFeaturedPicks))
-      : opts.featuredPicks.length;
+      : DEFAULT_FEATURED_PICKS_COUNT;
   const shouldBackfillMural = opts.backfillUnillustratedMural !== false;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_IMAGE_TIMEOUT_MS;
   const maxTotalDurationMs = opts.maxTotalDurationMs ?? DEFAULT_TOTAL_ARTWORK_BUDGET_MS;
@@ -1030,7 +1030,7 @@ export async function generateDailyMoebiusArtwork(
   // 1) Hero
   // 2) Mural Panel 12 (NOW)
   // 3) Mural Primary Rotated Panel (1..11)
-  // 4) ALL of today's featured picks (never truncated below today's featured pick count)
+  // 4) Today's featured picks (capped to maxFeaturedPicks, default 5/day)
   // 5) Remaining unillustrated historical mural panels (1..11) when budget/quota permits
   const allTasks: ImageTaskSpec[] = [
     {

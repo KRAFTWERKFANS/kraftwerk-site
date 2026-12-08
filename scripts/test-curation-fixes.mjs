@@ -38,6 +38,7 @@ import {
 import { generateDailyHistoryRail } from '../workers/daily-curator/src/edition.ts';
 import {
   CURATOR_ALERT_KEY,
+  DAILY_MAX_PICKS,
   executeStageCuration,
   executeWatchdogCheck,
   getStagingKvKey,
@@ -70,24 +71,45 @@ async function runTests() {
   const issue001 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-05.json'), 'utf8'));
   const issue002 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-06.json'), 'utf8'));
   const issue003 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-07.json'), 'utf8'));
+  const issue004 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-08.json'), 'utf8'));
+  const allIssues = [issue001, issue002, issue003, issue004];
 
   // -------------------------------------------------------------------------
   // (1) P0 Strength tag strictly picks descending top-2 dimensions
   // -------------------------------------------------------------------------
-  const wipSupermarket = issue003.picks.find((p) => p.id === '2026-12-07-07-worksinprogress-news');
-  assert.ok(wipSupermarket, 'NO.003 Works in Progress supermarket pick must exist');
-  const wipTag = buildScoreProfileTag(wipSupermarket.breakdown, wipSupermarket.score, false);
+  const wipSupermarketFixture = {
+    id: '2026-12-07-07-worksinprogress-news',
+    title: 'The invention of the supermarket',
+    author: 'Works in Progress',
+    sourceName: 'Works in Progress',
+    sourceDomain: 'worksinprogress.news',
+    tier: 'mainstream',
+    url: 'https://www.worksinprogress.news/p/the-invention-of-the-supermarket',
+    publishedAt: '2026-12-05',
+    domain: 'history',
+    score: 9.25,
+    breakdown: { originality: 9.5, evidence: 9.2, precision: 9.6, interdisciplinary: 9.1, longevity: 8.6 },
+    curatorNote: '梳理现代自助超市如何重塑零售供应链与消费者日常习惯。',
+    excerpt: 'Supermarkets transformed food distribution by pairing self-service shelving with high-turnover logistics.',
+    readingMinutes: 14,
+  };
+  const wipTag = buildScoreProfileTag(wipSupermarketFixture.breakdown, wipSupermarketFixture.score, false);
   assert.equal(wipTag.text, '强项：写作 9.6 · 原创 9.5', 'Must pick top-2 (写作 9.6, 原创 9.5), never 时效 8.6');
 
-  const sciDaily = issue001.picks.find((p) => p.id === '2026-12-05-49-sciencedaily-com');
-  assert.ok(sciDaily, 'NO.001 ScienceDaily pick must exist');
-  const sciTag = buildScoreProfileTag(sciDaily.breakdown, sciDaily.score, false);
-  assert.equal(sciTag.text, '强项：可读 9.6 · 深度 9.5', 'Must pick top-2 (可读 9.6, 深度 9.5), never 原创 8.6');
+  const sciDailyTag = buildScoreProfileTag(
+    { originality: 8.6, evidence: 9.5, precision: 9.0, interdisciplinary: 9.6, longevity: 9.1 },
+    9.16,
+    false
+  );
+  assert.equal(sciDailyTag.text, '强项：可读 9.6 · 深度 9.5', 'Must pick top-2 (可读 9.6, 深度 9.5), never 原创 8.6');
 
-  // Exhaustive check across all 120 picks in NO.001, NO.002, NO.003
+  // Exhaustive check across all 20 picks in NO.001..NO.004 (5 per edition)
   let checkedStrengthTags = 0;
-  for (const issue of [issue001, issue002, issue003]) {
+  let totalAuditedPicks = 0;
+  for (const issue of allIssues) {
+    assert.equal(issue.picks.length, 5, `${issue.issueNumber} must contain exactly 5 picks`);
     for (const pick of issue.picks) {
+      totalAuditedPicks += 1;
       const isClassic = isClassicPickForDate(pick.publishedAt, issue.date);
       const bars = buildScoreBars(pick.breakdown, pick.score);
       const ranked = rankScoreBarsDesc(bars);
@@ -101,7 +123,8 @@ async function runTests() {
       }
     }
   }
-  assert.ok(checkedStrengthTags >= 60, `Expected >=60 strength tags audited, got ${checkedStrengthTags}`);
+  assert.equal(totalAuditedPicks, 20, 'Should audit all 20 condensed picks across 4 editions');
+  assert.ok(checkedStrengthTags >= 8, `Expected >=8 strength tags audited, got ${checkedStrengthTags}`);
 
   // Verify BaseLayout.astro client-side archive renderer uses descending top-2 too
   const baseLayoutSrc = fs.readFileSync(path.join(ROOT, 'src', 'layouts', 'BaseLayout.astro'), 'utf8');
@@ -109,7 +132,7 @@ async function runTests() {
     baseLayoutSrc.includes('secondStrongest') && !baseLayoutSrc.includes("'强项：' + strongest.s + ' ' + strongest.v.toFixed(1) + ' · ' + weakest.s"),
     'BaseLayout.astro client buildProfileTag must use secondStrongest instead of weakest'
   );
-  ok(`(P0) Strength tag top-2 descending logic verified across all 120 picks (${checkedStrengthTags} strength tags) & client JS`);
+  ok(`(P0) Strength tag top-2 descending logic verified across all ${totalAuditedPicks} picks (${checkedStrengthTags} strength tags) & client JS`);
 
   // -------------------------------------------------------------------------
   // (2) P0 Dynamic single-source-of-truth edition intro counts
@@ -117,20 +140,25 @@ async function runTests() {
   const stats001 = computeIssueStats(issue001.picks, issue001.date, totalSources);
   assert.deepEqual(
     { total: stats001.totalPicks, fresh: stats001.freshCount, classic: stats001.classicCount, sources: stats001.totalSources },
-    { total: 80, fresh: 66, classic: 14, sources: 159 }
+    { total: 5, fresh: 5, classic: 0, sources: 159 }
   );
   const stats002 = computeIssueStats(issue002.picks, issue002.date, totalSources);
   assert.deepEqual(
     { total: stats002.totalPicks, fresh: stats002.freshCount, classic: stats002.classicCount, sources: stats002.totalSources },
-    { total: 23, fresh: 19, classic: 4, sources: 159 }
+    { total: 5, fresh: 5, classic: 0, sources: 159 }
   );
   const stats003 = computeIssueStats(issue003.picks, issue003.date, totalSources);
   assert.deepEqual(
     { total: stats003.totalPicks, fresh: stats003.freshCount, classic: stats003.classicCount, sources: stats003.totalSources },
-    { total: 17, fresh: 17, classic: 0, sources: 159 }
+    { total: 5, fresh: 5, classic: 0, sources: 159 }
+  );
+  const stats004 = computeIssueStats(issue004.picks, issue004.date, totalSources);
+  assert.deepEqual(
+    { total: stats004.totalPicks, fresh: stats004.freshCount, classic: stats004.classicCount, sources: stats004.totalSources },
+    { total: 5, fresh: 3, classic: 2, sources: 159 }
   );
 
-  for (const issue of [issue001, issue002, issue003]) {
+  for (const issue of allIssues) {
     const expectedIntro = buildDynamicEditorialIntro({
       picks: issue.picks,
       referenceDate: issue.date,
@@ -141,9 +169,9 @@ async function runTests() {
     assert.equal(issue.editorialIntro, expectedIntro, `${issue.issueNumber} JSON editorialIntro must match dynamic generator`);
   }
   assert.ok(!issue002.editorialIntro.includes('200 信源'), 'NO.002 must not mention stale 200 sources');
-  assert.ok(!issue002.editorialIntro.includes('15 篇'), 'NO.002 must not mention stale 15 picks');
+  assert.ok(!issue002.editorialIntro.includes('23 篇'), 'NO.002 must not mention stale 23 picks');
   assert.ok(issue002.editorialIntro.includes('159 个信源'), 'NO.002 must display 159 sources');
-  assert.ok(issue002.editorialIntro.includes('新篇 19 篇 · 经典重读 4 篇'), 'NO.002 must display 19 fresh + 4 classic');
+  assert.ok(issue002.editorialIntro.includes('新篇 5 篇 · 经典重读 0 篇'), 'NO.002 must display 5 fresh + 0 classic');
 
   // Verify dynamic reactivity when underlying data changes
   const dynamicMutated = buildDynamicEditorialIntro({
@@ -162,7 +190,7 @@ async function runTests() {
   if (fs.existsSync(dist002Path)) {
     const html002 = fs.readFileSync(dist002Path, 'utf8');
     assert.ok(html002.includes('全站实测 159 个信源'), 'Built NO.002 page must render 159 sources');
-    assert.ok(html002.includes('新篇 19 篇 · 经典重读 4 篇'), 'Built NO.002 page must render 19 fresh + 4 classic');
+    assert.ok(html002.includes('新篇 5 篇 · 经典重读 0 篇'), 'Built NO.002 page must render 5 fresh + 0 classic');
     assert.ok(!html002.includes('实测 200 信源'), 'Built NO.002 page must not contain stale 200 sources');
     assert.ok(!html002.includes('严选 15 篇高分新篇'), 'Built NO.002 page must not contain stale 15 picks');
   }
@@ -212,7 +240,23 @@ async function runTests() {
   const smallpoxNo001 = issue001.picks.find((p) => p.id === '2026-12-05-32-worksinprogress-news');
   const smallpoxNo002 = issue002.picks.find((p) => p.id === '2026-12-06-01-worksinprogress-co');
   const sepSchutz = issue003.picks.find((p) => p.id === '2026-12-07-09-plato-stanford-edu');
-  const sepArt = issue003.picks.find((p) => p.id === '2026-12-07-08-plato-stanford-edu');
+  const sepArt = {
+    id: '2026-12-07-08-plato-stanford-edu',
+    title: 'Art and Ethical Value',
+    author: 'Alessandro Giovannelli',
+    sourceName: 'Stanford Encyclopedia of Philosophy',
+    sourceDomain: 'plato.stanford.edu',
+    tier: 'mainstream',
+    url: 'https://plato.stanford.edu/entries/art-ethical-value',
+    publishedAt: '2026-12-06',
+    domain: 'art-music',
+    score: 9.29,
+    breakdown: { originality: 9.2, evidence: 9.4, precision: 9.5, interdisciplinary: 9.1, longevity: 9.2 },
+    curatorNote: '斯坦福哲学百科梳理艺术审美价值与伦理评价之间的当代哲学生成脉络。',
+    excerpt: 'Whether ethical flaws in artworks affect their aesthetic value has long divided autonomists and moralists.',
+    readingMinutes: 18,
+  };
+  const wipSupermarket = wipSupermarketFixture;
   assert.ok(smallpoxNo001 && smallpoxNo002 && sepSchutz && sepArt);
 
   // 4a. Direct CurationDedupIndex check on real NO.001 vs NO.002 smallpox mirror/topic
@@ -328,6 +372,46 @@ async function runTests() {
   );
   assert.equal(stagedPool.length, 1);
   assert.equal(stagedPool[0].title, 'Alfred Schutz');
+
+  // 4b-cap. Daily publish merger enforces DAILY_MAX_PICKS = 5 by score descending
+  assert.equal(DAILY_MAX_PICKS, 5, 'DAILY_MAX_PICKS must be tightened to 5 picks/day');
+  const distinctTopics = [
+    { domain: 'science', title: 'Paleoclimatology of Holocene Monsoon Cycles', excerpt: 'Speleothem isotope records reveal abrupt rainfall shifts across ancient agrarian valleys.' },
+    { domain: 'history', title: 'Venetian Arsenal Timber Logistics and Naval Arsenals', excerpt: 'Archival shipyard ledgers trace oak forest management for Renaissance Mediterranean galleys.' },
+    { domain: 'consciousness', title: 'Husserlian Intersubjectivity and Embodied Perception', excerpt: 'Phenomenological analysis of mutual attunement and shared perceptual horizons.' },
+    { domain: 'tech', title: 'Cryogenic Photonic Interconnects for Wafer-Scale Compute', excerpt: 'Silicon nitride waveguides cut optical switching latency under superconducting cooling.' },
+    { domain: 'finance', title: 'Sovereign Debt Restructuring Clauses in Nineteenth-Century London', excerpt: 'Bondholder committees negotiated fiscal covenants long before modern multilateral treaties.' },
+    { domain: 'film', title: 'Three-Strip Technicolor Dye Transfer Restoration Craft', excerpt: 'Laboratory registration techniques preserve archival silver-separation nitrate matrices.' },
+    { domain: 'politics', title: 'Municipal Water Commons and Alpine Irrigation Charters', excerpt: 'Centuries-old valley bylaws govern seasonal meltwater allocation through peer arbitration.' },
+    { domain: 'psychology', title: 'Auditory Memory Consolidation During Slow-Wave Sleep', excerpt: 'Acoustic cueing experiments isolate hippocampal replay windows during deep slumber.' },
+  ];
+  const eightDistinctIncoming = distinctTopics.map((item, idx) => ({
+    id: `2026-12-09-cap-${idx + 1}`,
+    title: item.title,
+    author: `Author ${idx + 1}`,
+    sourceName: `Distinct Journal ${idx + 1}`,
+    sourceDomain: `distinct-journal-${idx + 1}.example.org`,
+    tier: idx % 2 === 0 ? 'mainstream' : 'indie',
+    url: `https://distinct-journal-${idx + 1}.example.org/essay-${idx + 1}`,
+    publishedAt: '2026-12-09',
+    domain: item.domain,
+    score: Number((9.85 - idx * 0.05).toFixed(2)),
+    breakdown: { originality: 9.5, evidence: 9.5, precision: 9.5, interdisciplinary: 9.4, longevity: 9.5 },
+    curatorNote: `独立专题测试文章 ${idx + 1}：${item.title}。`,
+    excerpt: item.excerpt,
+    readingMinutes: 10,
+  }));
+  const cappedPublishMerge = mergeStoredPicksIntoLibrary({
+    existingPicks: [],
+    incomingPicks: eightDistinctIncoming,
+    threshold: 9.2,
+  });
+  assert.equal(cappedPublishMerge.added.length, 5, 'mergeStoredPicksIntoLibrary must default-cap daily publish to 5 picks');
+  assert.deepEqual(
+    cappedPublishMerge.added.map((p) => p.score),
+    [9.85, 9.8, 9.75, 9.7, 9.65],
+    'Daily publish 5-pick cap must retain strictly the top-5 highest scores'
+  );
 
   // 4c. Tavily + Gemini research pipeline: cross-edition topic dedup & single-batch same-source cap
   const tavilyFiltered = await searchResearchMaterials({
