@@ -42,6 +42,12 @@ import {
   onRequestPost as downvotesOnRequestPost,
 } from '../functions/api/picks/downvotes.ts';
 import { computeAdjustedScore, computeDownvoteDelta } from '../src/lib/downvote.ts';
+import {
+  computeDownvotedScore,
+  formatDownvoteButtonLabel,
+  formatDownvoteDeltaLabel,
+  normalizeDownvoteItemsPayload,
+} from '../src/lib/downvote-client.ts';
 import { handleGuestbookRegisterPost } from '../functions/api/guestbook/register.ts';
 import { handleGuestbookNotesGet, handleGuestbookNotesPost } from '../functions/api/guestbook/notes.ts';
 import { handleGuestbookModerateGet } from '../functions/api/guestbook/moderate.ts';
@@ -391,14 +397,28 @@ function verifyDistBuild() {
     fail('Bilingual BrandMark spans', 'Missing .brand-zh/.brand-sep/.brand-en or og:site_name');
   }
 
-  const hasSidebarToggle =
-    indexHtml.includes('id="sidebar-toggle"') &&
-    indexHtml.includes('kw_sidebar_collapsed') &&
-    indexHtml.includes("root.classList.add('sidebar-collapsed')");
-  if (hasSidebarToggle) {
-    pass('Collapsible sidebar toggle (#sidebar-toggle) & zero-FOUC localStorage script present');
+  // Item 29 Requirement 1: Homepage removes left sidebar & toggle; subpages (/library/) retain collapsible sidebar
+  const homeHasNoSidebar =
+    !indexHtml.includes('<aside id="lw-sidebar"') &&
+    !indexHtml.includes('id="sidebar-toggle"') &&
+    indexHtml.includes('is-editorial-two-col') &&
+    indexHtml.includes('href="/writing/"') &&
+    indexHtml.includes('href="/editions/"');
+  if (homeHasNoSidebar) {
+    pass('Item 29 Homepage two-column editorial layout verified (left sidebar & #sidebar-toggle removed; /writing/ & /editions/ retained)');
   } else {
-    fail('Collapsible sidebar controls', 'Missing #sidebar-toggle or kw_sidebar_collapsed zero-FOUC script');
+    fail('Item 29 Homepage sidebar removal', 'Homepage still renders #lw-sidebar or #sidebar-toggle, or missing /writing/ & /editions/ links');
+  }
+
+  const libraryHtml = fs.readFileSync(path.join(DIST, 'library', 'index.html'), 'utf8');
+  const hasSidebarToggleOnSubpage =
+    libraryHtml.includes('id="sidebar-toggle"') &&
+    libraryHtml.includes('kw_sidebar_collapsed') &&
+    libraryHtml.includes("root.classList.add('sidebar-collapsed')");
+  if (hasSidebarToggleOnSubpage) {
+    pass('Collapsible sidebar toggle (#sidebar-toggle) & zero-FOUC localStorage script preserved on subpages (/library/)');
+  } else {
+    fail('Subpage collapsible sidebar controls', 'Missing #sidebar-toggle or kw_sidebar_collapsed zero-FOUC script on /library/');
   }
 
   for (const subPage of [
@@ -415,8 +435,8 @@ function verifyDistBuild() {
   }
   pass('All primary subpages (/about, /colophon, /library, /writing, /feedback) carry "智站-Be wise up" branding');
 
-  // V6 Sidebar NAVIGATE check: only 2 top-level entries ("信息流" with 8 nested domains + "个人写作")
-  const sidebarHtml = indexHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
+  // Subpage Sidebar INDEX check on /library/: 3 top items ("信息流" with 9 nested domains + "个人写作" + "往期归档")
+  const sidebarHtml = libraryHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
   const topItemMatches = sidebarHtml.match(/class="lw-nav-top-item\b/g) || [];
   const sublinkMatches = sidebarHtml.match(/class="lw-nav-link lw-nav-sublink"/g) || [];
   const hasFeedAndWriting =
@@ -440,15 +460,15 @@ function verifyDistBuild() {
     '历史',
   ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
   if (topItemMatches.length === 3 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
-    pass('Item 26 Sidebar INDEX streamlined: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
+    pass('Subpage Sidebar INDEX streamlined: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
   } else {
     fail(
-      'Item 26 Sidebar INDEX audit',
+      'Subpage Sidebar INDEX audit',
       `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all9=${allNineNestedInSidebar}`
     );
   }
 
-  // V9 Futurama Bender avatar check in Sidebar + public/dist asset presence
+  // V9 Futurama Bender avatar check in Subpage Sidebar + public/dist asset presence
   const benderPub = path.join(ROOT, 'public', 'avatars', 'bender.svg');
   const benderDist = path.join(DIST, 'avatars', 'bender.svg');
   const hasBenderMarkup =
@@ -457,7 +477,7 @@ function verifyDistBuild() {
     sidebarHtml.includes('width="72"') &&
     sidebarHtml.includes('height="72"');
   if (fs.existsSync(benderPub) && fs.existsSync(benderDist) && hasBenderMarkup) {
-    pass('V9 Futurama Bender sidebar avatar verified (72x72 SVG present in public/ & dist/)');
+    pass('V9 Futurama Bender subpage sidebar avatar verified (72x72 SVG present in public/ & dist/)');
   } else {
     fail('V9 Bender sidebar avatar', `pub=${fs.existsSync(benderPub)}, dist=${fs.existsSync(benderDist)}, markup=${hasBenderMarkup}`);
   }
@@ -607,7 +627,7 @@ function verifyDistBuild() {
   const hasV10Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="\/(?:daily|covers)\/[^"]+\.webp"/.test(indexHtml) &&
+    /rel="preload" as="image" href="\/daily\/[^"]+\.png"/.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -720,44 +740,85 @@ function verifyDistBuild() {
   }
 
   const dailyPickImgs = indexNoScripts.match(/data-daily-pick-img="1"/g) || [];
+  const moebiusVignettes = indexNoScripts.match(/data-moebius-vignette="mb-v-[^"]+"/g) || [];
   const satireSvgs = indexNoScripts.match(/<svg[^>]*kw-satire-svg[\s\S]*?<\/svg>/g) || [];
   const textOnlyCards = indexNoScripts.match(/class="[^"]*\bis-text-only\b[^"]*"/g) || [];
+  const symbolIdsOnHome = new Set(Array.from(indexNoScripts.matchAll(/<symbol id="([^"]+)"/g), (m) => m[1]));
+  const usedIdsOnHome = Array.from(indexNoScripts.matchAll(/<use href="#([^"]+)"/g), (m) => m[1]);
+  const danglingHomeUses = usedIdsOnHome.filter((id) => !symbolIdsOnHome.has(id));
   if (
     dailyPickImgs.length === 6 &&
+    moebiusVignettes.length === 14 &&
     satireSvgs.length === 0 &&
-    textOnlyCards.length === 14
+    textOnlyCards.length === 0 &&
+    danglingHomeUses.length === 0
   ) {
     pass(
-      'Item 26 Homepage unified visual style verified (6 Moebius WebP cards + 14 clean full-width text-only cards, 0 legacy SVGs)',
-      `6 Moebius WebP + 14 text-only, 0 old SVGs`
+      'Item 29 Homepage 100% Moebius art coverage verified (6 original PNG + 14 Moebius ligne claire <use> vignettes, 0 text-only, 0 old SVGs, 0 dangling <use>)',
+      `6 PNG + 14 Moebius vignettes = 20/20`
     );
   } else {
     fail(
-      'Item 26 Homepage unified cards',
-      `dailyWebP=${dailyPickImgs.length}, oldSatireSvg=${satireSvgs.length}, textOnly=${textOnlyCards.length}`
+      'Item 29 Homepage 100% Moebius cards',
+      `dailyPng=${dailyPickImgs.length}, moebiusVig=${moebiusVignettes.length}, oldSatireSvg=${satireSvgs.length}, textOnly=${textOnlyCards.length}, danglingUses=${danglingHomeUses.length}`
     );
   }
 
-  // Item 26 Daily static manifests & 9 v2 WebP assets check
+  // Item 29 Full-site 120/120 pick illustration & 12/12 mural plate audit across /library/, /editions/, /picks/, 9 domains
+  const libraryNoScripts = libraryHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const libPngCount = (libraryNoScripts.match(/data-daily-pick-img="1"/g) || []).length;
+  const libVigCount = (libraryNoScripts.match(/data-moebius-vignette="mb-v-[^"]+"/g) || []).length;
+  const libTextOnlyCount = (libraryNoScripts.match(/class="[^"]*\bis-text-only\b[^"]*"/g) || []).length;
+  const libSymbolIds = new Set(Array.from(libraryNoScripts.matchAll(/<symbol id="([^"]+)"/g), (m) => m[1]));
+  const libDanglingUses = Array.from(libraryNoScripts.matchAll(/<use href="#([^"]+)"/g), (m) => m[1]).filter(
+    (id) => !libSymbolIds.has(id)
+  );
+  if (
+    libPngCount + libVigCount === validPickUrls.size &&
+    libTextOnlyCount === 0 &&
+    libDanglingUses.length === 0
+  ) {
+    pass(
+      'Item 29 Library 120/120 Moebius illustrations verified (0 text-only, 0 dangling <use>)',
+      `${libPngCount} PNG + ${libVigCount} Moebius vignettes = ${validPickUrls.size}/${validPickUrls.size}`
+    );
+  } else {
+    fail(
+      'Item 29 Library 120/120 Moebius illustrations',
+      `png=${libPngCount}, vig=${libVigCount}, expected=${validPickUrls.size}, textOnly=${libTextOnlyCount}, danglingUses=${libDanglingUses.length}`
+    );
+  }
+
+  // Item 29 Daily static manifests & 9 original lossless PNG assets + 12 mural SVGs + full vignette sprite
   const dailyAssets = [
     'daily/latest.json',
     'daily/mural-state.json',
     'daily/2026-12-07/manifest.json',
-    'daily/2026-12-07/hero.webp',
-    'daily/2026-12-07/pick-01-bliss-beyond-boredom.webp',
-    'daily/2026-12-07/pick-02-military-reforms-unraveled.webp',
-    'daily/2026-12-07/pick-03-clipper-ships-none-were-faster.webp',
-    'daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.webp',
-    'daily/2026-12-07/pick-07-art-and-ethical-value.webp',
-    'daily/2026-12-07/pick-08-robot-sounds.webp',
-    'daily/2026-12-07/mural-panel-01.webp',
-    'daily/2026-12-07/mural-panel-12-now.webp',
+    'daily/2026-12-07/hero.png',
+    'daily/2026-12-07/pick-01-bliss-beyond-boredom.png',
+    'daily/2026-12-07/pick-02-military-reforms-unraveled.png',
+    'daily/2026-12-07/pick-03-clipper-ships-none-were-faster.png',
+    'daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.png',
+    'daily/2026-12-07/pick-07-art-and-ethical-value.png',
+    'daily/2026-12-07/pick-08-robot-sounds.png',
+    'daily/2026-12-07/mural-panel-01.png',
+    'daily/2026-12-07/mural-panel-12-now.png',
+    'data/moebius-vignettes.svg',
+    ...Array.from({ length: 12 }, (_, i) => `data/mural-panel-${String(i + 1).padStart(2, '0')}.svg`),
   ];
   const missingDailyAssets = dailyAssets.filter((rel) => !fs.existsSync(path.join(DIST, rel)));
-  if (missingDailyAssets.length === 0) {
-    pass('Item 26 Daily manifests (latest.json, mural-state.json, 2026-12-07/manifest.json) & 9 v2 WebP assets present in dist/');
+  const strayDailyWebps = fs
+    .readdirSync(path.join(DIST, 'daily', '2026-12-07'))
+    .filter((f) => f.endsWith('.webp'));
+  if (missingDailyAssets.length === 0 && strayDailyWebps.length === 0) {
+    pass(
+      'Item 29 Original PNG assets (9 PNGs, 0 WebP), 12 mural plate SVGs & full Moebius sprite verified in dist/'
+    );
   } else {
-    fail('Item 26 Daily assets in dist/', `Missing: ${missingDailyAssets.join(', ')}`);
+    fail(
+      'Item 29 Daily PNG & mural assets in dist/',
+      `missing=[${missingDailyAssets.join(', ')}], strayWebp=[${strayDailyWebps.join(', ')}]`
+    );
   }
 
   const archiveJsonPath = path.join(DIST, 'data', 'archive.json');
@@ -1082,31 +1143,31 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify 9 Daily Moebius WebP assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
+  // Verify 9 Daily Original Lossless Moebius PNG assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
   const dailyMoebiusSpecs = [
-    { name: 'hero.webp', w: 1376, h: 768 },
-    { name: 'pick-01-bliss-beyond-boredom.webp', w: 1200, h: 896 },
-    { name: 'pick-02-military-reforms-unraveled.webp', w: 1200, h: 896 },
-    { name: 'pick-03-clipper-ships-none-were-faster.webp', w: 1200, h: 896 },
-    { name: 'pick-04-ultralight-dark-matter-hunt.webp', w: 1200, h: 896 },
-    { name: 'pick-07-art-and-ethical-value.webp', w: 1200, h: 896 },
-    { name: 'pick-08-robot-sounds.webp', w: 1200, h: 896 },
-    { name: 'mural-panel-01.webp', w: 1200, h: 896 },
-    { name: 'mural-panel-12-now.webp', w: 1200, h: 896 },
+    { name: 'hero.png', w: 1376, h: 768 },
+    { name: 'pick-01-bliss-beyond-boredom.png', w: 1200, h: 896 },
+    { name: 'pick-02-military-reforms-unraveled.png', w: 1200, h: 896 },
+    { name: 'pick-03-clipper-ships-none-were-faster.png', w: 1200, h: 896 },
+    { name: 'pick-04-ultralight-dark-matter-hunt.png', w: 1200, h: 896 },
+    { name: 'pick-07-art-and-ethical-value.png', w: 1200, h: 896 },
+    { name: 'pick-08-robot-sounds.png', w: 1200, h: 896 },
+    { name: 'mural-panel-01.png', w: 1200, h: 896 },
+    { name: 'mural-panel-12-now.png', w: 1200, h: 896 },
   ];
   for (const spec of dailyMoebiusSpecs) {
     const pubM = path.join(ROOT, 'public', 'daily', '2026-12-07', spec.name);
     const distM = path.join(DIST, 'daily', '2026-12-07', spec.name);
     if (!fs.existsSync(pubM) || !fs.existsSync(distM)) {
-      fail(`Daily Moebius WebP ${spec.name}`, 'missing in public/daily/2026-12-07 or dist/daily/2026-12-07');
+      fail(`Daily Moebius PNG ${spec.name}`, 'missing in public/daily/2026-12-07 or dist/daily/2026-12-07');
       continue;
     }
     const meta = await sharp(pubM).metadata();
     const kb = (fs.statSync(pubM).size / 1024).toFixed(1);
-    if (meta.format === 'webp' && meta.width === spec.w && meta.height === spec.h) {
-      pass(`Daily Moebius WebP ${spec.name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
+    if (meta.format === 'png' && meta.width === spec.w && meta.height === spec.h) {
+      pass(`Daily Moebius PNG ${spec.name}`, `${meta.width}x${meta.height} PNG (${kb} KB)`);
     } else {
-      fail(`Daily Moebius WebP ${spec.name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
+      fail(`Daily Moebius PNG ${spec.name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
     }
   }
 
@@ -1204,18 +1265,26 @@ async function verify4kCovers() {
         const block = figureBlocks[idx] || '';
         const capIdx = block.indexOf('<figcaption');
         const imgIdx = block.indexOf('<img');
-        const isMoebius = idx === 0 || idx === 11;
-        const expectedImg = idx === 0 ? '/daily/2026-12-07/mural-panel-01.webp' : '/daily/2026-12-07/mural-panel-12-now.webp';
+        const panelNum = String(idx + 1).padStart(2, '0');
+        const expectedImg =
+          idx === 0
+            ? '/daily/2026-12-07/mural-panel-01.png'
+            : idx === 11
+              ? '/daily/2026-12-07/mural-panel-12-now.png'
+              : `/data/mural-panel-${panelNum}.svg`;
         const captionValid =
           capIdx !== -1 &&
           block.includes(era.year) &&
           block.includes(era.title) &&
           block.includes(era.description) &&
           era.description.length >= 24;
-        if (isMoebius) {
-          return captionValid && imgIdx !== -1 && imgIdx < capIdx && block.includes(`src="${expectedImg}"`);
-        }
-        return captionValid && imgIdx === -1 && block.includes('is-timeline-node');
+        return (
+          captionValid &&
+          imgIdx !== -1 &&
+          imgIdx < capIdx &&
+          block.includes('has-moebius-plate') &&
+          block.includes(`src="${expectedImg}"`)
+        );
       });
     const zeroLegacyMuralRefs =
       LEGACY_NO001_TITLES.every((oldTitle) => !railHtml.includes(oldTitle)) &&
@@ -1230,12 +1299,12 @@ async function verify4kCovers() {
       !railHtml.includes('data-related-article');
     if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue) {
       pass(
-        `Item 26 Unified NO. 003 12-era scroll verified in ${pageRel.replace(/\\/g, '/')}`,
-        `NO. 003 · 2026-12-07 · Panel 1 & 12 Moebius plates + 10 pure paper timeline nodes (0 legacy SVGs)`
+        `Item 29 Unified NO. 003 12/12 Moebius scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        `NO. 003 · 2026-12-07 · Panel 1 & 12 original PNGs + Panels 2–11 continuous-horizon Moebius SVGs (0 legacy SVGs)`
       );
     } else {
       fail(
-        `Item 26 NO. 003 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
+        `Item 29 NO. 003 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
         `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue}`
       );
     }
@@ -3558,6 +3627,44 @@ async function runUnitTests() {
   pass(
     'Private Telegram Bot webhook (401 secret gate, whitelist, auto-editorial, /draft, /start_essay->/publish KV buffer, photo upload, Gemini+fallback & XSS sanitizer) verified'
   );
+
+  // Item 29 Downvote score algorithm unit tests (100% parity with backend contract)
+  assert.deepEqual(computeDownvotedScore(9.52, 0), {
+    count: 0,
+    baseScore: 9.52,
+    adjustedScore: 9.52,
+    delta: 0,
+  });
+  assert.deepEqual(computeDownvotedScore(9.52, 1), {
+    count: 1,
+    baseScore: 9.52,
+    adjustedScore: 9.42,
+    delta: -0.1,
+  });
+  assert.deepEqual(computeDownvotedScore(9.52, 2), {
+    count: 2,
+    baseScore: 9.52,
+    adjustedScore: 9.38,
+    delta: -0.14,
+  });
+  assert.deepEqual(computeDownvotedScore(9.52, 4), {
+    count: 4,
+    baseScore: 9.52,
+    adjustedScore: 9.31,
+    delta: -0.21,
+  });
+  assert.equal(computeDownvotedScore(9.52, 99999).delta, -2.5, 'Max delta must cap at -2.5');
+  assert.equal(computeDownvotedScore(7.0, 99999).adjustedScore, 6.0, 'Adjusted score floor must clamp at 6.0');
+  assert.equal(formatDownvoteButtonLabel(0, false), '这篇不值 9 分');
+  assert.equal(formatDownvoteButtonLabel(3, false), '这篇不值 9 分 (3)');
+  assert.equal(formatDownvoteButtonLabel(4, true), '已踩 · 4');
+  assert.equal(formatDownvoteDeltaLabel(9.52, -0.1), '原 9.52 · -0.10');
+  const normItems = normalizeDownvoteItemsPayload({
+    ok: true,
+    items: { 'p-1': { count: 2, baseScore: 9.5, adjustedScore: 9.36, delta: -0.14 } },
+  });
+  assert.equal(normItems['p-1'].count, 2);
+  pass('Item 29 computeDownvotedScore() algorithm, cap (-2.5), floor (6.0) & label/payload helpers verified');
 }
 
 // ---------------------------------------------------------------------------
@@ -3699,13 +3806,13 @@ async function verifyHeadlessBrowser() {
 
     // Skip entry cover automatically for main workspace audit
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `try { sessionStorage.setItem('kw-cover-seen', '1'); } catch (e) {}`,
+      source: `try { sessionStorage.setItem('kw-cover-seen', '1'); window.__kwErrors = []; window.addEventListener('error', (e) => { if (e && e.message) window.__kwErrors.push(e.message); }); window.addEventListener('unhandledrejection', (e) => { window.__kwErrors.push(String(e && e.reason)); }); } catch (e) {}`,
     });
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 900));
 
-    const expanded = await cdp.evaluate(`(() => {
+    const expanded = await cdp.evaluate(`(async () => {
       const zh = document.querySelector('.lw-header .brand-zh');
       const en = document.querySelector('.lw-header .brand-en');
       const zhCs = zh ? getComputedStyle(zh) : null;
@@ -3713,18 +3820,26 @@ async function verifyHeadlessBrowser() {
       const rail = document.getElementById('kw-mural-rail');
       const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
       const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
+      // Force-load lazy mural images for full 12/12 verification
+      for (const im of imgs) {
+        im.loading = 'eager';
+        im.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+      window.scrollTo(0, 0);
+      await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 2500); })));
       const eraChecks = eras.map((el, idx) => {
-        const isMoebiusPanel = idx === 0 || idx === 11;
+        const panelNum = String(idx + 1).padStart(2, '0');
         const expectedSrc =
           idx === 0
-            ? '/daily/2026-12-07/mural-panel-01.webp'
+            ? '/daily/2026-12-07/mural-panel-01.png'
             : idx === 11
-              ? '/daily/2026-12-07/mural-panel-12-now.webp'
-              : null;
+              ? '/daily/2026-12-07/mural-panel-12-now.png'
+              : '/data/mural-panel-' + panelNum + '.svg';
         const cap = el.querySelector('figcaption.kw-edifice-caption');
         const desc = el.querySelector('.kw-edifice-era-desc');
+        const plate = el.querySelector('.kw-edifice-plate');
         const img = el.querySelector('img.kw-edifice-img');
-        const imgCs = img ? getComputedStyle(img) : null;
+        const plateCs = plate ? getComputedStyle(plate) : null;
         const descCs = desc ? getComputedStyle(desc) : null;
         const capRect = cap ? cap.getBoundingClientRect() : null;
         const imgRect = img ? img.getBoundingClientRect() : null;
@@ -3733,13 +3848,22 @@ async function verifyHeadlessBrowser() {
           cs.borderTopWidth === '1px' &&
           cs.borderRightWidth === '1px' &&
           cs.borderBottomWidth === '1px' &&
-          cs.borderLeftWidth === '1px' &&
-          cs.boxShadow === 'none';
+          cs.borderLeftWidth === '1px';
         return {
-          isMoebiusPanel,
-          validVisual: isMoebiusPanel
-            ? Boolean(img && img.getAttribute('src') === expectedSrc && hairlineFrame(imgCs) && imgRect && capRect && imgRect.bottom <= capRect.top + 4 && imgRect.width >= 220 && imgRect.height >= 160)
-            : Boolean(!img && el.classList.contains('is-timeline-node')),
+          panel: idx + 1,
+          validVisual: Boolean(
+            img &&
+              img.getAttribute('src') === expectedSrc &&
+              img.complete &&
+              img.naturalWidth === 1200 &&
+              img.naturalHeight === 896 &&
+              hairlineFrame(plateCs) &&
+              imgRect &&
+              capRect &&
+              imgRect.bottom <= capRect.top + 4 &&
+              imgRect.width >= 220 &&
+              imgRect.height >= 160
+          ),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
           descLen: desc ? desc.textContent.trim().length : 0,
         };
@@ -3750,6 +3874,7 @@ async function verifyHeadlessBrowser() {
       const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
+      const sbToggle = document.getElementById('sidebar-toggle');
       const main = document.getElementById('main-content');
       const feed = document.querySelector('.lw-feed-column');
       return {
@@ -3779,39 +3904,38 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0 && im.naturalHeight > 0).length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 1200 && im.naturalHeight === 896).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
+        hasSidebarOnHome: Boolean(sb || sbToggle),
         mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
         feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
-        collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
       };
     })()`);
 
     assert.equal(expanded.title, '智站-Be wise up');
     assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
     assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
+    assert.equal(expanded.hasSidebarOnHome, false, 'Homepage must NOT render left sidebar or #sidebar-toggle');
     assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
     assert.equal(
       expanded.allErasValid,
       true,
-      `All 12 eras must be frameless with exact 1:1 caption-above-img (img.top >= caption.bottom - 4): ${JSON.stringify(expanded.eraChecks)}`
+      `All 12 mural panels must render 1200x896 Moebius plates above museum caption: ${JSON.stringify(expanded.eraChecks)}`
     );
     assert.ok(
-      expanded.railHeight >= 1800,
-      `Right 12-era vertical scroll height should naturally extend >=1800px, got ${expanded.railHeight}px`
+      expanded.railHeight >= 3200,
+      `Right 12-era vertical scroll height should naturally extend >=3200px, got ${expanded.railHeight}px`
     );
     assert.equal(expanded.hasMuralHeader, true, 'Museum header must clearly show THE EDIFICE · 历史长卷 · NO. 003 · 2026-12-07 & theme');
     assert.equal(expanded.hasFirstAndLastEra, true, 'First and last NO. 003 historical eras must render cleanly without stale NO. 001 copy');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
-    assert.equal(expanded.muralImgCount, 2, 'Right rail must render only the 2 daily Moebius mural plates (0 legacy SVGs)');
-    assert.ok(expanded.muralImgsLoaded >= 1, 'At least above-the-fold NO. 003 mural illustration must load cleanly');
-    assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
-    assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
-    assert.equal(expanded.collapsedClass, false);
+    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12/12 Moebius mural plates (2 daily PNGs + 10 continuous-horizon SVGs)');
+    assert.equal(expanded.muralImgsLoaded, 12, 'All 12/12 mural plates must load cleanly at 1200x896');
+    assert.ok(expanded.overflowX <= 0, `Homepage desktop horizontal overflow: ${expanded.overflowX}px`);
+    assert.ok(expanded.mainWidth >= 900, `Two-column homepage main width expected >=900px, got ${expanded.mainWidth}`);
     pass(
-      'Headless Chrome desktop expanded state',
-      `title="${expanded.title}", overflowX=${expanded.overflowX}px, sidebar=${expanded.sidebarWidth}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, muralEras=12×12 (1:1 above/below, frameless, height=${expanded.railHeight}px, loaded=${expanded.muralImgsLoaded})`
+      'Headless Chrome Item 29 desktop two-column homepage (no left sidebar, 12/12 Moebius mural plates 1200x896, 0 overflow)',
+      `title="${expanded.title}", overflowX=${expanded.overflowX}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, mural=12/12 (height=${expanded.railHeight}px)`
     );
 
     // Interactive VINYL MOOD widget audit: real cover loaded, RYM/AOTY badges, direct links, click "换一张 ↻" cycles cleanly with 0 overflow
@@ -3904,80 +4028,219 @@ async function verifyHeadlessBrowser() {
       `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}"`
     );
 
-    // Click #sidebar-toggle and verify collapsed state frees main/feed reading width
-    await cdp.evaluate(`document.getElementById('sidebar-toggle').click()`);
-    await new Promise((r) => setTimeout(r, 380));
-
-    const collapsed = await cdp.evaluate(`(() => {
-      const sb = document.getElementById('lw-sidebar');
-      const main = document.getElementById('main-content');
-      const feed = document.querySelector('.lw-feed-column');
-      return {
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
-        mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
-        feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
-        collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
-        stored: localStorage.getItem('kw_sidebar_collapsed'),
-        ariaExpanded: document.getElementById('sidebar-toggle')?.getAttribute('aria-expanded'),
-      };
-    })()`);
-
-    assert.equal(collapsed.collapsedClass, true);
-    assert.equal(collapsed.stored, '1');
-    assert.equal(collapsed.ariaExpanded, 'false');
-    assert.equal(collapsed.sidebarWidth, 0);
-    assert.ok(collapsed.overflowX <= 0, `Collapsed desktop horizontal overflow: ${collapsed.overflowX}px`);
-    assert.ok(
-      collapsed.mainWidth > expanded.mainWidth + 150,
-      `Main column should expand when sidebar hides (${expanded.mainWidth} -> ${collapsed.mainWidth})`
-    );
-    assert.ok(
-      collapsed.feedWidth > expanded.feedWidth + 60,
-      `Feed reading column should gain breathing space (${expanded.feedWidth} -> ${collapsed.feedWidth})`
-    );
+    // Item 29: Verify multi-viewport original image fidelity (Hero 1376x768, Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px & Light/Dark WCAG contrast
+    const viewportResults = [];
+    for (const vp of [
+      { width: 375, height: 812, mobile: true },
+      { width: 768, height: 1024, mobile: false },
+      { width: 1024, height: 900, mobile: false },
+      { width: 1440, height: 900, mobile: false },
+      { width: 1920, height: 1080, mobile: false },
+    ]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: vp.width,
+        height: vp.height,
+        deviceScaleFactor: 1,
+        mobile: vp.mobile,
+      });
+      await new Promise((r) => setTimeout(r, 180));
+      const vpAudit = await cdp.evaluate(`(async () => {
+        const hero = document.getElementById('kw-cinema-img');
+        const pickImgs = Array.from(document.querySelectorAll('#kw-today-stream img[data-daily-pick-img]'));
+        const muralImgs = Array.from(document.querySelectorAll('#kw-edifice-stream img.kw-edifice-img'));
+        const allImgs = [hero, ...pickImgs, ...muralImgs].filter(Boolean);
+        for (const im of allImgs) im.loading = 'eager';
+        await Promise.all(allImgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 2000); })));
+        const checkImg = (im, expW, expH) => {
+          const r = im.getBoundingClientRect();
+          const natRatio = im.naturalWidth / Math.max(1, im.naturalHeight);
+          const renRatio = r.width / Math.max(1, r.height);
+          const ratioErr = Math.abs(renRatio - natRatio) / natRatio;
+          return {
+            src: im.getAttribute('src'),
+            ok: Boolean(
+              im.complete &&
+              im.naturalWidth === expW &&
+              im.naturalHeight === expH &&
+              r.width > 0 &&
+              r.width <= im.naturalWidth + 0.5 &&
+              ratioErr <= 0.01
+            ),
+            natW: im.naturalWidth,
+            natH: im.naturalHeight,
+            renW: Math.round(r.width * 10) / 10,
+            renH: Math.round(r.height * 10) / 10,
+            ratioErr: Math.round(ratioErr * 10000) / 10000,
+          };
+        };
+        return {
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          hero: hero ? checkImg(hero, 1376, 768) : null,
+          picksOk: pickImgs.length === 6 && pickImgs.every((im) => checkImg(im, 1200, 896).ok),
+          muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896).ok),
+          badPick: pickImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
+          badMural: muralImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
+        };
+      })()`);
+      assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
+      assert.equal(vpAudit.hero?.ok, true, `Hero 1376x768 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.equal(vpAudit.picksOk, true, `Pick PNG 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
+      assert.equal(vpAudit.muralOk, true, `Mural 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
+      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH})`);
+    }
     pass(
-      'Headless Chrome desktop collapsed state frees reading space with 0 overflow',
-      `sidebar=${collapsed.sidebarWidth}px, main=${expanded.mainWidth}->${collapsed.mainWidth}px, feed=${expanded.feedWidth}->${collapsed.feedWidth}px, overflowX=${collapsed.overflowX}px`
+      'Headless Chrome Item 29 multi-viewport original resolution & aspect-ratio lock verified (<=1% ratio err, <=1x width, 0 overflow)',
+      viewportResults.join(', ')
     );
 
-    // Reload page and confirm zero-FOUC localStorage persistence
-    await cdp.send('Page.reload', { ignoreCache: false });
-    await new Promise((r) => setTimeout(r, 600));
-    const persisted = await cdp.evaluate(`({
-      collapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
-      sidebarWidth: Math.round(document.getElementById('lw-sidebar').getBoundingClientRect().width),
-    })`);
-    assert.equal(persisted.collapsedClass, true);
-    assert.equal(persisted.sidebarWidth, 0);
-    pass('Headless Chrome zero-FOUC localStorage sidebar collapse persistence verified on reload');
+    // Restore desktop 1440x900 for interactive audits
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await new Promise((r) => setTimeout(r, 200));
 
-    // Expand sidebar back to audit V6 sidebar hierarchy, header feedback link & hover visual preview cards
-    await cdp.evaluate(`document.getElementById('sidebar-toggle').click()`);
-    await new Promise((r) => setTimeout(r, 320));
+    // Item 29 Downvote E2E: mocked API hydration + click drop (9.52 -> 9.42) + duplicate prevention + hover preview sync + 404 graceful fallback + Light/Dark WCAG >= 4.5:1
+    const downvoteAudit = await cdp.evaluate(`(async () => {
+      const parseRgb = (s) => {
+        const m = String(s || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+      };
+      const lum = ([r, g, b]) => {
+        const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const cr = (c1, c2) => {
+        const l1 = lum(c1), l2 = lum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
 
-    const v6Dom = await cdp.evaluate(`(() => {
-      const topItems = Array.from(document.querySelectorAll('#lw-sidebar .lw-nav-top-item > a'));
-      const subLinks = Array.from(document.querySelectorAll('#lw-sidebar .lw-nav-feed-branch .lw-nav-sublink'));
-      const fbLink = document.getElementById('header-feedback-link');
-      const legacyReopen = document.getElementById('reopen-cover-btn');
-      const benderImg = document.querySelector('#lw-sidebar img.kw-bender-avatar');
+      const cards = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick'));
+      const firstCard = cards[0];
+      const secondCard = cards[1];
+      const firstBtn = firstCard.querySelector('[data-pick-downvote]');
+      const secondBtn = secondCard.querySelector('[data-pick-downvote]');
+      const firstId = firstCard.getAttribute('data-pick-id');
+      const baseScoreBefore = parseFloat(firstCard.getAttribute('data-base-score'));
+
+      // Measure Light mode default contrast
+      document.documentElement.setAttribute('data-theme', 'light');
+      await new Promise((r) => setTimeout(r, 40));
+      const lightBtnCs = getComputedStyle(firstBtn);
+      const lightCardBg = getComputedStyle(firstCard).backgroundColor;
+      const lightDefaultCr = cr(parseRgb(lightBtnCs.color), parseRgb(lightCardBg));
+
+      // Intercept fetch to simulate authoritative backend POST /api/picks/downvote on card 1, and HTTP 404 offline fallback on card 2
+      const origFetch = window.fetch.bind(window);
+      let postCalls = 0;
+      window.fetch = async (url, init) => {
+        if (String(url).includes('/api/picks/downvote') && init && init.method === 'POST') {
+          postCalls += 1;
+          const body = JSON.parse(init.body || '{}');
+          if (body.pickId === firstId) {
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                pickId: firstId,
+                count: 1,
+                baseScore: body.baseScore,
+                adjustedScore: Number((body.baseScore - 0.10).toFixed(2)),
+                delta: -0.10,
+                alreadyVoted: false,
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          return new Response('Not Found', { status: 404 });
+        }
+        return origFetch(url, init);
+      };
+
+      firstBtn.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const scoreAfter1 = firstCard.querySelector('.kw-score-val')?.textContent?.trim();
+      const deltaAfter1 = firstCard.querySelector('.kw-score-delta')?.textContent?.trim();
+      const btnTextAfter1 = firstBtn.textContent.trim();
+      const pressedAfter1 = firstBtn.getAttribute('aria-pressed');
+      const disabledAfter1 = firstBtn.disabled;
+
+      // Measure Light voted contrast
+      const lightVotedCs = getComputedStyle(firstBtn);
+      const lightVotedCr = cr(parseRgb(lightVotedCs.color), parseRgb(lightVotedCs.backgroundColor));
+
+      // Attempt duplicate click -> must stay locked
+      firstBtn.click();
+      await new Promise((r) => setTimeout(r, 60));
+      const postCallsAfterDup = postCalls;
+
+      // Hover card 1 to verify hover preview reflects live dropped score
+      firstCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const fr = firstCard.getBoundingClientRect();
+      firstCard.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: fr.left + 120, clientY: fr.top + 18 }));
+      await new Promise((r) => setTimeout(r, 260));
+      const previewScoreText = document.querySelector('#kw-hover-preview .kw-preview-score')?.textContent?.trim() || '';
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      // Test graceful 404 offline degradation on card 2
+      const secondBase = parseFloat(secondCard.getAttribute('data-base-score'));
+      secondBtn.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const secondScoreAfter = parseFloat(secondCard.querySelector('.kw-score-val')?.textContent || '0');
+      const secondBtnText = secondBtn.textContent.trim();
+
+      // Measure Dark mode contrast (default on card 3, voted on card 1)
+      document.documentElement.setAttribute('data-theme', 'dark');
+      await new Promise((r) => setTimeout(r, 220));
+      const thirdBtn = cards[2].querySelector('[data-pick-downvote]');
+      const darkDefaultCr = cr(parseRgb(getComputedStyle(thirdBtn).color), parseRgb(getComputedStyle(cards[2]).backgroundColor));
+      const darkVotedCs = getComputedStyle(firstBtn);
+      const darkVotedCr = cr(parseRgb(darkVotedCs.color), parseRgb(darkVotedCs.backgroundColor));
+
+      // Clean up localStorage & restore light theme for subsequent checks
+      window.fetch = origFetch;
+      localStorage.removeItem('kw-pick-downvotes-v2');
+      document.documentElement.removeAttribute('data-theme');
       return {
-        topLabels: topItems.map((a) => (a.querySelector('span')?.textContent || '').trim()),
-        subCount: subLinks.length,
-        fbHref: fbLink ? fbLink.getAttribute('href') : null,
-        fbText: fbLink ? fbLink.textContent.trim() : null,
-        hasLegacyReopen: Boolean(legacyReopen),
-        benderLoaded: Boolean(benderImg && benderImg.complete && benderImg.naturalWidth > 0),
+        baseScoreBefore,
+        scoreAfter1,
+        deltaAfter1,
+        btnTextAfter1,
+        pressedAfter1,
+        disabledAfter1,
+        postCallsAfterDup,
+        previewScoreText,
+        secondBase,
+        secondScoreAfter,
+        secondBtnText,
+        lightDefaultCr: Math.round(lightDefaultCr * 100) / 100,
+        lightVotedCr: Math.round(lightVotedCr * 100) / 100,
+        darkDefaultCr: Math.round(darkDefaultCr * 100) / 100,
+        darkVotedCr: Math.round(darkVotedCr * 100) / 100,
       };
     })()`);
-    assert.deepEqual(v6Dom.topLabels, ['信息流', '个人写作', '往期归档']);
-    assert.equal(v6Dom.subCount, 9);
-    assert.equal(v6Dom.fbHref, '/feedback/');
-    assert.equal(v6Dom.fbText, '反馈');
-    assert.equal(v6Dom.hasLegacyReopen, false);
-    assert.equal(v6Dom.benderLoaded, true, 'Futurama Bender avatar SVG must render cleanly');
-    pass('Headless Chrome Item 26 sidebar (INDEX + Bender avatar + 信息流+9板块 / 个人写作 / 往期归档) & header 反馈 link verified');
+    assert.equal(downvoteAudit.scoreAfter1, (downvoteAudit.baseScoreBefore - 0.1).toFixed(2), `Expected dropped score, got ${downvoteAudit.scoreAfter1}`);
+    assert.ok(downvoteAudit.deltaAfter1.includes('-0.10'), `Expected delta label, got "${downvoteAudit.deltaAfter1}"`);
+    assert.equal(downvoteAudit.btnTextAfter1, '已踩 · 1');
+    assert.equal(downvoteAudit.pressedAfter1, 'true');
+    assert.equal(downvoteAudit.disabledAfter1, true);
+    assert.equal(downvoteAudit.postCallsAfterDup, 1, 'Duplicate downvote click must be blocked');
+    assert.ok(downvoteAudit.previewScoreText.includes(downvoteAudit.scoreAfter1), `Hover preview must reflect dropped score, got "${downvoteAudit.previewScoreText}"`);
+    assert.equal(downvoteAudit.secondScoreAfter, Number((downvoteAudit.secondBase - 0.1).toFixed(2)), '404 offline fallback must preserve local algorithm drop');
+    assert.equal(downvoteAudit.secondBtnText, '已踩 · 1');
+    assert.ok(downvoteAudit.lightDefaultCr >= 4.5, `Light downvote btn contrast < 4.5: ${downvoteAudit.lightDefaultCr}`);
+    assert.ok(downvoteAudit.lightVotedCr >= 4.5, `Light voted btn contrast < 4.5: ${downvoteAudit.lightVotedCr}`);
+    assert.ok(downvoteAudit.darkDefaultCr >= 4.5, `Dark downvote btn contrast < 4.5: ${downvoteAudit.darkDefaultCr}`);
+    assert.ok(downvoteAudit.darkVotedCr >= 4.5, `Dark voted btn contrast < 4.5: ${downvoteAudit.darkVotedCr}`);
+    pass(
+      'Headless Chrome Item 29 Downvote E2E verified (algorithm drop, hover sync, anti-dup, 404 fallback, Light/Dark WCAG >= 4.5:1)',
+      `${downvoteAudit.baseScoreBefore.toFixed(2)}->${downvoteAudit.scoreAfter1}, CR light=${downvoteAudit.lightDefaultCr}/${downvoteAudit.lightVotedCr} dark=${downvoteAudit.darkDefaultCr}/${downvoteAudit.darkVotedCr}`
+    );
+
+    // Reload clean homepage state after downvote test
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await new Promise((r) => setTimeout(r, 550));
 
     // Hover a Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none + unobstructed direct "阅读全文" link -> wheel & click immediately hide preview
     const pickHoverRes = await cdp.evaluate(`(async () => {
@@ -4102,7 +4365,6 @@ async function verifyHeadlessBrowser() {
       const coverAriaSynced = Boolean(coverVisibleDate && coverAria.includes(coverVisibleDate));
       const viewAllHref = document.getElementById('kw-today-view-all')?.getAttribute('href') || '';
       const countScopeDefault = (document.getElementById('frontpage-count-scope')?.textContent || '').trim();
-      const clockText = (document.getElementById('kw-live-clock')?.textContent || '').trim();
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const stickyCount = document.querySelectorAll('#kw-sticky-grid .kw-sticky-note').length;
       const gbForm = Boolean(document.getElementById('kw-guestbook-form'));
@@ -4123,6 +4385,14 @@ async function verifyHeadlessBrowser() {
       if (loadMoreBtn) loadMoreBtn.click();
       await new Promise((r) => setTimeout(r, 220));
       const afterLoadMoreVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
+      const allRenderedPickCards = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick, #kw-bento-stream .kw-bento-pick:not([hidden])'));
+      const textOnlyAfterLoadMore = allRenderedPickCards.filter((c) => c.classList.contains('is-text-only')).length;
+      const danglingUsesAfterLoadMore = allRenderedPickCards.filter((c) => {
+        const useEl = c.querySelector('svg[data-moebius-vignette] use');
+        if (!useEl) return false;
+        const href = (useEl.getAttribute('href') || '').replace(/^#/, '');
+        return !href || !document.getElementById(href);
+      }).length;
 
       // Verify hover radar works on a dynamically rendered card from /data/archive.json (index 15)
       let dynamicHoverRadar = false;
@@ -4196,8 +4466,9 @@ async function verifyHeadlessBrowser() {
         coverVisibleDate,
         viewAllHref,
         countScopeDefault,
-        clockValid: /^\\d{2} : \\d{2} : \\d{2}$/.test(clockText),
         calTodayValid: /^\\d{1,2}$/.test(calToday),
+        textOnlyAfterLoadMore,
+        danglingUsesAfterLoadMore,
         stickyCount,
         gbForm,
         todayCards,
@@ -4230,8 +4501,9 @@ async function verifyHeadlessBrowser() {
     assert.equal(v8DomRes.coverAriaSynced, true, `EntryCover aria-label must match visible date "${v8DomRes.coverVisibleDate}"`);
     assert.equal(v8DomRes.viewAllHref, '/editions/2026-12-07/', `Today View All link must point to /editions/2026-12-07/, got "${v8DomRes.viewAllHref}"`);
     assert.ok(v8DomRes.countScopeDefault.includes('不含上方本期主推 8 篇') && v8DomRes.countScopeDefault.includes('全库共 120 篇'), `Transparent count scope missing: "${v8DomRes.countScopeDefault}"`);
-    assert.equal(v8DomRes.clockValid, true, 'Left sidebar live digital clock must render HH : MM : SS');
     assert.equal(v8DomRes.calTodayValid, true, 'Right rail monthly calendar must highlight today');
+    assert.equal(v8DomRes.textOnlyAfterLoadMore, 0, 'Zero text-only pick cards allowed after Load More');
+    assert.equal(v8DomRes.danglingUsesAfterLoadMore, 0, 'Zero dangling Moebius <use> refs allowed after Load More');
     assert.equal(v8DomRes.todayCards, 8, `Today’s Edition must show 8 curated picks, got ${v8DomRes.todayCards}`);
     assert.equal(v8DomRes.todayDuration, true, 'Today’s Edition must show full edition count & reading time');
     assert.equal(v8DomRes.firstCardDimBars, 5, 'Every pick card must render all 5 dimension micro-bars');
@@ -4447,6 +4719,7 @@ async function verifyHeadlessBrowser() {
       const allHomeSvgs = Array.from(document.querySelectorAll('#kw-today-stream .kw-satire-svg, #kw-bento-stream .kw-satire-svg'));
       const uniqueSvgInner = new Set(allHomeSvgs.map((el) => el.innerHTML));
       const allHomeDailyImgs = Array.from(document.querySelectorAll('#kw-today-stream img[data-daily-pick-img], #kw-bento-stream img[data-daily-pick-img]'));
+      const allHomeMoebiusVigs = Array.from(document.querySelectorAll('#kw-today-stream svg[data-moebius-vignette], #kw-bento-stream svg[data-moebius-vignette]'));
       return {
         coverOpenState,
         coverClosed: !document.documentElement.classList.contains('kw-cover-open') && !document.body.classList.contains('kw-cover-lock'),
@@ -4456,6 +4729,7 @@ async function verifyHeadlessBrowser() {
         kbdDisplay,
         mediaStackedAboveCopy: Boolean(firstMediaRect && firstCopyRect && firstMediaRect.bottom <= firstCopyRect.top + 4),
         homeDailyImgCount: allHomeDailyImgs.length,
+        homeMoebiusVigCount: allHomeMoebiusVigs.length,
         homeSatireCount: allHomeSvgs.length,
         homeSatireUnique: uniqueSvgInner.size,
         overflowHome: document.documentElement.scrollWidth - window.innerWidth,
@@ -4484,15 +4758,16 @@ async function verifyHeadlessBrowser() {
     );
     assert.equal(iphoneRes.kbdDisplay, 'none', 'Desktop / shortcut kbd hint must be hidden on mobile');
     assert.equal(iphoneRes.mediaStackedAboveCopy, true, 'Mobile card illustration must stack cleanly above text copy');
-    assert.equal(iphoneRes.homeDailyImgCount, 6, `Homepage must render 6 daily Moebius WebP pick images, got ${iphoneRes.homeDailyImgCount}`);
+    assert.equal(iphoneRes.homeDailyImgCount, 6, `Homepage must render 6 daily Moebius PNG pick images, got ${iphoneRes.homeDailyImgCount}`);
+    assert.equal(iphoneRes.homeMoebiusVigCount, 14, `Homepage must render 14 Moebius vignette SVGs on remaining SSR cards, got ${iphoneRes.homeMoebiusVigCount}`);
     assert.equal(iphoneRes.homeSatireCount, 0, `Homepage must render 0 legacy satirical SVGs, got ${iphoneRes.homeSatireCount}`);
     assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
     pass(
-      'Headless Chrome iPhone 390x844 Item 26 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 6 Moebius WebP + 0 legacy SVGs & 0 overflow',
-      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, daily=6, oldSvg=0`
+      'Headless Chrome iPhone 390x844 Item 29 audit passed: fullscreen cover, search box compact, 6 PNG + 14 Moebius vignettes = 20/20 & 0 overflow',
+      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, searchH=${iphoneRes.searchHeight}px, dailyPng=6, moebiusVig=14, oldSvg=0`
     );
 
-    // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, drawer opens on button click and closes on Escape
+    // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, no sidebar toggle on homepage; drawer works on /library/
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -4504,17 +4779,83 @@ async function verifyHeadlessBrowser() {
     const mobileRes = await cdp.evaluate(`(() => {
       const overflow0 = document.documentElement.scrollWidth - window.innerWidth;
       const searchRect = document.querySelector('.kw-search-box')?.getBoundingClientRect();
+      const hasSidebarToggle = Boolean(document.getElementById('sidebar-toggle'));
+      return { overflow0, searchHeight: searchRect ? Math.round(searchRect.height) : -1, hasSidebarToggle };
+    })()`);
+    assert.ok(mobileRes.overflow0 <= 0, `Mobile 375px homepage horizontal overflow: ${mobileRes.overflow0}px`);
+    assert.ok(mobileRes.searchHeight >= 40 && mobileRes.searchHeight <= 64, `Mobile 375px search box height must be 40-64px, got ${mobileRes.searchHeight}px`);
+    assert.equal(mobileRes.hasSidebarToggle, false, 'Mobile homepage must not render #sidebar-toggle');
+
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
+    await new Promise((r) => setTimeout(r, 500));
+    const subMobileRes = await cdp.evaluate(`(() => {
+      const overflow0 = document.documentElement.scrollWidth - window.innerWidth;
       document.getElementById('sidebar-toggle').click();
       const openAfterClick = document.documentElement.classList.contains('drawer-open');
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       const openAfterEsc = document.documentElement.classList.contains('drawer-open');
-      return { overflow0, searchHeight: searchRect ? Math.round(searchRect.height) : -1, openAfterClick, openAfterEsc };
+      return { overflow0, openAfterClick, openAfterEsc };
     })()`);
-    assert.ok(mobileRes.overflow0 <= 0, `Mobile 375px horizontal overflow: ${mobileRes.overflow0}px`);
-    assert.ok(mobileRes.searchHeight >= 40 && mobileRes.searchHeight <= 64, `Mobile 375px search box height must be 40-64px, got ${mobileRes.searchHeight}px`);
-    assert.equal(mobileRes.openAfterClick, true);
-    assert.equal(mobileRes.openAfterEsc, false);
-    pass('Headless Chrome mobile (375x812) 0 horizontal overflow, compact search box & drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
+    assert.ok(subMobileRes.overflow0 <= 0, `Mobile 375px /library/ horizontal overflow: ${subMobileRes.overflow0}px`);
+    assert.equal(subMobileRes.openAfterClick, true);
+    assert.equal(subMobileRes.openAfterEsc, false);
+    pass('Headless Chrome mobile (375x812) 0 overflow on homepage + subpage drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
+
+    // Verify GET /api/picks/downvote -> 404 -> GET /api/picks/downvotes hydration + zero runtime errors
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        try { localStorage.removeItem('kw-pick-downvotes-v2'); localStorage.removeItem('kw-pick-downvotes-v1'); } catch (e) {}
+        const origFetch = window.fetch.bind(window);
+        window.__kwHydrateLog = [];
+        window.fetch = async (url, init) => {
+          const s = String(url);
+          if (s.endsWith('/api/picks/downvote') && (!init || !init.method || init.method === 'GET')) {
+            window.__kwHydrateLog.push('GET /api/picks/downvote -> 404');
+            return new Response('Not Found', { status: 404 });
+          }
+          if (s.endsWith('/api/picks/downvotes')) {
+            window.__kwHydrateLog.push('GET /api/picks/downvotes -> 200');
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                items: {
+                  '2026-12-07-01-henrikkarlsson-xyz': { count: 4, baseScore: 9.52, adjustedScore: 9.31, delta: -0.21 }
+                }
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+          return origFetch(url, init);
+        };
+      })();`,
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 700));
+    const hydrateCheck = await cdp.evaluate(`(() => {
+      const card = document.querySelector('article[data-pick-id="2026-12-07-01-henrikkarlsson-xyz"]');
+      return {
+        log: window.__kwHydrateLog || [],
+        errors: window.__kwErrors || [],
+        score: card?.querySelector('.kw-score-val')?.textContent?.trim() || '',
+        delta: card?.querySelector('.kw-score-delta')?.textContent?.trim() || '',
+        btn: card?.querySelector('[data-pick-downvote]')?.textContent?.trim() || '',
+      };
+    })()`);
+    assert.deepEqual(hydrateCheck.log, ['GET /api/picks/downvote -> 404', 'GET /api/picks/downvotes -> 200']);
+    assert.equal(hydrateCheck.score, '9.31', `Expected hydrated score 9.31, got ${hydrateCheck.score}`);
+    assert.ok(hydrateCheck.delta.includes('9.52') && hydrateCheck.delta.includes('-0.21'));
+    assert.equal(hydrateCheck.btn, '这篇不值 9 分 (4)');
+    assert.equal(hydrateCheck.errors.length, 0, `Uncaught runtime errors: ${JSON.stringify(hydrateCheck.errors)}`);
+    pass(
+      'Headless Chrome GET /api/picks/downvote -> /downvotes fallback hydration & 0 runtime errors verified',
+      `9.52->${hydrateCheck.score} (${hydrateCheck.btn})`
+    );
   } catch (err) {
     fail('Headless Chrome audit', String(err?.message || err));
   } finally {

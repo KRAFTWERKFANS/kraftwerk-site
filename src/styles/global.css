@@ -5386,21 +5386,28 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-cinema-hero {
   position: relative;
-  margin: 0;
+  width: 100%;
+  max-width: min(100%, 1378px);
+  margin: 0 auto;
   border-radius: 0;
   overflow: hidden;
   border: 1px solid var(--frame-ink);
   box-shadow: none;
   background: var(--frame-paper);
-  aspect-ratio: 3.7 / 1;
 }
 
 .kw-cinema-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 62%;
+  max-width: 1376px;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
   display: block;
+  margin: 0 auto;
+}
+
+.kw-cinema-img.is-moebius-hero {
+  aspect-ratio: 1376 / 768;
 }
 
 :root[data-theme='dark'] .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
@@ -6313,11 +6320,12 @@ html.kw-cover-leaving .kw-cover {
   }
 
   .kw-cinema-hero {
-    aspect-ratio: 16 / 9;
+    max-width: min(100%, 1378px);
   }
 
   .kw-cinema-img {
-    object-position: center 52%;
+    object-fit: contain;
+    object-position: center;
   }
 
   .kw-cinema-caption {
@@ -6369,15 +6377,18 @@ html.kw-cover-leaving .kw-cover {
     padding: 0.95rem;
   }
 
-  /* Mobile: framed illustration stacks cleanly above editorial copy */
+  /* Mobile: framed illustration stacks cleanly above editorial copy with exact 1200:896 ratio */
   .kw-bento-pick .kw-card-media,
   .kw-bento-writing .kw-card-media,
   .kw-bento-pick.is-media-right .kw-card-media,
   .kw-bento-writing.is-media-right .kw-card-media,
   .lw-pick-item.is-illustrated .lw-pick-media {
     order: 1;
-    aspect-ratio: 4 / 3;
-    max-height: 240px;
+    width: 100%;
+    max-width: min(100%, 360px);
+    margin-inline: auto;
+    aspect-ratio: auto;
+    max-height: none;
   }
 
   .kw-bento-pick .kw-card-copy,
@@ -6757,5 +6768,369 @@ html.kw-cover-leaving .kw-cover {
     padding: 0.18rem 0.38rem;
     font-size: 0.62rem;
     letter-spacing: 0.05em;
+  }
+}
+
+/* ==========================================================================
+   14. Item 29 Frontend Upgrade:
+       - Two-Column Editorial Homepage (No Left Sidebar)
+       - Original Resolution & Exact Aspect-Ratio Preservation Across All Viewports
+       - Real-Time Downvote Button & Score Drop Feedback (WCAG >= 4.5:1)
+       - 120/120 Moebius Vignettes & 12/12 Continuous-Horizon Mural Plates
+   ========================================================================== */
+
+/* 14.1 Two-Column Editorial Grid on Homepage */
+.lw-workspace.is-editorial-two-col {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 2.8vw, 2.2rem);
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.lw-workspace.is-editorial-two-col .lw-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1.25rem clamp(1.25rem, 2.8vw, 2.4rem) 3.5rem 0;
+}
+
+.lw-workspace.is-editorial-two-col .lw-feed-column {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) and (max-width: 1179px) {
+  .lw-workspace.is-editorial-two-col {
+    --history-rail-width: 280px;
+  }
+
+  .lw-workspace.is-editorial-two-col .kw-mural-rail {
+    display: flex;
+    width: var(--history-rail-width);
+    flex: 0 0 var(--history-rail-width);
+    padding: 1.25rem 0 3rem 1.15rem;
+  }
+}
+
+@media (min-width: 1180px) and (max-width: 1319px) {
+  .lw-workspace.is-editorial-two-col {
+    --history-rail-width: 306px;
+  }
+}
+
+@media (min-width: 1320px) {
+  .lw-workspace.is-editorial-two-col {
+    --history-rail-width: 326px;
+  }
+}
+
+@media (max-width: 959px) {
+  .lw-workspace.is-editorial-two-col {
+    flex-direction: column;
+    padding-inline: 0;
+  }
+
+  .lw-workspace.is-editorial-two-col .lw-main {
+    padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 2.25rem;
+  }
+
+  .lw-workspace.is-editorial-two-col .kw-mural-rail {
+    display: flex;
+    width: 100%;
+    flex: 0 0 auto;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    padding: 1.5rem clamp(0.75rem, 3vw, 1.5rem) 2.5rem;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959px) {
+  .lw-workspace.is-editorial-two-col .kw-rail-widgets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .lw-workspace.is-editorial-two-col .kw-edifice-stream {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+/* 14.2 Original Aspect-Ratio Preservation (Hero 1376x768, Cards 1200x896, Mural 1200x896) */
+.lw-workspace.is-editorial-two-col .kw-bento-pick,
+.lw-workspace.is-editorial-two-col .kw-bento-writing {
+  grid-template-columns: minmax(0, 1fr) 236px;
+}
+
+.kw-card-media,
+.lw-pick-item.is-illustrated .lw-pick-media {
+  width: 100%;
+  max-width: min(100%, 1212px);
+  aspect-ratio: auto;
+  height: auto;
+}
+
+.kw-moebius-vignette-svg,
+.kw-preview-moebius-svg {
+  stroke: #1F1B17;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kw-card-moebius-img,
+.kw-moebius-vignette-svg {
+  width: 100%;
+  max-width: 1200px;
+  height: auto;
+  aspect-ratio: 1200 / 896;
+  object-fit: contain;
+  display: block;
+  background: #F6F1E6;
+}
+
+.kw-preview-moebius-svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 896;
+  display: block;
+  background: #F6F1E6;
+}
+
+:root[data-theme='dark'] .kw-moebius-vignette-svg,
+:root[data-theme='dark'] .kw-preview-moebius-svg {
+  filter: brightness(0.86) contrast(1.04) sepia(0.08);
+  background: #E8E1D2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-moebius-vignette-svg,
+  :root:not([data-theme='light']) .kw-preview-moebius-svg {
+    filter: brightness(0.86) contrast(1.04) sepia(0.08);
+    background: #E8E1D2;
+  }
+}
+
+@media (max-width: 680px) {
+  .lw-workspace.is-editorial-two-col .kw-bento-pick,
+  .lw-workspace.is-editorial-two-col .kw-bento-writing {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 14.3 12/12 Continuous-Horizon Moebius Mural Plates */
+.kw-edifice-plate {
+  width: 100%;
+  max-width: min(100%, 1202px);
+  margin: 0 auto;
+  border: 1px solid var(--frame-ink);
+  background: var(--frame-paper);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.kw-edifice-img.is-moebius,
+.kw-edifice-svg.is-moebius {
+  width: 100%;
+  max-width: 1200px;
+  height: auto;
+  aspect-ratio: 1200 / 896;
+  object-fit: contain;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: #F6F1E6;
+  mix-blend-mode: normal;
+  opacity: 0.96;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  pointer-events: auto;
+  transition: opacity 220ms ease;
+}
+
+.kw-edifice-era.is-active .kw-edifice-img.is-moebius,
+.kw-edifice-era:hover .kw-edifice-img.is-moebius,
+.kw-edifice-era.is-active .kw-edifice-svg.is-moebius,
+.kw-edifice-era:hover .kw-edifice-svg.is-moebius {
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .kw-edifice-img.is-moebius,
+:root[data-theme='dark'] .kw-edifice-svg.is-moebius {
+  mix-blend-mode: normal;
+  filter: brightness(0.88) contrast(1.04);
+  opacity: 0.94;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-edifice-img.is-moebius,
+  :root:not([data-theme='light']) .kw-edifice-svg.is-moebius {
+    mix-blend-mode: normal;
+    filter: brightness(0.88) contrast(1.04);
+    opacity: 0.94;
+  }
+}
+
+/* 14.4 Paper-Periodical "这篇不值 9 分" Button & Live Score Drop Feedback (WCAG >= 4.5:1) */
+.kw-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.kw-downvote-btn {
+  appearance: none;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  padding: 0.18rem 0.56rem;
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 1;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.kw-downvote-btn:hover:not(:disabled) {
+  color: #9E361E;
+  border-color: #C45334;
+  background: rgba(196, 83, 52, 0.08);
+}
+
+.kw-downvote-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kw-downvote-btn.is-voted,
+.kw-downvote-btn[aria-pressed='true'],
+.kw-downvote-btn:disabled {
+  color: #9E361E;
+  border-color: #C45334;
+  background: #FBF0EC;
+  font-weight: 600;
+  opacity: 1;
+  cursor: default;
+}
+
+:root[data-theme='dark'] .kw-downvote-btn {
+  color: #D8D1C5;
+  border-color: var(--rule-strong);
+  background: transparent;
+}
+
+:root[data-theme='dark'] .kw-downvote-btn:hover:not(:disabled) {
+  color: #F4A38D;
+  border-color: #D96B4F;
+  background: rgba(217, 107, 79, 0.16);
+}
+
+:root[data-theme='dark'] .kw-downvote-btn.is-voted,
+:root[data-theme='dark'] .kw-downvote-btn[aria-pressed='true'],
+:root[data-theme='dark'] .kw-downvote-btn:disabled {
+  color: #F4A38D;
+  border-color: #D96B4F;
+  background: #33211C;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-downvote-btn {
+    color: #D8D1C5;
+    border-color: var(--rule-strong);
+    background: transparent;
+  }
+
+  :root:not([data-theme='light']) .kw-downvote-btn:hover:not(:disabled) {
+    color: #F4A38D;
+    border-color: #D96B4F;
+    background: rgba(217, 107, 79, 0.16);
+  }
+
+  :root:not([data-theme='light']) .kw-downvote-btn.is-voted,
+  :root:not([data-theme='light']) .kw-downvote-btn[aria-pressed='true'],
+  :root:not([data-theme='light']) .kw-downvote-btn:disabled {
+    color: #F4A38D;
+    border-color: #D96B4F;
+    background: #33211C;
+  }
+}
+
+.kw-score-delta {
+  display: inline-block;
+  margin-left: 0.44rem;
+  padding: 0.04rem 0.36rem;
+  border-radius: 2px;
+  font-size: 0.67rem;
+  font-weight: 500;
+  color: #9E361E;
+  background: #FBF0EC;
+  border: 1px solid rgba(196, 83, 52, 0.36);
+  vertical-align: middle;
+}
+
+.kw-score-delta[hidden] {
+  display: none;
+}
+
+.kw-preview-delta {
+  margin-left: 0.34rem;
+  font-size: 0.66rem;
+  color: #9E361E;
+  font-weight: 500;
+}
+
+:root[data-theme='dark'] .kw-score-delta,
+:root[data-theme='dark'] .kw-preview-delta {
+  color: #F4A38D;
+  background: #33211C;
+  border-color: rgba(217, 107, 79, 0.42);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-score-delta,
+  :root:not([data-theme='light']) .kw-preview-delta {
+    color: #F4A38D;
+    background: #33211C;
+    border-color: rgba(217, 107, 79, 0.42);
+  }
+}
+
+@keyframes kw-score-drop-pulse {
+  0% { transform: scale(1); color: var(--ink); }
+  35% { transform: scale(1.06); color: #C45334; }
+  100% { transform: scale(1); color: var(--ink); }
+}
+
+.kw-editorial-score.is-score-dropped .kw-score-val {
+  display: inline-block;
+  animation: kw-score-drop-pulse 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 480px) {
+  .kw-card-foot,
+  .lw-pick-item-foot {
+    gap: 0.5rem;
+  }
+
+  .kw-card-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.42rem;
+  }
+
+  .kw-downvote-btn {
+    min-height: 32px;
+    padding: 0.22rem 0.52rem;
+    font-size: 0.72rem;
   }
 }

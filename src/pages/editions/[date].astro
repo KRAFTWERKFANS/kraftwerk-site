@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { estimateIssueReadingMinutes, getAllPickIssues, getAllPicksFlat, type DailyPickIssue } from '../../lib/picks';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
+import { resolveMoebiusVignette } from '../../lib/moebius-vignettes';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -41,6 +42,7 @@ const issueScoreTooltip = buildScoreTooltip({
   description={issue.editorialIntro}
   showHistoryRail={true}
   historyRailDate={issue.date}
+  moebiusSpriteIds={issue.picks.map((p) => resolveMoebiusVignette(p).id)}
 >
   <div class="lw-feed-column">
     <section class="lw-section">

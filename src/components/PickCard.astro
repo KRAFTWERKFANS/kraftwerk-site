@@ -2,6 +2,7 @@
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
+import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
@@ -33,7 +34,8 @@ const isClassic = isClassicReread(pick.publishedAt, referenceDate);
 const freshnessLabel = isClassic ? '经典重读' : '新';
 const resolvedArt = resolvePickIllustration(pick, issueDate || referenceDate, isLatest);
 const artUrl = resolvedArt?.src || pick.coverImage;
-const artAlt = resolvedArt?.alt || pick.title;
+const vignette = resolveMoebiusVignette(pick);
+const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
 
 const previewJson = JSON.stringify({
   k: 'p',
@@ -44,7 +46,7 @@ const previewJson = JSON.stringify({
     Number((pick.breakdown?.interdisciplinary ?? pick.score).toFixed(1)),
     Number((pick.breakdown?.longevity ?? pick.score).toFixed(1)),
   ],
-  ...(artUrl ? { c: artUrl } : {}),
+  ...(artUrl ? { c: artUrl } : { v: vignette.id }),
 });
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
@@ -52,11 +54,12 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 ---
 
 <article
-  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-text-only': !artUrl }]}
+  class="kw-bento-article kw-bento-pick"
   hidden={initialHidden || undefined}
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
   data-pick-domain={pick.domain}
+  data-base-score={pick.score.toFixed(2)}
   data-pick-score={pick.score.toFixed(2)}
   data-pick-tier={tier}
   data-pick-freshness={isClassic ? 'classic' : 'new'}
@@ -64,22 +67,32 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
   data-feed-domain={feedItem ? pick.domain : undefined}
   data-hover-preview={previewJson}
 >
-  {
-    artUrl && (
-      <div class="kw-card-media" aria-hidden="true">
+  <div class="kw-card-media" aria-hidden="true">
+    {
+      artUrl ? (
         <img
           class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
           src={artUrl}
           alt={artAlt}
-          width={resolvedArt ? '1200' : '480'}
-          height={resolvedArt ? '896' : '320'}
+          width="1200"
+          height="896"
           loading="lazy"
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
         />
-      </div>
-    )
-  }
+      ) : (
+        <svg
+          class="kw-moebius-vignette-svg"
+          viewBox="0 0 300 224"
+          width="1200"
+          height="896"
+          data-moebius-vignette={vignette.id}
+        >
+          <use href={`#${vignette.id}`} />
+        </svg>
+      )
+    }
+  </div>
 
   <div class="kw-card-copy">
     <div class="kw-card-tags">
@@ -113,7 +126,8 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 
     <div class="kw-editorial-leader">
       <span class="kw-editorial-score" title="5 维加权总分/10">
-        <em>总分</em>{pick.score.toFixed(2)}<small>/10</small>
+        <em>总分</em><span class="kw-score-val">{pick.score.toFixed(2)}</span><small>/10</small>
+        <span class="kw-score-delta mono" hidden></span>
       </span>
     </div>
 
@@ -137,6 +151,8 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
           class="kw-downvote-btn"
           data-pick-downvote
           data-pick-id={pick.id}
+          data-base-score={pick.score.toFixed(2)}
+          aria-pressed="false"
         >
           这篇不值 9 分
         </button>

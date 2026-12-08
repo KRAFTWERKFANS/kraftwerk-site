@@ -4,6 +4,7 @@ import PickRow from '../../components/PickRow.astro';
 import { DOMAINS, type DomainMeta } from '../../lib/categories';
 import { getAllPicksFlat, getLatestPickIssue, getPicksByDomain } from '../../lib/picks';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
+import { resolveMoebiusVignette } from '../../lib/moebius-vignettes';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -35,6 +36,7 @@ const indieCount = domainPicks.length - mainstreamCount;
   title={`${domain.zh} (${domain.en}) — 精选文库 — ${SITE.name}`}
   description={`${domain.zh}板块持续精选 ${domainPicks.length} 篇加权总分严格高于 9.0/10 的深度长文：${domain.description}`}
   showHistoryRail={false}
+  moebiusSpriteIds={domainPicks.map((p) => resolveMoebiusVignette(p).id)}
 >
   <div class="lw-feed-column">
     <section class="lw-section">
