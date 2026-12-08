@@ -163,13 +163,18 @@ export interface OwnerEmailResult {
   detail?: string;
 }
 
-export function jsonNoStore(data: unknown, status = 200): Response {
+export function jsonNoStore(
+  data: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>
+): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Robots-Tag': 'noindex, nofollow',
+      ...(extraHeaders || {}),
     },
   });
 }
@@ -260,13 +265,14 @@ export async function createModerationSignature(
   secret: string,
   action: 'approve' | 'reject',
   noteId: string,
-  normalizedEmail: string
+  normalizedEmail = ''
 ): Promise<string> {
   const cleanSecret = secret.trim();
   if (cleanSecret.length < 8) {
     throw new Error('PUBLISH_TOKEN is not configured.');
   }
-  return signHmac(cleanSecret, `kw-gb-mod:${action}:${noteId}:${normalizedEmail}`);
+  const cleanEmail = normalizeEmail(normalizedEmail);
+  return signHmac(cleanSecret, `kw-gb-mod:${action}:${noteId.trim()}:${cleanEmail}`);
 }
 
 export async function verifyModerationSignature(
@@ -278,9 +284,137 @@ export async function verifyModerationSignature(
 ): Promise<boolean> {
   if (action !== 'approve' && action !== 'reject') return false;
   if (!secret || secret.trim().length < 8) return false;
-  if (!noteId || !normalizedEmail || !providedSig) return false;
-  const expected = await createModerationSignature(secret, action, noteId, normalizedEmail);
-  return constantTimeEqual(providedSig.trim(), expected);
+  const cleanNoteId = String(noteId || '').trim();
+  const cleanSig = String(providedSig || '').trim();
+  if (!cleanNoteId || !cleanSig) return false;
+  const cleanEmail = normalizeEmail(normalizedEmail || '');
+  const expected = await createModerationSignature(secret, action, cleanNoteId, cleanEmail);
+  return constantTimeEqual(cleanSig, expected);
+}
+
+export async function buildGuestbookModerationLinks(
+  secret: string | undefined,
+  noteId: string,
+  normalizedEmail = ''
+): Promise<{ approveUrl: string; rejectUrl: string }> {
+  const fallback = `${SITE_ORIGIN}/studio`;
+  const cleanSecret = secret?.trim();
+  if (!cleanSecret || cleanSecret.length < 8) {
+    return { approveUrl: fallback, rejectUrl: fallback };
+  }
+  const cleanEmail = normalizeEmail(normalizedEmail);
+  const approveSig = await createModerationSignature(cleanSecret, 'approve', noteId, cleanEmail);
+  const rejectSig = await createModerationSignature(cleanSecret, 'reject', noteId, cleanEmail);
+  const base = `${SITE_ORIGIN}/api/guestbook/moderate`;
+  const emailParam = cleanEmail ? `&email=${encodeURIComponent(cleanEmail)}` : '';
+  return {
+    approveUrl: `${base}?action=approve&id=${encodeURIComponent(noteId)}${emailParam}&sig=${encodeURIComponent(approveSig)}`,
+    rejectUrl: `${base}?action=reject&id=${encodeURIComponent(noteId)}${emailParam}&sig=${encodeURIComponent(rejectSig)}`,
+  };
+}
+
+export const GUESTBOOK_RATE_LIMIT_PREFIX = 'gb:rl:';
+export const GUESTBOOK_RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
+export const GUESTBOOK_RATE_LIMIT_MAX_REQUESTS = 3;
+
+export function extractRequestClientIp(request: Request): string {
+  const cfIp = request.headers.get('CF-Connecting-IP')?.trim();
+  if (cfIp) return cfIp;
+  const xff = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+  if (xff) return xff;
+  const realIp = request.headers.get('X-Real-IP')?.trim();
+  if (realIp) return realIp;
+  return 'unknown-ip';
+}
+
+async function sha256ShortHex(material: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material));
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < 16; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+function parseRateLimitTimestamps(raw: string | null, cutoffMs: number, maxAllowedMs: number): number[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as { timestamps?: unknown };
+    if (!parsed || !Array.isArray(parsed.timestamps)) return [];
+    return parsed.timestamps
+      .filter((t): t is number => typeof t === 'number' && Number.isFinite(t) && t > cutoffMs && t <= maxAllowedMs)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+export type GuestbookRateLimitResult =
+  | { allowed: true; remaining: number }
+  | { allowed: false; retryAfterSeconds: number; scope: 'ip' | 'email' };
+
+/**
+ * Sliding-window anti-spam rate limiter for pending guestbook submissions backed by `COMMUNITY_KV`.
+ * Enforces `maxRequests` within `windowSeconds` per client IP (and per unverified email if provided).
+ */
+export async function checkAndConsumeGuestbookRateLimit(
+  kv: KVNamespaceLike,
+  opts: {
+    request: Request;
+    normalizedEmail?: string;
+    nowMs?: number;
+    maxRequests?: number;
+    windowSeconds?: number;
+  }
+): Promise<GuestbookRateLimitResult> {
+  const nowMs = typeof opts.nowMs === 'number' && Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+  const maxRequests = Math.max(1, Math.floor(opts.maxRequests ?? GUESTBOOK_RATE_LIMIT_MAX_REQUESTS));
+  const windowSeconds = Math.max(60, Math.floor(opts.windowSeconds ?? GUESTBOOK_RATE_LIMIT_WINDOW_SECONDS));
+  const windowMs = windowSeconds * 1000;
+  const cutoffMs = nowMs - windowMs;
+  const maxAllowedMs = nowMs + 60_000;
+
+  const clientIp = extractRequestClientIp(opts.request);
+  const ipHash = await sha256ShortHex(`gb-ip:${clientIp}`);
+  const buckets: Array<{ scope: 'ip' | 'email'; key: string }> = [
+    { scope: 'ip', key: `${GUESTBOOK_RATE_LIMIT_PREFIX}ip:${ipHash}` },
+  ];
+
+  const cleanEmail = normalizeEmail(opts.normalizedEmail || '');
+  if (cleanEmail) {
+    const emailHash = await sha256ShortHex(`gb-email:${cleanEmail}`);
+    buckets.push({ scope: 'email', key: `${GUESTBOOK_RATE_LIMIT_PREFIX}email:${emailHash}` });
+  }
+
+  const rawValues = await Promise.all(buckets.map((b) => kv.get(b.key).catch(() => null)));
+  const activeLists = rawValues.map((raw) => parseRateLimitTimestamps(raw, cutoffMs, maxAllowedMs));
+
+  for (let i = 0; i < buckets.length; i += 1) {
+    const active = activeLists[i];
+    if (active.length >= maxRequests) {
+      const oldest = active[0];
+      const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - nowMs) / 1000));
+      return {
+        allowed: false,
+        retryAfterSeconds,
+        scope: buckets[i].scope,
+      };
+    }
+  }
+
+  let minRemaining = maxRequests;
+  await Promise.all(
+    buckets.map((b, i) => {
+      const nextTimestamps = [...activeLists[i], nowMs].slice(-maxRequests);
+      minRemaining = Math.min(minRemaining, Math.max(0, maxRequests - nextTimestamps.length));
+      return kv.put(b.key, JSON.stringify({ timestamps: nextTimestamps }), {
+        expirationTtl: windowSeconds,
+      });
+    })
+  );
+
+  return { allowed: true, remaining: minRemaining };
 }
 
 export async function sendOwnerNotificationEmail(options: {
@@ -468,7 +602,9 @@ export async function putGuestbookUser(
   kv: KVNamespaceLike,
   record: GuestbookUserRecord
 ): Promise<void> {
-  await kv.put(`gb:user:${record.email}`, JSON.stringify(record));
+  const cleanEmail = normalizeEmail(record.email);
+  if (!cleanEmail) return;
+  await kv.put(`gb:user:${cleanEmail}`, JSON.stringify({ ...record, email: cleanEmail }));
 }
 
 export async function moderateGuestbookNote(
@@ -491,7 +627,11 @@ export async function moderateGuestbookNote(
     return { ok: false, status: 500, error: '待审记录格式损坏。' };
   }
 
-  if (params.expectedEmail && normalizeEmail(note.email) !== normalizeEmail(params.expectedEmail)) {
+  const normalizedEmail = normalizeEmail(note.email || '');
+  if (
+    params.expectedEmail !== undefined &&
+    normalizedEmail !== normalizeEmail(params.expectedEmail)
+  ) {
     return { ok: false, status: 403, error: '邮箱与待审记录不匹配。' };
   }
 
@@ -501,33 +641,38 @@ export async function moderateGuestbookNote(
 
   const updatedNote: GuestbookNoteRecord = {
     ...note,
+    email: normalizedEmail,
     status: targetStatus,
     moderatedAt: nowIso,
   };
   await kv.put(`gb:note:${note.id}`, JSON.stringify(updatedNote));
   await kv.delete(`gb:pending:${note.id}`);
 
-  const normalizedEmail = normalizeEmail(note.email);
-  const existingUser = await getGuestbookUser(kv, normalizedEmail);
   if (params.action === 'approve') {
-    await putGuestbookUser(kv, {
-      email: normalizedEmail,
-      nickname: note.nickname || existingUser?.nickname || '访客',
-      status: 'approved',
-      createdAt: existingUser?.createdAt || note.createdAt,
-      updatedAt: nowIso,
-    });
-    await prependApprovedGuestbookNote(kv, toPublicGuestbookNote(updatedNote));
-  } else {
-    // Only mark user rejected if they were not already approved previously
-    if (!existingUser || existingUser.status !== 'approved') {
+    if (normalizedEmail) {
+      const existingUser = await getGuestbookUser(kv, normalizedEmail);
       await putGuestbookUser(kv, {
         email: normalizedEmail,
         nickname: note.nickname || existingUser?.nickname || '访客',
-        status: 'rejected',
+        status: 'approved',
         createdAt: existingUser?.createdAt || note.createdAt,
         updatedAt: nowIso,
       });
+    }
+    await prependApprovedGuestbookNote(kv, toPublicGuestbookNote(updatedNote));
+  } else {
+    if (normalizedEmail) {
+      const existingUser = await getGuestbookUser(kv, normalizedEmail);
+      // Only mark user rejected if they were not already approved previously
+      if (!existingUser || existingUser.status !== 'approved') {
+        await putGuestbookUser(kv, {
+          email: normalizedEmail,
+          nickname: note.nickname || existingUser?.nickname || '访客',
+          status: 'rejected',
+          createdAt: existingUser?.createdAt || note.createdAt,
+          updatedAt: nowIso,
+        });
+      }
     }
     await removeApprovedGuestbookNote(kv, note.id);
   }
@@ -545,7 +690,11 @@ export async function listPendingGuestbookNotes(
     const raw = await kv.get(k.name);
     if (!raw) continue;
     try {
-      records.push(JSON.parse(raw) as GuestbookNoteRecord);
+      const parsed = JSON.parse(raw) as GuestbookNoteRecord;
+      records.push({
+        ...parsed,
+        email: typeof parsed.email === 'string' ? parsed.email : '',
+      });
     } catch {}
   }
   return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

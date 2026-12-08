@@ -1,5 +1,6 @@
 import {
-  createModerationSignature,
+  buildGuestbookModerationLinks,
+  checkAndConsumeGuestbookRateLimit,
   createShortUuid,
   getGuestbookUser,
   isAllowedCommunityOrigin,
@@ -10,7 +11,6 @@ import {
   putGuestbookUser,
   sanitizeNoteColor,
   sendOwnerNotificationEmail,
-  SITE_ORIGIN,
   toPublicGuestbookNote,
   type CommunityEnv,
   type GuestbookNoteRecord,
@@ -102,7 +102,14 @@ export async function handleGuestbookRegisterPost(
   }
 
   if (!env.COMMUNITY_KV) {
-    return jsonNoStore({ ok: false, error: '留言墙存储服务尚未绑定，请稍后再试。' }, 503);
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'KV_UNBOUND',
+        error: '留言墙存储服务尚未绑定，请稍后再试。',
+      },
+      503
+    );
   }
 
   const normalizedEmail = normalizeEmail(rawEmail);
@@ -143,6 +150,23 @@ export async function handleGuestbookRegisterPost(
     );
   }
 
+  const rateLimit = await checkAndConsumeGuestbookRateLimit(env.COMMUNITY_KV, {
+    request,
+    normalizedEmail,
+  });
+  if (!rateLimit.allowed) {
+    return jsonNoStore(
+      {
+        ok: false,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+        error: `提交过于频繁，请 ${rateLimit.retryAfterSeconds} 秒后再试。`,
+      },
+      429,
+      { 'Retry-After': String(rateLimit.retryAfterSeconds) }
+    );
+  }
+
   // Save pending user + pending note in private Cloudflare KV
   const pendingNote: GuestbookNoteRecord = {
     id: noteId,
@@ -164,16 +188,11 @@ export async function handleGuestbookRegisterPost(
   await env.COMMUNITY_KV.put(`gb:note:${noteId}`, JSON.stringify(pendingNote));
   await env.COMMUNITY_KV.put(`gb:pending:${noteId}`, JSON.stringify(pendingNote));
 
-  let approveUrl = `${SITE_ORIGIN}/studio`;
-  let rejectUrl = `${SITE_ORIGIN}/studio`;
-  const secret = env.PUBLISH_TOKEN?.trim();
-  if (secret && secret.length >= 8) {
-    const approveSig = await createModerationSignature(secret, 'approve', noteId, normalizedEmail);
-    const rejectSig = await createModerationSignature(secret, 'reject', noteId, normalizedEmail);
-    const base = `${SITE_ORIGIN}/api/guestbook/moderate`;
-    approveUrl = `${base}?action=approve&id=${encodeURIComponent(noteId)}&email=${encodeURIComponent(normalizedEmail)}&sig=${encodeURIComponent(approveSig)}`;
-    rejectUrl = `${base}?action=reject&id=${encodeURIComponent(noteId)}&email=${encodeURIComponent(normalizedEmail)}&sig=${encodeURIComponent(rejectSig)}`;
-  }
+  const { approveUrl, rejectUrl } = await buildGuestbookModerationLinks(
+    env.PUBLISH_TOKEN,
+    noteId,
+    normalizedEmail
+  );
 
   const subject = `[智站-Be wise up] 留言墙新访客注册审核：${nickname}`;
   const emailBody = [

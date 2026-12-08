@@ -13,7 +13,7 @@ export interface ApiGateEnv {
  *  - GET / POST /api/picks/downvote & /api/picks/downvotes (public community downvote score API)
  *  - GET /api/guestbook/notes (public approved guestbook notes — zero emails)
  *  - POST /api/guestbook/register (visitor email registration + pending note submission)
- *  - POST /api/guestbook/notes (approved-email visitor posting — 403 if not whitelisted)
+ *  - POST /api/guestbook/notes (single-step visitor posting: approved email publishes immediately; email-less or unverified email enters rate-limited pending moderation queue)
  *  - GET /api/guestbook/moderate (HMAC-SHA256 signed one-click email moderation link)
  *  - POST /api/telegram/webhook (Telegram Bot webhook — gated internally by constant-time
  *    X-Telegram-Bot-Api-Secret-Token header + TELEGRAM_ALLOWED_USER_ID whitelist)
