@@ -7,6 +7,8 @@ export interface DailyHeroArt {
   alt: string;
   pickId?: string;
   caption?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface DailyPickArt {
@@ -124,6 +126,8 @@ export function resolveDailyHero(
       alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
       pickId: issueManifest.hero.pickId,
       caption: issueManifest.hero.caption,
+      width: issueManifest.hero.width,
+      height: issueManifest.hero.height,
     };
   }
 
@@ -135,6 +139,8 @@ export function resolveDailyHero(
         alt: latest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
         pickId: latest.hero.pickId,
         caption: latest.hero.caption,
+        width: latest.hero.width,
+        height: latest.hero.height,
       };
     }
   }

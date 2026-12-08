@@ -747,15 +747,15 @@ function verifyDistBuild() {
   const usedIdsOnHome = Array.from(indexNoScripts.matchAll(/<use href="#([^"]+)"/g), (m) => m[1]);
   const danglingHomeUses = usedIdsOnHome.filter((id) => !symbolIdsOnHome.has(id));
   if (
-    dailyPickImgs.length === 6 &&
-    moebiusVignettes.length === 14 &&
+    dailyPickImgs.length === 8 &&
+    moebiusVignettes.length === 12 &&
     satireSvgs.length === 0 &&
     textOnlyCards.length === 0 &&
     danglingHomeUses.length === 0
   ) {
     pass(
-      'Item 29 Homepage 100% Moebius art coverage verified (6 original PNG + 14 Moebius ligne claire <use> vignettes, 0 text-only, 0 old SVGs, 0 dangling <use>)',
-      `6 PNG + 14 Moebius vignettes = 20/20`
+      'Item 29 Homepage 100% Moebius art coverage verified (8 original PNG + 12 Moebius ligne claire <use> vignettes, 0 text-only, 0 old SVGs, 0 dangling <use>)',
+      `8 PNG + 12 Moebius vignettes = 20/20`
     );
   } else {
     fail(
@@ -789,7 +789,7 @@ function verifyDistBuild() {
     );
   }
 
-  // Item 29 Daily static manifests & 9 original lossless PNG assets + 12 mural SVGs + full vignette sprite
+  // Item 29 Daily static manifests & 11 original lossless PNG assets + 12 mural SVGs + full vignette sprite
   const dailyAssets = [
     'daily/latest.json',
     'daily/mural-state.json',
@@ -799,6 +799,8 @@ function verifyDistBuild() {
     'daily/2026-12-07/pick-02-military-reforms-unraveled.png',
     'daily/2026-12-07/pick-03-clipper-ships-none-were-faster.png',
     'daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.png',
+    'daily/2026-12-07/pick-05-alfred-schutz-lifeworld.png',
+    'daily/2026-12-07/pick-06-water-on-mars-gullies.png',
     'daily/2026-12-07/pick-07-art-and-ethical-value.png',
     'daily/2026-12-07/pick-08-robot-sounds.png',
     'daily/2026-12-07/mural-panel-01.png',
@@ -812,7 +814,7 @@ function verifyDistBuild() {
     .filter((f) => f.endsWith('.webp'));
   if (missingDailyAssets.length === 0 && strayDailyWebps.length === 0) {
     pass(
-      'Item 29 Original PNG assets (9 PNGs, 0 WebP), 12 mural plate SVGs & full Moebius sprite verified in dist/'
+      'Item 29 Original PNG assets (11 PNGs, 0 WebP), 12 mural plate SVGs & full Moebius sprite verified in dist/'
     );
   } else {
     fail(
@@ -847,10 +849,10 @@ function verifyDistBuild() {
         allUrlsValid &&
         allBreakdownsValid &&
         zeroLegacyArtSvg &&
-        moebiusItemsCount === 6
+        moebiusItemsCount === 8
       ) {
         pass(
-          `Item 26 Static /data/archive.json verified (${expectedTotalCount} picks, 6 Moebius WebP illustrationUrls, 0 legacy artSvg)`,
+          `Item 26 Static /data/archive.json verified (${expectedTotalCount} picks, 8 Moebius PNG illustrationUrls, 0 legacy artSvg)`,
           `${items.length} total (${archiveOnlyItems.length} archive + 8 featured), ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
         );
       } else {
@@ -1143,13 +1145,15 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify 9 Daily Original Lossless Moebius PNG assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
+  // Verify 11 Daily Original Lossless Moebius PNG assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
   const dailyMoebiusSpecs = [
-    { name: 'hero.png', w: 1376, h: 768 },
+    { name: 'hero.png', w: 2000, h: 857 },
     { name: 'pick-01-bliss-beyond-boredom.png', w: 1200, h: 896 },
     { name: 'pick-02-military-reforms-unraveled.png', w: 1200, h: 896 },
     { name: 'pick-03-clipper-ships-none-were-faster.png', w: 1200, h: 896 },
     { name: 'pick-04-ultralight-dark-matter-hunt.png', w: 1200, h: 896 },
+    { name: 'pick-05-alfred-schutz-lifeworld.png', w: 1200, h: 896 },
+    { name: 'pick-06-water-on-mars-gullies.png', w: 1200, h: 896 },
     { name: 'pick-07-art-and-ethical-value.png', w: 1200, h: 896 },
     { name: 'pick-08-robot-sounds.png', w: 1200, h: 896 },
     { name: 'mural-panel-01.png', w: 1200, h: 896 },
@@ -4028,7 +4032,7 @@ async function verifyHeadlessBrowser() {
       `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}"`
     );
 
-    // Item 29: Verify multi-viewport original image fidelity (Hero 1376x768, Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px & Light/Dark WCAG contrast
+    // Item 29: Verify multi-viewport original image fidelity (Hero 2000x857 21:9, Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px & Light/Dark WCAG contrast
     const viewportResults = [];
     for (const vp of [
       { width: 375, height: 812, mobile: true },
@@ -4075,15 +4079,15 @@ async function verifyHeadlessBrowser() {
         };
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          hero: hero ? checkImg(hero, 1376, 768) : null,
-          picksOk: pickImgs.length === 6 && pickImgs.every((im) => checkImg(im, 1200, 896).ok),
+          hero: hero ? checkImg(hero, 2000, 857) : null,
+          picksOk: pickImgs.length === 8 && pickImgs.every((im) => checkImg(im, 1200, 896).ok),
           muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896).ok),
           badPick: pickImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
           badMural: muralImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
         };
       })()`);
       assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
-      assert.equal(vpAudit.hero?.ok, true, `Hero 1376x768 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.equal(vpAudit.hero?.ok, true, `Hero 2000x857 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
       assert.equal(vpAudit.picksOk, true, `Pick PNG 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
       assert.equal(vpAudit.muralOk, true, `Mural 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
       viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH})`);
@@ -4758,13 +4762,13 @@ async function verifyHeadlessBrowser() {
     );
     assert.equal(iphoneRes.kbdDisplay, 'none', 'Desktop / shortcut kbd hint must be hidden on mobile');
     assert.equal(iphoneRes.mediaStackedAboveCopy, true, 'Mobile card illustration must stack cleanly above text copy');
-    assert.equal(iphoneRes.homeDailyImgCount, 6, `Homepage must render 6 daily Moebius PNG pick images, got ${iphoneRes.homeDailyImgCount}`);
-    assert.equal(iphoneRes.homeMoebiusVigCount, 14, `Homepage must render 14 Moebius vignette SVGs on remaining SSR cards, got ${iphoneRes.homeMoebiusVigCount}`);
+    assert.equal(iphoneRes.homeDailyImgCount, 8, `Homepage must render 8 daily Moebius PNG pick images, got ${iphoneRes.homeDailyImgCount}`);
+    assert.equal(iphoneRes.homeMoebiusVigCount, 12, `Homepage must render 12 Moebius vignette SVGs on remaining SSR cards, got ${iphoneRes.homeMoebiusVigCount}`);
     assert.equal(iphoneRes.homeSatireCount, 0, `Homepage must render 0 legacy satirical SVGs, got ${iphoneRes.homeSatireCount}`);
     assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
     pass(
-      'Headless Chrome iPhone 390x844 Item 29 audit passed: fullscreen cover, search box compact, 6 PNG + 14 Moebius vignettes = 20/20 & 0 overflow',
-      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, searchH=${iphoneRes.searchHeight}px, dailyPng=6, moebiusVig=14, oldSvg=0`
+      'Headless Chrome iPhone 390x844 Item 29 audit passed: fullscreen cover, search box compact, 8 PNG + 12 Moebius vignettes = 20/20 & 0 overflow',
+      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, searchH=${iphoneRes.searchHeight}px, dailyPng=8, moebiusVig=12, oldSvg=0`
     );
 
     // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, no sidebar toggle on homepage; drawer works on /library/

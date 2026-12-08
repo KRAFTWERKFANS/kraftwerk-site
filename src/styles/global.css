@@ -5387,7 +5387,7 @@ html.kw-cover-leaving .kw-cover {
 .kw-cinema-hero {
   position: relative;
   width: 100%;
-  max-width: min(100%, 1378px);
+  max-width: min(100%, 2002px);
   margin: 0 auto;
   border-radius: 0;
   overflow: hidden;
@@ -5398,7 +5398,7 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-cinema-img {
   width: 100%;
-  max-width: 1376px;
+  max-width: 2000px;
   height: auto;
   object-fit: contain;
   object-position: center;
@@ -5407,7 +5407,7 @@ html.kw-cover-leaving .kw-cover {
 }
 
 .kw-cinema-img.is-moebius-hero {
-  aspect-ratio: 1376 / 768;
+  aspect-ratio: 2000 / 857;
 }
 
 :root[data-theme='dark'] .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
@@ -6860,7 +6860,7 @@ html.kw-cover-leaving .kw-cover {
   }
 }
 
-/* 14.2 Original Aspect-Ratio Preservation (Hero 1376x768, Cards 1200x896, Mural 1200x896) */
+/* 14.2 Original Aspect-Ratio Preservation (Hero 2000x857 21:9, Cards 1200x896, Mural 1200x896) */
 .lw-workspace.is-editorial-two-col .kw-bento-pick,
 .lw-workspace.is-editorial-two-col .kw-bento-writing {
   grid-template-columns: minmax(0, 1fr) 236px;

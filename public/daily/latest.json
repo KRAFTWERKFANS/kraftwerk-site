@@ -1,86 +1,61 @@
 {
-  "issueDate": "2026-12-08",
-  "updatedAt": "2026-12-08T12:15:40.282Z",
+  "issueDate": "2026-12-07",
+  "updatedAt": "2026-12-08",
   "hero": {
-    "src": "",
-    "alt": "墨比斯线描风格每日主视觉：以当日最高分文章《The best money ever spent》为灵感创作的编辑部插画",
-    "pickId": "2026-12-06-01-worksinprogress-co",
-    "caption": "2026-12-08 主视觉 · 主题源自当日最高分长文《The best money ever spent》"
+    "src": "/daily/2026-12-07/hero.png",
+    "width": 2000,
+    "height": 857,
+    "aspectRatio": "21:9",
+    "source": "owner-provided",
+    "alt": "墨比斯清线 21:9 黎明沙漠全景：残破罗马渡槽绵延横跨淡松石浅盐湖，破口泻水入湖，巨大透明水晶扎根水中泛淡松石微光，右侧石堤道独行背包旅人",
+    "pickId": "2026-12-07-01-henrikkarlsson-xyz",
+    "caption": "NO. 003 · 寂静觉察、精密观测与公共契约 — 21:9 Ligne Claire Aqueduct & Crystal Panorama"
   },
-  "picks": {},
+  "picks": {
+    "2026-12-07-01-henrikkarlsson-xyz": {
+      "src": "/daily/2026-12-07/pick-01-bliss-beyond-boredom.png",
+      "alt": "清线纸刊插画：戴圆眼镜穿赭黄斗篷的沉思青蛙端坐木凳，头顶悬浮融化沙漏与淡松石小云"
+    },
+    "2026-12-07-03-propublica-org": {
+      "src": "/daily/2026-12-07/pick-02-military-reforms-unraveled.png",
+      "alt": "清线纸刊插画：头戴铁锈红军帽的发条木偶鸟手持黄铜剪刀拆解盾牌天平挂毯"
+    },
+    "2026-12-07-06-laphamsquarterly-org": {
+      "src": "/daily/2026-12-07/pick-03-clipper-ships-none-were-faster.png",
+      "alt": "清线纸刊插画：身穿维多利亚海军礼服的蜥蜴船长手托瓷碟，碟中微缩三桅飞剪船扬帆疾驰"
+    },
+    "2026-12-07-04-quantamagazine-org": {
+      "src": "/daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.png",
+      "alt": "清线纸刊插画：戴单边放大镜的猫头鹰物理学家踮脚举黄铜捕蝶网与音叉捕捉暗物质波纹"
+    },
+    "2026-12-07-09-plato-stanford-edu": {
+      "src": "/daily/2026-12-07/pick-05-alfred-schutz-lifeworld.png",
+      "alt": "清线纸刊插画：两位戴圆顶礼帽的镜面维也纳绅士隔着极简小圆桌礼貌互换礼帽，头顶漂浮日常小屋与怀表气泡"
+    },
+    "2026-12-07-02-nautil-us": {
+      "src": "/daily/2026-12-07/pick-06-water-on-mars-gullies.png",
+      "alt": "清线纸刊插画：背着古董黄铜潜水钟的沙漠陆龟手举放大镜与瓷茶杯，惊奇凝视铁锈红火星岩缝涌出的亮蓝水流"
+    },
+    "2026-12-07-08-plato-stanford-edu": {
+      "src": "/daily/2026-12-07/pick-07-art-and-ethical-value.png",
+      "alt": "清线纸刊插画：戴英国大法官假发与法袍的赤陶红狐狸守在黄铜天平旁，称量微型风景画与羽毛"
+    },
+    "2026-12-07-05-spectrum-ieee-org": {
+      "src": "/daily/2026-12-07/pick-08-robot-sounds.png",
+      "alt": "清线纸刊插画：圆肚皮黄铜发条机器人对着大喇叭留声机试音，戴耳机的猫咪偏头聆听"
+    }
+  },
   "mural": {
     "rotatedPanel": 1,
     "nowPanel": 12,
     "panels": {
       "1": {
         "src": "/daily/2026-12-07/mural-panel-01.png",
-        "updatedAt": "2026-12-08",
         "seed": 20260001,
         "caption": "3000 BC · 青金石与光学之蓝"
       },
-      "2": {
-        "src": "/mural/era-02.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260002,
-        "caption": "1300 · 波特兰海图"
-      },
-      "3": {
-        "src": "/mural/era-03.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260003,
-        "caption": "1569 · 墨卡托投影"
-      },
-      "4": {
-        "src": "/mural/era-04.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260004,
-        "caption": "1761 · 航海天文钟"
-      },
-      "5": {
-        "src": "/mural/era-05.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260005,
-        "caption": "1799 · 铂铱米原器"
-      },
-      "6": {
-        "src": "/mural/era-06.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260006,
-        "caption": "1854 · 宽街霍乱地图"
-      },
-      "7": {
-        "src": "/mural/era-07.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260007,
-        "caption": "1895 · 铁道时间与银幕"
-      },
-      "8": {
-        "src": "/mural/era-08.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260008,
-        "caption": "1936 · 地铁拓扑图"
-      },
-      "9": {
-        "src": "/mural/era-09.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260009,
-        "caption": "1968 · 地出影像"
-      },
-      "10": {
-        "src": "/mural/era-10.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260010,
-        "caption": "1977 · 旅行者金唱片"
-      },
-      "11": {
-        "src": "/mural/era-11.webp",
-        "updatedAt": "2026-12-08T12:00:43.033Z",
-        "seed": 20260011,
-        "caption": "2012 · 神经连接组"
-      },
       "12": {
         "src": "/daily/2026-12-07/mural-panel-12-now.png",
-        "updatedAt": "2026-12-08",
         "seed": 20261208,
         "caption": "NOW · 无聊彼岸、公域与图书馆"
       }

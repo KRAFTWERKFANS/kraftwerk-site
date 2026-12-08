@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-08T12:15:40.282Z",
-  "issueDate": "2026-12-08",
+  "updatedAt": "2026-12-08",
+  "issueDate": "2026-12-07",
   "lastRotatedPanel": 1,
   "nextRotatePanel": 1,
   "nowPanel": 12,
@@ -10,66 +10,6 @@
       "updatedAt": "2026-12-08",
       "seed": 20260001,
       "caption": "3000 BC · 青金石与光学之蓝"
-    },
-    "2": {
-      "src": "/mural/era-02.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260002,
-      "caption": "1300 · 波特兰海图"
-    },
-    "3": {
-      "src": "/mural/era-03.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260003,
-      "caption": "1569 · 墨卡托投影"
-    },
-    "4": {
-      "src": "/mural/era-04.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260004,
-      "caption": "1761 · 航海天文钟"
-    },
-    "5": {
-      "src": "/mural/era-05.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260005,
-      "caption": "1799 · 铂铱米原器"
-    },
-    "6": {
-      "src": "/mural/era-06.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260006,
-      "caption": "1854 · 宽街霍乱地图"
-    },
-    "7": {
-      "src": "/mural/era-07.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260007,
-      "caption": "1895 · 铁道时间与银幕"
-    },
-    "8": {
-      "src": "/mural/era-08.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260008,
-      "caption": "1936 · 地铁拓扑图"
-    },
-    "9": {
-      "src": "/mural/era-09.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260009,
-      "caption": "1968 · 地出影像"
-    },
-    "10": {
-      "src": "/mural/era-10.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260010,
-      "caption": "1977 · 旅行者金唱片"
-    },
-    "11": {
-      "src": "/mural/era-11.webp",
-      "updatedAt": "2026-12-08T12:00:43.033Z",
-      "seed": 20260011,
-      "caption": "2012 · 神经连接组"
     },
     "12": {
       "src": "/daily/2026-12-07/mural-panel-12-now.png",

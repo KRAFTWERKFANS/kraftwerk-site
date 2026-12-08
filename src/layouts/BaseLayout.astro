@@ -1059,14 +1059,9 @@ fetch(railPoolUrl)
 .then(function (manifest) {
 if (!manifest) return;
 var eds = Array.isArray(manifest.editions) ? manifest.editions : [];
-var pool = Array.isArray(manifest.pool) ? manifest.pool : [];
 var target = eds.find(function (e) { return e && e.date === activeEditorialIso; });
-var chosenIssue = target ? target.issueNumber : (muralRail.getAttribute('data-rail-issue') || 'DAILY');
-if (!target && pool.length) {
-target = pool[((activeEditorialDaySerial % pool.length) + pool.length) % pool.length];
-chosenIssue = 'DAILY';
-}
 if (!target || !Array.isArray(target.eras) || target.eras.length !== eras.length) return;
+var chosenIssue = target.issueNumber || (muralRail.getAttribute('data-rail-issue') || 'NO. 003');
 var issueEl = document.getElementById('kw-mural-issue');
 var dateEl = document.getElementById('kw-mural-date');
 var themeEl = document.getElementById('kw-mural-theme');
