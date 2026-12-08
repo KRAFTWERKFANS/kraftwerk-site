@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
-import { resolvePickIllustration } from '../../lib/daily-art';
+import { resolvePickIllustration, withDailyContentHash } from '../../lib/daily-art';
 import { resolveMoebiusVignette } from '../../lib/moebius-vignettes';
 import { computePickScoreStats } from '../../lib/score-stats';
 
@@ -54,7 +54,7 @@ export const GET: APIRoute = () => {
         },
         curatorNote: p.curatorNote,
         readingMinutes: p.readingMinutes,
-        coverImage: p.coverImage,
+        coverImage: p.coverImage ? withDailyContentHash(p.coverImage) : p.coverImage,
         illustrationUrl: resolvedArt?.src,
         illustrationAlt: resolvedArt?.alt,
         vignetteId: vignette.id,

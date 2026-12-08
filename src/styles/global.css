@@ -5036,14 +5036,19 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   width: 100%;
   max-width: 100%;
   height: auto;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   display: block;
   margin: 0;
 }
 
 .kw-cinema-img.is-moebius-hero {
-  aspect-ratio: 1946 / 810;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
 }
 
 :root[data-theme='dark'] .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
@@ -5964,7 +5969,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   }
 
   .kw-cinema-img {
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
   }
 
@@ -6921,11 +6926,14 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   line-height: 0;
 }
 
-.kw-cinema-img {
+.kw-cinema-img,
+.kw-cinema-img.is-moebius-hero {
   width: 100%;
   max-width: 100%;
   height: auto;
   max-height: none;
+  object-fit: cover;
+  object-position: center;
   display: block;
   margin: 0;
 }
