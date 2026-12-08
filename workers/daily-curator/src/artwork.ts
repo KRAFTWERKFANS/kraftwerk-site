@@ -32,7 +32,7 @@ import type { HistoryRailEdition, HistoryRailEra, HistoryRailPanel } from './edi
 import type { ExtraCommitFile } from './github.ts';
 import type { StoredPick } from './pipeline.ts';
 
-export const DEFAULT_WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-2-dev';
+export const DEFAULT_WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 export const MURAL_PANEL_COUNT = 12;
 export const NOW_PANEL_NUMBER = 12;
 export const ROTATABLE_PANEL_COUNT = 11;
@@ -920,11 +920,19 @@ export function buildWorkersAiImageInputs(
   }
 
   const isFlux1Schnell = /\/flux-1-schnell/i.test(model);
+  if (isFlux1Schnell) {
+    return {
+      prompt: params.prompt.slice(0, 2048),
+      steps: Math.min(8, Math.max(1, params.steps > 8 ? 4 : params.steps)),
+      seed: params.seed,
+    };
+  }
+
   return {
     prompt: params.prompt,
     width: params.width,
     height: params.height,
-    steps: isFlux1Schnell ? Math.min(8, Math.max(1, params.steps)) : params.steps,
+    steps: params.steps,
     seed: params.seed,
   };
 }

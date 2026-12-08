@@ -219,9 +219,9 @@ async function runTests() {
   assert.match(wranglerToml, /\[ai\]\s+binding\s*=\s*"AI"/, 'wrangler.toml must bind Workers AI as AI');
   assert.ok(
     wranglerToml.includes(`WORKERS_AI_IMAGE_MODEL = "${DEFAULT_WORKERS_AI_IMAGE_MODEL}"`),
-    'wrangler.toml must configure default @cf/black-forest-labs/flux-2-dev model'
+    `wrangler.toml must configure default ${DEFAULT_WORKERS_AI_IMAGE_MODEL} model`
   );
-  ok('wrangler.toml binds Workers AI (`[ai] binding = "AI"`) with default @cf/black-forest-labs/flux-2-dev');
+  ok(`wrangler.toml binds Workers AI (\`[ai] binding = "AI"\`) with default ${DEFAULT_WORKERS_AI_IMAGE_MODEL}`);
 
   // -------------------------------------------------------------------------
   // (2) Prompt builders (Hero, Top-8 Picks, Mural Panels)
@@ -415,7 +415,9 @@ async function runTests() {
     steps: 20,
     seed: 42,
   });
-  assert.equal(flux1Clamped.steps, 8, 'flux-1-schnell steps must be clamped <= 8 to avoid Workers AI schema error');
+  assert.equal(flux1Clamped.steps, 4, 'flux-1-schnell must normalize >8 steps to native 4-step distilled count');
+  assert.equal('width' in flux1Clamped, false, 'flux-1-schnell payload must omit unsupported width field');
+  assert.equal('height' in flux1Clamped, false, 'flux-1-schnell payload must omit unsupported height field');
 
   assert.equal(await extractImageBase64({ image: MOCK_PNG_BASE64 }), MOCK_PNG_BASE64);
   assert.equal(await extractImageBase64(`data:image/png;base64,${MOCK_PNG_BASE64}`), MOCK_PNG_BASE64);
@@ -733,7 +735,7 @@ async function runTests() {
 
   const mockAi = {
     async run(model, inputs) {
-      const fields = await parseMultipartFields(inputs);
+      const fields = inputs && 'multipart' in inputs ? await parseMultipartFields(inputs) : inputs;
       aiCalls.push({ model, fields });
       return { image: MOCK_PNG_BASE64 };
     },
@@ -812,8 +814,8 @@ async function runTests() {
   assert.ok(publishRes.subrequestsUsed <= 44, `Publish subrequests (${publishRes.subrequestsUsed}) must stay <= 44 (< CF 50 limit)`);
   assert.equal(aiCalls.length, 20, '20:00 publish must generate 1 Hero + 2 Mural + 8 Picks + 9 unillustrated Mural backfills = 20 images within budget');
   assert.ok(
-    aiCalls.every((c) => c.model === '@cf/black-forest-labs/flux-2-dev'),
-    'All AI calls must use @cf/black-forest-labs/flux-2-dev'
+    aiCalls.every((c) => c.model === DEFAULT_WORKERS_AI_IMAGE_MODEL),
+    `All AI calls must use ${DEFAULT_WORKERS_AI_IMAGE_MODEL}`
   );
   assert.ok(ghCommitMessage.includes('20 Moebius artworks'), `Commit message should note artworks: ${ghCommitMessage}`);
 
