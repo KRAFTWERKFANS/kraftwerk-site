@@ -5,12 +5,16 @@
  *    strictly avoiding covers used in the last 7 days (`recentCoverIds`), with optional
  *    Wikimedia Commons API discovery & HTTP 200 verification.
  * 2. generateDailyMuralEdition(): feeds today's 8-domain curated picks into the configured
- *    LLM (default remote: gemini-2.5-flash) to craft a daily edition `themeTitle` and
+ *    LLM (default remote: gemini-3.5-flash-lite) to craft a daily edition `themeTitle` and
  *    12 What-If? x Monty-Python marginalia annotations tied directly to today's real essays,
  *    with automatic deterministic fallback and optional Gemini mural image generation.
  */
 
-import type { LlmConfig } from './scorer.ts';
+import {
+  callGeminiGenerateContent,
+  DEFAULT_GEMINI_MODEL,
+  type LlmConfig,
+} from './scorer.ts';
 
 export type CoverKind = 'film' | 'music' | 'history';
 
@@ -541,30 +545,21 @@ async function callTextLlm(
   prompt: string,
   llm: LlmConfig,
   fetchImpl: typeof fetch
-): Promise<string> {
+): Promise<{ text: string; modelUsed: string }> {
   if (llm.provider === 'gemini' && llm.apiKey) {
-    const model = llm.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(llm.apiKey)}`;
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.65,
-          responseMimeType: 'application/json',
-        },
-      }),
+    return callGeminiGenerateContent({
+      prompt,
+      apiKey: llm.apiKey,
+      model: llm.model || DEFAULT_GEMINI_MODEL,
+      temperature: 0.65,
+      responseMimeType: 'application/json',
+      fetchImpl,
     });
-    if (!res.ok) throw new Error(`Gemini mural LLM error ${res.status}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
   }
 
   if (llm.provider === 'openai' && llm.apiKey) {
     const base = (llm.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const model = llm.model || 'gpt-4.1-mini';
     const res = await fetchImpl(`${base}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -572,7 +567,7 @@ async function callTextLlm(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: llm.model || 'gpt-4.1-mini',
+        model,
         temperature: 0.65,
         response_format: { type: 'json_object' },
         messages: [
@@ -583,10 +578,11 @@ async function callTextLlm(
     });
     if (!res.ok) throw new Error(`OpenAI mural LLM error ${res.status}`);
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    return data.choices?.[0]?.message?.content || '';
+    return { text: data.choices?.[0]?.message?.content || '', modelUsed: model };
   }
 
   if (llm.provider === 'anthropic' && llm.apiKey) {
+    const model = llm.model || 'claude-3-7-sonnet-latest';
     const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -595,7 +591,7 @@ async function callTextLlm(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: llm.model || 'claude-3-7-sonnet-latest',
+        model,
         max_tokens: 2200,
         temperature: 0.65,
         messages: [{ role: 'user', content: prompt }],
@@ -603,7 +599,7 @@ async function callTextLlm(
     });
     if (!res.ok) throw new Error(`Anthropic mural LLM error ${res.status}`);
     const data = (await res.json()) as { content?: Array<{ text?: string }> };
-    return data.content?.[0]?.text || '';
+    return { text: data.content?.[0]?.text || '', modelUsed: model };
   }
 
   throw new Error('No live LLM configured');
@@ -715,7 +711,8 @@ export async function generateDailyMuralEdition(
   } else {
     try {
       const prompt = buildMuralLlmPrompt(opts.date, repPicks);
-      const raw = await callTextLlm(prompt, opts.llm, fetchImpl);
+      const llmOut = await callTextLlm(prompt, opts.llm, fetchImpl);
+      const raw = llmOut.text;
       const match = raw.match(/\{[\s\S]*\}/);
       if (!match) throw new Error('Mural LLM returned no JSON');
       const parsed = JSON.parse(match[0]) as {
@@ -1145,7 +1142,8 @@ export async function generateDailyHistoryRail(
       opts.issueNumber,
       repPicks.length >= 6 ? repPicks : opts.picks
     );
-    const raw = await callTextLlm(prompt, opts.llm, fetchImpl);
+    const llmOut = await callTextLlm(prompt, opts.llm, fetchImpl);
+    const raw = llmOut.text;
     const match = raw.match(/\{[\s\S]*\}/);
     if (!match) return fallback;
 
@@ -1200,7 +1198,7 @@ export async function generateDailyHistoryRail(
       date: opts.date,
       themeTitle: themeTitle.slice(0, 28),
       subtitle: subtitle.slice(0, 44),
-      generatedBy: `${opts.llm.provider}:${opts.llm.model || 'default'}`,
+      generatedBy: `${opts.llm.provider}:${llmOut.modelUsed || opts.llm.model || 'default'}`,
       eras,
     };
   } catch {

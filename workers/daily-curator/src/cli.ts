@@ -82,7 +82,7 @@ async function main() {
         ? ((process.env.LLM_PROVIDER as 'openai' | 'gemini' | 'anthropic') || 'gemini')
         : 'heuristic',
       apiKey: process.env.LLM_API_KEY,
-      model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+      model: process.env.LLM_MODEL || 'gemini-3.5-flash-lite',
       baseUrl: process.env.LLM_BASE_URL,
     },
   });

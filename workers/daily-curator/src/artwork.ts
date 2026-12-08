@@ -32,7 +32,7 @@ import type { HistoryRailEdition, HistoryRailEra, HistoryRailPanel } from './edi
 import type { ExtraCommitFile } from './github.ts';
 import type { StoredPick } from './pipeline.ts';
 
-export const DEFAULT_WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-2-dev';
+export const DEFAULT_WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 export const MURAL_PANEL_COUNT = 12;
 export const NOW_PANEL_NUMBER = 12;
 export const ROTATABLE_PANEL_COUNT = 11;
@@ -70,6 +70,7 @@ export interface MuralStateFile {
   updatedAt: string;
   issueDate: string;
   lastRotatedPanel: number;
+  lastRotatedDate?: string;
   nextRotatePanel: number;
   nowPanel: 12;
   panels: Record<string, MuralPanelStateEntry>;
@@ -539,14 +540,30 @@ export function planMuralRotation(
 ): MuralRotationPlan {
   const prevLast = normalizeRotatablePanel(existingState?.lastRotatedPanel) ?? 0;
   const prevNext = normalizeRotatablePanel(existingState?.nextRotatePanel);
+  const prevPanelEntry = prevLast >= 1 ? existingState?.panels?.[String(prevLast)] : undefined;
+  const rotatedOnIssueDate =
+    prevLast >= 1 &&
+    (existingState?.lastRotatedDate === issueDate ||
+      Boolean(prevPanelEntry?.src?.includes(`/daily/${issueDate}/`)) ||
+      (!existingState?.lastRotatedDate &&
+        existingState?.issueDate === issueDate &&
+        Boolean(prevPanelEntry?.updatedAt?.startsWith(issueDate))));
   const sameDayRetry = Boolean(
-    existingState && existingState.issueDate === issueDate && prevLast >= 1
+    existingState && existingState.issueDate === issueDate && rotatedOnIssueDate
   );
 
   let targetRotatePanel: number;
   if (sameDayRetry) {
     targetRotatePanel = prevLast;
-  } else if (prevNext !== null) {
+  } else if (
+    prevNext !== null &&
+    !(
+      prevLast >= 1 &&
+      prevNext === prevLast &&
+      existingState?.issueDate !== issueDate &&
+      hasDailyMuralArtwork(prevPanelEntry)
+    )
+  ) {
     targetRotatePanel = prevNext;
   } else if (prevLast >= 1) {
     targetRotatePanel = (prevLast % ROTATABLE_PANEL_COUNT) + 1;
@@ -669,17 +686,29 @@ export function finalizeMuralState(opts: {
   }
 
   const rotatedSucceeded = Boolean(opts.rotatedUpdate);
+  const anyPanelUpdated =
+    rotatedSucceeded ||
+    Boolean(opts.nowUpdate) ||
+    Boolean(opts.extraPanelUpdates && Object.keys(opts.extraPanelUpdates).length > 0);
   const lastRotatedPanel = rotatedSucceeded
     ? opts.plan.targetRotatePanel
     : opts.plan.previousLastRotated;
+  const lastRotatedDate = rotatedSucceeded
+    ? opts.plan.issueDate
+    : opts.existingState?.lastRotatedDate;
   const nextRotatePanel = rotatedSucceeded
     ? opts.plan.nextAfterSuccess
     : opts.plan.targetRotatePanel;
+  const resolvedIssueDate =
+    anyPanelUpdated || !opts.existingState?.issueDate
+      ? opts.plan.issueDate
+      : opts.existingState.issueDate;
 
   return {
     updatedAt: opts.updatedAt,
-    issueDate: opts.plan.issueDate,
+    issueDate: resolvedIssueDate,
     lastRotatedPanel,
+    ...(lastRotatedDate ? { lastRotatedDate } : {}),
     nextRotatePanel,
     nowPanel: NOW_PANEL_NUMBER,
     panels,
@@ -776,10 +805,17 @@ export function isQuotaOrRateLimitError(err: unknown): boolean {
   if (!err) return false;
   if (typeof err === 'object' && err !== null) {
     const rec = err as Record<string, unknown>;
-    if (rec.status === 429 || rec.statusCode === 429 || rec.code === 429) return true;
+    if (
+      rec.status === 429 ||
+      rec.statusCode === 429 ||
+      rec.code === 429 ||
+      rec.code === 4006
+    ) {
+      return true;
+    }
   }
   const msg = err instanceof Error ? err.message : String(err);
-  return /\b429\b|too many requests|rate[- ]?limit|quota|daily free allocation|neurons?\b.*exhaust|capacity exceeded/i.test(
+  return /\b(?:429|4006)\b|too many requests|rate[- ]?limit|quota|daily free allocation|neurons?\b.*exhaust|capacity exceeded/i.test(
     msg
   );
 }
@@ -880,6 +916,15 @@ export function buildWorkersAiImageInputs(
         body: formResponse.body,
         contentType: formResponse.headers.get('content-type') || 'multipart/form-data',
       },
+    };
+  }
+
+  const isFlux1Schnell = /\/flux-1-schnell/i.test(model);
+  if (isFlux1Schnell) {
+    return {
+      prompt: params.prompt.slice(0, 2048),
+      steps: Math.min(8, Math.max(1, params.steps > 8 ? 4 : params.steps)),
+      seed: params.seed,
     };
   }
 

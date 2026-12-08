@@ -31,7 +31,18 @@ import {
   mergeAndUpgradeLibrary,
   mergeStoredPicksIntoLibrary,
 } from '../workers/daily-curator/src/pipeline.ts';
-import { mergeStagingCandidates } from '../workers/daily-curator/src/index.ts';
+import {
+  DEFAULT_GEMINI_MODEL,
+  scoreArticlesBatch,
+} from '../workers/daily-curator/src/scorer.ts';
+import { generateDailyHistoryRail } from '../workers/daily-curator/src/edition.ts';
+import {
+  CURATOR_ALERT_KEY,
+  executeStageCuration,
+  executeWatchdogCheck,
+  getStagingKvKey,
+  mergeStagingCandidates,
+} from '../workers/daily-curator/src/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -475,6 +486,252 @@ async function runTests() {
   });
   assert.equal(e2eDraft.search.articles.length, 0, 'runResearchToDraft must auto-check published /data/archive.json');
   ok('(P2) Cross-edition topic dedup & single-edition same-source cap verified across Tavily+Gemini and daily-curator Worker');
+
+  // -------------------------------------------------------------------------
+  // (5) 2026-12-08 Outage Regression: Gemini 404 model fallback, thought filtering,
+  //     honest LLM outage telemetry, watchdog anti-double-cover + alert, & date override
+  // -------------------------------------------------------------------------
+  const workerWrangler = fs.readFileSync(
+    path.join(ROOT, 'workers', 'daily-curator', 'wrangler.toml'),
+    'utf8'
+  );
+  assert.ok(
+    workerWrangler.includes(`LLM_MODEL = "${DEFAULT_GEMINI_MODEL}"`),
+    `workers/daily-curator/wrangler.toml must configure active default LLM_MODEL = "${DEFAULT_GEMINI_MODEL}"`
+  );
+
+  // 5a. scoreArticlesBatch automatically falls back from deprecated gemini-2.5-flash (HTTP 404) -> gemini-3.5-flash-lite
+  const fallbackQuote =
+    'Empirical archival analysis (fallback-test) with primary source mechanism benchmarks, longitudinal cohort evidence, and structural framework trade-offs.';
+  const fallbackCandidate = {
+    url: 'https://indie-fallback-journal.org/2026/gemini-fallback-monograph',
+    title: 'Longitudinal Calibration of Archival Telemetry Systems',
+    author: 'E. Vance',
+    sourceName: 'Indie Fallback Journal',
+    domain: 'tech',
+    tier: 'indie',
+    publishedAt: '2026-12-08',
+    text: padBody(fallbackQuote, 'fallback-test'),
+    linkCount: 2,
+  };
+  const requestedModels = [];
+  const fallbackBatchRes = await scoreArticlesBatch(
+    [fallbackCandidate],
+    { provider: 'gemini', apiKey: 'mock-gemini-key', model: 'gemini-2.5-flash' },
+    {
+      fetchImpl: async (url) => {
+        const m = String(url).match(/\/models\/([^:]+):generateContent/);
+        const modelName = m ? decodeURIComponent(m[1]) : 'unknown';
+        requestedModels.push(modelName);
+        if (modelName === 'gemini-2.5-flash') {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 404,
+                message: 'This model models/gemini-2.5-flash is no longer available to new users.',
+              },
+            }),
+            { status: 404 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    { thought: true, text: 'Internal reasoning step...' },
+                    {
+                      text: JSON.stringify([
+                        {
+                          index: 0,
+                          domain: 'tech',
+                          breakdown: {
+                            originality: { score: 9.5, quote: fallbackQuote },
+                            evidence: { score: 9.6, quote: fallbackQuote },
+                            precision: { score: 9.4, quote: fallbackQuote },
+                            interdisciplinary: { score: 9.2, quote: fallbackQuote },
+                            longevity: { score: 9.5, quote: fallbackQuote },
+                          },
+                          curatorNote: '自动降级至活跃模型后的高分实证长文。',
+                          excerpt: fallbackQuote,
+                          satireScene: 'robot:prism:orbit',
+                        },
+                      ]),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      },
+    }
+  );
+  assert.deepEqual(
+    requestedModels,
+    ['gemini-2.5-flash', DEFAULT_GEMINI_MODEL],
+    'scoreArticlesBatch must automatically retry with active fallback model on Gemini 404'
+  );
+  assert.equal(fallbackBatchRes.errors.length, 0);
+  assert.equal(fallbackBatchRes.scored.length, 1);
+  assert.equal(fallbackBatchRes.scored[0].providerUsed, `gemini:${DEFAULT_GEMINI_MODEL}:batch`);
+
+  // 5b. generateDailyHistoryRail also falls back on 404 and skips thought parts
+  const railModels = [];
+  const railPayload = {
+    themeTitle: '星盘与档案',
+    subtitle: '跨时代观测长卷',
+    eras: Array.from({ length: 12 }, (_, idx) => ({
+      id: `era-${String(idx + 1).padStart(2, '0')}`,
+      year: idx === 11 ? 'NOW' : String(1000 + idx * 90),
+      title: `纪元${idx + 1}`,
+      description: '这是一段足够完整的历史长卷描述用于验证自动回退模型与思考片段过滤。',
+      scene: 'philosopher:prism:clouds',
+      alt: '钢笔水彩插画：观测者手持棱镜记录星图。',
+      relatedDomain: 'science',
+    })),
+  };
+  const railRes = await generateDailyHistoryRail({
+    date: '2026-12-08',
+    issueNumber: 'NO. 004',
+    picks: issue003.picks.slice(0, 6),
+    llm: { provider: 'gemini', apiKey: 'mock-gemini-key', model: 'gemini-2.5-flash' },
+    allowLlm: true,
+    fetchImpl: async (url) => {
+      const m = String(url).match(/\/models\/([^:]+):generateContent/);
+      const modelName = m ? decodeURIComponent(m[1]) : 'unknown';
+      railModels.push(modelName);
+      if (modelName === 'gemini-2.5-flash') {
+        return new Response('model not found', { status: 404 });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: 'Drafting 12 eras...' },
+                  { text: JSON.stringify(railPayload) },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    },
+  });
+  assert.deepEqual(railModels, ['gemini-2.5-flash', DEFAULT_GEMINI_MODEL]);
+  assert.equal(railRes.generatedBy, `gemini:${DEFAULT_GEMINI_MODEL}`);
+  assert.equal(railRes.themeTitle, '星盘与档案');
+
+  // 5c. Watchdog never double-rotates an already-rotated cover and alerts when today's edition is still missing
+  const outageKvMap = new Map();
+  const outageKv = {
+    async get(k) {
+      return outageKvMap.has(k) ? outageKvMap.get(k) : null;
+    },
+    async put(k, v) {
+      outageKvMap.set(k, v);
+    },
+    async delete(k) {
+      outageKvMap.delete(k);
+    },
+    async list({ prefix = '' } = {}) {
+      return {
+        keys: Array.from(outageKvMap.keys())
+          .filter((k) => k.startsWith(prefix))
+          .map((name) => ({ name })),
+      };
+    },
+  };
+  const coverAlreadyRotatedIndex = {
+    schemaVersion: '9.0',
+    latestDate: '2026-12-07',
+    latestCoverDate: '2026-12-08',
+    latestEditionNumber: 'NO. 003',
+    updatedAt: '2026-12-08T12:00:43.000Z',
+    editions: ['2026-12-07', '2026-12-06', '2026-12-05'],
+    totalPicks: issue003.picks.length,
+    recentCoverIds: ['paris-texas'],
+    lastCoverKind: 'film',
+    historicalUrls: issue003.picks.map((p) => p.url),
+    picks: issue003.picks,
+  };
+  const coverRotatedIdxB64 = Buffer.from(JSON.stringify(coverAlreadyRotatedIndex), 'utf8').toString('base64');
+  let watchdogGhWrites = 0;
+  let watchdogAlerts = 0;
+  const outageRssBody = padBody(
+    'Empirical archive manuscript dataset experiment ledger benchmark latency paradox counterintuitive hypothesis.',
+    'outage'
+  );
+  const watchdogOutageRecord = await executeWatchdogCheck(
+    {
+      COMMUNITY_KV: outageKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_mock_token',
+      LLM_PROVIDER: 'gemini',
+      LLM_API_KEY: 'mock-bad-key',
+      LLM_MODEL: 'gemini-3.5-flash-lite',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '0',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+    },
+    {
+      nowMs: Date.parse('2026-12-08T12:15:00Z'), // 20:15 CST
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (method !== 'GET') watchdogGhWrites += 1;
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: coverRotatedIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        if (u.includes('generativelanguage.googleapis.com')) {
+          return new Response('service unavailable', { status: 503 });
+        }
+        if (u.includes('formsubmit.co') || u.includes('api.resend.com')) {
+          watchdogAlerts += 1;
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        return new Response(
+          `<?xml version="1.0"?><rss version="2.0"><channel><title>Outage Feed</title><item><title>Empirical Monograph on Distributed Telemetry</title><link>https://outage-feed.example.org/monograph-2026</link><pubDate>Tue, 08 Dec 2026 08:00:00 GMT</pubDate><description>${outageRssBody}</description></item></channel></rss>`,
+          { status: 200 }
+        );
+      },
+    }
+  );
+  assert.equal(watchdogGhWrites, 0, 'Watchdog must NOT force a duplicate cover commit when cover already rotated today');
+  assert.equal(watchdogOutageRecord.ok, false, 'Watchdog must report ok=false when fallback fails to publish edition');
+  assert.equal(watchdogOutageRecord.committed, false);
+  assert.equal(watchdogOutageRecord.reason, 'watchdog-fallback-no-commit');
+  assert.equal(watchdogAlerts, 1, 'Watchdog must trigger alert email when 20:15 fallback publishes no edition');
+  assert.ok(outageKvMap.has(CURATOR_ALERT_KEY), 'Watchdog must persist curator:last-alert in KV');
+
+  // 5d. Post-20:00 CST manual backfill date override targets the requested editionDate in stage mode
+  const backfillStage = await executeStageCuration(
+    {
+      COMMUNITY_KV: outageKv,
+      LLM_PROVIDER: 'heuristic',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '0',
+      MAX_SUBREQUESTS_PER_CYCLE: '30',
+    },
+    {
+      overrideShardIndex: 0,
+      overrideEditionDate: '2026-12-08',
+      nowMs: Date.parse('2026-12-08T13:30:00Z'), // 21:30 CST (normally stages 2026-12-09!)
+      fetchImpl: async () => new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 }),
+    }
+  );
+  assert.equal(backfillStage.editionDate, '2026-12-08', 'overrideEditionDate must pin stage target to 2026-12-08 even after 20:00 CST');
+  assert.ok(outageKvMap.has(getStagingKvKey('2026-12-08')), 'Backfill stage must write to curator:staging:2026-12-08');
+  ok('(2026-12-08 regression) Gemini 404 auto-fallback, thought filtering, watchdog anti-double-cover/alert & backfill date override verified');
 
   console.log(`\nAll ${passed} curation pipeline & data fix tests passed!`);
 }
