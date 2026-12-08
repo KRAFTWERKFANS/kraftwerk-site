@@ -3,9 +3,13 @@
   "updatedAt": "2026-12-08",
   "hero": {
     "src": "/daily/2026-12-07/hero.png",
-    "alt": "墨比斯清线沙漠全景：斜线排线淡松石蓝天空、赭黄砂岩崖壁、铁锈红平顶山与地平线旷野独行旅人",
+    "width": 2000,
+    "height": 857,
+    "aspectRatio": "21:9",
+    "source": "owner-provided",
+    "alt": "墨比斯清线 21:9 黎明沙漠全景：残破罗马渡槽绵延横跨淡松石浅盐湖，破口泻水入湖，巨大透明水晶扎根水中泛淡松石微光，右侧石堤道独行背包旅人",
     "pickId": "2026-12-07-01-henrikkarlsson-xyz",
-    "caption": "NO. 003 · 寂静觉察、精密观测与公共契约 — Ligne Claire Desert Panorama"
+    "caption": "NO. 003 · 寂静觉察、精密观测与公共契约 — 21:9 Ligne Claire Aqueduct & Crystal Panorama"
   },
   "picks": {
     "2026-12-07-01-henrikkarlsson-xyz": {
@@ -23,6 +27,14 @@
     "2026-12-07-04-quantamagazine-org": {
       "src": "/daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.png",
       "alt": "清线纸刊插画：戴单边放大镜的猫头鹰物理学家踮脚举黄铜捕蝶网与音叉捕捉暗物质波纹"
+    },
+    "2026-12-07-09-plato-stanford-edu": {
+      "src": "/daily/2026-12-07/pick-05-alfred-schutz-lifeworld.png",
+      "alt": "清线纸刊插画：两位戴圆顶礼帽的镜面维也纳绅士隔着极简小圆桌礼貌互换礼帽，头顶漂浮日常小屋与怀表气泡"
+    },
+    "2026-12-07-02-nautil-us": {
+      "src": "/daily/2026-12-07/pick-06-water-on-mars-gullies.png",
+      "alt": "清线纸刊插画：背着古董黄铜潜水钟的沙漠陆龟手举放大镜与瓷茶杯，惊奇凝视铁锈红火星岩缝涌出的亮蓝水流"
     },
     "2026-12-07-08-plato-stanford-edu": {
       "src": "/daily/2026-12-07/pick-07-art-and-ethical-value.png",

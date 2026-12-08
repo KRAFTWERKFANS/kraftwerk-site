@@ -35,6 +35,8 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 
 const latestIssue = getLatestPickIssue();
 const dailyHero = resolveDailyHero(latestIssue, true);
+const dailyHeroWidth = dailyHero?.width || 2000;
+const dailyHeroHeight = dailyHero?.height || 857;
 const allPicks = getAllPicksFlat();
 const libraryScoreStats = computePickScoreStats(allPicks);
 const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
@@ -139,8 +141,9 @@ function estimateMinutes(body: string | undefined): number {
             class="kw-cinema-img is-moebius-hero"
             src={dailyHero.src}
             alt={dailyHero.alt}
-            width="1376"
-            height="768"
+            width={String(dailyHeroWidth)}
+            height={String(dailyHeroHeight)}
+            style={`aspect-ratio: ${dailyHeroWidth} / ${dailyHeroHeight};`}
             loading="eager"
             fetchpriority="high"
             decoding="async"

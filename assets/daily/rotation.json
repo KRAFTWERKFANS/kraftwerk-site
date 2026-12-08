@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "updatedAt": "2026-12-08T06:12:00Z",
+  "lastRunDate": "2026-12-08",
+  "activeRevision": "v2-reference-matched",
+  "sourceIssue": {
+    "issueNumber": "NO. 003",
+    "date": "2026-12-07",
+    "themeTitle": "寂静觉察、精密观测与公共契约"
+  },
+  "totalPanels": 12,
+  "nowPanel": 12,
+  "rotatingPanels": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  "lastRotatedPanel": 1,
+  "nextRotationPanel": 2,
+  "history": [
+    {
+      "runDate": "2026-12-08",
+      "revision": "v2",
+      "issueNumber": "NO. 003",
+      "issueDate": "2026-12-07",
+      "rotatedPanel": 1,
+      "rotatedPanelSeed": 20260001,
+      "rotatedPanelFile": "assets/daily/2026-12-08/mural-panel-01.png",
+      "rotatedPanelModel": "Gemini / Nano Banana (Antigravity image-generator)",
+      "nowPanel": 12,
+      "nowPanelSeed": 20261208,
+      "nowPanelFile": "assets/daily/2026-12-08/mural-panel-12-now.png",
+      "nowPanelModel": "Gemini / Nano Banana (Antigravity image-generator)",
+      "horizonAlignedY": 470,
+      "v1BackupDir": "assets/daily/2026-12-08/v1-workers-ai/",
+      "note": "v2 按主人参考图（淡绿松石斜线排线天空 + 铁锈红平顶山 + 赭黄沙地 + 极细黑墨清晰线）重制第 1 格与第 12 格 NOW，两格地平线严格对齐至 y=470px（52.5%）；下次轮换第 2 格。"
+    }
+  ]
+}
