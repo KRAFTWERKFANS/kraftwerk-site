@@ -921,10 +921,11 @@ export function buildWorkersAiImageInputs(
 
   const isFlux1Schnell = /\/flux-1-schnell/i.test(model);
   if (isFlux1Schnell) {
+    // Cloudflare Workers AI strict JSON schema for flux-1-schnell allows only { prompt, steps }
+    // (passing seed/width/height fails with error 5006: Additional properties not allowed).
     return {
       prompt: params.prompt.slice(0, 2048),
       steps: Math.min(8, Math.max(1, params.steps > 8 ? 4 : params.steps)),
-      seed: params.seed,
     };
   }
 
