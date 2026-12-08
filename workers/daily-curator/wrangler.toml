@@ -17,6 +17,10 @@ crons = [
 binding = "COMMUNITY_KV"
 id = "949daac7fab049159fdc8377d6157984"
 
+# Cloudflare Workers AI binding for daily 20:00 Moebius artwork & history mural rotation
+[ai]
+binding = "AI"
+
 [vars]
 GITHUB_REPO = "KRAFTWERKFANS/kraftwerk-site"
 GITHUB_BRANCH = "main"
@@ -24,6 +28,8 @@ CURATOR_MODE = "direct"
 LLM_PROVIDER = "gemini"
 LLM_MODEL = "gemini-2.5-flash"
 LLM_BASE_URL = "https://api.openai.com/v1"
+WORKERS_AI_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-dev"
+ENABLE_DAILY_ARTWORK = "true"
 SCORE_THRESHOLD = "9.2"
 SHARD_COUNT = "12"
 MAX_PICKS_PER_DOMAIN = "25"
@@ -31,6 +37,7 @@ MIN_PICKS_PER_DOMAIN = "10"
 MAX_CANDIDATES_PER_CYCLE = "12"
 MAX_HTML_FETCHES = "6"
 MAX_SUBREQUESTS_PER_CYCLE = "30"
+MAX_PUBLISH_SUBREQUESTS = "44"
 ENABLE_WIKIMEDIA_DISCOVERY = "false"
 
 # Configure secrets via `wrangler secret put`:

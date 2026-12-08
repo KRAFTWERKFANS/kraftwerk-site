@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dry": "node src/cli.ts --dry-run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test:artwork": "node ../../scripts/test-moebius-artwork.mjs"
   }
 }
