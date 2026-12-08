@@ -48,20 +48,12 @@ const issueScoreTooltip = buildScoreTooltip({
         {issue.editorialIntro}
       </p>
 
-      <p class="kw-score-legend mono" aria-label="本期评分刻度与区间口径说明">
-        <span>总分满分 10 分（本期 {issueStats.scoreRangeText}/10）</span>
-        <span aria-hidden="true">·</span>
-        <span>本期单维 {issueStats.dimRangeText}</span>
-        <span aria-hidden="true">·</span>
-        <span>全库单维 {libraryStats.dimRangeText}（五维条标尺 6.5–10.0）</span>
-      </p>
-
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span>
             <span class="lw-curated-tag">{issue.date}</span>
             <span style="margin-left: 0.55rem;">
-              扫描 {issue.scannedSources} 个信源 / 评估 {issue.evaluatedCandidates} 篇候选 → 入选 {issue.picks.length} 篇（加权总分 &gt;9.0/10）
+              本期 {issue.picks.length} 篇（加权总分 &gt;9.0/10）· 悬停查看完整 5 维评分条
             </span>
           </span>
           <a class="lw-section-more" href="/about/#rubric">评分标准 →</a>

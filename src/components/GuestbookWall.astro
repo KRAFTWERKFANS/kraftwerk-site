@@ -139,55 +139,17 @@ const SEED_NOTES: SeedStickyNote[] = [
       }
     </div>
 
-    {/* Soft Rounded Note Composer (Email Registration -> Owner Approval -> Verified Posting) */}
+    {/* Streamlined Single-Step Note Composer (Nickname + Content required, Email optional) */}
     <div class="kw-gb-composer">
       <div class="kw-gb-composer-head">
         <div>
           <h3 class="kw-gb-composer-title">写一张便签</h3>
-          <p class="kw-gb-composer-hint">
-            为守护安静友善的讨论氛围，首次留言需填写邮箱提交站长审核；批准后该邮箱即可直接贴上便签（邮箱严格保密，绝不公开展示）。
-          </p>
-        </div>
-
-        <div class="kw-gb-mode-switch" role="tablist" aria-label="留言身份切换">
-          <button
-            id="gb-mode-register"
-            type="button"
-            class="kw-gb-mode-btn is-active"
-            role="tab"
-            aria-selected="true"
-            data-gb-mode="register"
-          >
-            首次注册并提交审核
-          </button>
-          <button
-            id="gb-mode-post"
-            type="button"
-            class="kw-gb-mode-btn"
-            role="tab"
-            aria-selected="false"
-            data-gb-mode="post"
-          >
-            已审核邮箱直接留言
-          </button>
+          <p class="kw-gb-composer-hint">留言提交后经站长审核即会贴上便签墙。</p>
         </div>
       </div>
 
       <form id="kw-guestbook-form" class="kw-gb-form" novalidate>
         <div class="kw-gb-row">
-          <div class="kw-gb-field">
-            <label for="gb-email">邮箱 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
-            <input
-              id="gb-email"
-              name="email"
-              type="email"
-              required
-              maxlength="120"
-              autocomplete="email"
-              placeholder="your@email.com（仅用于审核识别，绝不公开）"
-            />
-          </div>
-
           <div class="kw-gb-field">
             <label for="gb-nickname">昵称 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
             <input
@@ -198,6 +160,18 @@ const SEED_NOTES: SeedStickyNote[] = [
               maxlength="32"
               autocomplete="nickname"
               placeholder="便签署名"
+            />
+          </div>
+
+          <div class="kw-gb-field">
+            <label for="gb-email">邮箱 <span class="kw-gb-optional">（选填）</span></label>
+            <input
+              id="gb-email"
+              name="email"
+              type="email"
+              maxlength="120"
+              autocomplete="email"
+              placeholder="选填，仅用于审核通过通知或回复"
             />
           </div>
 
@@ -215,7 +189,7 @@ const SEED_NOTES: SeedStickyNote[] = [
 
         <div class="kw-gb-field">
           <div class="kw-gb-label-bar">
-            <label for="gb-content">便签内容 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
+            <label for="gb-content">留言内容 <span aria-hidden="true" style="color: var(--accent);">*</span></label>
             <span id="gb-char-count" class="mono muted" style="font-size: 0.74rem;">0 / 300</span>
           </div>
           <textarea
@@ -237,11 +211,11 @@ const SEED_NOTES: SeedStickyNote[] = [
         <p id="gb-status" class="kw-gb-status" role="status" aria-live="polite" hidden></p>
 
         <div class="kw-gb-actions">
-          <span id="gb-mode-desc" class="muted" style="font-size: 0.8rem;">
-            提交后将发送审核邮件至站长邮箱，审核通过后自动贴上留言墙。
+          <span class="muted" style="font-size: 0.8rem;">
+            无需注册邮箱，留下昵称与内容即可提交。
           </span>
           <button id="gb-submit-btn" type="submit" class="kw-gb-submit">
-            提交注册并送审
+            提交留言
           </button>
         </div>
       </form>
@@ -255,7 +229,6 @@ const SEED_NOTES: SeedStickyNote[] = [
     var form = document.getElementById('kw-guestbook-form');
     if (!grid || !form) return;
 
-    var modeBtns = document.querySelectorAll('[data-gb-mode]');
     var swatches = document.querySelectorAll('[data-note-color]');
     var emailEl = document.getElementById('gb-email');
     var nickEl = document.getElementById('gb-nickname');
@@ -264,9 +237,7 @@ const SEED_NOTES: SeedStickyNote[] = [
     var countEl = document.getElementById('gb-char-count');
     var statusEl = document.getElementById('gb-status');
     var submitBtn = document.getElementById('gb-submit-btn');
-    var modeDescEl = document.getElementById('gb-mode-desc');
 
-    var activeMode = 'register';
     var activeColor = 'yellow';
     var TILTS = ['-2.2deg', '1.7deg', '-1.4deg', '2.1deg', '-1.9deg', '1.3deg'];
 
@@ -288,24 +259,6 @@ const SEED_NOTES: SeedStickyNote[] = [
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       } catch (e) {
         return String(iso).slice(0, 16).replace('T', ' ');
-      }
-    }
-
-    function setMode(nextMode) {
-      activeMode = nextMode === 'post' ? 'post' : 'register';
-      modeBtns.forEach(function (b) {
-        var isCur = b.getAttribute('data-gb-mode') === activeMode;
-        b.classList.toggle('is-active', isCur);
-        b.setAttribute('aria-selected', String(isCur));
-      });
-      if (submitBtn) {
-        submitBtn.textContent = activeMode === 'post' ? '贴上便签' : '提交注册并送审';
-      }
-      if (modeDescEl) {
-        modeDescEl.textContent =
-          activeMode === 'post'
-            ? '仅限站长已批准的邮箱可直接即时上墙；未审核邮箱请先提交注册。'
-            : '提交后将发送审核邮件至站长邮箱，审核通过后自动贴上留言墙。';
       }
     }
 
@@ -360,13 +313,6 @@ const SEED_NOTES: SeedStickyNote[] = [
       })
       .catch(function () {});
 
-    modeBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        setMode(btn.getAttribute('data-gb-mode'));
-        if (statusEl) statusEl.hidden = true;
-      });
-    });
-
     swatches.forEach(function (sw) {
       sw.addEventListener('click', function () {
         activeColor = sw.getAttribute('data-note-color') || 'yellow';
@@ -388,44 +334,45 @@ const SEED_NOTES: SeedStickyNote[] = [
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var email = emailEl ? emailEl.value.trim() : '';
       var nickname = nickEl ? nickEl.value.trim() : '';
+      var email = emailEl ? emailEl.value.trim() : '';
       var content = contentEl ? contentEl.value.trim() : '';
       var website = hpEl ? hpEl.value.trim() : '';
 
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-        showStatus('error', '请填写有效的邮箱地址。');
-        if (emailEl) emailEl.focus();
-        return;
-      }
       if (nickname.length < 1 || nickname.length > 32) {
         showStatus('error', '请填写 1–32 个字符的昵称。');
         if (nickEl) nickEl.focus();
         return;
       }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        showStatus('error', '邮箱格式不正确（如不需要通知可留空）。');
+        if (emailEl) emailEl.focus();
+        return;
+      }
       if (content.length < 2 || content.length > 300) {
-        showStatus('error', '便签内容需在 2–300 个字符之间。');
+        showStatus('error', '留言内容需在 2–300 个字符之间。');
         if (contentEl) contentEl.focus();
         return;
       }
 
-      var endpoint = activeMode === 'post' ? '/api/guestbook/notes' : '/api/guestbook/register';
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = activeMode === 'post' ? '正在贴上…' : '正在提交审核…';
+        submitBtn.textContent = '正在提交…';
       }
       if (statusEl) statusEl.hidden = true;
 
-      fetch(endpoint, {
+      var payload = {
+        nickname: nickname,
+        content: content,
+        color: activeColor,
+        website: website,
+      };
+      if (email) payload.email = email;
+
+      fetch('/api/guestbook/notes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          email: email,
-          nickname: nickname,
-          content: content,
-          color: activeColor,
-          website: website,
-        }),
+        body: JSON.stringify(payload),
       })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
@@ -434,17 +381,16 @@ const SEED_NOTES: SeedStickyNote[] = [
         })
         .then(function (result) {
           if (result.ok && result.data && result.data.ok) {
-            showStatus('success', result.data.message || '提交成功！');
             if (result.data.note) {
               prependLiveNotes([result.data.note]);
+              showStatus('success', result.data.message || '便签已贴上留言墙！');
+            } else {
+              showStatus('success', result.data.message || '已收到留言，站长审核后贴出。');
             }
             if (contentEl) contentEl.value = '';
             if (countEl) countEl.textContent = '0 / 300';
           } else {
             showStatus('error', (result.data && result.data.error) || '提交未成功，请检查后重试。');
-            if (result.status === 403 && activeMode === 'post' && result.data && result.data.code === 'UNREGISTERED') {
-              setMode('register');
-            }
           }
         })
         .catch(function () {
@@ -453,7 +399,7 @@ const SEED_NOTES: SeedStickyNote[] = [
         .finally(function () {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = activeMode === 'post' ? '贴上便签' : '提交注册并送审';
+            submitBtn.textContent = '提交留言';
           }
         });
     });

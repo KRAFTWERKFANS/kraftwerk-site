@@ -10,7 +10,7 @@ export const GET: APIRoute = () => {
   const latestIssue = getLatestPickIssue();
   const allPicks = getAllPicksFlat();
   const libraryStats = computePickScoreStats(allPicks);
-  const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
+  const todayPicks = latestIssue ? latestIssue.picks.slice(0, 5) : [];
   const todayUrlSet = new Set(todayPicks.map((p) => p.url));
   const referenceDate = latestIssue?.date || new Date().toISOString().slice(0, 10);
 

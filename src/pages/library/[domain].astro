@@ -61,7 +61,25 @@ const indieCount = domainPicks.length - mainstreamCount;
         {domain.description}
       </p>
 
-      <div class="lw-filter-bar" role="toolbar" aria-label="按来源层级筛选">
+      <div class="kw-duration-bar" role="group" aria-label="按阅读时长筛选" style="margin-bottom: 0.75rem;">
+        <span class="kw-duration-label mono">阅读时长</span>
+        <div class="kw-duration-group">
+          <button class="kw-duration-btn" type="button" data-duration-filter="all" aria-pressed="true">
+            全部时长
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="quick" aria-pressed="false">
+            快读 ≤5 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="medium" aria-pressed="false">
+            中篇 6–12 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="deep" aria-pressed="false">
+            深读 &gt;12 min
+          </button>
+        </div>
+      </div>
+
+      <div class="lw-filter-bar" role="toolbar" aria-label="按来源层级筛选" style="margin-bottom: 0.85rem;">
         <button class="lw-pill" type="button" data-tier-filter="all" aria-pressed="true">
           全部 ({domainPicks.length})
         </button>
@@ -73,18 +91,10 @@ const indieCount = domainPicks.length - mainstreamCount;
         </button>
       </div>
 
-      <p class="kw-score-legend mono" aria-label="板块评分刻度与区间口径说明">
-        <span>总分满分 10 分（本板块 {domainStats.scoreRangeText}/10）</span>
-        <span aria-hidden="true">·</span>
-        <span>本板块单维 {domainStats.dimRangeText}</span>
-        <span aria-hidden="true">·</span>
-        <span>全库单维 {libraryStats.dimRangeText}（五维条标尺 6.5–10.0）</span>
-      </p>
-
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">DOMAIN {domain.index} · TOP {domainPicks.length}</span>
-          <span class="mono">悬停预览中文导读与 5 维评分图 · 点击直达阅读全文</span>
+          <span class="mono">悬停查看完整 5 维评分条与导读 · 点击直达阅读全文</span>
         </div>
 
         {

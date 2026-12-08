@@ -3,7 +3,7 @@ import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
-import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
+import { buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
@@ -19,6 +19,7 @@ interface Props {
 
 const {
   pick,
+  index,
   feedItem = true,
   referenceDate,
   issueDate,
@@ -26,6 +27,8 @@ const {
   headingTag = 'h3',
   initialHidden = false,
 } = Astro.props;
+
+const isLeadPick = index === 0 && !feedItem;
 
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
@@ -49,18 +52,19 @@ const previewJson = JSON.stringify({
   ...(artUrl ? { c: artUrl } : { v: vignette.id }),
 });
 
-const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 ---
 
 <article
-  class="kw-bento-article kw-bento-pick"
+  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-lead-pick': isLeadPick }]}
   hidden={initialHidden || undefined}
+  tabindex="0"
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
   data-pick-domain={pick.domain}
   data-base-score={pick.score.toFixed(2)}
   data-pick-score={pick.score.toFixed(2)}
+  data-reading-minutes={pick.readingMinutes != null ? String(pick.readingMinutes) : undefined}
   data-pick-tier={tier}
   data-pick-freshness={isClassic ? 'classic' : 'new'}
   data-feed-kind={feedItem ? 'library' : undefined}
@@ -109,23 +113,10 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
     {headingTag === 'h2' ? <h2 class="kw-card-title">{pick.title}</h2> : <h3 class="kw-card-title">{pick.title}</h3>}
     <p class="kw-card-summary">{pick.curatorNote}</p>
 
-    <div class="kw-dim-bars">
-      {
-        scoreBars.map((dim) => (
-          <span class:list={['kw-dim-item', dim.tier]}>
-            <span class="kw-dim-label">{dim.label}</span>
-            <span class="kw-dim-track">
-              <span class="kw-dim-fill" style={`width:${dim.pct}%`} />
-            </span>
-            <span class="kw-dim-val mono">{dim.value.toFixed(1)}</span>
-          </span>
-        ))
-      }
-      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
-    </div>
-
     <div class="kw-editorial-leader">
-      <span class="kw-editorial-score" title="5 维加权总分/10">
+      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
+      <span class="kw-leader-dots" aria-hidden="true"></span>
+      <span class="kw-editorial-score" title="5 维加权总分/10（悬停查看完整五维评分）">
         <em>总分</em><span class="kw-score-val">{pick.score.toFixed(2)}</span><small>/10</small>
         <span class="kw-score-delta mono" hidden></span>
       </span>
