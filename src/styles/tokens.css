@@ -36,6 +36,18 @@
   --apricot-soft: #F7E8DA;
   --apricot-ink: #6D4322;
 
+  /* iOS Frosted Glass Segmented Control (WCAG AAA >= 7:1 both selected & unselected) */
+  --seg-track-bg: rgba(218, 207, 194, 0.62);
+  --seg-track-border: rgba(140, 122, 104, 0.24);
+  --seg-track-shadow: inset 0 1px 2px rgba(92, 72, 52, 0.1), 0 1px 0 rgba(255, 255, 255, 0.68);
+  --seg-thumb-bg: rgba(255, 255, 255, 0.96);
+  --seg-thumb-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 247, 242, 0.84) 100%);
+  --seg-thumb-border: rgba(62, 103, 66, 0.28);
+  --seg-thumb-shadow: 0 2px 8px rgba(42, 58, 44, 0.12), 0 1px 2px rgba(42, 58, 44, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --seg-ink: #3E3933;
+  --seg-ink-hover: #1E1C1A;
+  --seg-active-ink: #183A26;
+
   /* Typography */
   --font-brand-zh: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
   --font-brand-en: 'ETBook', 'Newsreader', 'Palatino Linotype', 'Georgia', serif;
@@ -80,6 +92,17 @@
     --accent-ink: #141413;
     --apricot-soft: #2C241D;
     --apricot-ink: #E2B892;
+
+    --seg-track-bg: rgba(38, 39, 36, 0.78);
+    --seg-track-border: rgba(255, 255, 255, 0.12);
+    --seg-track-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.05);
+    --seg-thumb-bg: rgba(45, 93, 56, 0.96);
+    --seg-thumb-sheen: linear-gradient(180deg, rgba(56, 114, 69, 0.34) 0%, rgba(36, 77, 46, 0.18) 100%);
+    --seg-thumb-border: rgba(134, 198, 142, 0.52);
+    --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    --seg-ink: #D2D0C8;
+    --seg-ink-hover: #F4F3EE;
+    --seg-active-ink: #FFFFFF;
   }
 }
 
@@ -106,6 +129,17 @@
   --accent-ink: #141413;
   --apricot-soft: #2C241D;
   --apricot-ink: #E2B892;
+
+  --seg-track-bg: rgba(38, 39, 36, 0.78);
+  --seg-track-border: rgba(255, 255, 255, 0.12);
+  --seg-track-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.05);
+  --seg-thumb-bg: rgba(45, 93, 56, 0.96);
+  --seg-thumb-sheen: linear-gradient(180deg, rgba(56, 114, 69, 0.34) 0%, rgba(36, 77, 46, 0.18) 100%);
+  --seg-thumb-border: rgba(134, 198, 142, 0.52);
+  --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --seg-ink: #D2D0C8;
+  --seg-ink-hover: #F4F3EE;
+  --seg-active-ink: #FFFFFF;
 }
 
 :root[data-theme='light'] {

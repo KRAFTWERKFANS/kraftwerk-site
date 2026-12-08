@@ -3367,15 +3367,105 @@ html.kw-cover-leaving .kw-cover {
   font-weight: 600;
 }
 
-/* Alternating Left/Right Rounded Bento Article Cards */
+/* iOS Frosted Glass Dynamic Sliding Segmented Control (Domain Filter Bar) */
 .kw-bento-pills {
   margin-bottom: 1rem;
 }
 
-.kw-bento-pills .lw-pill {
+.kw-glass-seg {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.32rem;
+  border-radius: 20px;
+  background: var(--seg-track-bg);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--seg-track-border);
+  box-shadow: var(--seg-track-shadow);
+  max-width: 100%;
+  box-sizing: border-box;
+  isolation: isolate;
+}
+
+.kw-glass-seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  box-sizing: border-box;
   border-radius: 999px;
-  padding: 0.32rem 0.78rem;
-  background: var(--bg-glass);
+  background-color: var(--seg-thumb-bg);
+  background-image: var(--seg-thumb-sheen);
+  border: 1px solid var(--seg-thumb-border);
+  box-shadow: var(--seg-thumb-shadow);
+  opacity: 0;
+  will-change: transform, width, height;
+  transition: none;
+}
+
+.kw-glass-seg.is-positioned .kw-glass-seg-thumb {
+  opacity: 1;
+}
+
+.kw-glass-seg.is-animated .kw-glass-seg-thumb {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.kw-glass-seg .lw-pill {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.36rem 0.78rem;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--seg-ink);
+  font-weight: 500;
+  line-height: 1.25;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kw-glass-seg .lw-pill:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--seg-ink-hover);
+}
+
+.kw-glass-seg .lw-pill:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kw-glass-seg .lw-pill[aria-pressed='true'] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--seg-active-ink);
+  font-weight: 600;
+}
+
+/* Progressive enhancement before JS positions the sliding thumb */
+.kw-glass-seg:not(.is-positioned) .lw-pill[aria-pressed='true'] {
+  background-color: var(--seg-thumb-bg);
+  background-image: var(--seg-thumb-sheen);
+  border-color: var(--seg-thumb-border);
+  box-shadow: var(--seg-thumb-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kw-glass-seg.is-animated .kw-glass-seg-thumb,
+  .kw-glass-seg .lw-pill {
+    transition: none !important;
+  }
 }
 
 .kw-bento-stream {
@@ -4306,7 +4396,7 @@ html.kw-cover-leaving .kw-cover {
   align-items: center;
   gap: 0.25rem;
   padding: 0.2rem;
-  background: var(--surface);
+  background: var(--bg-surface);
   border: 1px solid var(--rule);
   border-radius: 999px;
   flex-shrink: 0;
@@ -4333,7 +4423,8 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-score-btn[aria-pressed='true'] {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 
 /* Today's Edition Header (Section 1 on Homepage) */
@@ -4424,7 +4515,7 @@ html.kw-cover-leaving .kw-cover {
   padding: 0.34rem 0.78rem;
   border-radius: 999px;
   border: 1px solid rgba(66, 108, 70, 0.26);
-  background: var(--surface);
+  background: var(--bg-surface);
   white-space: nowrap;
   transition: background 140ms ease, border-color 140ms ease;
 }
@@ -4772,7 +4863,7 @@ html.kw-cover-leaving .kw-cover {
   padding: 0.62rem 1.45rem;
   border-radius: 999px;
   border: 1px solid var(--rule);
-  background: var(--surface);
+  background: var(--bg-surface);
   color: var(--ink);
   font-size: 0.85rem;
   font-weight: 500;
@@ -4808,12 +4899,12 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-cal-day.is-edition:hover {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .kw-cal-day.is-edition.is-today {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 /* Editions Calendar Archive Page (/editions/) */
@@ -4883,7 +4974,7 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-edition-cal-cell.is-published:hover {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   transform: translateY(-1px);
 }
 
@@ -5035,15 +5126,30 @@ html.kw-cover-leaving .kw-cover {
     text-align: center;
   }
 
-  .kw-bento-pills {
-    gap: 0.4rem;
+  .kw-glass-seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-padding-inline: 0.5rem;
+    gap: 0.2rem;
+    padding: 0.26rem;
+    border-radius: 999px;
+    width: 100%;
+    max-width: 100%;
   }
 
-  .kw-bento-pills .lw-pill {
-    min-height: 40px;
-    padding: 0.4rem 0.78rem;
+  .kw-glass-seg::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kw-glass-seg .lw-pill {
+    min-height: 38px;
+    padding: 0.38rem 0.78rem;
     display: inline-flex;
     align-items: center;
+    flex: 0 0 auto;
   }
 
   .kw-bento-pick,
