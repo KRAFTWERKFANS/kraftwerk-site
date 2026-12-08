@@ -5336,6 +5336,8 @@ html.kw-cover-leaving .kw-cover {
   font-size: 0.78rem;
   letter-spacing: 0.14em;
   color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .lw-feedback-trigger:hover,
@@ -6390,5 +6392,370 @@ html.kw-cover-leaving .kw-cover {
   .lw-pick-item.is-illustrated .lw-row-title {
     font-size: 1.12rem;
     line-height: 1.36;
+  }
+}
+
+/* ==========================================================================
+   13. Round 2 Editorial Refinements: Streamlined Masthead + Social Icons,
+       Text-Only Paper Cards (Zero Conflicting Old Art), Timeline Mural Nodes
+   ========================================================================== */
+
+.kw-masthead-inner.is-streamlined {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kw-header-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--rule);
+  flex-shrink: 0;
+}
+
+.kw-social-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.kw-social-popover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kw-social-icon-btn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.kw-social-icon-btn:hover,
+.kw-social-icon-btn[aria-expanded='true'] {
+  color: var(--ink);
+  border-color: var(--rule);
+  background: var(--bg-surface);
+}
+
+.kw-social-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kw-social-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 210px;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.75rem 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(31, 27, 23, 0.14);
+  color: var(--ink);
+}
+
+.kw-social-popover[hidden] {
+  display: none;
+}
+
+.kw-social-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.42rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-social-popover-title {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.kw-social-popover-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.25rem;
+  cursor: pointer;
+}
+
+.kw-social-popover-close:hover {
+  color: var(--ink);
+}
+
+.kw-social-popover-placeholder {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.kw-social-popover-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.kw-social-qr {
+  width: 144px;
+  height: 144px;
+  border: 1px solid var(--rule);
+  display: block;
+}
+
+.kw-social-copy-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.kw-social-copy-btn {
+  appearance: none;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.7rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.kw-social-copy-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Clean Full-Width Paper Cards When Moebius Illustration Is Not Yet Generated */
+.kw-bento-pick.is-text-only,
+.kw-bento-writing.is-text-only,
+.lw-pick-item.is-text-only {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.15rem 1.35rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lw-pick-item.is-text-only:hover {
+  background: var(--bg-surface);
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.lw-pick-item.is-text-only .lw-row-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.14rem, 1.7vw, 1.38rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.lw-pick-item.is-text-only .lw-pick-summary-line {
+  font-family: var(--font-serif);
+  font-size: 0.87rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.lw-pick-item.is-text-only .lw-read-link {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.62rem;
+}
+
+.lw-pick-item.is-text-only:hover .lw-read-link,
+.lw-pick-item.is-text-only .lw-read-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Hover preview without legacy domain motif SVG */
+.kw-preview-visual.is-radar-only {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+/* Right-Rail 12-Panel History Scroll: Moebius Plates Above Caption + Paper Timeline Nodes */
+.kw-edifice-stream {
+  gap: 1.5rem;
+}
+
+.kw-edifice-era.has-moebius-plate {
+  gap: 0.65rem;
+  padding-bottom: 0.45rem;
+}
+
+.kw-edifice-era.is-timeline-node {
+  position: relative;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--rule);
+  margin-left: 0.35rem;
+}
+
+.kw-edifice-era.is-timeline-node::before {
+  content: '';
+  position: absolute;
+  left: -3.5px;
+  top: 0.42rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.25px solid var(--rule-strong);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.kw-edifice-era.is-timeline-node.is-active::before,
+.kw-edifice-era.is-timeline-node:hover::before {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.kw-edifice-era.is-timeline-node .kw-edifice-caption {
+  padding-left: 0.1rem;
+  opacity: 0.88;
+}
+
+.kw-edifice-era.is-timeline-node .kw-edifice-caption::before {
+  display: none;
+}
+
+.kw-edifice-era.has-moebius-plate .kw-edifice-caption {
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .kw-masthead-inner.is-streamlined {
+    padding-inline: 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .lw-header-right {
+    gap: 0.26rem;
+    flex-shrink: 0;
+  }
+
+  .lw-feedback-trigger {
+    min-height: 34px;
+    padding-inline: 0.22rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .kw-social-group {
+    gap: 0.06rem;
+  }
+
+  .kw-social-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .lw-theme-btn {
+    min-height: 32px;
+    padding: 0.2rem 0.44rem;
+    font-size: 0.64rem;
+    flex-shrink: 0;
+  }
+
+  .kw-bento-pick.is-text-only,
+  .kw-bento-writing.is-text-only,
+  .lw-pick-item.is-text-only {
+    padding: 0.95rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .kw-masthead-inner.is-streamlined {
+    padding-inline: 0.55rem;
+    gap: 0.25rem;
+  }
+
+  .lw-header-left {
+    gap: 0.32rem;
+  }
+
+  .lw-drawer-btn,
+  .lw-sidebar-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lw-wordmark {
+    font-size: 0.9rem;
+  }
+
+  .kw-brand.is-header .brand-zh {
+    letter-spacing: 0.04em;
+  }
+
+  .kw-brand.is-header .brand-sep {
+    margin-inline: 0.16em;
+  }
+
+  .kw-header-sep {
+    display: none;
+  }
+
+  .lw-header-right {
+    gap: 0.18rem;
+  }
+
+  .kw-social-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .kw-social-icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .lw-theme-btn {
+    min-height: 30px;
+    padding: 0.18rem 0.38rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
   }
 }

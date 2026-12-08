@@ -2,19 +2,18 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { getAllPickIssues, getAllPicksFlat } from '../../lib/picks';
-import { renderSatireSpriteForPicks } from '../../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   const issues = getAllPickIssues();
-  return issues.map((issue) => ({
+  return issues.map((issue, idx) => ({
     params: { date: issue.date },
-    props: { issue },
+    props: { issue, isLatest: idx === 0 },
   }));
 }
 
-const { issue } = Astro.props;
+const { issue, isLatest } = Astro.props;
 const issueStats = computePickScoreStats(issue.picks);
 const libraryStats = computePickScoreStats(getAllPicksFlat());
 const issueScoreTooltip = buildScoreTooltip({
@@ -22,7 +21,6 @@ const issueScoreTooltip = buildScoreTooltip({
   scopeDimRange: issueStats.dimRangeText,
   libraryDimRange: libraryStats.dimRangeText,
 });
-const satireSprite = renderSatireSpriteForPicks(issue.picks);
 ---
 
 <BaseLayout
@@ -48,8 +46,6 @@ const satireSprite = renderSatireSpriteForPicks(issue.picks);
         {issue.editorialIntro}
       </p>
 
-      {satireSprite && <Fragment set:html={satireSprite} />}
-
       <p class="kw-score-legend mono" aria-label="本期评分刻度与区间口径说明">
         <span>总分满分 10 分（本期 {issueStats.scoreRangeText}/10）</span>
         <span aria-hidden="true">·</span>
@@ -74,7 +70,8 @@ const satireSprite = renderSatireSpriteForPicks(issue.picks);
             <PickRow
               pick={pick}
               referenceDate={issue.date}
-              useSprite={true}
+              issueDate={issue.date}
+              isLatest={isLatest}
               scoreTooltip={issueScoreTooltip}
             />
           ))

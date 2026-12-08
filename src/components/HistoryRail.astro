@@ -212,12 +212,27 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
     {
       rail.eras.map((era, idx) => (
         <figure
-          class:list={['kw-edifice-era', { 'is-active': idx === 0 }]}
+          class:list={[
+            'kw-edifice-era',
+            era.image ? 'has-moebius-plate' : 'is-timeline-node',
+            { 'is-active': idx === 0 },
+          ]}
           id={era.id}
           data-mural-era={idx}
           data-mural-panel={idx + 1}
           data-mural-year={era.year}
         >
+          {era.image && (
+            <img
+              class="kw-edifice-img is-moebius"
+              src={era.image}
+              alt={era.alt}
+              width="1200"
+              height="896"
+              loading="lazy"
+              decoding="async"
+            />
+          )}
           <figcaption class="kw-edifice-caption">
             <div class="kw-edifice-era-head">
               <span class="kw-edifice-era-year mono">{era.year}</span>
@@ -225,16 +240,6 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
             </div>
             <p class="kw-edifice-era-desc">{era.description}</p>
           </figcaption>
-          <img
-            class:list={['kw-edifice-img', { 'is-moebius': era.isDailyMoebius }]}
-            src={era.image}
-            data-fallback-src={era.fallbackImage}
-            alt={era.alt}
-            width={era.isDailyMoebius ? '1200' : '800'}
-            height={era.isDailyMoebius ? '896' : '600'}
-            loading="lazy"
-            decoding="async"
-          />
         </figure>
       ))
     }

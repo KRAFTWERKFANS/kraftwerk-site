@@ -2,19 +2,17 @@
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
-import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
-  index: number;
+  index?: number;
   feedItem?: boolean;
   referenceDate?: string;
   issueDate?: string;
   isLatest?: boolean;
   headingTag?: 'h2' | 'h3';
   initialHidden?: boolean;
-  useSprite?: boolean;
   scoreTooltip?: string;
 }
 
@@ -26,7 +24,6 @@ const {
   isLatest = false,
   headingTag = 'h3',
   initialHidden = false,
-  useSprite = false,
 } = Astro.props;
 
 const domain = getDomainMeta(pick.domain);
@@ -49,14 +46,13 @@ const previewJson = JSON.stringify({
   ],
   ...(artUrl ? { c: artUrl } : {}),
 });
-const artSvg = artUrl ? '' : renderSatireArtSvg(pick, { useSprite });
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 ---
 
 <article
-  class:list={['kw-bento-article', 'kw-bento-pick']}
+  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-text-only': !artUrl }]}
   hidden={initialHidden || undefined}
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
@@ -68,9 +64,9 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
   data-feed-domain={feedItem ? pick.domain : undefined}
   data-hover-preview={previewJson}
 >
-  <div class="kw-card-media" aria-hidden="true">
-    {
-      artUrl ? (
+  {
+    artUrl && (
+      <div class="kw-card-media" aria-hidden="true">
         <img
           class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
           src={artUrl}
@@ -81,11 +77,9 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
         />
-      ) : (
-        <Fragment set:html={artSvg} />
-      )
-    }
-  </div>
+      </div>
+    )
+  }
 
   <div class="kw-card-copy">
     <div class="kw-card-tags">

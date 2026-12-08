@@ -20,20 +20,12 @@ import {
 import { resolveDailyMuralPanel } from './daily-art';
 
 export interface ResolvedHistoryRailEra extends HistoryRailEra {
-  image: string;
-  fallbackImage: string;
-  isDailyMoebius?: boolean;
+  image?: string;
+  isDailyMoebius: boolean;
 }
 
 export interface ResolvedHistoryRail extends HistoryRailEdition {
   eras: ResolvedHistoryRailEra[];
-}
-
-export interface StaticHistoryRailSvgSpec {
-  slug: string;
-  scene: string;
-  seed: string;
-  title: string;
 }
 
 const FOUNDING_NO001_ERAS: HistoryRailEra[] = [
@@ -242,20 +234,18 @@ export function resolveHistoryRailForIssue(
       subtitle: hr.subtitle,
       generatedBy: hr.generatedBy,
       eras: rawPanels.map((era, idx) => {
-        const fallbackImage = era.image || `/mural/editions/${issue.date}-${pad2(idx + 1)}.svg`;
         const dailyPanel = resolveDailyMuralPanel(era, idx, issueDate, isLatest);
         return {
           ...era,
           id: era.id || `era-${pad2(idx + 1)}`,
-          image: dailyPanel?.src || fallbackImage,
-          fallbackImage,
+          image: dailyPanel?.src,
+          alt: dailyPanel?.alt || era.alt,
           isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
         };
       }),
     };
   }
 
-  // Fallback for legacy NO. 001 without inline historyRail, or deterministic pool selection
   const date = issue?.date || '2026-12-05';
   const issueNumber = issue?.issueNumber || 'NO. 001';
   if (date === '2026-12-05') {
@@ -266,12 +256,12 @@ export function resolveHistoryRailForIssue(
       subtitle: '创刊卷 · 十二座跨越四万年的文明坐标',
       generatedBy: 'founding-classic',
       eras: FOUNDING_NO001_ERAS.map((e, idx) => {
-        const fallbackImage = e.image || `/mural/era-${pad2(idx + 1)}.webp`;
+        const dailyPanel = resolveDailyMuralPanel(e, idx, date, isLatest);
         return {
           ...e,
-          image: fallbackImage,
-          fallbackImage,
-          isDailyMoebius: false,
+          image: dailyPanel?.src,
+          alt: dailyPanel?.alt || e.alt,
+          isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
         };
       }),
     };
@@ -285,12 +275,11 @@ export function resolveHistoryRailForIssue(
     subtitle: pool.subtitle,
     generatedBy: `fallback:${pool.poolId}`,
     eras: pool.eras.map((e, idx) => {
-      const fallbackImage = `/mural/editions/${pool.poolId}-${pad2(idx + 1)}.svg`;
       const dailyPanel = resolveDailyMuralPanel(e, idx, date, isLatest);
       return {
         ...e,
-        image: dailyPanel?.src || fallbackImage,
-        fallbackImage,
+        image: dailyPanel?.src,
+        alt: dailyPanel?.alt || e.alt,
         isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
       };
     }),
@@ -310,56 +299,17 @@ export function getAllResolvedHistoryRails(): ResolvedHistoryRail[] {
   return issues.map((issue, idx) => resolveHistoryRailForIssue(issue, { isLatest: idx === 0 }));
 }
 
-/**
- * Enumerates every static SVG illustration that Astro must emit under `/mural/editions/<slug>.svg`.
- */
-export function getStaticHistoryRailSvgSpecs(): StaticHistoryRailSvgSpec[] {
-  const specs = new Map<string, StaticHistoryRailSvgSpec>();
-
-  for (const issue of getAllPickIssues()) {
-    const resolved = resolveHistoryRailForIssue(issue);
-    resolved.eras.forEach((era, idx) => {
-      const svgTarget = era.fallbackImage || era.image;
-      const m = svgTarget.match(/^\/mural\/editions\/([a-z0-9-]+)\.svg$/i);
-      if (m) {
-        const slug = m[1];
-        specs.set(slug, {
-          slug,
-          scene: era.scene,
-          seed: `${issue.date}-${pad2(idx + 1)}`,
-          title: `${era.year} ${era.title} — ${era.alt}`,
-        });
-      }
-    });
-  }
-
-  for (const pool of ROTATING_FALLBACK_SCROLLS) {
-    pool.eras.forEach((era, idx) => {
-      const slug = `${pool.poolId}-${pad2(idx + 1)}`;
-      specs.set(slug, {
-        slug,
-        scene: era.scene,
-        seed: slug,
-        title: `${era.year} ${era.title} — ${era.alt}`,
-      });
-    });
-  }
-
-  return Array.from(specs.values());
-}
-
 export function buildHistoryRailsClientManifest() {
   const editions = getAllResolvedHistoryRails();
   const pool = ROTATING_FALLBACK_SCROLLS.map((p) => ({
     poolId: p.poolId,
     themeTitle: p.themeTitle,
     subtitle: p.subtitle,
-    eras: p.eras.map((e, idx) => ({
+    eras: p.eras.map((e) => ({
       id: e.id,
       year: e.year,
       title: e.title,
       description: e.description,
-      image: `/mural/editions/${p.poolId}-${pad2(idx + 1)}.svg`,
       alt: e.alt,
     })),
   }));
@@ -375,7 +325,7 @@ export function buildHistoryRailsClientManifest() {
         year: e.year,
         title: e.title,
         description: e.description,
-        image: e.image,
+        ...(e.image ? { image: e.image } : {}),
         alt: e.alt,
       })),
     })),

@@ -2,7 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { estimateIssueReadingMinutes, getAllPickIssues, getAllPicksFlat, type DailyPickIssue } from '../../lib/picks';
-import { renderSatireSpriteForPicks } from '../../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
@@ -35,7 +34,6 @@ const issueScoreTooltip = buildScoreTooltip({
   scopeDimRange: issueStats.dimRangeText,
   libraryDimRange: libraryStats.dimRangeText,
 });
-const satireSprite = renderSatireSpriteForPicks(issue.picks);
 ---
 
 <BaseLayout
@@ -65,8 +63,6 @@ const satireSprite = renderSatireSpriteForPicks(issue.picks);
         {issue.editorialIntro}
       </p>
 
-      {satireSprite && <Fragment set:html={satireSprite} />}
-
       <p class="kw-score-legend mono" aria-label="本期评分刻度与区间口径说明">
         <span>总分满分 10 分（本期 {issueStats.scoreRangeText}/10）</span>
         <span aria-hidden="true">·</span>
@@ -93,7 +89,6 @@ const satireSprite = renderSatireSpriteForPicks(issue.picks);
               referenceDate={issue.date}
               issueDate={issue.date}
               isLatest={isLatest}
-              useSprite={true}
               scoreTooltip={issueScoreTooltip}
             />
           ))

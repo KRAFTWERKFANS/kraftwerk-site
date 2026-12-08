@@ -17,6 +17,7 @@ for (const p of allPicks) {
 const isFeedRoot = normCurrent === '/' || normCurrent === '/library/' || normCurrent === '/picks/';
 const isDomainRoute = normCurrent.startsWith('/library/') && normCurrent !== '/library/';
 const isWritingRoute = normCurrent === '/writing/' || normCurrent.startsWith('/writing/');
+const isEditionsRoute = normCurrent === '/editions/' || normCurrent.startsWith('/editions/');
 
 function isDomainCurrent(domainId: string): boolean {
   return normCurrent === `/library/${domainId}/`;
@@ -64,6 +65,17 @@ function isDomainCurrent(domainId: string): boolean {
         >
           <span>个人写作</span>
           <span class="lw-nav-sub">ESSAYS</span>
+        </a>
+      </li>
+
+      <li class="lw-nav-top-item">
+        <a
+          class="lw-nav-link lw-nav-parent"
+          href="/editions/"
+          aria-current={isEditionsRoute ? 'page' : undefined}
+        >
+          <span>往期归档</span>
+          <span class="lw-nav-sub">ARCHIVE</span>
         </a>
       </li>
     </ul>

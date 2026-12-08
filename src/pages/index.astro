@@ -10,9 +10,7 @@ import {
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
-import { getDomainPalette } from '../lib/domain-art';
 import { resolveDailyHero } from '../lib/daily-art';
-import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
 import seedData from '../../data/seed-sources.json';
 import heroStillsManifest from '../data/hero-stills.json';
@@ -83,8 +81,6 @@ function estimateMinutes(body: string | undefined): number {
   const chars = (body || '').replace(/\s+/g, '').length;
   return Math.max(3, Math.round(chars / 380));
 }
-
-const writingPalette = getDomainPalette('writing');
 ---
 
 <BaseLayout showHistoryRail={true} hasEntryCover={true}>
@@ -257,8 +253,6 @@ const writingPalette = getDomainPalette('writing');
           data-edition-date={latestIssue.date}
           aria-labelledby="today-edition-heading"
         >
-          <p class="kw-today-intro">{latestIssue.editorialIntro}</p>
-
           <p class="kw-score-legend mono" aria-label="评分刻度与区间口径说明">
             <span>总分满分 10 分（仅收录加权总分 &gt; 9.0/10）</span>
             <span aria-hidden="true">·</span>
@@ -357,13 +351,7 @@ const writingPalette = getDomainPalette('writing');
         data-reference-date={latestIssue?.date || ''}
       >
         {
-          homepagePosts.map((post, idx) => {
-            const artSvg = renderSatireArtSvg({
-              id: `writing-${post.id}`,
-              title: post.data.title,
-              domain: 'writing',
-              curatorNote: post.data.summary,
-            });
+          homepagePosts.map((post) => {
             const dateStr = formatIsoDate(post.data.date);
             const searchBlob = [
               post.data.title,
@@ -376,20 +364,16 @@ const writingPalette = getDomainPalette('writing');
               .toLowerCase();
             return (
               <article
-                class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-media-right': idx % 2 === 1 }]}
+                class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-text-only': !post.data.cover }]}
                 data-feed-kind="writing"
                 data-pick-tier="original"
                 data-pick-score="9.90"
                 data-search-text={searchBlob}
                 data-hover-preview={JSON.stringify(buildWritingPreview(post))}
               >
-                <div
-                  class="kw-card-media"
-                  style={`--domain-tint: ${writingPalette.bgLight}; --domain-accent: ${writingPalette.accent};`}
-                  aria-hidden="true"
-                >
-                  {
-                    post.data.cover ? (
+                {
+                  post.data.cover && (
+                    <div class="kw-card-media" aria-hidden="true">
                       <img
                         class="kw-card-cover-img"
                         src={post.data.cover}
@@ -399,13 +383,9 @@ const writingPalette = getDomainPalette('writing');
                         loading="lazy"
                         decoding="async"
                       />
-                    ) : (
-                      <Fragment set:html={artSvg} />
-                    )
-                  }
-                  <span class="kw-card-media-badge mono">ESSAY · {post.data.category}</span>
-                  <span class="kw-card-score-pill is-original">原创</span>
-                </div>
+                    </div>
+                  )
+                }
 
                 <div class="kw-card-copy">
                   <div class="kw-card-tags">

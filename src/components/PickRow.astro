@@ -2,8 +2,6 @@
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
-import { getDomainPalette } from '../lib/domain-art';
-import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
@@ -12,7 +10,6 @@ interface Props {
   referenceDate?: string;
   issueDate?: string;
   isLatest?: boolean;
-  useSprite?: boolean;
   scoreTooltip?: string;
 }
 
@@ -22,7 +19,6 @@ const {
   referenceDate,
   issueDate,
   isLatest = false,
-  useSprite = true,
   scoreTooltip = '5 维加权总分（满分 10 分，仅收录加权总分 > 9.0/10）',
 } = Astro.props;
 
@@ -46,8 +42,6 @@ const previewJson = JSON.stringify({
   ],
   ...(artUrl ? { c: artUrl } : {}),
 });
-const palette = getDomainPalette(pick.domain);
-const artSvg = artUrl ? '' : renderSatireArtSvg(pick, { useSprite });
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
@@ -67,7 +61,7 @@ const searchBlob = [
 ---
 
 <article
-  class="lw-pick-item is-illustrated"
+  class:list={['lw-pick-item', artUrl ? 'is-illustrated' : 'is-text-only']}
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
   data-pick-domain={pick.domain}
@@ -79,14 +73,9 @@ const searchBlob = [
   data-search-text={searchBlob}
   data-hover-preview={previewJson}
 >
-  <div
-    class="kw-card-media lw-pick-media"
-    data-pick-media={pick.id}
-    data-fallback-domain={pick.domain}
-    style={`--domain-tint: ${palette.bgLight}; --domain-accent: ${palette.accent};`}
-  >
-    {
-      artUrl ? (
+  {
+    artUrl && (
+      <div class="kw-card-media lw-pick-media" aria-hidden="true">
         <img
           class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
           src={artUrl}
@@ -97,11 +86,9 @@ const searchBlob = [
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
         />
-      ) : (
-        <Fragment set:html={artSvg} />
-      )
-    }
-  </div>
+      </div>
+    )
+  }
 
   <div class="lw-pick-main">
     <div class="kw-card-tags" style="margin-bottom: 0.25rem;">
@@ -109,10 +96,7 @@ const searchBlob = [
       <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
         {tierLabel}
       </span>
-      <span
-        class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}
-        title={isClassic ? '发表于 30 天前，经时间检验仍具重读价值' : '近 30 天新发表精选'}
-      >
+      <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
         {freshnessLabel}
       </span>
       <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
@@ -124,7 +108,7 @@ const searchBlob = [
 
     <p class="lw-pick-summary-line">{pick.curatorNote}</p>
 
-    <div class="kw-dim-bars is-compact" aria-label="五维评分明细">
+    <div class="kw-dim-bars is-compact">
       {
         scoreBars.map((dim) => (
           <span class:list={['kw-dim-item', dim.tier]} title={`${dim.label}: ${dim.value.toFixed(1)}/10`}>

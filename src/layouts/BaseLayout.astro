@@ -7,7 +7,6 @@ import HistoryRail from '../components/HistoryRail.astro';
 import EntryCover from '../components/EntryCover.astro';
 import GuestbookWall from '../components/GuestbookWall.astro';
 import Footer from '../components/Footer.astro';
-import { renderDomainMotifSprite } from '../lib/domain-art';
 import { SITE } from '../lib/site';
 
 interface Props {
@@ -65,7 +64,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
       <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
     </div>
-    {layoutMode !== 'bare' && <Fragment set:html={renderDomainMotifSprite()} />}
     {hasEntryCover && <EntryCover />}
     {layoutMode !== 'bare' && (
       <Header
@@ -142,6 +140,59 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               applyTheme(next);
               try { localStorage.setItem(themeKey, next); } catch (e) {}
               syncTheme();
+            });
+          }
+
+          // 1b. Header social popovers (WeChat / Steam placeholders or configured contact)
+          var socialTriggers = Array.from(document.querySelectorAll('[data-social-popover-trigger]'));
+          if (socialTriggers.length) {
+            function closeAllSocialPopovers() {
+              socialTriggers.forEach(function (btn) {
+                var tid = btn.getAttribute('data-social-popover-trigger');
+                var pop = tid ? document.getElementById(tid) : null;
+                if (pop) pop.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+              });
+            }
+            socialTriggers.forEach(function (btn) {
+              btn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                var tid = btn.getAttribute('data-social-popover-trigger');
+                var pop = tid ? document.getElementById(tid) : null;
+                if (!pop) return;
+                var willOpen = pop.hidden;
+                closeAllSocialPopovers();
+                if (willOpen) {
+                  pop.hidden = false;
+                  btn.setAttribute('aria-expanded', 'true');
+                }
+              });
+            });
+            document.querySelectorAll('[data-social-popover-close]').forEach(function (btn) {
+              btn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                closeAllSocialPopovers();
+              });
+            });
+            document.querySelectorAll('[data-copy-text]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var txt = btn.getAttribute('data-copy-text') || '';
+                if (!txt) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(txt).then(function () {
+                    btn.textContent = '已复制 ✓';
+                    setTimeout(function () { btn.textContent = '复制'; }, 1600);
+                  }).catch(function () {});
+                }
+              });
+            });
+            document.addEventListener('click', function (ev) {
+              if (!ev.target || !ev.target.closest || !ev.target.closest('.kw-social-popover-wrap')) {
+                closeAllSocialPopovers();
+              }
+            });
+            document.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Escape') closeAllSocialPopovers();
             });
           }
 
@@ -433,22 +484,25 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             }
           }
 
-          // 3c. Zero-Broken-Image Fallback & Daily Manifest / Mural State Live Hydration
+          // 3c. Zero-Broken-Image Fallback & Daily Manifest / Mural State Live Hydration (Moebius-only, zero legacy SVG mix)
           document.addEventListener('error', function (ev) {
             var t = ev.target;
             if (!t || t.tagName !== 'IMG') return;
             if (t.classList.contains('kw-edifice-img')) {
-              var fb = t.getAttribute('data-fallback-src');
-              if (fb && t.getAttribute('src') !== fb) {
-                t.setAttribute('src', fb);
-                t.classList.remove('is-moebius');
-                t.width = 800;
-                t.height = 600;
+              var fig = t.closest('figure.kw-edifice-era');
+              t.remove();
+              if (fig) {
+                fig.classList.remove('has-moebius-plate');
+                fig.classList.add('is-timeline-node');
               }
             } else if (t.hasAttribute('data-daily-pick-img')) {
-              var cardEl = t.closest('article[data-pick-domain]');
-              var dmKey = (cardEl && cardEl.getAttribute('data-pick-domain')) || 'writing';
-              t.outerHTML = '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="视觉插画"><use href="#motif-' + (KW_DOMAINS[dmKey] ? dmKey : 'writing') + '"/></svg>';
+              var media = t.closest('.kw-card-media');
+              var cardEl = t.closest('article');
+              if (media) media.remove();
+              if (cardEl) {
+                cardEl.classList.remove('is-illustrated');
+                cardEl.classList.add('is-text-only');
+              }
             }
           }, true);
 
@@ -457,8 +511,18 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             Object.keys(map).forEach(function (k) {
               var e = map[k];
               if (!e || !e.src) return;
-              var im = document.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"] img.kw-edifice-img');
-              if (!im) return;
+              var fig = document.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"]');
+              if (!fig) return;
+              var im = fig.querySelector('img.kw-edifice-img');
+              if (!im) {
+                im = document.createElement('img');
+                im.className = 'kw-edifice-img is-moebius';
+                im.width = 1200;
+                im.height = 896;
+                im.loading = 'lazy';
+                im.decoding = 'async';
+                fig.insertBefore(im, fig.firstChild);
+              }
               if (im.getAttribute('src') !== e.src) {
                 im.setAttribute('src', e.src);
                 im.width = 1200;
@@ -466,6 +530,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 if (e.alt || e.caption) im.setAttribute('alt', e.alt || e.caption);
               }
               im.classList.add('is-moebius');
+              fig.classList.remove('is-timeline-node');
+              fig.classList.add('has-moebius-plate');
             });
           };
 
@@ -495,24 +561,30 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                     var art = m.picks[card.getAttribute('data-pick-id') || ''] || m.picks[card.getAttribute('data-pick-slug') || ''];
                     if (!art || !art.src) return;
                     var med = card.querySelector('.kw-card-media');
-                    if (!med) return;
+                    if (!med) {
+                      med = document.createElement('div');
+                      med.className = card.classList.contains('lw-pick-item') ? 'kw-card-media lw-pick-media' : 'kw-card-media';
+                      med.setAttribute('aria-hidden', 'true');
+                      card.insertBefore(med, card.firstChild);
+                    }
                     var cur = med.querySelector('img[data-daily-pick-img]');
                     if (cur) {
                       if (cur.getAttribute('src') !== art.src) { cur.setAttribute('src', art.src); if (art.alt) cur.setAttribute('alt', art.alt); }
-                      return;
+                    } else {
+                      var img = document.createElement('img');
+                      img.className = 'kw-card-moebius-img';
+                      img.src = art.src;
+                      img.alt = art.alt || (card.querySelector('.kw-card-title, .lw-row-title')?.textContent || '').trim();
+                      img.width = 1200;
+                      img.height = 896;
+                      img.loading = 'lazy';
+                      img.decoding = 'async';
+                      img.setAttribute('data-daily-pick-img', '1');
+                      med.innerHTML = '';
+                      med.appendChild(img);
                     }
-                    var img = document.createElement('img');
-                    img.className = 'kw-card-moebius-img';
-                    img.src = art.src;
-                    img.alt = art.alt || (card.querySelector('.kw-card-title, .lw-row-title')?.textContent || '').trim();
-                    img.width = 1200;
-                    img.height = 896;
-                    img.loading = 'lazy';
-                    img.decoding = 'async';
-                    img.setAttribute('data-daily-pick-img', '1');
-                    var oldSvg = med.querySelector('svg');
-                    if (oldSvg) oldSvg.replaceWith(img);
-                    else med.insertBefore(img, med.firstChild);
+                    card.classList.remove('is-text-only');
+                    if (card.classList.contains('lw-pick-item')) card.classList.add('is-illustrated');
                   });
                 }
                 if (m.mural && m.mural.panels && railEl && (railSyncM === 'daily' || m.issueDate === railDateM)) {
@@ -677,14 +749,14 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var artUrl = item.illustrationUrl || item.coverImage || '';
               if (artUrl) previewPayload.c = artUrl;
 
-              var mediaInner = artUrl
-                ? '<img class="' + (item.illustrationUrl ? 'kw-card-moebius-img' : 'kw-card-cover-img') + '" src="' + escHtml(artUrl) + '" alt="' + escHtml(item.illustrationAlt || item.title) + '" width="' + (item.illustrationUrl ? '1200' : '480') + '" height="' + (item.illustrationUrl ? '896' : '320') + '" loading="lazy" decoding="async"' + (item.illustrationUrl ? ' data-daily-pick-img="1"' : '') + '>'
-                : (item.artSvg
-                    ? item.artSvg
-                    : '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="' + escHtml(dm.z) + '视觉插画"><use href="#motif-' + escHtml(KW_DOMAINS[item.domain] ? item.domain : 'writing') + '"/></svg>');
+              var mediaBlock = artUrl
+                ? '<div class="kw-card-media" aria-hidden="true">' +
+                    '<img class="' + (item.illustrationUrl ? 'kw-card-moebius-img' : 'kw-card-cover-img') + '" src="' + escHtml(artUrl) + '" alt="' + escHtml(item.illustrationAlt || item.title) + '" width="' + (item.illustrationUrl ? '1200' : '480') + '" height="' + (item.illustrationUrl ? '896' : '320') + '" loading="lazy" decoding="async"' + (item.illustrationUrl ? ' data-daily-pick-img="1"' : '') + '>' +
+                  '</div>'
+                : '';
 
               var art = document.createElement('article');
-              art.className = 'kw-bento-article kw-bento-pick';
+              art.className = 'kw-bento-article kw-bento-pick' + (artUrl ? '' : ' is-text-only');
               art.setAttribute('data-pick-id', item.id);
               art.setAttribute('data-pick-domain', item.domain);
               art.setAttribute('data-pick-score', sc.toFixed(2));
@@ -695,9 +767,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               art.setAttribute('data-hover-preview', JSON.stringify(previewPayload));
               var scoreTitle = '5 维加权总分/10' + (libraryDimRange ? ' · 全库单维 ' + libraryDimRange : '');
               art.innerHTML =
-                '<div class="kw-card-media" data-pick-media="' + escHtml(item.id) + '" data-fallback-domain="' + escHtml(item.domain) + '" aria-hidden="true">' +
-                  mediaInner +
-                '</div>' +
+                mediaBlock +
                 '<div class="kw-card-copy">' +
                   '<div class="kw-card-tags">' +
                     '<span class="kw-tag-apricot">' + escHtml(dm.z) + '</span>' +
@@ -1564,29 +1634,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               );
             }
 
-            function renderDomainArtSvg(domain, domainIndex, domainEn) {
-              var dm = KW_DOMAINS[domain];
-              var motif = dm ? domain : 'writing';
-              var accent = dm ? dm.a : '#426C46';
-              return (
-                '<svg class="kw-thumb-svg" style="--domain-accent:' + accent + '" viewBox="0 0 240 152" role="img" aria-label="' +
-                esc(domainEn || domain) +
-                ' 视觉配图"><use href="#motif-' + motif + '"/>' +
-                '<text class="kw-motif-caption" x="14" y="144">' +
-                esc((domainIndex || '00') + ' · ' + (domainEn || domain).toUpperCase()) +
-                '</text></svg>'
-              );
-            }
-
-            function renderWritingArtSvg(category) {
-              return (
-                '<svg class="kw-thumb-svg" style="--domain-accent:#426C46" viewBox="0 0 240 152" role="img" aria-label="原创文章排版微图">' +
-                '<use href="#motif-writing"/><text class="kw-motif-caption" x="14" y="144">ESSAY · ' +
-                esc(category || 'ORIGINAL') +
-                '</text></svg>'
-              );
-            }
-
             function renderWritingStructureSvg(sections, charCount, readingMinutes) {
               var segs = Array.isArray(sections) && sections.length ? sections : [{ title: '正文', ratio: 1 }];
               var totalW = 200;
@@ -1626,9 +1673,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function renderPreviewHtml(data) {
               if (data.kind === 'writing') {
-                var writingThumb = data.coverImage
-                  ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
-                  : renderWritingArtSvg(data.category);
+                var writingThumbBlock = data.coverImage
+                  ? '<div class="kw-preview-thumb"><img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" /></div>'
+                  : '';
                 var tagsHtml = Array.isArray(data.tags) && data.tags.length
                   ? data.tags.map(function (t) { return '<span class="kw-preview-tag">' + esc(t) + '</span>'; }).join('')
                   : '';
@@ -1642,8 +1689,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   '<span class="kw-preview-score mono">' + esc(data.readingMinutes) + ' min</span>' +
                   '</div>' +
                   '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
-                  '<div class="kw-preview-visual is-writing">' +
-                  '<div class="kw-preview-thumb">' + writingThumb + '</div>' +
+                  '<div class="kw-preview-visual is-writing' + (writingThumbBlock ? '' : ' is-radar-only') + '">' +
+                  writingThumbBlock +
                   renderWritingStructureSvg(data.sections, data.charCount, data.readingMinutes) +
                   '</div>' +
                   '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
@@ -1654,9 +1701,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 );
               }
 
-              var visualThumb = data.coverImage
-                ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
-                : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
+              var visualThumbBlock = data.coverImage
+                ? '<div class="kw-preview-thumb"><img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" /></div>'
+                : '';
 
               return (
                 '<div class="kw-preview-top">' +
@@ -1668,8 +1715,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 '<span class="kw-preview-score mono"><em>总分</em> ' + Number(data.score).toFixed(2) + ' / 10</span>' +
                 '</div>' +
                 '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
-                '<div class="kw-preview-visual">' +
-                '<div class="kw-preview-thumb">' + visualThumb + '</div>' +
+                '<div class="kw-preview-visual' + (visualThumbBlock ? '' : ' is-radar-only') + '">' +
+                visualThumbBlock +
                 '<div class="kw-preview-radar">' + renderRadarSvg(data.scores) + '</div>' +
                 '</div>' +
                 '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
@@ -1802,11 +1849,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverImgEl) {
                 coverImgEl.addEventListener('error', function () {
                   var box = coverImgEl.parentElement;
-                  if (box) {
-                    box.innerHTML = data.kind === 'writing'
-                      ? renderWritingArtSvg(data.category)
-                      : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
-                  }
+                  var vis = box && box.parentElement;
+                  if (box) box.remove();
+                  if (vis) vis.classList.add('is-radar-only');
                 });
               }
 

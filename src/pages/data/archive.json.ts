@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
 import { resolvePickIllustration } from '../../lib/daily-art';
-import { renderSatireArtSvg, resolveSatireSceneId } from '../../lib/satire-art';
 import { computePickScoreStats } from '../../lib/score-stats';
 
 export const prerender = true;
@@ -55,8 +54,6 @@ export const GET: APIRoute = () => {
         coverImage: p.coverImage,
         illustrationUrl: resolvedArt?.src,
         illustrationAlt: resolvedArt?.alt,
-        satireScene: resolveSatireSceneId(p),
-        artSvg: p.coverImage ? undefined : renderSatireArtSvg(p),
         isClassic: isClassicReread(p.publishedAt, referenceDate),
         inTodayFeatured: todayUrlSet.has(p.url),
       };
