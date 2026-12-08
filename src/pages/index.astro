@@ -35,8 +35,8 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 
 const latestIssue = getLatestPickIssue();
 const dailyHero = resolveDailyHero(latestIssue, true);
-const dailyHeroWidth = dailyHero?.width || 2000;
-const dailyHeroHeight = dailyHero?.height || 857;
+const dailyHeroWidth = dailyHero?.width || 1946;
+const dailyHeroHeight = dailyHero?.height || 810;
 const allPicks = getAllPicksFlat();
 const libraryScoreStats = computePickScoreStats(allPicks);
 const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
@@ -96,7 +96,7 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout layoutMode="editorial" showHistoryRail={true} hasEntryCover={true} moebiusSpriteIds={initialSpriteIds}>
+<BaseLayout layoutMode="sidebar" showHistoryRail={true} hasEntryCover={true} moebiusSpriteIds={initialSpriteIds}>
   {
     dailyHero ? (
       <link

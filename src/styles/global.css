@@ -5381,14 +5381,17 @@ html.kw-cover-leaving .kw-cover {
   width: 100%;
   max-width: 1460px;
   margin: 0 auto;
-  padding: 0.95rem clamp(1rem, 2.8vw, 2.2rem) 0;
+  padding: 0.7rem clamp(1rem, 2.8vw, 2.2rem) 0;
 }
 
 .kw-cinema-hero {
   position: relative;
   width: 100%;
-  max-width: min(100%, 2002px);
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  aspect-ratio: auto;
+  line-height: 0;
   border-radius: 0;
   overflow: hidden;
   border: 1px solid var(--frame-ink);
@@ -5398,16 +5401,16 @@ html.kw-cover-leaving .kw-cover {
 
 .kw-cinema-img {
   width: 100%;
-  max-width: 2000px;
+  max-width: 100%;
   height: auto;
   object-fit: contain;
   object-position: center;
   display: block;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .kw-cinema-img.is-moebius-hero {
-  aspect-ratio: 2000 / 857;
+  aspect-ratio: 1946 / 810;
 }
 
 :root[data-theme='dark'] .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
@@ -5463,8 +5466,8 @@ html.kw-cover-leaving .kw-cover {
 
 /* Double-Hairline Issue Banner */
 .kw-issue-banner {
-  margin-top: 0.85rem;
-  padding: 0.62rem 0.4rem;
+  margin-top: 0.65rem;
+  padding: 0.58rem 0.25rem;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
   display: grid;
@@ -6316,11 +6319,14 @@ html.kw-cover-leaving .kw-cover {
   }
 
   .kw-editorial-top-band {
-    padding: 0.85rem 0.75rem 0;
+    padding: 0.65rem 0.75rem 0;
   }
 
   .kw-cinema-hero {
-    max-width: min(100%, 1378px);
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    aspect-ratio: auto;
   }
 
   .kw-cinema-img {
@@ -6347,8 +6353,8 @@ html.kw-cover-leaving .kw-cover {
   }
 
   .kw-issue-banner {
-    margin-top: 0.75rem;
-    padding: 0.62rem 0.25rem;
+    margin-top: 0.6rem;
+    padding: 0.56rem 0.25rem;
   }
 
   .lw-workspace,
@@ -6358,7 +6364,7 @@ html.kw-cover-leaving .kw-cover {
 
   .lw-main,
   .lw-workspace.has-history-rail .lw-main {
-    padding: 1rem 0.75rem 2.5rem;
+    padding: 0.9rem 0.75rem 2.25rem;
   }
 
   .kw-search-row .kw-search-box {
@@ -6772,15 +6778,16 @@ html.kw-cover-leaving .kw-cover {
 }
 
 /* ==========================================================================
-   14. Item 29 Frontend Upgrade:
-       - Two-Column Editorial Homepage (No Left Sidebar)
+   14. Item 29 + Item 31 Frontend Upgrade:
+       - Restored Classical 3-Column Hairline Paper Grid (Left INDEX + Center Feed + Right SOUND/CALENDAR/EDIFICE)
+       - Full-Fit Ultrawide Hero (0px extra whitespace, edge-aligned to 3-column grid)
        - Original Resolution & Exact Aspect-Ratio Preservation Across All Viewports
        - Real-Time Downvote Button & Score Drop Feedback (WCAG >= 4.5:1)
        - 120/120 Moebius Vignettes & 12/12 Continuous-Horizon Mural Plates
    ========================================================================== */
 
-/* 14.1 Two-Column Editorial Grid on Homepage */
-.lw-workspace.is-editorial-two-col {
+/* 14.1 Restored 3-Column Editorial Grid + Responsive Breakpoints (375 / 768 / 1024 / 1440 / 1920px) */
+.lw-workspace.has-history-rail {
   max-width: 1460px;
   margin: 0 auto;
   padding-inline: clamp(1rem, 2.8vw, 2.2rem);
@@ -6789,81 +6796,200 @@ html.kw-cover-leaving .kw-cover {
   gap: 0;
 }
 
-.lw-workspace.is-editorial-two-col .lw-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 1.25rem clamp(1.25rem, 2.8vw, 2.4rem) 3.5rem 0;
+@media (min-width: 1080px) {
+  .lw-workspace.has-history-rail .lw-sidebar {
+    padding: 1.35rem 1.15rem 2.5rem 0;
+    border-right: 1px solid var(--rule);
+  }
 }
 
-.lw-workspace.is-editorial-two-col .lw-feed-column {
-  max-width: 960px;
+.lw-workspace.has-history-rail .lw-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1.15rem clamp(1rem, 1.8vw, 1.65rem) 3.5rem;
+}
+
+.lw-workspace.has-history-rail .kw-mural-rail {
+  padding: 1.35rem 0 3.5rem 1.2rem;
+  border-left: 1px solid var(--rule);
+}
+
+.lw-workspace.has-history-rail .lw-feed-column {
+  max-width: 860px;
   margin: 0 auto;
 }
 
-@media (min-width: 960px) and (max-width: 1179px) {
-  .lw-workspace.is-editorial-two-col {
-    --history-rail-width: 280px;
+@media (min-width: 1180px) and (max-width: 1319px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 204px;
+    --history-rail-width: 274px;
   }
 
-  .lw-workspace.is-editorial-two-col .kw-mural-rail {
+  .lw-workspace.has-history-rail .kw-bento-pick,
+  .lw-workspace.has-history-rail .kw-bento-writing {
+    grid-template-columns: minmax(0, 1fr) 184px;
+    gap: 1rem;
+    padding: 1rem 1.05rem;
+  }
+}
+
+@media (min-width: 1320px) and (max-width: 1439px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 214px;
+    --history-rail-width: 286px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 218px;
+    --history-rail-width: 292px;
+  }
+}
+
+/* Desktop Sidebar Collapsed: center column naturally expands flush-left with Hero */
+@media (min-width: 1080px) {
+  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-sidebar {
+    width: 0;
+    flex-basis: 0;
+    padding-inline: 0;
+    border-right-width: 0;
+    border-right-color: transparent;
+  }
+
+  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-main {
+    padding: 1.15rem clamp(1.25rem, 2.4vw, 2.2rem) 3.5rem 0;
+  }
+
+  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-feed-column {
+    max-width: 960px;
+  }
+
+  html.sidebar-collapsed .lw-workspace.has-history-rail .kw-bento-pick,
+  html.sidebar-collapsed .lw-workspace.has-history-rail .kw-bento-writing {
+    grid-template-columns: minmax(0, 1fr) 226px;
+    gap: 1.3rem;
+  }
+}
+
+/* Narrow Desktop (1080-1179px): Left INDEX + Center Feed on row 1, Right Mural Rail cleanly below */
+@media (min-width: 1080px) and (max-width: 1179px) {
+  .lw-workspace.has-history-rail {
+    --sidebar-width: 204px;
+    flex-wrap: wrap;
+  }
+
+  .lw-workspace.has-history-rail .lw-main {
+    padding: 1.15rem 0 2.5rem 1.25rem;
+  }
+
+  .lw-workspace.has-history-rail .kw-mural-rail {
+    display: flex;
+    width: 100%;
+    flex: 0 0 100%;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    padding: 1.5rem 0 2.5rem;
+  }
+
+  .lw-workspace.has-history-rail .kw-rail-widgets,
+  .lw-workspace.has-history-rail .kw-edifice-stream {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.4rem;
+    align-items: start;
+  }
+}
+
+/* Tablet Landscape (960-1079px, incl. 1024px): Sidebar in slide-out drawer; Center Feed + Right Rail side-by-side */
+@media (min-width: 960px) and (max-width: 1079px) {
+  .lw-workspace.has-history-rail {
+    --history-rail-width: 276px;
+  }
+
+  .lw-workspace.has-history-rail .lw-main {
+    padding: 1.15rem 1.25rem 3rem 0;
+  }
+
+  .lw-workspace.has-history-rail .kw-mural-rail {
     display: flex;
     width: var(--history-rail-width);
     flex: 0 0 var(--history-rail-width);
     padding: 1.25rem 0 3rem 1.15rem;
+    border-left: 1px solid var(--rule);
   }
 }
 
-@media (min-width: 1180px) and (max-width: 1319px) {
-  .lw-workspace.is-editorial-two-col {
-    --history-rail-width: 306px;
-  }
-}
-
-@media (min-width: 1320px) {
-  .lw-workspace.is-editorial-two-col {
-    --history-rail-width: 326px;
-  }
-}
-
+/* Tablet Portrait & Mobile (<=959px, incl. 768px & 375px): Sidebar in drawer; Mural Rail stacks cleanly below */
 @media (max-width: 959px) {
-  .lw-workspace.is-editorial-two-col {
+  .lw-workspace.has-history-rail {
     flex-direction: column;
-    padding-inline: 0;
   }
 
-  .lw-workspace.is-editorial-two-col .lw-main {
-    padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 2.25rem;
+  .lw-workspace.has-history-rail .lw-main {
+    padding: 1rem 0 2.25rem;
   }
 
-  .lw-workspace.is-editorial-two-col .kw-mural-rail {
+  .lw-workspace.has-history-rail .kw-mural-rail {
     display: flex;
     width: 100%;
     flex: 0 0 auto;
     border-left: 0;
     border-top: 1px solid var(--rule);
-    padding: 1.5rem clamp(0.75rem, 3vw, 1.5rem) 2.5rem;
+    padding: 1.5rem 0 2.5rem;
+  }
+}
+
+@media (max-width: 680px) {
+  .lw-workspace.has-history-rail {
+    padding-inline: 0;
+  }
+
+  .lw-workspace.has-history-rail .lw-main {
+    padding: 0.9rem 0.75rem 2.25rem;
+  }
+
+  .lw-workspace.has-history-rail .kw-mural-rail {
+    padding: 1.35rem 0.75rem 2.5rem;
   }
 }
 
 @media (min-width: 600px) and (max-width: 959px) {
-  .lw-workspace.is-editorial-two-col .kw-rail-widgets {
+  .lw-workspace.has-history-rail .kw-rail-widgets {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    gap: 1.4rem;
     align-items: start;
   }
 
-  .lw-workspace.is-editorial-two-col .kw-edifice-stream {
+  .lw-workspace.has-history-rail .kw-edifice-stream {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    gap: 1.4rem;
   }
 }
 
-/* 14.2 Original Aspect-Ratio Preservation (Hero 2000x857 21:9, Cards 1200x896, Mural 1200x896) */
-.lw-workspace.is-editorial-two-col .kw-bento-pick,
-.lw-workspace.is-editorial-two-col .kw-bento-writing {
-  grid-template-columns: minmax(0, 1fr) 236px;
+/* 14.2 Original Aspect-Ratio Preservation & Balanced 3-Column Card Spacing */
+.lw-workspace.has-history-rail .kw-bento-pick,
+.lw-workspace.has-history-rail .kw-bento-writing {
+  grid-template-columns: minmax(0, 1fr) 204px;
+  gap: 1.15rem;
+  padding: 1.1rem 1.2rem;
+}
+
+.lw-workspace.has-history-rail .kw-card-title {
+  font-size: clamp(1.08rem, 1.35vw, 1.28rem);
+  line-height: 1.34;
+}
+
+.lw-workspace.has-history-rail .kw-card-foot {
+  gap: 0.45rem 0.75rem;
+  align-items: center;
+}
+
+.lw-workspace.has-history-rail .kw-card-author {
+  min-width: 0;
+  flex: 1 1 150px;
 }
 
 .kw-card-media,
@@ -6916,9 +7042,11 @@ html.kw-cover-leaving .kw-cover {
 }
 
 @media (max-width: 680px) {
-  .lw-workspace.is-editorial-two-col .kw-bento-pick,
-  .lw-workspace.is-editorial-two-col .kw-bento-writing {
+  .lw-workspace.has-history-rail .kw-bento-pick,
+  .lw-workspace.has-history-rail .kw-bento-writing {
     grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding: 0.95rem;
   }
 }
 
@@ -6980,8 +7108,10 @@ html.kw-cover-leaving .kw-cover {
 .kw-card-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .kw-downvote-btn {

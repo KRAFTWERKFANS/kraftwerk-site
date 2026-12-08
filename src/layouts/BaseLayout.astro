@@ -543,6 +543,13 @@ hi.removeAttribute('srcset');
 hi.removeAttribute('sizes');
 hi.setAttribute('src', m.hero.src);
 if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
+if (m.hero.width && m.hero.height) {
+hi.setAttribute('width', String(m.hero.width));
+hi.setAttribute('height', String(m.hero.height));
+hi.style.aspectRatio = m.hero.width + ' / ' + m.hero.height;
+} else {
+hi.style.removeProperty('aspect-ratio');
+}
 hi.classList.add('is-moebius-hero');
 heroFigureEl.setAttribute('data-daily-hero', '1');
 }
@@ -1654,7 +1661,7 @@ function initAll(){initDv();initW();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAll);else initAll();
 })();
     </script>
-{layoutMode !== 'editorial' && (
+{layoutMode !== 'editorial' && layoutMode !== 'bare' && Astro.url.pathname !== '/' && (
 <script is:inline>
 (function(){
 var dP=document.querySelectorAll('[data-domain-filter]'),tP=document.querySelectorAll('[data-tier-filter]'),sB=document.querySelectorAll('[data-score-band]'),lI=document.getElementById('kw-library-search'),lW=document.getElementById('kw-library-load-more-wrap'),lB=document.getElementById('kw-library-load-more');
