@@ -406,8 +406,8 @@ async function runTests() {
     seed: 42,
   });
   assert.equal(flux1Payload.prompt, 'Moebius owl');
-  assert.equal(flux1Payload.seed, 42);
   assert.equal(flux1Payload.steps, 4);
+  assert.equal('seed' in flux1Payload, false, 'flux-1-schnell payload must omit unsupported seed field (CF 5006)');
   const flux1Clamped = buildWorkersAiImageInputs('@cf/black-forest-labs/flux-1-schnell', {
     prompt: 'Moebius owl',
     width: 768,
@@ -418,6 +418,7 @@ async function runTests() {
   assert.equal(flux1Clamped.steps, 4, 'flux-1-schnell must normalize >8 steps to native 4-step distilled count');
   assert.equal('width' in flux1Clamped, false, 'flux-1-schnell payload must omit unsupported width field');
   assert.equal('height' in flux1Clamped, false, 'flux-1-schnell payload must omit unsupported height field');
+  assert.equal('seed' in flux1Clamped, false, 'flux-1-schnell payload must omit unsupported seed field');
 
   assert.equal(await extractImageBase64({ image: MOCK_PNG_BASE64 }), MOCK_PNG_BASE64);
   assert.equal(await extractImageBase64(`data:image/png;base64,${MOCK_PNG_BASE64}`), MOCK_PNG_BASE64);
@@ -696,11 +697,17 @@ async function runTests() {
     },
   });
   const priorMuralB64 = Buffer.from(JSON.stringify(priorMuralState), 'utf8').toString('base64');
-  const latestIdxDisk = fs.readFileSync(
-    path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'),
-    'utf8'
+  const latestIdxParsed = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'), 'utf8')
   );
-  const latestIdxB64 = Buffer.from(latestIdxDisk, 'utf8').toString('base64');
+  // Pin mock pre-publish GitHub fixture to 2026-12-07 so E2E 2026-12-08 publish tests stay hermetic after real 2026-12-08 publication
+  const latestIdxFixture = {
+    ...latestIdxParsed,
+    latestDate: '2026-12-07',
+    latestCoverDate: '2026-12-07',
+    editions: (latestIdxParsed.editions || []).filter((d) => d !== issueDate),
+  };
+  const latestIdxB64 = Buffer.from(JSON.stringify(latestIdxFixture), 'utf8').toString('base64');
 
   // 5a) Verify daytime STAGE mode NEVER invokes Workers AI
   let stageAiCalls = 0;
