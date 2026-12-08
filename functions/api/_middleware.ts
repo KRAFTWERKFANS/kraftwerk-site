@@ -9,6 +9,8 @@ export interface ApiGateEnv {
  * Publicly allowed ONLY:
  *  - POST / DELETE /api/auth (studio login/logout)
  *  - POST /api/feedback (public visitor feedback)
+ *  - POST /api/pick-feedback (legacy pick quality feedback)
+ *  - GET / POST /api/picks/downvote & /api/picks/downvotes (public community downvote score API)
  *  - GET /api/guestbook/notes (public approved guestbook notes — zero emails)
  *  - POST /api/guestbook/register (visitor email registration + pending note submission)
  *  - POST /api/guestbook/notes (approved-email visitor posting — 403 if not whitelisted)
@@ -36,6 +38,8 @@ export async function handleApiGate(
     (path === '/api/auth' && (method === 'POST' || method === 'DELETE')) ||
     (path === '/api/feedback' && method === 'POST') ||
     (path === '/api/pick-feedback' && method === 'POST') ||
+    ((path === '/api/picks/downvote' || path === '/api/picks/downvotes') &&
+      (method === 'GET' || method === 'POST')) ||
     (path === '/api/guestbook/notes' && (method === 'GET' || method === 'POST')) ||
     (path === '/api/guestbook/register' && method === 'POST') ||
     (path === '/api/guestbook/moderate' && method === 'GET') ||

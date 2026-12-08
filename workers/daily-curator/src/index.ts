@@ -45,6 +45,7 @@ import {
 } from './edition.ts';
 import {
   applyArtworkToEditionData,
+  DEFAULT_FEATURED_PICKS_COUNT,
   DEFAULT_IMAGE_TIMEOUT_MS,
   DEFAULT_WORKERS_AI_IMAGE_MODEL,
   generateDailyMoebiusArtwork,
@@ -880,12 +881,13 @@ export async function executeContinuousCuration(
     // Reserve strict subrequest headroom:
     // - stage mode: no GitHub commit needed (only optional 3-req vinyl on even shards), keep total <= 30
     // - publish mode (no AI): reserve >= 11 subrequests for HistoryRail LLM + atomic GitHub commit + deploy hook
-    // - publish mode (with Workers AI): reserve up to 20 subrequests so 11 binary PNG blobs + mural-state read
-    //   + HistoryRail LLM + atomic GitHub commit stay safely under Cloudflare's 50-subrequest limit
+    // - publish mode (with Workers AI): dynamically reserve headroom for baseCommitReqs + reads + Hero/Mural
+    //   + all staged picks (plus mural backfill when budget permits) while staying safely under CF's 50 limit
+    const desiredPostDiscovery = stagedCandidates.length + 11;
     const reservedAfterDiscovery =
       mode === 'publish'
         ? artworkEnabledForRun
-          ? Math.min(20, Math.max(11, maxSubrequests - 18))
+          ? Math.min(Math.max(20, desiredPostDiscovery), Math.max(11, maxSubrequests - 15))
           : 11
         : isEvenShard
           ? 4
@@ -1298,15 +1300,17 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Generate daily Moebius-style artwork (1 Hero + 2 History Mural panels + up to 8 Featured Picks)
-    // Strictly bounded by remaining GitHub `/git/blobs` subrequest headroom and fault-tolerant against
-    // unbound AI, timeouts, or 429 quota exhaustion (never blocks daily publish!).
+    // Generate daily Moebius-style artwork (1 Hero + History Mural panels + ALL of today's featured picks
+    // + automatic backfill of unillustrated historical mural panels).
+    // Strictly bounded by remaining GitHub `/git/blobs` subrequest headroom (never hard-truncated below
+    // today's featured pick count) and fault-tolerant against unbound AI, timeouts, or 429 quota exhaustion.
     let artworkResult: DailyArtworkResult | undefined;
     const shouldProduceDailyArtworkContract = Boolean(editionHistoryRail);
     if (shouldProduceDailyArtworkContract && editionHistoryRail) {
-      const featuredPicksForArt = (
-        combinedTodayPicks.length > 0 ? combinedTodayPicks : finalMerge.mergedPicks
-      ).slice(0, 8);
+      const featuredPicksForArt =
+        combinedTodayPicks.length > 0
+          ? combinedTodayPicks
+          : finalMerge.mergedPicks.slice(0, DEFAULT_FEATURED_PICKS_COUNT);
       const topPickForArt = featuredPicksForArt[0] ?? finalMerge.mergedPicks[0];
       const maxBinaryBlobsByBudget = Math.max(0, tracker.getRemaining() - baseCommitReqs);
       const artworkTimeoutMs = Number(env.ARTWORK_TIMEOUT_MS || String(DEFAULT_IMAGE_TIMEOUT_MS));
@@ -1322,7 +1326,8 @@ export async function executeContinuousCuration(
           featuredPicks: featuredPicksForArt,
           historyRail: editionHistoryRail,
           existingMuralState,
-          maxImages: Math.min(11, maxBinaryBlobsByBudget),
+          maxImages: maxBinaryBlobsByBudget,
+          backfillUnillustratedMural: true,
           timeoutMs: Number.isFinite(artworkTimeoutMs) && artworkTimeoutMs > 0
             ? artworkTimeoutMs
             : DEFAULT_IMAGE_TIMEOUT_MS,
