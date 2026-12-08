@@ -3,7 +3,7 @@
   "latestDate": "2026-12-07",
   "latestCoverDate": "2026-12-08",
   "latestEditionNumber": "NO. 003",
-  "updatedAt": "2026-12-08T12:00:43.033Z",
+  "updatedAt": "2026-12-08T12:15:40.282Z",
   "editions": [
     "2026-12-07",
     "2026-12-06",
@@ -11,13 +11,14 @@
   ],
   "totalPicks": 120,
   "recentCoverIds": [
+    "aphex-twin",
     "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
