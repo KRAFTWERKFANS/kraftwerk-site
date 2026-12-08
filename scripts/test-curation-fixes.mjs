@@ -578,6 +578,63 @@ async function runTests() {
   assert.equal(fallbackBatchRes.scored.length, 1);
   assert.equal(fallbackBatchRes.scored[0].providerUsed, `gemini:${DEFAULT_GEMINI_MODEL}:batch`);
 
+  // 5a-2. scoreArticlesBatch also falls back from gemini-3.5-flash-lite (HTTP 503 high demand) -> gemini-3.6-flash
+  const spikeModels = [];
+  const spikeBatchRes = await scoreArticlesBatch(
+    [fallbackCandidate],
+    { provider: 'gemini', apiKey: 'mock-gemini-key', model: 'gemini-3.5-flash-lite' },
+    {
+      fetchImpl: async (url) => {
+        const m = String(url).match(/\/models\/([^:]+):generateContent/);
+        const modelName = m ? decodeURIComponent(m[1]) : 'unknown';
+        spikeModels.push(modelName);
+        if (modelName === 'gemini-3.5-flash-lite') {
+          return new Response(
+            JSON.stringify({
+              error: { code: 503, message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' },
+            }),
+            { status: 503 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify([
+                        {
+                          index: 0,
+                          domain: 'tech',
+                          breakdown: {
+                            originality: { score: 9.5, quote: fallbackQuote },
+                            evidence: { score: 9.6, quote: fallbackQuote },
+                            precision: { score: 9.4, quote: fallbackQuote },
+                            interdisciplinary: { score: 9.2, quote: fallbackQuote },
+                            longevity: { score: 9.5, quote: fallbackQuote },
+                          },
+                          curatorNote: '503 高峰期自动切至 3.6 Flash 完成评分。',
+                          excerpt: fallbackQuote,
+                          satireScene: 'robot:prism:orbit',
+                        },
+                      ]),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      },
+    }
+  );
+  assert.deepEqual(spikeModels, ['gemini-3.5-flash-lite', 'gemini-3.6-flash']);
+  assert.equal(spikeBatchRes.errors.length, 0);
+  assert.equal(spikeBatchRes.scored.length, 1);
+  assert.equal(spikeBatchRes.scored[0].providerUsed, 'gemini:gemini-3.6-flash:batch');
+
   // 5b. generateDailyHistoryRail also falls back on 404 and skips thought parts
   const railModels = [];
   const railPayload = {
