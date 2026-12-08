@@ -5,12 +5,15 @@
  * daily 20:00 Asia/Shanghai publish cycle to generate:
  *  1. 1 Hero editorial illustration themed after today's highest-scoring article
  *     -> `public/daily/<issueDate>/hero.png`
- *  2. Up to 8 whimsical/absurdist single-subject Moebius linework illustrations
- *     for today's top 8 featured picks
+ *  2. Whimsical/absurdist single-subject Moebius linework illustrations
+ *     covering ALL of today's featured picks (no hard truncation below today's pick count,
+ *     naturally bounded only by subrequest / time / quota budget)
  *     -> `public/daily/<issueDate>/pick-<slug>.png`
- *  3. 2 History Mural panels:
+ *  3. History Mural panels:
  *     - Panel 12 (`NOW`) rotated every day (`seed = YYYYMMDD`)
  *     - 1 historical panel (`1..11`) rotated sequentially (`seed = 20260000 + panelNum`)
+ *     - Plus automatic backfill of any remaining unillustrated historical panels (`1..11`)
+ *       whenever subrequest / quota / time budget allows
  *     -> `public/daily/<issueDate>/mural-panel-01..12.png`
  *
  * Static Data Contracts:
@@ -35,8 +38,8 @@ export const NOW_PANEL_NUMBER = 12;
 export const ROTATABLE_PANEL_COUNT = 11;
 export const DEFAULT_FEATURED_PICKS_COUNT = 8;
 export const DEFAULT_IMAGE_TIMEOUT_MS = 20_000;
-export const DEFAULT_TOTAL_ARTWORK_BUDGET_MS = 55_000;
-export const DEFAULT_ARTWORK_CONCURRENCY = 2;
+export const DEFAULT_TOTAL_ARTWORK_BUDGET_MS = 120_000;
+export const DEFAULT_ARTWORK_CONCURRENCY = 3;
 
 export const HERO_DIMENSIONS = { width: 1024, height: 576, steps: 20 } as const;
 export const PICK_DIMENSIONS = { width: 768, height: 576, steps: 18 } as const;
@@ -141,6 +144,9 @@ export interface ArtworkGenerationReport {
   muralTargetPanel: number;
   muralRotatedUpdated: boolean;
   muralNowUpdated: boolean;
+  muralBackfillRequested: number;
+  muralBackfillGenerated: number;
+  muralBackfilledPanels: number[];
   generatedCount: number;
   skippedCount: number;
   failedCount: number;
@@ -178,6 +184,7 @@ export interface GenerateDailyArtworkOptions {
   existingMuralState?: MuralStateFile | null;
   maxImages?: number;
   maxFeaturedPicks?: number;
+  backfillUnillustratedMural?: boolean;
   timeoutMs?: number;
   maxTotalDurationMs?: number;
   concurrency?: number;
@@ -560,6 +567,38 @@ export function planMuralRotation(
 }
 
 /**
+ * Returns true if a mural panel already carries a generated daily Moebius artwork
+ * under `/daily/` (rather than missing or pointing to a static `/mural/era-XX.webp` fallback).
+ */
+export function hasDailyMuralArtwork(entry: MuralPanelStateEntry | undefined): boolean {
+  return Boolean(entry && typeof entry.src === 'string' && entry.src.trim().startsWith('/daily/'));
+}
+
+/**
+ * Lists all historical mural panels (`1..11`, excluding `excludePanel`) that do not yet
+ * have generated `/daily/` Moebius artwork, ordered sequentially starting after `excludePanel`.
+ */
+export function findUnillustratedMuralPanels(
+  existingState: MuralStateFile | null | undefined,
+  excludePanel: number
+): number[] {
+  const result: number[] = [];
+  const start =
+    excludePanel >= 1 && excludePanel <= ROTATABLE_PANEL_COUNT
+      ? (excludePanel % ROTATABLE_PANEL_COUNT) + 1
+      : 1;
+  for (let offset = 0; offset < ROTATABLE_PANEL_COUNT; offset += 1) {
+    const panelNum = ((start - 1 + offset) % ROTATABLE_PANEL_COUNT) + 1;
+    if (panelNum === excludePanel) continue;
+    const entry = existingState?.panels?.[String(panelNum)];
+    if (!hasDailyMuralArtwork(entry)) {
+      result.push(panelNum);
+    }
+  }
+  return result;
+}
+
+/**
  * Builds the next `public/daily/mural-state.json` snapshot while guaranteeing:
  *  - All 12 panels (`"1"`..`"12"`) always carry a valid `src` (never a dangling 404).
  *  - Rotation pointer (`lastRotatedPanel` / `nextRotatePanel`) ONLY advances when
@@ -572,6 +611,7 @@ export function finalizeMuralState(opts: {
   updatedAt: string;
   rotatedUpdate?: { src: string; caption: string; seed: number } | null;
   nowUpdate?: { src: string; caption: string; seed: number } | null;
+  extraPanelUpdates?: Record<number, { src: string; caption: string; seed: number }>;
 }): MuralStateFile {
   const panels: Record<string, MuralPanelStateEntry> = {};
 
@@ -588,6 +628,7 @@ export function finalizeMuralState(opts: {
       panelNum === NOW_PANEL_NUMBER
         ? opts.plan.nowSeed
         : computeRotatedPanelSeed(panelNum);
+    const extraUpdate = opts.extraPanelUpdates?.[panelNum];
 
     if (panelNum === opts.plan.targetRotatePanel && opts.rotatedUpdate) {
       panels[key] = {
@@ -602,6 +643,13 @@ export function finalizeMuralState(opts: {
         updatedAt: opts.updatedAt,
         seed: opts.nowUpdate.seed,
         caption: opts.nowUpdate.caption,
+      };
+    } else if (extraUpdate) {
+      panels[key] = {
+        src: extraUpdate.src,
+        updatedAt: opts.updatedAt,
+        seed: extraUpdate.seed,
+        caption: extraUpdate.caption,
       };
     } else if (prev && typeof prev.src === 'string' && prev.src.trim().length > 0) {
       panels[key] = {
@@ -864,7 +912,7 @@ async function runWithTimeout<T>(promise: Promise<T>, timeoutMs: number, label: 
 }
 
 interface ImageTaskSpec {
-  kind: 'hero' | 'mural-now' | 'mural-rotate' | 'pick';
+  kind: 'hero' | 'mural-now' | 'mural-rotate' | 'mural-backfill' | 'pick';
   label: string;
   repoPath: string;
   publicSrc: string;
@@ -881,9 +929,10 @@ interface ImageTaskSpec {
 }
 
 /**
- * Generates daily Moebius-style artwork (Hero + 2 History Mural panels + up to 8 Picks)
- * using Cloudflare Workers AI, with strict priority budgeting, bounded concurrency,
- * per-image timeouts, and automatic graceful degradation on unbound AI / 429 / errors.
+ * Generates daily Moebius-style artwork (Hero + History Mural panels + ALL featured picks
+ * + backfill for any unillustrated historical mural panels) using Cloudflare Workers AI,
+ * with strict priority budgeting, bounded concurrency, per-image timeouts, and automatic
+ * graceful degradation on unbound AI / 429 / errors.
  */
 export async function generateDailyMoebiusArtwork(
   opts: GenerateDailyArtworkOptions
@@ -892,10 +941,12 @@ export async function generateDailyMoebiusArtwork(
   const logger = opts.logger ?? console;
   const model = (opts.model || DEFAULT_WORKERS_AI_IMAGE_MODEL).trim() || DEFAULT_WORKERS_AI_IMAGE_MODEL;
   const updatedAt = opts.nowIso || new Date().toISOString();
-  const maxFeaturedPicks = Math.max(
-    0,
-    Math.min(DEFAULT_FEATURED_PICKS_COUNT, opts.maxFeaturedPicks ?? DEFAULT_FEATURED_PICKS_COUNT)
-  );
+  // Never hard-truncate below today's featured pick count unless caller explicitly caps maxFeaturedPicks
+  const maxFeaturedPicks =
+    typeof opts.maxFeaturedPicks === 'number' && Number.isFinite(opts.maxFeaturedPicks)
+      ? Math.max(0, Math.floor(opts.maxFeaturedPicks))
+      : opts.featuredPicks.length;
+  const shouldBackfillMural = opts.backfillUnillustratedMural !== false;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_IMAGE_TIMEOUT_MS;
   const maxTotalDurationMs = opts.maxTotalDurationMs ?? DEFAULT_TOTAL_ARTWORK_BUDGET_MS;
   const concurrency = Math.max(1, Math.min(4, opts.concurrency ?? DEFAULT_ARTWORK_CONCURRENCY));
@@ -922,8 +973,19 @@ export async function generateDailyMoebiusArtwork(
   const usedSlugs = new Set<string>();
   const pickSpecs = featured.map((p) => buildPickArtworkPrompt(p, opts.issueDate, usedSlugs));
 
+  const unillustratedPanels = shouldBackfillMural
+    ? findUnillustratedMuralPanels(opts.existingMuralState, plan.targetRotatePanel)
+    : [];
+  const backfillPanelSpecs = unillustratedPanels.map((panelNum) =>
+    buildMuralPanelPrompt(panelNum, eras[panelNum - 1], opts.issueDate, topPick)
+  );
+
   // Build priority-ordered task queue:
-  // 1) Hero -> 2) Mural Panel 12 (NOW) -> 3) Mural Rotated Panel (1..11) -> 4) Top 8 Picks
+  // 1) Hero
+  // 2) Mural Panel 12 (NOW)
+  // 3) Mural Primary Rotated Panel (1..11)
+  // 4) ALL of today's featured picks (never truncated below today's featured pick count)
+  // 5) Remaining unillustrated historical mural panels (1..11) when budget/quota permits
   const allTasks: ImageTaskSpec[] = [
     {
       kind: 'hero',
@@ -981,6 +1043,22 @@ export async function generateDailyMoebiusArtwork(
         height: PICK_DIMENSIONS.height,
         steps: PICK_DIMENSIONS.steps,
         seed: ps.seed,
+      })
+    ),
+    ...backfillPanelSpecs.map(
+      (bs): ImageTaskSpec => ({
+        kind: 'mural-backfill',
+        label: `mural-panel-${pad2(bs.panelNum)}`,
+        repoPath: `public/daily/${opts.issueDate}/mural-panel-${pad2(bs.panelNum)}.png`,
+        publicSrc: `/daily/${opts.issueDate}/mural-panel-${pad2(bs.panelNum)}.png`,
+        prompt: bs.prompt,
+        alt: bs.alt,
+        caption: bs.caption,
+        panelNum: bs.panelNum,
+        width: MURAL_DIMENSIONS.width,
+        height: MURAL_DIMENSIONS.height,
+        steps: MURAL_DIMENSIONS.steps,
+        seed: bs.seed,
       })
     ),
   ];
@@ -1044,6 +1122,9 @@ export async function generateDailyMoebiusArtwork(
         muralTargetPanel: plan.targetRotatePanel,
         muralRotatedUpdated: false,
         muralNowUpdated: false,
+        muralBackfillRequested: backfillPanelSpecs.length,
+        muralBackfillGenerated: 0,
+        muralBackfilledPanels: [],
         generatedCount: 0,
         skippedCount: allTasks.length,
         failedCount: 0,
@@ -1065,6 +1146,8 @@ export async function generateDailyMoebiusArtwork(
   const assets: ExtraCommitFile[] = [];
   const pickIllustrations: Record<string, GeneratedPickIllustration> = {};
   const latestPicks: Record<string, DailyLatestPickArt> = {};
+  const extraPanelUpdates: Record<number, { src: string; caption: string; seed: number }> = {};
+  const muralBackfilledPanels: number[] = [];
   const errors: string[] = [];
 
   let heroImageUrl: string | undefined;
@@ -1130,6 +1213,13 @@ export async function generateDailyMoebiusArtwork(
             caption: task.caption || rotatedPanelSpec.caption,
             seed: task.seed,
           };
+        } else if (task.kind === 'mural-backfill' && typeof task.panelNum === 'number') {
+          extraPanelUpdates[task.panelNum] = {
+            src: task.publicSrc,
+            caption: task.caption || `Panel ${pad2(task.panelNum)}`,
+            seed: task.seed,
+          };
+          muralBackfilledPanels.push(task.panelNum);
         } else if (task.kind === 'pick' && task.pickId && task.slug) {
           pickIllustrations[task.pickId] = {
             url: task.publicSrc,
@@ -1164,6 +1254,8 @@ export async function generateDailyMoebiusArtwork(
     skippedRuntimeCount = tasksToRun.length - cursor;
   }
 
+  muralBackfilledPanels.sort((a, b) => a - b);
+
   const muralState = finalizeMuralState({
     existingState: opts.existingMuralState,
     plan,
@@ -1171,6 +1263,7 @@ export async function generateDailyMoebiusArtwork(
     updatedAt,
     rotatedUpdate,
     nowUpdate,
+    extraPanelUpdates,
   });
 
   const historyRailPanels = buildHistoryRailPanels(eras, muralState);
@@ -1208,7 +1301,7 @@ export async function generateDailyMoebiusArtwork(
           : 'ok';
 
   logger.info(
-    `[daily-curator][artwork] Completed ${opts.issueDate}: generated=${generatedCount}, failed=${failedCount}, skipped=${skippedCount}, reason=${reason}`
+    `[daily-curator][artwork] Completed ${opts.issueDate}: generated=${generatedCount}, picks=${Object.keys(pickIllustrations).length}/${pickSpecs.length}, muralBackfill=${muralBackfilledPanels.length}/${backfillPanelSpecs.length}, failed=${failedCount}, skipped=${skippedCount}, reason=${reason}`
   );
 
   return {
@@ -1228,6 +1321,9 @@ export async function generateDailyMoebiusArtwork(
       muralTargetPanel: plan.targetRotatePanel,
       muralRotatedUpdated: Boolean(rotatedUpdate),
       muralNowUpdated: Boolean(nowUpdate),
+      muralBackfillRequested: backfillPanelSpecs.length,
+      muralBackfillGenerated: muralBackfilledPanels.length,
+      muralBackfilledPanels,
       generatedCount,
       skippedCount,
       failedCount,

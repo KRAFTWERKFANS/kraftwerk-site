@@ -39,7 +39,9 @@ import {
   DEFAULT_WORKERS_AI_IMAGE_MODEL,
   extractImageBase64,
   finalizeMuralState,
+  findUnillustratedMuralPanels,
   generateDailyMoebiusArtwork,
+  hasDailyMuralArtwork,
   isQuotaOrRateLimitError,
   planMuralRotation,
   slugifyPickId,
@@ -436,8 +438,9 @@ async function runTests() {
     issueDate,
     nowIso: '2026-12-08T12:00:00.000Z',
     topPick,
-    featuredPicks: samplePicks.slice(0, 2), // Hero + 2 Mural + 2 Picks = 5 total
+    featuredPicks: samplePicks.slice(0, 2), // Hero + 2 Mural + 2 Picks = 5 total (backfill off)
     historyRail: fallbackRail,
+    backfillUnillustratedMural: false,
     timeoutMs: 40,
     concurrency: 1,
     logger: timeoutLog.logger,
@@ -466,6 +469,7 @@ async function runTests() {
     topPick,
     featuredPicks: samplePicks.slice(0, 8),
     historyRail: fallbackRail,
+    backfillUnillustratedMural: false,
     concurrency: 1,
     logger: quotaLog.logger,
   });
@@ -477,7 +481,7 @@ async function runTests() {
   assert.equal(quotaRes.report.skippedCount, 9);
   assert.equal(quotaRes.muralState.nextRotatePanel, 1, '429 abort must leave mural rotation pointer intact');
 
-  // 4d) Subrequest budget cap prioritizes Hero -> Panel 12 NOW -> Rotated Panel -> Top Picks
+  // 4d) Subrequest budget cap prioritizes Hero -> Panel 12 NOW -> Rotated Panel -> Featured Picks -> Mural Backfill
   let budgetCalls = 0;
   const budgetLog = makeSilentLogger();
   const budgetRes = await generateDailyMoebiusArtwork({
@@ -501,8 +505,88 @@ async function runTests() {
   assert.equal(budgetRes.report.muralNowUpdated, true);
   assert.equal(budgetRes.report.muralRotatedUpdated, true);
   assert.equal(budgetRes.report.picksGenerated, 1, 'Only top-1 pick should be generated under maxImages=4');
-  assert.equal(budgetRes.report.skippedCount, 7);
-  ok('Fault tolerance (AI unbound, single-image timeout, 429 quota short-circuit, subrequest priority cap) verified');
+  assert.equal(budgetRes.report.muralBackfillGenerated, 0, 'Mural backfill must yield to higher-priority picks');
+  assert.equal(budgetRes.report.skippedCount, 17, 'Remaining 7 picks + 10 unillustrated mural panels should be skipped');
+
+  // 4e) Full featured picks (>8) + unillustrated history mural backfill without hard 8-pick truncation
+  const twelvePicks = Array.from({ length: 12 }, (_, i) =>
+    makePick(i, { id: `2026-12-08-full-${String(i + 1).padStart(2, '0')}` })
+  );
+  const partialMuralState = {
+    updatedAt: '2026-12-07T12:00:00.000Z',
+    issueDate: '2026-12-07',
+    lastRotatedPanel: 1,
+    nextRotatePanel: 2,
+    nowPanel: 12,
+    panels: {
+      '1': {
+        src: '/daily/2026-12-07/mural-panel-01.webp',
+        updatedAt: '2026-12-07T12:00:00.000Z',
+        seed: 20260001,
+        caption: 'Panel 1',
+      },
+      '12': {
+        src: '/daily/2026-12-07/mural-panel-12-now.webp',
+        updatedAt: '2026-12-07T12:00:00.000Z',
+        seed: 20261207,
+        caption: 'NOW',
+      },
+    },
+  };
+  assert.equal(hasDailyMuralArtwork(partialMuralState.panels['1']), true);
+  assert.equal(hasDailyMuralArtwork(partialMuralState.panels['2']), false);
+  assert.deepEqual(
+    findUnillustratedMuralPanels(partialMuralState, 2),
+    [3, 4, 5, 6, 7, 8, 9, 10, 11],
+    'Unillustrated panels should exclude already-illustrated panel 1 and targetRotatePanel 2'
+  );
+
+  const fullCovLog = makeSilentLogger();
+  const fullCovRes = await generateDailyMoebiusArtwork({
+    ai: {
+      async run() {
+        return { image: MOCK_PNG_BASE64 };
+      },
+    },
+    issueDate,
+    nowIso: '2026-12-08T12:00:00.000Z',
+    topPick: twelvePicks[0],
+    featuredPicks: twelvePicks, // 12 picks (>8!)
+    historyRail: fallbackRail,
+    existingMuralState: partialMuralState,
+    logger: fullCovLog.logger,
+  });
+  assert.equal(fullCovRes.report.picksRequested, 12, 'Must NOT hard-truncate featured picks to 8');
+  assert.equal(fullCovRes.report.picksGenerated, 12, 'All 12 featured picks must receive Moebius artwork');
+  assert.equal(fullCovRes.report.muralRotatedUpdated, true);
+  assert.equal(fullCovRes.report.muralBackfillRequested, 9);
+  assert.equal(fullCovRes.report.muralBackfillGenerated, 9);
+  assert.deepEqual(fullCovRes.report.muralBackfilledPanels, [3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.equal(fullCovRes.report.generatedCount, 1 + 1 + 1 + 12 + 9, '1 hero + 1 NOW + 1 rotated + 12 picks + 9 mural backfills = 24');
+  for (let p = 1; p <= 12; p += 1) {
+    assert.ok(
+      fullCovRes.muralState.panels[String(p)].src.startsWith('/daily/'),
+      `Panel ${p} must have /daily/ artwork after backfill`
+    );
+  }
+  // Steady-state next day: all 11 historical panels are already illustrated -> 0 mural backfills requested
+  const steadyStateRes = await generateDailyMoebiusArtwork({
+    ai: {
+      async run() {
+        return { image: MOCK_PNG_BASE64 };
+      },
+    },
+    issueDate: '2026-12-09',
+    nowIso: '2026-12-09T12:00:00.000Z',
+    topPick: twelvePicks[0],
+    featuredPicks: twelvePicks,
+    historyRail: fallbackRail,
+    existingMuralState: fullCovRes.muralState,
+    logger: fullCovLog.logger,
+  });
+  assert.equal(steadyStateRes.report.muralBackfillRequested, 0, 'Steady-state mural should not backfill already-illustrated panels');
+  assert.equal(steadyStateRes.report.generatedCount, 1 + 1 + 1 + 12, 'Steady-state generates Hero + NOW + 1 rotated + all 12 picks');
+  ok('Fault tolerance, full >8 pick coverage, and unillustrated history mural backfill verified');
 
   // -------------------------------------------------------------------------
   // (5) End-to-End 20:00 CST Publish + Daytime Stage Isolation + Data Contracts
@@ -688,18 +772,19 @@ async function runTests() {
   assert.equal(publishRes.committed, true);
   assert.equal(publishRes.reason, 'daily-edition-published');
   assert.ok(publishRes.subrequestsUsed <= 44, `Publish subrequests (${publishRes.subrequestsUsed}) must stay <= 44 (< CF 50 limit)`);
-  assert.equal(aiCalls.length, 11, '20:00 publish must generate 1 Hero + 2 Mural + 8 Picks = 11 images');
+  assert.equal(aiCalls.length, 20, '20:00 publish must generate 1 Hero + 2 Mural + 8 Picks + 9 unillustrated Mural backfills = 20 images within budget');
   assert.ok(
     aiCalls.every((c) => c.model === '@cf/black-forest-labs/flux-2-dev'),
     'All AI calls must use @cf/black-forest-labs/flux-2-dev'
   );
-  assert.ok(ghCommitMessage.includes('11 Moebius artworks'), `Commit message should note artworks: ${ghCommitMessage}`);
+  assert.ok(ghCommitMessage.includes('20 Moebius artworks'), `Commit message should note artworks: ${ghCommitMessage}`);
 
   // Verify exact file paths committed in GitHub Tree API
   const committedPaths = new Set(committedTreeEntries.map((e) => e.path));
   assert.ok(committedPaths.has('public/daily/2026-12-08/hero.png'), 'Must commit hero.png');
   assert.ok(committedPaths.has('public/daily/2026-12-08/mural-panel-12.png'), 'Must commit Panel 12 NOW');
   assert.ok(committedPaths.has('public/daily/2026-12-08/mural-panel-04.png'), 'Must carry over nextRotatePanel=4 and commit mural-panel-04.png');
+  assert.ok(committedPaths.has('public/daily/2026-12-08/mural-panel-05.png'), 'Must backfill unillustrated mural-panel-05.png');
   assert.ok(committedPaths.has('public/daily/mural-state.json'), 'Must commit public/daily/mural-state.json');
   assert.ok(committedPaths.has('public/daily/latest.json'), 'Must commit public/daily/latest.json');
   assert.ok(committedPaths.has('src/data/picks/2026-12-08.json'), 'Must commit src/data/picks/2026-12-08.json');
@@ -729,6 +814,12 @@ async function runTests() {
   assert.equal(muralStateOut.panels['4'].seed, 20260004);
   assert.equal(muralStateOut.panels['12'].src, '/daily/2026-12-08/mural-panel-12.png');
   assert.equal(muralStateOut.panels['12'].seed, 20261208);
+  for (let p = 1; p <= 12; p += 1) {
+    assert.ok(
+      muralStateOut.panels[String(p)].src.startsWith('/daily/'),
+      `All 12 mural panels should have /daily/ artwork after publish backfill (panel ${p})`
+    );
+  }
 
   // Verify KV cached mural-state matches
   assert.ok(kvMap.has(MURAL_STATE_KV_KEY), 'Updated mural-state should be cached in KV');
@@ -761,6 +852,7 @@ async function runTests() {
   assert.equal(publishedIssue.historyRail.panels.length, 12, 'historyRail.panels must have 12 entries');
   assert.equal(publishedIssue.historyRail.panels[2].imageUrl, '/daily/2026-12-07/mural-panel-03.png');
   assert.equal(publishedIssue.historyRail.panels[3].imageUrl, '/daily/2026-12-08/mural-panel-04.png');
+  assert.equal(publishedIssue.historyRail.panels[4].imageUrl, '/daily/2026-12-08/mural-panel-05.png');
   assert.equal(publishedIssue.historyRail.panels[11].imageUrl, '/daily/2026-12-08/mural-panel-12.png');
   assert.equal(publishedIssue.historyRail.eras[3].image, '/daily/2026-12-08/mural-panel-04.png');
   assert.equal(publishedIssue.historyRail.eras[11].imageUrl, '/daily/2026-12-08/mural-panel-12.png');
@@ -793,7 +885,121 @@ async function runTests() {
   assert.equal(applied.picks[1].illustrationUrl, undefined);
 
   ok(
-    `20:00 CST Publish E2E + atomic GitHub Tree commit verified (11 PNGs + mural-state.json + latest.json + picks JSON, subrequests=${publishRes.subrequestsUsed}/44)`
+    `20:00 CST Publish E2E + atomic GitHub Tree commit verified (20 PNGs including 9 mural backfills + mural-state.json + latest.json + picks JSON, subrequests=${publishRes.subrequestsUsed}/44)`
+  );
+
+  // 5c) Verify 20:00 CST PUBLISH with 12 staged picks (>8!) covers ALL 12 picks without hard 8-pick truncation
+  const full12Themes = [
+    { domain: 'consciousness', title: 'Husserlian Time Consciousness and Retentional Horizon', excerpt: 'Detailed phenomenological reading of inner temporal synthesis and perceptual retention.', note: '从胡塞尔内时间意识现象学出发分析滞留视域结构。' },
+    { domain: 'politics', title: 'Alpine Cantonal Referenda and Fiscal Federalism', excerpt: 'Comparative archival treatise on Swiss municipal tax autonomy and direct ballots.', note: '梳理瑞士高山州财政联邦制与基层公投制度演变。' },
+    { domain: 'history', title: 'Sogdian Caravan Ledgers Along the Pamir Passes', excerpt: 'Epigraphic reconstruction of eighth-century merchant contracts in Samarkand.', note: '借助粟特文商队账册重绘帕米尔古道贸易网络。' },
+    { domain: 'finance', title: 'Amsterdam Grain Futures and Seventeenth Century Clearing', excerpt: 'Archival ledger study of Baltic rye contracts and Amsterdam Wisselbank settlements.', note: '复原十七世纪阿姆斯特丹谷物期货清算账本与信用机制。' },
+    { domain: 'tech', title: 'Photonic Waveguide Routers in Cryogenic Silicon Chips', excerpt: 'Silicon nitride optical interconnect design achieving picosecond switching latency.', note: '解析氮化硅光子波导路由器在极低温片上互连中的工程突破。' },
+    { domain: 'science', title: 'Subglacial Antarctic Lakes and Ancient Microbial Genomes', excerpt: 'Metagenomic sequencing of Lake Vostok ice-core microbes isolated for millennia.', note: '追踪南极冰下湖泊万年隔绝微生物群落的宏基因组演化。' },
+    { domain: 'psychology', title: 'Bilingual Lexical Switching and Prefrontal Inhibitory Control', excerpt: 'Neuroimaging investigation of executive language switching costs across lifespans.', note: '通过神经影像实验剖析双语词汇切换与前额叶抑制控制机制。' },
+    { domain: 'art-music', title: 'Gamelan Pelog Tuning Intervals and Bronze Resonance', excerpt: 'Acoustic spectral measurements of Javanese metallophone beating harmonics.', note: '实测爪哇甘美兰佩洛格音律青铜敲击乐器的声学拍频。' },
+    { domain: 'film', title: 'Technicolor Three-Strip Dye Transfer Laboratory Workflows', excerpt: 'Technical monograph on imbibition matrix printing and archival nitrate restoration.', note: '还原三色染印法特艺彩色暗房工艺与硝酸胶片修复流程。' },
+    { domain: 'tech', title: 'Formal Verification of Byzantine Raft Consensus Protocols', excerpt: 'Machine-checked TLA+ safety proofs for distributed replicated state machines.', note: '基于形式化定理证明检验拜占庭容错分布式共识协议安全性。' },
+    { domain: 'science', title: 'Paleomagnetism of Mid-Ocean Basalt Ridges and Polar Reversals', excerpt: 'Magnetostratigraphic core survey mapping geomagnetic polarity reversals over epochs.', note: '利用洋中脊玄武岩古地磁条带重构地球磁极倒转编年史。' },
+    { domain: 'history', title: 'Ottoman Guild Price Registers and Anatolian Silk Looms', excerpt: 'Quantitative analysis of Bursa silk weaver narh edicts and guild apprenticeships.', note: '依据布尔萨丝绸行会限价册考察奥斯曼手工业学徒秩序。' },
+  ];
+  const staged12 = full12Themes.map((t, i) =>
+    makePick(i, {
+      id: `2026-12-10-p${String(i + 1).padStart(2, '0')}-fullcov`,
+      domain: t.domain,
+      title: t.title,
+      excerpt: t.excerpt,
+      curatorNote: t.note,
+      url: `https://unique-fullcov-${i + 1}.org/2026/essay-${i + 1}`,
+      sourceName: `Unique FullCov Journal ${i + 1}`,
+      sourceDomain: `unique-fullcov-${i + 1}.org`,
+      publishedAt: '2026-12-10',
+      score: Number((9.82 - i * 0.03).toFixed(2)),
+    })
+  );
+  kvMap.set(
+    getStagingKvKey('2026-12-10'),
+    JSON.stringify({
+      editionDate: '2026-12-10',
+      updatedAt: '2026-12-10T10:00:00.000Z',
+      shardsScanned: [0, 1, 2, 3, 4, 5],
+      totalScannedSources: 80,
+      totalEvaluatedCandidates: 42,
+      candidates: staged12,
+    })
+  );
+  const fullMuralB64 = Buffer.from(JSON.stringify(muralStateOut), 'utf8').toString('base64');
+  let full12AiCalls = 0;
+  const publish12Res = await executePublishCuration(
+    {
+      AI: {
+        async run() {
+          full12AiCalls += 1;
+          return { image: MOCK_PNG_BASE64 };
+        },
+      },
+      COMMUNITY_KV: mockKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_test_token',
+      CURATOR_MODE: 'direct',
+      LLM_PROVIDER: 'heuristic',
+      WORKERS_AI_IMAGE_MODEL: DEFAULT_WORKERS_AI_IMAGE_MODEL,
+      ENABLE_DAILY_ARTWORK: 'true',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '1',
+      MAX_PUBLISH_SUBREQUESTS: '44',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 3,
+      nowMs: Date.parse('2026-12-10T12:00:00Z'),
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/contents/public/daily/mural-state.json')) {
+            return new Response(JSON.stringify({ content: fullMuralB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main') && method === 'GET') {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-12' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-12') && method === 'GET') {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-12' } }), { status: 200 });
+          }
+          if (u.includes('/git/blobs') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: `blob-12-${full12AiCalls}` }), { status: 201 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'new-tree-12' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            return new Response(
+              JSON.stringify({ sha: 'new-commit-12', html_url: 'https://github.com/test/commit/12' }),
+              { status: 201 }
+            );
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-12' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+      },
+    }
+  );
+  assert.equal(publish12Res.ok, true);
+  assert.equal(publish12Res.committed, true);
+  assert.ok(publish12Res.subrequestsUsed <= 44, `12-pick publish subrequests (${publish12Res.subrequestsUsed}) must stay <= 44`);
+  assert.equal(publish12Res.artwork?.picksRequested, 12, 'executePublishCuration must NOT truncate 12 picks to 8');
+  assert.equal(publish12Res.artwork?.picksGenerated, 12, 'All 12 picks in edition must get illustrations');
+  assert.equal(publish12Res.artwork?.muralBackfillRequested, 0, 'Steady-state fully illustrated mural needs 0 backfills');
+  assert.equal(full12AiCalls, 15, '1 Hero + 2 Mural + 12 Picks = 15 images');
+  ok(
+    `20:00 CST Publish E2E (>8 picks) covered ALL 12/12 featured picks without truncation (subrequests=${publish12Res.subrequestsUsed}/44)`
   );
 
   // -------------------------------------------------------------------------

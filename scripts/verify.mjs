@@ -31,6 +31,17 @@ import { handleAuthDelete, handleAuthGet, handleAuthPost } from '../functions/ap
 import { handleApiGate } from '../functions/api/_middleware.ts';
 import { FEEDBACK_RECIPIENT, handleFeedbackPost } from '../functions/api/feedback.ts';
 import { handlePickFeedbackPost } from '../functions/api/pick-feedback.ts';
+import {
+  handlePicksDownvoteGet,
+  handlePicksDownvotePost,
+  onRequestGet as downvoteOnRequestGet,
+  onRequestPost as downvoteOnRequestPost,
+} from '../functions/api/picks/downvote.ts';
+import {
+  onRequestGet as downvotesOnRequestGet,
+  onRequestPost as downvotesOnRequestPost,
+} from '../functions/api/picks/downvotes.ts';
+import { computeAdjustedScore, computeDownvoteDelta } from '../src/lib/downvote.ts';
 import { handleGuestbookRegisterPost } from '../functions/api/guestbook/register.ts';
 import { handleGuestbookNotesGet, handleGuestbookNotesPost } from '../functions/api/guestbook/notes.ts';
 import { handleGuestbookModerateGet } from '../functions/api/guestbook/moderate.ts';
@@ -2729,6 +2740,92 @@ async function runUnitTests() {
   );
   const pickFbData2 = await pickFbRes2.json();
   assert.equal(pickFbData2.count, 2);
+
+  // 6i-2. Community Downvote Scoring & API (/api/picks/downvote + /api/picks/downvotes)
+  assert.equal(computeDownvoteDelta(0), 0);
+  assert.equal(computeDownvoteDelta(1), -0.1);
+  assert.equal(computeDownvoteDelta(1000), -2.5);
+  assert.equal(computeAdjustedScore(9.4, 1).adjustedScore, 9.3);
+  assert.equal(computeAdjustedScore(7.5, 1000).adjustedScore, 6.0);
+  assert.equal(downvotesOnRequestGet, downvoteOnRequestGet);
+  assert.equal(downvotesOnRequestPost, downvoteOnRequestPost);
+
+  const dvUnboundGet = await handlePicksDownvoteGet(
+    new Request('https://kraftwerk.site/api/picks/downvote', { method: 'GET' }),
+    {}
+  );
+  assert.equal(dvUnboundGet.status, 200);
+  assert.deepEqual(await dvUnboundGet.json(), { ok: true, kvBound: false, items: {} });
+
+  const dvUnboundPost = await handlePicksDownvotePost(
+    new Request('https://kraftwerk.site/api/picks/downvote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      body: JSON.stringify({ pickId: '2026-12-07-01-henrikkarlsson-xyz', baseScore: 9.4 }),
+    }),
+    {}
+  );
+  assert.equal(dvUnboundPost.status, 503);
+  assert.equal((await dvUnboundPost.json()).error, 'KV_UNBOUND');
+
+  const dvPostReq1 = new Request('https://kraftwerk.site/api/picks/downvote', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'https://kraftwerk.site',
+      'CF-Connecting-IP': '198.51.100.7',
+      'User-Agent': 'VerifySuite/1.0',
+    },
+    body: JSON.stringify({ pickId: '2026-12-07-01-henrikkarlsson-xyz', baseScore: 9.4 }),
+  });
+  const dvGatePost1 = await handleApiGate(dvPostReq1, pickFbEnv, () =>
+    handlePicksDownvotePost(dvPostReq1.clone(), pickFbEnv)
+  );
+  assert.equal(dvGatePost1.status, 200);
+  const dvData1 = await dvGatePost1.json();
+  assert.equal(dvData1.ok, true);
+  assert.equal(dvData1.count, 1);
+  assert.equal(dvData1.adjustedScore, 9.3);
+  assert.equal(dvData1.delta, -0.1);
+  assert.equal(dvData1.alreadyVoted, false);
+
+  const dvPostDup = await handlePicksDownvotePost(
+    new Request('https://kraftwerk.site/api/picks/downvotes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.7',
+        'User-Agent': 'VerifySuite/1.0',
+      },
+      body: JSON.stringify({ pickId: '2026-12-07-01-henrikkarlsson-xyz', baseScore: 9.4 }),
+    }),
+    pickFbEnv
+  );
+  const dvDupData = await dvPostDup.json();
+  assert.equal(dvDupData.alreadyVoted, true);
+  assert.equal(dvDupData.count, 1);
+
+  const dvGateGetPlural = await handleApiGate(
+    new Request('https://kraftwerk.site/api/picks/downvotes?ids=2026-12-07-01-henrikkarlsson-xyz', {
+      method: 'GET',
+    }),
+    pickFbEnv,
+    () =>
+      handlePicksDownvoteGet(
+        new Request(
+          'https://kraftwerk.site/api/picks/downvotes?ids=2026-12-07-01-henrikkarlsson-xyz',
+          { method: 'GET' }
+        ),
+        pickFbEnv
+      )
+  );
+  assert.equal(dvGateGetPlural.status, 200);
+  const dvGetData = await dvGateGetPlural.json();
+  assert.equal(dvGetData.ok, true);
+  assert.equal(dvGetData.kvBound, true);
+  assert.equal(dvGetData.items['2026-12-07-01-henrikkarlsson-xyz'].count, 1);
+  assert.equal(dvGetData.items['2026-12-07-01-henrikkarlsson-xyz'].adjustedScore, 9.3);
 
   // Batch Gemini scoring: 6 candidates -> EXACTLY 1 API request + calibration prompt includes downvoted title + 9-domain boundary rules
   const batchCandidates = Array.from({ length: 6 }, (_, i) => ({

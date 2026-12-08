@@ -15,6 +15,7 @@
     "test:rubric": "node scripts/test-scoring-iron-laws.mjs",
     "test:curation": "node scripts/test-curation-fixes.mjs",
     "test:artwork": "node scripts/test-moebius-artwork.mjs",
+    "test:downvote": "node scripts/test-downvote.mjs",
     "calibrate": "node scripts/calibrate-scorer.mjs",
     "curate:dry": "node workers/daily-curator/src/cli.ts --dry-run"
   },
