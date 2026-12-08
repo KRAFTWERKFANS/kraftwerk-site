@@ -701,7 +701,7 @@ function verifyDistBuild() {
   const hasItem32Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="\/daily\/[^"]+\.png"/.test(indexHtml) &&
+    /rel="preload" as="image" href="\/daily\/[^"]+\.png\?v=[0-9a-f]{8}"/.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -946,11 +946,13 @@ function verifyDistBuild() {
       hText.includes('/data/*') &&
       hText.includes('public, max-age=31536000, immutable') &&
       hText.includes('public, max-age=300, stale-while-revalidate=3600') &&
+      hText.includes('/daily/*.json') &&
+      hText.includes('public, max-age=60, must-revalidate') &&
       hText.includes('/studio') &&
       hText.includes('/api/*') &&
       hText.includes('Cache-Control: no-store');
-    if (headersOk) pass('Cloudflare Pages public/_headers edge cache (/data/* included) & private no-store rules verified');
-    else fail('public/_headers rules', 'Missing required immutable, /data/*, or no-store directives');
+    if (headersOk) pass('Cloudflare Pages public/_headers edge cache (/data/* & /daily/*.json included) & private no-store rules verified');
+    else fail('public/_headers rules', 'Missing required immutable, /data/*, /daily/*.json, or no-store directives');
   } else {
     fail('dist/_headers presence', 'Missing public/_headers in built dist/');
   }
@@ -1211,7 +1213,7 @@ async function verify4kCovers() {
   // Verify active Daily Hero & Mural PNG assets dynamically from public/daily/latest.json
   const activeHeroSrc = snap.latestDailyManifest?.hero?.src;
   if (activeHeroSrc && activeHeroSrc.startsWith('/daily/')) {
-    const rel = activeHeroSrc.replace(/^\/+/, '');
+    const rel = activeHeroSrc.split('?')[0].split('#')[0].replace(/^\/+/, '');
     const pubH = path.join(ROOT, 'public', rel);
     const distH = path.join(DIST, rel);
     if (fs.existsSync(pubH) && fs.existsSync(distH)) {
@@ -1225,6 +1227,46 @@ async function verify4kCovers() {
     } else {
       fail(`Active Daily Hero presence (${rel})`, 'missing in public/ or dist/');
     }
+  }
+
+  // Item 35: Verify build-time content-hash cache busting (?v=<8-hex>) across Hero, Picks, Archive JSON, and Mural panels
+  const indexNoScriptsForDaily = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const dailyAssetMatches = indexNoScriptsForDaily.match(/\/daily\/[^"'\s)]+\.(?:png|webp|jpg|jpeg|svg)(?:\?[^"'\s)]*)?/gi) || [];
+  const unhashedDailyAssets = dailyAssetMatches.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const archiveJsonForHash = fs.existsSync(path.join(DIST, 'data', 'archive.json'))
+    ? JSON.parse(fs.readFileSync(path.join(DIST, 'data', 'archive.json'), 'utf8'))
+    : null;
+  const archiveDailyUrls = (archiveJsonForHash?.items || [])
+    .map((it) => it.illustrationUrl)
+    .filter((u) => typeof u === 'string' && u.startsWith('/daily/'));
+  const unhashedArchiveDaily = archiveDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const historyRailsForHash = fs.existsSync(path.join(DIST, 'data', 'history-rails.json'))
+    ? JSON.parse(fs.readFileSync(path.join(DIST, 'data', 'history-rails.json'), 'utf8'))
+    : null;
+  const muralDailyUrls = (historyRailsForHash?.editions || [])
+    .flatMap((ed) => (ed.eras || []).map((e) => e.image))
+    .filter((u) => typeof u === 'string' && u.startsWith('/daily/'));
+  const unhashedMuralDaily = muralDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const heroSrcMatch = indexHtml.match(/<img[^>]*id="kw-cinema-img"[^>]*src="([^"]+)"/i);
+  const heroSrcHasHash = Boolean(heroSrcMatch && /^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcMatch[1]));
+  if (
+    heroSrcHasHash &&
+    dailyAssetMatches.length > 0 &&
+    unhashedDailyAssets.length === 0 &&
+    archiveDailyUrls.length > 0 &&
+    unhashedArchiveDaily.length === 0 &&
+    muralDailyUrls.length > 0 &&
+    unhashedMuralDaily.length === 0
+  ) {
+    pass(
+      'Item 35 /daily/ content-hash cache busting (?v=<sha256_8>) verified across Hero, SSR Picks/Mural, /data/archive.json & /data/history-rails.json',
+      `hero=${heroSrcMatch[1]}, ssrDaily=${dailyAssetMatches.length}, archiveDaily=${archiveDailyUrls.length}, muralDaily=${muralDailyUrls.length}`
+    );
+  } else {
+    fail(
+      'Item 35 /daily/ content-hash cache busting',
+      `hero=${heroSrcMatch?.[1]}, unhashedSsr=${unhashedDailyAssets.slice(0, 4).join(',')}, unhashedArchive=${unhashedArchiveDaily.slice(0, 4).join(',')}, unhashedMural=${unhashedMuralDaily.slice(0, 4).join(',')}`
+    );
   }
 
   const distLegacyMuralDir = path.join(DIST, 'mural', 'editions');
@@ -1317,7 +1359,7 @@ async function verify4kCovers() {
           imgIdx !== -1 &&
           imgIdx < capIdx &&
           block.includes('has-moebius-plate') &&
-          (/src="\/daily\/[^"]+\.png"/.test(block) || /src="\/data\/mural-panel-\d{2}\.svg"/.test(block))
+          (/src="\/daily\/[^"]+\.png(?:\?v=[0-9a-f]{8})?"/.test(block) || /src="\/data\/mural-panel-\d{2}\.svg"/.test(block))
         );
       });
     const zeroLegacyMuralRefs = !railHtml.includes('/mural/era-') && !railHtml.includes('/mural/editions/');
@@ -3130,7 +3172,6 @@ async function runUnitTests() {
   const latestIdxParsed = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'), 'utf8')
   );
-  const latestIdxParsed = JSON.parse(latestIdxDisk);
   const mockPreDec08Idx = {
     ...latestIdxParsed,
     latestDate: '2026-12-07',
@@ -3902,7 +3943,7 @@ async function verifyHeadlessBrowser() {
           src,
           validVisual: Boolean(
             img &&
-              (/^\\/daily\\/.+\\.png$/.test(src) || /^\\/data\\/mural-panel-\\d{2}\\.svg$/.test(src)) &&
+              (/^\\/daily\\/.+\\.png(?:\\?v=[0-9a-f]{8})?$/.test(src) || /^\\/data\\/mural-panel-\\d{2}\\.svg$/.test(src)) &&
               img.complete &&
               img.naturalWidth === 1200 &&
               img.naturalHeight === 896 &&
@@ -4215,6 +4256,8 @@ async function verifyHeadlessBrowser() {
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
           hero: hero ? checkImg(hero, 1946, 810) : null,
+          heroObjectFit: hero ? getComputedStyle(hero).objectFit : '',
+          heroHasVersionHash: Boolean(hero && /\\?v=[0-9a-f]{8}(?:&|$)/.test(hero.getAttribute('src') || '')),
           heroDiff,
           picksOk: pickImgs.every((im) => checkImg(im, 1200, 896).ok),
           muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896).ok),
@@ -4224,6 +4267,8 @@ async function verifyHeadlessBrowser() {
       })()`);
       assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
       assert.equal(vpAudit.hero?.ok, true, `Hero 1946x810 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.equal(vpAudit.heroObjectFit, 'cover', `Hero object-fit must be cover at ${vp.width}px, got ${vpAudit.heroObjectFit}`);
+      assert.equal(vpAudit.heroHasVersionHash, true, `Hero src must keep ?v=<sha256_8> after client hydration at ${vp.width}px: ${vpAudit.hero?.src}`);
       assert.ok(
         vpAudit.heroDiff &&
         vpAudit.heroDiff.top <= 1.1 &&

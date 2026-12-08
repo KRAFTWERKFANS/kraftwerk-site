@@ -349,6 +349,20 @@ cardEl.classList.add('is-text-only');
 }
 }
 }, true);
+var withJsonBust = function (u) {
+return u + (u.indexOf('?') === -1 ? '?' : '&') + '_t=' + Math.floor(Date.now() / 60000);
+};
+var shouldReplaceAssetSrc = function (curSrc, nextSrc) {
+if (!nextSrc) return false;
+if (!curSrc) return true;
+if (curSrc === nextSrc) return false;
+var curBase = curSrc.split('?')[0].split('#')[0];
+var nextBase = nextSrc.split('?')[0].split('#')[0];
+if (curBase === nextBase && curSrc.indexOf('?v=') !== -1 && nextSrc.indexOf('?v=') === -1) {
+return false;
+}
+return true;
+};
 var syncMuralPanels = function (map) {
 if (!map || typeof map !== 'object') return;
 Object.keys(map).forEach(function (k) {
@@ -374,7 +388,7 @@ im.loading = 'lazy';
 im.decoding = 'async';
 plate.appendChild(im);
 }
-if (im.getAttribute('src') !== e.src) {
+if (shouldReplaceAssetSrc(im.getAttribute('src'), e.src)) {
 im.setAttribute('src', e.src);
 im.width = 1200;
 im.height = 896;
@@ -389,13 +403,13 @@ var railEl = document.getElementById('kw-mural-rail');
 var railSyncM = railEl ? railEl.getAttribute('data-rail-sync') : '';
 var railDateM = railEl ? (railEl.getAttribute('data-rail-date') || '').slice(0, 10) : '';
 if (heroFigureEl || document.querySelector('article[data-pick-id]')) {
-fetch((heroFigureEl && heroFigureEl.getAttribute('data-daily-manifest-url')) || '/daily/latest.json')
+fetch(withJsonBust((heroFigureEl && heroFigureEl.getAttribute('data-daily-manifest-url')) || '/daily/latest.json'), { cache: 'no-cache' })
 .then(function (r) { return r.ok ? r.json() : null; })
 .then(function (m) {
 if (!m) return;
 if (m.hero && m.hero.src && heroFigureEl) {
 var hi = document.getElementById('kw-cinema-img');
-if (hi && hi.getAttribute('src') !== m.hero.src) {
+if (hi && shouldReplaceAssetSrc(hi.getAttribute('src'), m.hero.src)) {
 hi.removeAttribute('srcset');
 hi.removeAttribute('sizes');
 hi.setAttribute('src', m.hero.src);
@@ -403,10 +417,8 @@ if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
 if (m.hero.width && m.hero.height) {
 hi.setAttribute('width', String(m.hero.width));
 hi.setAttribute('height', String(m.hero.height));
-hi.style.aspectRatio = m.hero.width + ' / ' + m.hero.height;
-} else {
-hi.style.removeProperty('aspect-ratio');
 }
+hi.style.removeProperty('aspect-ratio');
 hi.classList.add('is-moebius-hero');
 heroFigureEl.setAttribute('data-daily-hero', '1');
 }
@@ -426,7 +438,7 @@ card.insertBefore(med, card.firstChild);
 }
 var cur = med.querySelector('img[data-daily-pick-img]');
 if (cur) {
-if (cur.getAttribute('src') !== art.src) { cur.setAttribute('src', art.src); if (art.alt) cur.setAttribute('alt', art.alt); }
+if (shouldReplaceAssetSrc(cur.getAttribute('src'), art.src)) { cur.setAttribute('src', art.src); if (art.alt) cur.setAttribute('alt', art.alt); }
 } else {
 var img = document.createElement('img');
 img.className = 'kw-card-moebius-img';
@@ -451,7 +463,7 @@ syncMuralPanels(m.mural.panels);
 .catch(function () {});
 }
 if (railEl) {
-fetch(railEl.getAttribute('data-mural-state-url') || '/daily/mural-state.json')
+fetch(withJsonBust(railEl.getAttribute('data-mural-state-url') || '/daily/mural-state.json'), { cache: 'no-cache' })
 .then(function (r) { return r.ok ? r.json() : null; })
 .then(function (st) {
 if (st && st.panels && (railSyncM === 'daily' || !st.issueDate || st.issueDate === railDateM)) {

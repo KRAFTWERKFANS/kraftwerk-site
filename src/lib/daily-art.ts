@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { CuratedPick, DailyPickIssue, HistoryRailEra } from './picks';
@@ -59,6 +60,55 @@ export interface ResolvedMuralPanelArt {
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const DAILY_DIR = path.join(PUBLIC_DIR, 'daily');
+const dailyFileHashCache = new Map<string, string>();
+
+/**
+ * Append a build-time 8-char SHA-256 content hash (`?v=<sha256_8>`) to local `/daily/...`
+ * asset URLs based on the actual file bytes under `public/`.
+ * Safe no-op for external URLs, non-`/daily/` paths, URLs that already have `?v=`, or missing files.
+ */
+export function withDailyContentHash(src: string): string {
+  const trimmed = src.trim();
+  if (!trimmed || /^https?:\/\//i.test(trimmed) || !trimmed.startsWith('/daily/')) {
+    return trimmed;
+  }
+
+  const hashIdx = trimmed.indexOf('#');
+  const beforeHash = hashIdx === -1 ? trimmed : trimmed.slice(0, hashIdx);
+  const hashPart = hashIdx === -1 ? '' : trimmed.slice(hashIdx);
+
+  const queryIdx = beforeHash.indexOf('?');
+  const pathPart = queryIdx === -1 ? beforeHash : beforeHash.slice(0, queryIdx);
+  const queryPart = queryIdx === -1 ? '' : beforeHash.slice(queryIdx + 1);
+
+  if (queryPart && /(?:^|&)v=[^&]+/.test(queryPart)) {
+    return trimmed;
+  }
+
+  const cleanRel = pathPart.replace(/^\/+/, '');
+  const fullPath = path.resolve(PUBLIC_DIR, cleanRel);
+  const relToPublic = path.relative(PUBLIC_DIR, fullPath);
+  if (relToPublic.startsWith('..') || path.isAbsolute(relToPublic)) {
+    return trimmed;
+  }
+
+  let hash = dailyFileHashCache.get(fullPath);
+  if (!hash) {
+    try {
+      if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+        return trimmed;
+      }
+      const bytes = fs.readFileSync(fullPath);
+      hash = crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+      dailyFileHashCache.set(fullPath, hash);
+    } catch {
+      return trimmed;
+    }
+  }
+
+  const nextQuery = queryPart ? `${queryPart}&v=${hash}` : `v=${hash}`;
+  return `${pathPart}?${nextQuery}${hashPart}`;
+}
 
 function readJsonSafe<T>(filePath: string): T | null {
   try {
@@ -112,7 +162,7 @@ export function resolveDailyHero(
 ): DailyHeroArt | null {
   if (issue?.heroImage && isUsableAssetSrc(issue.heroImage.src)) {
     return {
-      src: issue.heroImage.src,
+      src: withDailyContentHash(issue.heroImage.src),
       alt: issue.heroImage.alt || `${issue.editionTitle} — 墨比斯全景横幅`,
       pickId: issue.heroImage.pickId,
       caption: issue.heroImage.caption,
@@ -122,7 +172,7 @@ export function resolveDailyHero(
   const issueManifest = getDailyManifestForIssue(issue?.date);
   if (issueManifest?.hero && isUsableAssetSrc(issueManifest.hero.src)) {
     return {
-      src: issueManifest.hero.src,
+      src: withDailyContentHash(issueManifest.hero.src),
       alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
       pickId: issueManifest.hero.pickId,
       caption: issueManifest.hero.caption,
@@ -135,7 +185,7 @@ export function resolveDailyHero(
     const latest = getLatestDailyManifest();
     if (latest?.hero && isUsableAssetSrc(latest.hero.src)) {
       return {
-        src: latest.hero.src,
+        src: withDailyContentHash(latest.hero.src),
         alt: latest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
         pickId: latest.hero.pickId,
         caption: latest.hero.caption,
@@ -177,7 +227,7 @@ export function resolvePickIllustration(
 ): ResolvedPickIllustration | null {
   if (isUsableAssetSrc(pick.illustrationUrl)) {
     return {
-      src: pick.illustrationUrl,
+      src: withDailyContentHash(pick.illustrationUrl),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
@@ -185,7 +235,7 @@ export function resolvePickIllustration(
 
   if (isUsableAssetSrc(pick.coverImage)) {
     return {
-      src: pick.coverImage,
+      src: withDailyContentHash(pick.coverImage),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
@@ -195,7 +245,7 @@ export function resolvePickIllustration(
   const fromIssue = lookupPickInManifest(issueManifest, pick);
   if (fromIssue) {
     return {
-      src: fromIssue.src,
+      src: withDailyContentHash(fromIssue.src),
       alt: fromIssue.alt || pick.illustrationAlt || pick.title,
       source: 'issue-manifest',
     };
@@ -206,7 +256,7 @@ export function resolvePickIllustration(
     const fromLatest = lookupPickInManifest(latest, pick);
     if (fromLatest) {
       return {
-        src: fromLatest.src,
+        src: withDailyContentHash(fromLatest.src),
         alt: fromLatest.alt || pick.illustrationAlt || pick.title,
         source: 'latest-manifest',
       };
@@ -238,7 +288,7 @@ export function resolveDailyMuralPanel(
     !panel.imageUrl.startsWith('/mural/editions/')
   ) {
     return {
-      src: panel.imageUrl,
+      src: withDailyContentHash(panel.imageUrl),
       alt: panel.alt,
       isDailyMoebius: true,
     };
@@ -249,7 +299,7 @@ export function resolveDailyMuralPanel(
     const entry = muralState.panels[key];
     if (entry && isUsableAssetSrc(entry.src)) {
       return {
-        src: entry.src,
+        src: withDailyContentHash(entry.src),
         alt: entry.alt || entry.caption || panel?.alt,
         isDailyMoebius: true,
       };
@@ -260,7 +310,7 @@ export function resolveDailyMuralPanel(
   const fromManifest = issueManifest?.mural?.panels?.[key];
   if (fromManifest && isUsableAssetSrc(fromManifest.src)) {
     return {
-      src: fromManifest.src,
+      src: withDailyContentHash(fromManifest.src),
       alt: fromManifest.alt || fromManifest.caption || panel?.alt,
       isDailyMoebius: true,
     };
