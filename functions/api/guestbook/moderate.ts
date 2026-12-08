@@ -192,17 +192,21 @@ export async function handleGuestbookModerateGet(
     );
   }
 
+  const hasEmail = Boolean(normalizeEmail(result.note.email || ''));
+  const displayEmail = hasEmail ? result.note.email : '（未留邮箱）';
+
   if (result.action === 'approve') {
     return htmlNoStore(
       renderModerationPage({
         ok: true,
         badge: result.alreadyProcessed ? '此前已批准' : '批准成功 · 已上线',
         title: '已批准并发布至留言墙',
-        subtitle:
-          '该访客邮箱已加入白名单，其便签现已实时展示在 kraftwerk.site 留言墙上；今后该邮箱可直接留言。',
+        subtitle: hasEmail
+          ? '该访客邮箱已加入白名单，其便签现已实时展示在 kraftwerk.site 留言墙上；今后该邮箱可直接留言。'
+          : '该免邮箱便签已批准，现已实时展示在 kraftwerk.site 留言墙上。',
         details: [
           { label: '访客昵称', value: result.note.nickname },
-          { label: '访客邮箱', value: result.note.email },
+          { label: '访客邮箱', value: displayEmail },
           { label: '便签内容', value: result.note.content },
         ],
       }),
@@ -218,7 +222,7 @@ export async function handleGuestbookModerateGet(
       subtitle: '该待审便签已从队列移除，不会在公开留言墙展示。',
       details: [
         { label: '访客昵称', value: result.note.nickname },
-        { label: '访客邮箱', value: result.note.email },
+        { label: '访客邮箱', value: displayEmail },
         { label: '便签内容', value: result.note.content },
       ],
     }),

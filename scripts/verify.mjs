@@ -2324,7 +2324,7 @@ async function runUnitTests() {
   assert.equal(fbResendJson.channel, 'resend');
   pass('V7 POST /api/feedback (KV storage + FormSubmit activation 200 + Resend direct relay)');
 
-  // 6h. V7 Guestbook Email Registration -> Owner Email HMAC Approval -> Approved Posting Unit Tests
+  // 6h. V7/V13 Guestbook Single-Step Pending -> Owner Email HMAC / Studio Approval -> Approved Posting Unit Tests
   const gbEnv = { COMMUNITY_KV: mockKv, PUBLISH_TOKEN: env.PUBLISH_TOKEN };
 
   // Initially 0 live notes
@@ -2335,28 +2335,85 @@ async function runUnitTests() {
   assert.equal(gbInitGet.status, 200);
   assert.deepEqual((await gbInitGet.json()).notes, []);
 
-  // Unregistered email CANNOT post directly -> HTTP 403
-  const gbUnregPost = await handleGuestbookNotesPost(
+  // Single-step submission WITHOUT email -> HTTP 202 pending queue (no 403 UNREGISTERED)
+  let gbAnonMailText = '';
+  const gbAnonPost = await handleGuestbookNotesPost(
     new Request('https://kraftwerk.site/api/guestbook/notes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.1',
+      },
       body: JSON.stringify({
-        email: 'unapproved@example.com',
-        nickname: '未审访客',
-        content: '试图绕过审核直接留言',
+        nickname: '免邮箱访客',
+        content: '单步直接留便签，无需先注册邮箱！',
         color: 'pink',
       }),
     }),
+    gbEnv,
+    async (_input, init) => {
+      const b = JSON.parse(String(init?.body || '{}'));
+      gbAnonMailText = String(b.message || '');
+      return new Response(JSON.stringify({ success: 'true' }), { status: 200 });
+    }
+  );
+  assert.equal(gbAnonPost.status, 202);
+  const gbAnonJson = await gbAnonPost.json();
+  assert.equal(gbAnonJson.ok, true);
+  assert.equal(gbAnonJson.pending, true);
+  assert.ok(gbAnonJson.id);
+  assert.ok(gbAnonMailText.includes('/api/guestbook/moderate?action=approve'), 'Email-less moderation email must include signed approve link');
+
+  // Approve email-less note via /studio moderation API -> published to wall without creating gb:user:
+  const gbAnonStudioApprove = await handleStudioModerationPost(
+    new Request('https://kraftwerk.site/api/studio/moderation', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.PUBLISH_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'approve', id: gbAnonJson.id }),
+    }),
     gbEnv
   );
-  assert.equal(gbUnregPost.status, 403);
+  assert.equal(gbAnonStudioApprove.status, 200);
 
-  // First-time visitor registers -> saved as pending + moderation email sent to zoggieliu@gmail.com
+  // Unregistered email via POST /api/guestbook/notes -> HTTP 202 pending queue (no 403 UNREGISTERED)
+  const gbUnregPost = await handleGuestbookNotesPost(
+    new Request('https://kraftwerk.site/api/guestbook/notes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.2',
+      },
+      body: JSON.stringify({
+        email: 'unapproved@example.com',
+        nickname: '未审访客',
+        content: '未审核邮箱改为进入待审队列，不再拦截 403',
+        color: 'pink',
+      }),
+    }),
+    gbEnv,
+    async () => new Response(JSON.stringify({ success: 'true' }), { status: 200 })
+  );
+  assert.equal(gbUnregPost.status, 202);
+  const gbUnregJson = await gbUnregPost.json();
+  assert.equal(gbUnregJson.ok, true);
+  assert.equal(gbUnregJson.pending, true);
+  assert.ok(gbUnregJson.id);
+
+  // First-time visitor registers via legacy /register -> saved as pending + moderation email sent to zoggieliu@gmail.com
   let gbMailText = '';
   const gbRegRes = await handleGuestbookRegisterPost(
     new Request('https://kraftwerk.site/api/guestbook/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.3',
+      },
       body: JSON.stringify({
         email: 'alice@example.com',
         nickname: '爱丽丝',
@@ -2379,21 +2436,27 @@ async function runUnitTests() {
   assert.ok(gbMailText.includes('/api/guestbook/moderate?action=approve'), 'Moderation email must include signed approve link');
   assert.ok(gbMailText.includes('/api/guestbook/moderate?action=reject'), 'Moderation email must include signed reject link');
 
-  // While still pending -> direct POST /api/guestbook/notes still blocked with HTTP 403
-  const gbPendingBlocked = await handleGuestbookNotesPost(
+  // While still pending -> POST /api/guestbook/notes queues pending note with HTTP 202 (never publishes directly)
+  const gbPendingQueued = await handleGuestbookNotesPost(
     new Request('https://kraftwerk.site/api/guestbook/notes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.3',
+      },
       body: JSON.stringify({
         email: 'alice@example.com',
         nickname: '爱丽丝',
-        content: '审核前再次尝试直发',
+        content: '审核前再次留言，进入待审队列',
         color: 'mint',
       }),
     }),
-    gbEnv
+    gbEnv,
+    async () => new Response(JSON.stringify({ success: 'true' }), { status: 200 })
   );
-  assert.equal(gbPendingBlocked.status, 403);
+  assert.equal(gbPendingQueued.status, 202);
+  assert.equal((await gbPendingQueued.json()).pending, true);
 
   // Tampered HMAC signature on /api/guestbook/moderate -> HTTP 403
   const gbBadSig = await handleGuestbookModerateGet(
@@ -2420,19 +2483,25 @@ async function runUnitTests() {
   assert.equal(gbApproveRes.status, 200);
   assert.ok((await gbApproveRes.text()).includes('已批准并发布至留言墙'));
 
-  // Public GET /api/guestbook/notes now includes the approved note and NEVER exposes visitor email
+  // Public GET /api/guestbook/notes now includes the approved notes and NEVER exposes visitor email
   const gbAfterApprove = await (
     await handleGuestbookNotesGet(new Request('https://kraftwerk.site/api/guestbook/notes'), gbEnv)
   ).json();
-  assert.equal(gbAfterApprove.notes.length, 1);
+  assert.equal(gbAfterApprove.notes.length, 2);
   assert.equal(gbAfterApprove.notes[0].nickname, '爱丽丝');
   assert.equal(gbAfterApprove.notes[0].email, undefined, 'Public guestbook API must never leak visitor email');
+  assert.equal(gbAfterApprove.notes[1].nickname, '免邮箱访客');
+  assert.equal(gbAfterApprove.notes[1].email, undefined, 'Public guestbook API must never leak visitor email');
 
   // Approved email can now post directly -> HTTP 200
   const gbApprovedPost = await handleGuestbookNotesPost(
     new Request('https://kraftwerk.site/api/guestbook/notes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://kraftwerk.site' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://kraftwerk.site',
+        'CF-Connecting-IP': '198.51.100.3',
+      },
       body: JSON.stringify({
         email: 'alice@example.com',
         nickname: '爱丽丝',
@@ -2446,7 +2515,7 @@ async function runUnitTests() {
   const gbAfterSecond = await (
     await handleGuestbookNotesGet(new Request('https://kraftwerk.site/api/guestbook/notes'), gbEnv)
   ).json();
-  assert.equal(gbAfterSecond.notes.length, 2);
+  assert.equal(gbAfterSecond.notes.length, 3);
 
   // Studio private moderation endpoint returns 401 when unauthenticated, 200 with feedbacks when authenticated
   const studioModUnauth = await handleStudioModerationGet(
@@ -2505,7 +2574,7 @@ async function runUnitTests() {
     assert.equal(blocked.status, 401, `${method} ${urlStr} must remain 401`);
     assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
   }
-  pass('V7 Guestbook (register/pending 403/HMAC moderate/approved 200/zero email leak) & strict 401 isolation');
+  pass('V7/V13 Guestbook (single-step 202 pending/email-less moderation/HMAC moderate/approved 200/zero email leak) & strict 401 isolation');
 
   // 6f. Vinyl Curator Worker Unit Tests (dedupe, URL generation, threshold filtering & pipeline)
   assert.equal(
