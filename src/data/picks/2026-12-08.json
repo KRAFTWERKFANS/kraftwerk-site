@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-08",
+  "mode": "daily",
+  "issueNumber": "NO. 004",
+  "editionTitle": "NO. 004 · 2026-12-08 精选新刊（1 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 1 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 0 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-08T13:28:52.718Z",
+  "scannedSources": 278,
+  "evaluatedCandidates": 54,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 1,
+  "liveAddedCount": 0,
+  "addedCount": 1,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 0
+  },
+  "domainDistribution": {
+    "consciousness": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 004",
+    "date": "2026-12-08",
+    "themeTitle": "形态、秩序与制度演进史纲",
+    "subtitle": "自古典形态假说到当代国家程序的反思历程",
+    "generatedBy": "gemini:gemini-3.6-flash",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "柏拉图形态",
+        "description": "古希腊哲人设想超越物质的抽象几何空间，生命与智能结构在此寻得其根本蓝图。",
+        "scene": "philosopher:prism:stars",
+        "alt": "钢笔水彩插画：戴着高帽的哲学家正透过三棱镜观察星空，星光折射出悬浮的几何多面体。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "140 BC",
+        "title": "古典典籍实验室",
+        "description": "前现代制度的经验在手抄本中沉淀，古代史学将远古城邦转化为长时段比较实验室。",
+        "scene": "scholar:arch-library:paper-planes",
+        "alt": "钢笔水彩插画：学者在巨大的拱形图书馆中高耸的梯子上翻阅巨著，无数纸飞机在书架间穿梭。",
+        "relatedDomain": "history",
+        "image": "/mural/era-02.webp",
+        "imageUrl": "/mural/era-02.webp"
+      },
+      {
+        "id": "era-03",
+        "year": "1347",
+        "title": "象征仪式与代价",
+        "description": "面对未知的疫病与灾难，人类文明以具象的牺牲与严苛仪式作为集体心理的确定性锚点。",
+        "scene": "goose:scales:bubbles",
+        "alt": "钢笔水彩插画：一只身穿祭司袍的鹅站在巨型天平一端，另一端是飘浮的水晶气泡。",
+        "relatedDomain": "psychology",
+        "image": "/mural/era-03.webp",
+        "imageUrl": "/mural/era-03.webp"
+      },
+      {
+        "id": "era-04",
+        "year": "1854",
+        "title": "教堂对立的民风",
+        "description": "近代的建筑风格争论折射国族想象，拜占庭传统与新古典主义在都市报端展开激辩。",
+        "scene": "historian:miniature:curtain",
+        "alt": "钢笔水彩插画：历史学家拉开红色幕布，展示桌上两座正在互相吐烟气的哥特与古典微缩教堂。",
+        "relatedDomain": "art-music",
+        "image": "/mural/era-04.webp",
+        "imageUrl": "/mural/era-04.webp"
+      },
+      {
+        "id": "era-05",
+        "year": "1936",
+        "title": "自我感之解构",
+        "description": "神经现象学探索极简意识，当叙事性自我暂时瓦解，纯粹觉察的客观边界得以显现。",
+        "scene": "reader:mirror:floating-hand",
+        "alt": "钢笔水彩插画：读者面对一面无反射的古董镜子，镜外一只虚幻的手正悬浮着为其翻书。",
+        "relatedDomain": "consciousness",
+        "image": "/mural/era-05.webp",
+        "imageUrl": "/mural/era-05.webp"
+      },
+      {
+        "id": "era-06",
+        "year": "1967",
+        "title": "浮存金与资本纪律",
+        "description": "金融工程将保险浮存金转化为长期资本，去中心化治理结构重塑现代企业机器的运转方式。",
+        "scene": "banker:hourglass:clockwork",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家手持巨大的巨大沙漏，沙漏内部嵌满了精准运转的齿轮。",
+        "relatedDomain": "finance",
+        "image": "/mural/era-06.webp",
+        "imageUrl": "/mural/era-06.webp"
+      },
+      {
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战术",
+        "description": "跨国协调与现场发明相结合，极低预算下的分叉针与冷链战术彻底根除千年来天花疾祸。",
+        "scene": "captain:trolley:orbit",
+        "alt": "钢笔水彩插画：船长推着装满疫苗冰盒的手推车，身后一条亮蓝色的轨道环绕着小型地球仪。",
+        "relatedDomain": "history",
+        "image": "/mural/era-07.webp",
+        "imageUrl": "/mural/era-07.webp"
+      },
+      {
+        "id": "era-08",
+        "year": "1987",
+        "title": "极简电影的道德张力",
+        "description": "伊朗山村的之字形小径与孩童执拗的承诺，在极简长镜头中开辟出作者电影的哲学视界。",
+        "scene": "director:gramophone:spotlight",
+        "alt": "钢笔水彩插画：导演站在聚光灯下，将一台老式留声机的喇叭对准山丘模型的蜿蜒小径。",
+        "relatedDomain": "film",
+        "image": "/mural/era-08.webp",
+        "imageUrl": "/mural/era-08.webp"
+      },
+      {
+        "id": "era-09",
+        "year": "1995",
+        "title": "抗生素的产业悖论",
+        "description": "公共卫生准则要求限制使用防线药物，商业模式与研发成本的错位导致药企撤离抗生素领域。",
+        "scene": "alchemist:teapot:clouds",
+        "alt": "钢笔水彩插画：炼金术士用巨大的茶壶向试管倾倒发光液体，茶壶嘴喷出浓郁的药剂云雾。",
+        "relatedDomain": "science",
+        "image": "/mural/era-09.webp",
+        "imageUrl": "/mural/era-09.webp"
+      },
+      {
+        "id": "era-10",
+        "year": "2010",
+        "title": "程序拜物教的反噬",
+        "description": "以防止滥权为初衷的行政规则层层叠加，繁复程序最终陷入自我阻塞与公共建设失能。",
+        "scene": "bureaucrat:typewriter:stairs",
+        "alt": "钢笔水彩插画：官僚在一座通往虚无的超现实打字机楼梯上打字，打字纸无限延伸为台阶。",
+        "relatedDomain": "politics",
+        "image": "/mural/era-10.webp",
+        "imageUrl": "/mural/era-10.webp"
+      },
+      {
+        "id": "era-11",
+        "year": "2020",
+        "title": "公共卫生的制度边界",
+        "description": "全球化时代的跨国调度与现场流行病学防线，再次检验人类面对公共威胁时的协同能力。",
+        "scene": "physicist:satellite:rain-umbrella",
+        "alt": "钢笔水彩插画：物理学家撑着雨伞，伞顶安装着一台迷你卫星，接收着倾盆而下的数据雨。",
+        "relatedDomain": "science",
+        "image": "/mural/era-11.webp",
+        "imageUrl": "/mural/era-11.webp"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "计算形态与秩序未来",
+        "description": "在数学空间与物理现实的相交点，机器与心智的秩序正重新定义文明长程演进的终局。",
+        "scene": "robot:globe:birds",
+        "alt": "钢笔水彩插画：复古机器人双手环抱一只机械地球仪，一群水彩飞鸟正环绕其头顶盘旋。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "柏拉图形态",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊哲人设想超越物质的抽象几何空间，生命与智能结构在此寻得其根本蓝图。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：戴着高帽的哲学家正透过三棱镜观察星空，星光折射出悬浮的几何多面体。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "140 BC",
+        "title": "古典典籍实验室",
+        "caption": "140 BC · 古典典籍实验室",
+        "description": "前现代制度的经验在手抄本中沉淀，古代史学将远古城邦转化为长时段比较实验室。",
+        "imageUrl": "/mural/era-02.webp",
+        "alt": "钢笔水彩插画：学者在巨大的拱形图书馆中高耸的梯子上翻阅巨著，无数纸飞机在书架间穿梭。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1347",
+        "title": "象征仪式与代价",
+        "caption": "1347 · 象征仪式与代价",
+        "description": "面对未知的疫病与灾难，人类文明以具象的牺牲与严苛仪式作为集体心理的确定性锚点。",
+        "imageUrl": "/mural/era-03.webp",
+        "alt": "钢笔水彩插画：一只身穿祭司袍的鹅站在巨型天平一端，另一端是飘浮的水晶气泡。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1854",
+        "title": "教堂对立的民风",
+        "caption": "1854 · 教堂对立的民风",
+        "description": "近代的建筑风格争论折射国族想象，拜占庭传统与新古典主义在都市报端展开激辩。",
+        "imageUrl": "/mural/era-04.webp",
+        "alt": "钢笔水彩插画：历史学家拉开红色幕布，展示桌上两座正在互相吐烟气的哥特与古典微缩教堂。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1936",
+        "title": "自我感之解构",
+        "caption": "1936 · 自我感之解构",
+        "description": "神经现象学探索极简意识，当叙事性自我暂时瓦解，纯粹觉察的客观边界得以显现。",
+        "imageUrl": "/mural/era-05.webp",
+        "alt": "钢笔水彩插画：读者面对一面无反射的古董镜子，镜外一只虚幻的手正悬浮着为其翻书。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1967",
+        "title": "浮存金与资本纪律",
+        "caption": "1967 · 浮存金与资本纪律",
+        "description": "金融工程将保险浮存金转化为长期资本，去中心化治理结构重塑现代企业机器的运转方式。",
+        "imageUrl": "/mural/era-06.webp",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家手持巨大的巨大沙漏，沙漏内部嵌满了精准运转的齿轮。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战术",
+        "caption": "1977 · 环形免疫战术",
+        "description": "跨国协调与现场发明相结合，极低预算下的分叉针与冷链战术彻底根除千年来天花疾祸。",
+        "imageUrl": "/mural/era-07.webp",
+        "alt": "钢笔水彩插画：船长推着装满疫苗冰盒的手推车，身后一条亮蓝色的轨道环绕着小型地球仪。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1987",
+        "title": "极简电影的道德张力",
+        "caption": "1987 · 极简电影的道德张力",
+        "description": "伊朗山村的之字形小径与孩童执拗的承诺，在极简长镜头中开辟出作者电影的哲学视界。",
+        "imageUrl": "/mural/era-08.webp",
+        "alt": "钢笔水彩插画：导演站在聚光灯下，将一台老式留声机的喇叭对准山丘模型的蜿蜒小径。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "1995",
+        "title": "抗生素的产业悖论",
+        "caption": "1995 · 抗生素的产业悖论",
+        "description": "公共卫生准则要求限制使用防线药物，商业模式与研发成本的错位导致药企撤离抗生素领域。",
+        "imageUrl": "/mural/era-09.webp",
+        "alt": "钢笔水彩插画：炼金术士用巨大的茶壶向试管倾倒发光液体，茶壶嘴喷出浓郁的药剂云雾。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2010",
+        "title": "程序拜物教的反噬",
+        "caption": "2010 · 程序拜物教的反噬",
+        "description": "以防止滥权为初衷的行政规则层层叠加，繁复程序最终陷入自我阻塞与公共建设失能。",
+        "imageUrl": "/mural/era-10.webp",
+        "alt": "钢笔水彩插画：官僚在一座通往虚无的超现实打字机楼梯上打字，打字纸无限延伸为台阶。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2020",
+        "title": "公共卫生的制度边界",
+        "caption": "2020 · 公共卫生的制度边界",
+        "description": "全球化时代的跨国调度与现场流行病学防线，再次检验人类面对公共威胁时的协同能力。",
+        "imageUrl": "/mural/era-11.webp",
+        "alt": "钢笔水彩插画：物理学家撑着雨伞，伞顶安装着一台迷你卫星，接收着倾盆而下的数据雨。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-08T13:28:52.718Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "计算形态与秩序未来",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "在数学空间与物理现实的相交点，机器与心智的秩序正重新定义文明长程演进的终局。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：复古机器人双手环抱一只机械地球仪，一群水彩飞鸟正环绕其头顶盘旋。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-08-c1-plato-stanford-edu",
+      "title": "Logic and Language in Early Chinese Philosophy",
+      "author": "Marshall D. Willman",
+      "sourceName": "Stanford Encyclopedia of Philosophy",
+      "sourceDomain": "plato.stanford.edu",
+      "tier": "mainstream",
+      "url": "https://plato.stanford.edu/entries/chinese-logic-language",
+      "publishedAt": "2026-12-08",
+      "domain": "consciousness",
+      "score": 9.41,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.5,
+        "interdisciplinary": 8.9,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "They helped to critically refine early Chinese conceptions of the content and function of logic and language in relation to their aspirations for developing a comprehensive ethical theory",
+        "evidence": "While growing attention has been paid in recent years to the logical insights and contributions of philosophers of other major traditions of early China, particularly those of the School of Names",
+        "precision": "Among those adversaries were the followers of Confucius, whose appeals to authority and established traditions for the justification of ethical views the Mohists found objectionable.",
+        "interdisciplinary": "They are regarded by many scholars today as among early China’s most subtle practitioners of logic (Fung 2020a).",
+        "longevity": "While no explicit theory of logical reasoning is attributed to this school, the thinkers associated with it had a reputation for unexampled deftness in the practice of dialectics and argumentation."
+      },
+      "curatorNote": "作为斯坦福哲学百科全书的权威条目，本文对中国早期哲学中的名辩传统、墨家逻辑与语言本体论进行了极其深邃的文献考证与概念解构。堪称跨文化哲学与意识/理性本体论研究的传世典范。",
+      "excerpt": "The Mohists played a central role in the debates of philosophers of all major schools of thought during China’s Warring States period...",
+      "satireScene": "philosopher:typewriter:stairs",
+      "readingMinutes": 88
+    }
+  ]
+}
