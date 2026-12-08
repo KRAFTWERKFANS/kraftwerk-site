@@ -231,7 +231,12 @@ export function resolveDailyMuralPanel(
 ): ResolvedMuralPanelArt | null {
   const key = String(panelIndex + 1);
 
-  if (panel && isUsableAssetSrc(panel.imageUrl)) {
+  if (
+    panel &&
+    isUsableAssetSrc(panel.imageUrl) &&
+    !panel.imageUrl.startsWith('/mural/era-') &&
+    !panel.imageUrl.startsWith('/mural/editions/')
+  ) {
     return {
       src: panel.imageUrl,
       alt: panel.alt,

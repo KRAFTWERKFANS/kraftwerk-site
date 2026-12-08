@@ -44,36 +44,24 @@ const indieCount = allPicks.length - mainstreamCount;
       </div>
 
       <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
-        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池并暂存缓冲，每晚 20:00 经跨轮去重、反内容农场过滤与 5 维加权评分定稿发刊，仅收录加权总分严格高于 9.0/10 的长文（全库累计 {allPicks.length} 篇 · 全库总分 {libraryStats.scoreRangeText}/10 · 全库单维 {libraryStats.dimRangeText} 长短板分化）。绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。
+        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池，每日精选最多 5 篇加权总分严格高于 9.0/10 的长文（全库累计 {allPicks.length} 篇 · 全库总分 {libraryStats.scoreRangeText}/10）。绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链；悬停或聚焦任意卡片即可查看完整 5 维评分条。
       </p>
 
-      {/* Search + Score Band Joint Bar */}
-      <div class="kw-search-row" style="margin-bottom: 0.9rem;">
-        <div class="kw-search-box">
-          <svg class="kw-search-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.6" />
-            <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
-          <input
-            id="kw-library-search"
-            class="kw-search-input"
-            type="search"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="搜索文库标题、导读、作者或来源..."
-            aria-label="搜索文库标题、导读、作者或来源"
-          />
-        </div>
-
-        <div class="kw-score-band-group" role="group" aria-label="按分数段筛选">
-          <button class="kw-score-btn" type="button" data-score-band="all" aria-pressed="true">
-            全部分数
+      {/* Reading Duration Filter Row (Synced with Sticky Header Search) */}
+      <div class="kw-duration-bar" role="group" aria-label="按阅读时长筛选" style="margin-bottom: 0.85rem;">
+        <span class="kw-duration-label mono">阅读时长</span>
+        <div class="kw-duration-group">
+          <button class="kw-duration-btn" type="button" data-duration-filter="all" aria-pressed="true">
+            全部时长
           </button>
-          <button class="kw-score-btn mono" type="button" data-score-band="9.0-9.4" aria-pressed="false">
-            9.0–9.4
+          <button class="kw-duration-btn" type="button" data-duration-filter="quick" aria-pressed="false">
+            快读 ≤5 min
           </button>
-          <button class="kw-score-btn mono" type="button" data-score-band="9.5+" aria-pressed="false">
-            9.5+
+          <button class="kw-duration-btn" type="button" data-duration-filter="medium" aria-pressed="false">
+            中篇 6–12 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="deep" aria-pressed="false">
+            深读 &gt;12 min
           </button>
         </div>
       </div>
@@ -115,7 +103,7 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
-          <span class="mono">全库单维 {libraryStats.dimRangeText} · 五维条标尺 6.5–10.0 · 点击直达阅读全文</span>
+          <span class="mono">悬停查看完整 5 维评分条与导读 · 点击直达阅读全文</span>
         </div>
 
         {

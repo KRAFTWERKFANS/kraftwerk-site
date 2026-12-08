@@ -60,7 +60,7 @@
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Layout Geometry (3-Column Hairline Book Grid: Left INDEX + Fluid Center + Right SOUND/CALENDAR/EDIFICE) */
-  --header-height: 60px;
+  --header-height: 56px;
   --sidebar-width: 218px;
   --history-rail-width: 286px;
   --feed-max: 860px;

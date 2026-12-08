@@ -49,12 +49,19 @@ const libraryScoreTooltip = buildScoreTooltip({
   libraryDimRange: libraryScoreStats.dimRangeText,
 });
 
-const todayPicks = latestIssue ? latestIssue.picks.slice(0, 8) : [];
+const FEATURED_TODAY_LIMIT = 5;
+const todayPicks = latestIssue ? latestIssue.picks.slice(0, FEATURED_TODAY_LIMIT) : [];
 const todayUrlSet = new Set(todayPicks.map((p) => p.url));
 const todayTotalCount = latestIssue ? latestIssue.picks.length : 0;
 const todayPreviewCount = todayPicks.length;
 const todayTotalMinutes = latestIssue ? estimateIssueReadingMinutes(latestIssue) : 0;
 const hasMoreInToday = todayTotalCount > todayPreviewCount;
+const totalLibraryCount = allPicks.length + homepagePosts.length;
+const pastArchiveCount = Math.max(0, totalLibraryCount - todayTotalCount);
+const unifiedCountLine =
+  todayTotalCount > todayPreviewCount
+    ? `本期 ${todayTotalCount} 篇（以下 ${todayPreviewCount} 篇）· 往期 ${pastArchiveCount} 篇 · 全库 ${totalLibraryCount} 篇`
+    : `本期 ${todayTotalCount} 篇 · 往期 ${pastArchiveCount} 篇 · 全库 ${totalLibraryCount} 篇`;
 const editionLabel = latestIssue
   ? getEditionFreshnessLabel(latestIssue.date, activeEditorialDate)
   : { zh: '最新一期', en: 'LATEST EDITION', diffDays: 999 };
@@ -96,7 +103,7 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout layoutMode="sidebar" showHistoryRail={true} hasEntryCover={true} moebiusSpriteIds={initialSpriteIds}>
+<BaseLayout layoutMode="sidebar" showHistoryRail={true} moebiusSpriteIds={initialSpriteIds}>
   {
     dailyHero ? (
       <link
@@ -197,7 +204,7 @@ function estimateMinutes(body: string | undefined): number {
           </div>
           <h1 id="today-edition-heading" class="kw-issue-banner-center">
             Curated {latestIssue.issueNumber} — <span class="mono">{latestIssue.date}</span> ·{' '}
-            <span class="kw-today-duration">本期共 {todayTotalCount} 篇 · 共 {todayTotalMinutes} 分钟</span>
+            <span id="kw-unified-count-line" class="kw-today-duration">{unifiedCountLine}</span>
           </h1>
           <div class="kw-issue-banner-right">
             {hasMoreInToday && (
@@ -218,50 +225,7 @@ function estimateMinutes(body: string | undefined): number {
   </div>
 
   <div class="lw-feed-column kw-home-center">
-    {/* 1. Compact Editorial Search Bar + Quick Score Band Filters */}
-    <section class="kw-search-wrap" aria-label="全站实时搜索与分数段筛选">
-      <div class="kw-search-row">
-        <div class="kw-search-box">
-          <svg class="kw-search-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.6" />
-            <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
-          <input
-            id="kw-site-search"
-            class="kw-search-input"
-            type="search"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="搜索往期精选标题、摘要、作者、来源或领域..."
-            aria-label="搜索往期精选标题、摘要、作者、来源或领域"
-          />
-          <button
-            id="kw-search-clear"
-            class="kw-search-clear"
-            type="button"
-            aria-label="清空搜索"
-            hidden
-          >
-            清空
-          </button>
-          <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
-        </div>
-
-        <div class="kw-score-band-group" role="group" aria-label="按分数段筛选">
-          <button class="kw-score-btn" type="button" data-feed-score="all" aria-pressed="true">
-            全部分数
-          </button>
-          <button class="kw-score-btn mono" type="button" data-feed-score="9.0-9.4" aria-pressed="false">
-            9.0–9.4
-          </button>
-          <button class="kw-score-btn mono" type="button" data-feed-score="9.5+" aria-pressed="false">
-            9.5+
-          </button>
-        </div>
-      </div>
-    </section>
-
-    {/* 2. Section 1: Latest Curated Edition (8 featured picks) */}
+    {/* 1. Latest Curated Edition (up to 5 featured picks, directly visible below Issue Banner) */}
     {
       latestIssue && (
         <section
@@ -270,14 +234,6 @@ function estimateMinutes(body: string | undefined): number {
           data-edition-date={latestIssue.date}
           aria-labelledby="today-edition-heading"
         >
-          <p class="kw-score-legend mono" aria-label="评分刻度与区间口径说明">
-            <span>总分满分 10 分（仅收录加权总分 &gt; 9.0/10）</span>
-            <span aria-hidden="true">·</span>
-            <span>本期单维 {todayScoreStats.dimRangeText}</span>
-            <span aria-hidden="true">·</span>
-            <span>全库单维 {libraryScoreStats.dimRangeText}（五维条统一按 6.5–10.0 标尺）</span>
-          </p>
-
           <div id="kw-today-stream" class="kw-bento-stream">
             {
               todayPicks.map((pick, idx) => (
@@ -298,7 +254,7 @@ function estimateMinutes(body: string | undefined): number {
           {hasMoreInToday && (
             <div class="kw-today-footer-cta">
               <a class="kw-today-footer-link" href={`/editions/${latestIssue.date}/`}>
-                本期共 {todayTotalCount} 篇（首页预览前 {todayPreviewCount} 篇 · 全期约 {todayTotalMinutes} 分钟），查看全部 →
+                查看本期全部 {todayTotalCount} 篇（全期约 {todayTotalMinutes} 分钟）→
               </a>
             </div>
           )}
@@ -306,13 +262,15 @@ function estimateMinutes(body: string | undefined): number {
       )
     }
 
-    {/* 4. Section 2: Archive Stream (往期精选 — 20 per screen + Load More + Full-Library Joint Filters) */}
+    {/* 2. Archive & Full-Library Filter Stream (20 per screen + Load More + Duration/Domain/Tier/Header-Search Joint Filters) */}
     <section id="latest" class="lw-section kw-stream-section kw-archive-section" aria-labelledby="latest-heading">
       <div class="lw-section-head">
         <h2 id="latest-heading" class="lw-section-title">
           <span>往期精选 · Archive</span>
           <span class="lw-section-sub" id="frontpage-count-summary">
-            共匹配 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇<span id="frontpage-count-scope">（不含上方本期主推 {todayPreviewCount} 篇 · 全库共 {homepagePosts.length + allPicks.length} 篇）</span>
+            <span id="frontpage-count-scope">
+              往期 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇 · 全库 {totalLibraryCount} 篇
+            </span>
           </span>
         </h2>
 
@@ -329,6 +287,24 @@ function estimateMinutes(body: string | undefined): number {
         </div>
       </div>
 
+      <div class="kw-duration-bar" role="group" aria-label="按阅读时长筛选">
+        <span class="kw-duration-label mono">阅读时长</span>
+        <div class="kw-duration-group">
+          <button class="kw-duration-btn" type="button" data-feed-duration="all" aria-pressed="true">
+            全部时长
+          </button>
+          <button class="kw-duration-btn" type="button" data-feed-duration="quick" aria-pressed="false">
+            快读 ≤5 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-feed-duration="medium" aria-pressed="false">
+            中篇 6–12 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-feed-duration="deep" aria-pressed="false">
+            深读 &gt;12 min
+          </button>
+        </div>
+      </div>
+
       <div class="lw-filter-bar kw-bento-pills kw-glass-seg" role="toolbar" aria-label="按板块快速筛选" data-glass-seg>
         <span class="kw-glass-seg-thumb" aria-hidden="true"></span>
         <button
@@ -336,9 +312,8 @@ function estimateMinutes(body: string | undefined): number {
           type="button"
           data-feed-tab="all"
           aria-pressed="true"
-          title={`默认展示往期 ${homepagePosts.length + archivePicks.length} 篇（不含上方主推 ${todayPreviewCount} 篇）；按板块/分数筛选或搜索将检索全库 ${homepagePosts.length + allPicks.length} 篇`}
         >
-          全部往期 ({homepagePosts.length + archivePicks.length})
+          全部 ({totalLibraryCount})
         </button>
         {
           homepagePosts.length > 0 && (
@@ -385,6 +360,7 @@ function estimateMinutes(body: string | undefined): number {
                 data-feed-kind="writing"
                 data-pick-tier="original"
                 data-pick-score="9.90"
+                data-reading-minutes={String(estimateMinutes(post.body))}
                 data-search-text={searchBlob}
                 data-hover-preview={JSON.stringify(buildWritingPreview(post))}
               >
@@ -448,7 +424,7 @@ function estimateMinutes(body: string | undefined): number {
       </div>
 
       <div id="kw-search-empty" class="kw-search-empty" hidden>
-        <p>没有找到与当前关键词、板块或分数段条件匹配的文章。</p>
+        <p>没有找到与当前关键词、板块、来源或阅读时长条件匹配的文章。</p>
         <button id="kw-reset-filters-btn" type="button" class="kw-page-btn">重置搜索与筛选</button>
       </div>
 

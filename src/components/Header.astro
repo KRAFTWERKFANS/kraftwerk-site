@@ -5,7 +5,6 @@ import { SOCIAL_LINKS } from '../lib/social-links';
 
 interface Props {
   layoutMode?: 'editorial' | 'sidebar' | 'reading' | 'bare';
-  hasEntryCover?: boolean;
 }
 
 const { layoutMode = 'sidebar' } = Astro.props;
@@ -54,6 +53,35 @@ const hasSteamUrl = Boolean(SOCIAL_LINKS.steam.url);
         <BrandMark variant="header" />
       </a>
     </div>
+
+    <form id="kw-header-search-form" class="kw-header-search" role="search" action="/" method="get">
+      <div class="kw-search-box is-header-search">
+        <svg class="kw-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.65" />
+          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+        </svg>
+        <input
+          id="kw-site-search"
+          class="kw-search-input"
+          name="q"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="搜索全库标题、导读、作者或来源…"
+          aria-label="搜索全库标题、导读、作者或来源"
+        />
+        <button
+          id="kw-search-clear"
+          class="kw-search-clear"
+          type="button"
+          aria-label="清空搜索"
+          hidden
+        >
+          清空
+        </button>
+        <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
+      </div>
+    </form>
 
     <div class="lw-header-right">
       <a

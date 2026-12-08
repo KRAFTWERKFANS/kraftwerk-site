@@ -37,6 +37,24 @@ const indieCount = allPicks.length - mainstreamCount;
         <a class="lw-section-more" href="/library/">文库主页 →</a>
       </div>
 
+      <div class="kw-duration-bar" role="group" aria-label="按阅读时长筛选" style="margin-bottom: 0.75rem;">
+        <span class="kw-duration-label mono">阅读时长</span>
+        <div class="kw-duration-group">
+          <button class="kw-duration-btn" type="button" data-duration-filter="all" aria-pressed="true">
+            全部时长
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="quick" aria-pressed="false">
+            快读 ≤5 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="medium" aria-pressed="false">
+            中篇 6–12 min
+          </button>
+          <button class="kw-duration-btn" type="button" data-duration-filter="deep" aria-pressed="false">
+            深读 &gt;12 min
+          </button>
+        </div>
+      </div>
+
       <div class="lw-filter-bar kw-glass-seg" role="toolbar" aria-label="按学科板块筛选" data-glass-seg>
         <span class="kw-glass-seg-thumb" aria-hidden="true"></span>
         <button class="lw-pill" type="button" data-domain-filter="all" aria-pressed="true">
@@ -71,7 +89,7 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
-          <span class="mono">全库单维 {libraryStats.dimRangeText} · 五维条标尺 6.5–10.0 · 点击直达阅读全文</span>
+          <span class="mono">悬停查看完整 5 维评分条与导读 · 点击直达阅读全文</span>
         </div>
 
         {
