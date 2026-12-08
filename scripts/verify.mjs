@@ -397,17 +397,19 @@ function verifyDistBuild() {
     fail('Bilingual BrandMark spans', 'Missing .brand-zh/.brand-sep/.brand-en or og:site_name');
   }
 
-  // Item 29 Requirement 1: Homepage removes left sidebar & toggle; subpages (/library/) retain collapsible sidebar
-  const homeHasNoSidebar =
-    !indexHtml.includes('<aside id="lw-sidebar"') &&
-    !indexHtml.includes('id="sidebar-toggle"') &&
-    indexHtml.includes('is-editorial-two-col') &&
+  // Item 31 Requirement 2: Homepage restores classical 3-column layout with collapsible left INDEX sidebar & #sidebar-toggle
+  const homeHasRestoredSidebar =
+    indexHtml.includes('<aside id="lw-sidebar"') &&
+    indexHtml.includes('id="sidebar-toggle"') &&
+    indexHtml.includes('kw_sidebar_collapsed') &&
+    indexHtml.includes("root.classList.add('sidebar-collapsed')") &&
+    !indexHtml.includes('is-editorial-two-col') &&
     indexHtml.includes('href="/writing/"') &&
     indexHtml.includes('href="/editions/"');
-  if (homeHasNoSidebar) {
-    pass('Item 29 Homepage two-column editorial layout verified (left sidebar & #sidebar-toggle removed; /writing/ & /editions/ retained)');
+  if (homeHasRestoredSidebar) {
+    pass('Item 31 Homepage restored 3-column layout verified (left INDEX #lw-sidebar, #sidebar-toggle & zero-FOUC script present)');
   } else {
-    fail('Item 29 Homepage sidebar removal', 'Homepage still renders #lw-sidebar or #sidebar-toggle, or missing /writing/ & /editions/ links');
+    fail('Item 31 Homepage restored sidebar', 'Homepage missing #lw-sidebar, #sidebar-toggle, zero-FOUC script, or still has is-editorial-two-col');
   }
 
   const libraryHtml = fs.readFileSync(path.join(DIST, 'library', 'index.html'), 'utf8');
@@ -435,8 +437,8 @@ function verifyDistBuild() {
   }
   pass('All primary subpages (/about, /colophon, /library, /writing, /feedback) carry "智站-Be wise up" branding');
 
-  // Subpage Sidebar INDEX check on /library/: 3 top items ("信息流" with 9 nested domains + "个人写作" + "往期归档")
-  const sidebarHtml = libraryHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
+  // Homepage Sidebar INDEX check: 3 top items ("信息流" with 9 nested domains + "个人写作" + "往期归档")
+  const sidebarHtml = indexHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
   const topItemMatches = sidebarHtml.match(/class="lw-nav-top-item\b/g) || [];
   const sublinkMatches = sidebarHtml.match(/class="lw-nav-link lw-nav-sublink"/g) || [];
   const hasFeedAndWriting =
@@ -460,15 +462,15 @@ function verifyDistBuild() {
     '历史',
   ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
   if (topItemMatches.length === 3 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
-    pass('Subpage Sidebar INDEX streamlined: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
+    pass('Homepage Sidebar INDEX verified: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
   } else {
     fail(
-      'Subpage Sidebar INDEX audit',
+      'Homepage Sidebar INDEX audit',
       `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all9=${allNineNestedInSidebar}`
     );
   }
 
-  // V9 Futurama Bender avatar check in Subpage Sidebar + public/dist asset presence
+  // V9 Futurama Bender avatar check in Homepage Sidebar + public/dist asset presence
   const benderPub = path.join(ROOT, 'public', 'avatars', 'bender.svg');
   const benderDist = path.join(DIST, 'avatars', 'bender.svg');
   const hasBenderMarkup =
@@ -477,7 +479,7 @@ function verifyDistBuild() {
     sidebarHtml.includes('width="72"') &&
     sidebarHtml.includes('height="72"');
   if (fs.existsSync(benderPub) && fs.existsSync(benderDist) && hasBenderMarkup) {
-    pass('V9 Futurama Bender subpage sidebar avatar verified (72x72 SVG present in public/ & dist/)');
+    pass('V9 Futurama Bender homepage sidebar avatar verified (72x72 SVG present in public/ & dist/)');
   } else {
     fail('V9 Bender sidebar avatar', `pub=${fs.existsSync(benderPub)}, dist=${fs.existsSync(benderDist)}, markup=${hasBenderMarkup}`);
   }
@@ -1147,7 +1149,7 @@ async function verify4kCovers() {
 
   // Verify 11 Daily Original Lossless Moebius PNG assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
   const dailyMoebiusSpecs = [
-    { name: 'hero.png', w: 2000, h: 857 },
+    { name: 'hero.png', w: 1946, h: 810 },
     { name: 'pick-01-bliss-beyond-boredom.png', w: 1200, h: 896 },
     { name: 'pick-02-military-reforms-unraveled.png', w: 1200, h: 896 },
     { name: 'pick-03-clipper-ships-none-were-faster.png', w: 1200, h: 896 },
@@ -3879,8 +3881,33 @@ async function verifyHeadlessBrowser() {
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
       const sbToggle = document.getElementById('sidebar-toggle');
+      const sbRect = sb ? sb.getBoundingClientRect() : null;
+      const benderImg = sb ? sb.querySelector('img.kw-bender-avatar') : null;
       const main = document.getElementById('main-content');
       const feed = document.querySelector('.lw-feed-column');
+      const heroBox = document.getElementById('kw-cinema-hero');
+      const heroImg = document.getElementById('kw-cinema-img');
+      const heroRect = heroBox ? heroBox.getBoundingClientRect() : null;
+      const heroImgRect = heroImg ? heroImg.getBoundingClientRect() : null;
+      const heroFit = heroRect && heroImgRect ? {
+        topDiff: Math.round(Math.abs(heroImgRect.top - heroRect.top) * 100) / 100,
+        bottomDiff: Math.round(Math.abs(heroRect.bottom - heroImgRect.bottom) * 100) / 100,
+        leftDiff: Math.round(Math.abs(heroImgRect.left - heroRect.left) * 100) / 100,
+        rightDiff: Math.round(Math.abs(heroRect.right - heroImgRect.right) * 100) / 100,
+        gridLeftDiff: sbRect ? Math.round(Math.abs(heroRect.left - sbRect.left) * 100) / 100 : -1,
+        gridRightDiff: railRect ? Math.round(Math.abs(heroRect.right - railRect.right) * 100) / 100 : -1,
+      } : null;
+      const mainBeforeCollapse = main ? Math.round(main.getBoundingClientRect().width) : -1;
+      const sbBeforeCollapse = sbRect ? Math.round(sbRect.width) : -1;
+      if (sbToggle) sbToggle.click();
+      await new Promise((r) => setTimeout(r, 280));
+      const sbAfterCollapse = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
+      const mainAfterCollapse = main ? Math.round(main.getBoundingClientRect().width) : -1;
+      const collapsedClassSet = document.documentElement.classList.contains('sidebar-collapsed');
+      const overflowCollapsed = document.documentElement.scrollWidth - window.innerWidth;
+      if (sbToggle) sbToggle.click();
+      await new Promise((r) => setTimeout(r, 280));
+      const sbAfterExpand = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
       return {
         title: document.title,
         zhFont: zhCs ? zhCs.fontFamily : '',
@@ -3910,16 +3937,50 @@ async function verifyHeadlessBrowser() {
         muralImgCount: imgs.length,
         muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 1200 && im.naturalHeight === 896).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        hasSidebarOnHome: Boolean(sb || sbToggle),
-        mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
+        hasSidebarOnHome: Boolean(sb && sbToggle),
+        sidebarHasIndexAndBender: Boolean(
+          sb &&
+          sb.innerText.includes('INDEX') &&
+          sb.innerText.includes('个人写作') &&
+          sb.innerText.includes('往期归档') &&
+          sb.querySelectorAll('.lw-nav-sublink').length === 9 &&
+          benderImg &&
+          benderImg.complete &&
+          benderImg.naturalWidth > 0
+        ),
+        sbBeforeCollapse,
+        sbAfterCollapse,
+        sbAfterExpand,
+        collapsedClassSet,
+        overflowCollapsed,
+        mainWidth: mainBeforeCollapse,
+        mainAfterCollapse,
         feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
+        heroFit,
       };
     })()`);
 
     assert.equal(expanded.title, '智站-Be wise up');
     assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
     assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
-    assert.equal(expanded.hasSidebarOnHome, false, 'Homepage must NOT render left sidebar or #sidebar-toggle');
+    assert.equal(expanded.hasSidebarOnHome, true, 'Homepage must render restored left #lw-sidebar and #sidebar-toggle');
+    assert.equal(expanded.sidebarHasIndexAndBender, true, 'Homepage left sidebar must contain INDEX, 9 domains, 个人写作, 往期归档, and Bender avatar');
+    assert.ok(expanded.sbBeforeCollapse >= 190, `Desktop left sidebar width expected >=190px, got ${expanded.sbBeforeCollapse}px`);
+    assert.equal(expanded.collapsedClassSet, true, 'Clicking #sidebar-toggle must set html.sidebar-collapsed');
+    assert.equal(expanded.sbAfterCollapse, 0, `Collapsed sidebar width expected 0px, got ${expanded.sbAfterCollapse}px`);
+    assert.ok(expanded.mainAfterCollapse > expanded.mainWidth + 120, `Collapsing sidebar must expand center column (${expanded.mainWidth}px -> ${expanded.mainAfterCollapse}px)`);
+    assert.ok(expanded.sbAfterExpand >= 190, `Re-expanding sidebar expected >=190px, got ${expanded.sbAfterExpand}px`);
+    assert.ok(expanded.overflowCollapsed <= 0, `Overflow after collapsing sidebar: ${expanded.overflowCollapsed}px`);
+    assert.ok(
+      expanded.heroFit &&
+      expanded.heroFit.topDiff <= 1.1 &&
+      expanded.heroFit.bottomDiff <= 1.1 &&
+      expanded.heroFit.leftDiff <= 1.1 &&
+      expanded.heroFit.rightDiff <= 1.1 &&
+      expanded.heroFit.gridLeftDiff <= 1.1 &&
+      expanded.heroFit.gridRightDiff <= 1.1,
+      `Hero full-fit & 3-column alignment failed: ${JSON.stringify(expanded.heroFit)}`
+    );
     assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
     assert.equal(
       expanded.allErasValid,
@@ -3936,10 +3997,10 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12/12 Moebius mural plates (2 daily PNGs + 10 continuous-horizon SVGs)');
     assert.equal(expanded.muralImgsLoaded, 12, 'All 12/12 mural plates must load cleanly at 1200x896');
     assert.ok(expanded.overflowX <= 0, `Homepage desktop horizontal overflow: ${expanded.overflowX}px`);
-    assert.ok(expanded.mainWidth >= 900, `Two-column homepage main width expected >=900px, got ${expanded.mainWidth}`);
+    assert.ok(expanded.mainWidth >= 780, `3-column homepage center main width expected >=780px at 1440px, got ${expanded.mainWidth}`);
     pass(
-      'Headless Chrome Item 29 desktop two-column homepage (no left sidebar, 12/12 Moebius mural plates 1200x896, 0 overflow)',
-      `title="${expanded.title}", overflowX=${expanded.overflowX}px, main=${expanded.mainWidth}px, feed=${expanded.feedWidth}px, mural=12/12 (height=${expanded.railHeight}px)`
+      'Headless Chrome Item 31 desktop 3-column homepage (left INDEX sidebar + toggle collapse/expand, Hero full-fit <=1px, 12/12 Moebius mural plates, 0 overflow)',
+      `sidebar=${expanded.sbBeforeCollapse}px->0px->${expanded.sbAfterExpand}px, main=${expanded.mainWidth}px->${expanded.mainAfterCollapse}px, heroFit=${JSON.stringify(expanded.heroFit)}, mural=12/12`
     );
 
     // Interactive VINYL MOOD widget audit: real cover loaded, RYM/AOTY badges, direct links, click "换一张 ↻" cycles cleanly with 0 overflow
@@ -4032,7 +4093,7 @@ async function verifyHeadlessBrowser() {
       `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}"`
     );
 
-    // Item 29: Verify multi-viewport original image fidelity (Hero 2000x857 21:9, Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px & Light/Dark WCAG contrast
+    // Item 31: Verify multi-viewport Hero full-fit (1946x810, <=1px container-img diff), original image fidelity (Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px
     const viewportResults = [];
     for (const vp of [
       { width: 375, height: 812, mobile: true },
@@ -4049,6 +4110,7 @@ async function verifyHeadlessBrowser() {
       });
       await new Promise((r) => setTimeout(r, 180));
       const vpAudit = await cdp.evaluate(`(async () => {
+        const heroBox = document.getElementById('kw-cinema-hero');
         const hero = document.getElementById('kw-cinema-img');
         const pickImgs = Array.from(document.querySelectorAll('#kw-today-stream img[data-daily-pick-img]'));
         const muralImgs = Array.from(document.querySelectorAll('#kw-edifice-stream img.kw-edifice-img'));
@@ -4077,9 +4139,18 @@ async function verifyHeadlessBrowser() {
             ratioErr: Math.round(ratioErr * 10000) / 10000,
           };
         };
+        const hBoxR = heroBox ? heroBox.getBoundingClientRect() : null;
+        const hImgR = hero ? hero.getBoundingClientRect() : null;
+        const heroDiff = hBoxR && hImgR ? {
+          top: Math.round(Math.abs(hImgR.top - hBoxR.top) * 100) / 100,
+          bottom: Math.round(Math.abs(hBoxR.bottom - hImgR.bottom) * 100) / 100,
+          left: Math.round(Math.abs(hImgR.left - hBoxR.left) * 100) / 100,
+          right: Math.round(Math.abs(hBoxR.right - hImgR.right) * 100) / 100,
+        } : null;
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          hero: hero ? checkImg(hero, 2000, 857) : null,
+          hero: hero ? checkImg(hero, 1946, 810) : null,
+          heroDiff,
           picksOk: pickImgs.length === 8 && pickImgs.every((im) => checkImg(im, 1200, 896).ok),
           muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896).ok),
           badPick: pickImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
@@ -4087,13 +4158,21 @@ async function verifyHeadlessBrowser() {
         };
       })()`);
       assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
-      assert.equal(vpAudit.hero?.ok, true, `Hero 2000x857 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.equal(vpAudit.hero?.ok, true, `Hero 1946x810 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.ok(
+        vpAudit.heroDiff &&
+        vpAudit.heroDiff.top <= 1.1 &&
+        vpAudit.heroDiff.bottom <= 1.1 &&
+        vpAudit.heroDiff.left <= 1.1 &&
+        vpAudit.heroDiff.right <= 1.1,
+        `Hero container-img whitespace diff >1px at ${vp.width}px: ${JSON.stringify(vpAudit.heroDiff)}`
+      );
       assert.equal(vpAudit.picksOk, true, `Pick PNG 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
       assert.equal(vpAudit.muralOk, true, `Mural 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
-      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH})`);
+      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},diff=${vpAudit.heroDiff.top}/${vpAudit.heroDiff.bottom}/${vpAudit.heroDiff.left}/${vpAudit.heroDiff.right})`);
     }
     pass(
-      'Headless Chrome Item 29 multi-viewport original resolution & aspect-ratio lock verified (<=1% ratio err, <=1x width, 0 overflow)',
+      'Headless Chrome Item 31 multi-viewport Hero full-fit & original resolution lock verified (<=1px diff, <=1% ratio err, <=1x width, 0 overflow)',
       viewportResults.join(', ')
     );
 
@@ -4771,7 +4850,7 @@ async function verifyHeadlessBrowser() {
       `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, searchH=${iphoneRes.searchHeight}px, dailyPng=8, moebiusVig=12, oldSvg=0`
     );
 
-    // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, no sidebar toggle on homepage; drawer works on /library/
+    // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, homepage drawer open/Esc close verified
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -4783,12 +4862,19 @@ async function verifyHeadlessBrowser() {
     const mobileRes = await cdp.evaluate(`(() => {
       const overflow0 = document.documentElement.scrollWidth - window.innerWidth;
       const searchRect = document.querySelector('.kw-search-box')?.getBoundingClientRect();
-      const hasSidebarToggle = Boolean(document.getElementById('sidebar-toggle'));
-      return { overflow0, searchHeight: searchRect ? Math.round(searchRect.height) : -1, hasSidebarToggle };
+      const btn = document.getElementById('sidebar-toggle');
+      const hasSidebarToggle = Boolean(btn);
+      if (btn) btn.click();
+      const openAfterClick = document.documentElement.classList.contains('drawer-open');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const openAfterEsc = document.documentElement.classList.contains('drawer-open');
+      return { overflow0, searchHeight: searchRect ? Math.round(searchRect.height) : -1, hasSidebarToggle, openAfterClick, openAfterEsc };
     })()`);
     assert.ok(mobileRes.overflow0 <= 0, `Mobile 375px homepage horizontal overflow: ${mobileRes.overflow0}px`);
     assert.ok(mobileRes.searchHeight >= 40 && mobileRes.searchHeight <= 64, `Mobile 375px search box height must be 40-64px, got ${mobileRes.searchHeight}px`);
-    assert.equal(mobileRes.hasSidebarToggle, false, 'Mobile homepage must not render #sidebar-toggle');
+    assert.equal(mobileRes.hasSidebarToggle, true, 'Mobile homepage must render #sidebar-toggle for restored INDEX drawer');
+    assert.equal(mobileRes.openAfterClick, true, 'Clicking #sidebar-toggle on mobile homepage must open drawer');
+    assert.equal(mobileRes.openAfterEsc, false, 'Pressing Escape on mobile homepage must close drawer');
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
     await new Promise((r) => setTimeout(r, 500));
@@ -4803,7 +4889,7 @@ async function verifyHeadlessBrowser() {
     assert.ok(subMobileRes.overflow0 <= 0, `Mobile 375px /library/ horizontal overflow: ${subMobileRes.overflow0}px`);
     assert.equal(subMobileRes.openAfterClick, true);
     assert.equal(subMobileRes.openAfterEsc, false);
-    pass('Headless Chrome mobile (375x812) 0 overflow on homepage + subpage drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
+    pass('Headless Chrome mobile (375x812) 0 overflow + homepage & subpage drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
 
     // Verify GET /api/picks/downvote -> 404 -> GET /api/picks/downvotes hydration + zero runtime errors
     await cdp.send('Emulation.setDeviceMetricsOverride', {
