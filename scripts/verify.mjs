@@ -613,18 +613,27 @@ function verifyDistBuild() {
   const DATE_JSON_RE = /^\d{4}-\d{2}-\d{2}\.json$/;
   const pickFiles = fs
     .readdirSync(path.join(ROOT, 'src', 'data', 'picks'))
-    .filter((f) => DATE_JSON_RE.test(f));
+    .filter((f) => DATE_JSON_RE.test(f))
+    .sort();
   const validPickUrls = new Set();
+  const domainPickCounts = new Map(NINE_DOMAINS.map((d) => [d, 0]));
+  let latestIssueDisk = null;
   for (const pf of pickFiles) {
     const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', pf), 'utf8'));
+    latestIssueDisk = raw;
     for (const p of raw.picks || []) {
       if (p?.url) validPickUrls.add(p.url);
+      if (p?.domain && domainPickCounts.has(p.domain)) {
+        domainPickCounts.set(p.domain, domainPickCounts.get(p.domain) + 1);
+      }
     }
   }
 
   const listingPages = [
     'index.html',
     'library/index.html',
+    'editions/2026-12-08/index.html',
+    'editions/2026-12-07/index.html',
     'editions/2026-12-06/index.html',
     'editions/2026-12-05/index.html',
     ...NINE_DOMAINS.map((d) => `library/${d}/index.html`),
@@ -979,15 +988,22 @@ function verifyDistBuild() {
       continue;
     }
     const xml = fs.readFileSync(p, 'utf8');
+    const relNorm = xmlRel.replace(/\\/g, '/');
+    const domainMatch = relNorm.match(/^rss\/([^/]+)\.xml$/);
+    const domainId = domainMatch ? domainMatch[1] : null;
+    const expectsItems =
+      !domainId ||
+      domainId === 'emerging' ||
+      (domainPickCounts.get(domainId) || 0) > 0;
     const valid =
       xml.startsWith('<?xml version="1.0"') &&
       /<rss version="2\.0"/.test(xml) &&
       /<channel>[\s\S]*<\/channel>/.test(xml) &&
-      /<item>[\s\S]*<\/item>/.test(xml) &&
+      (!expectsItems || /<item>[\s\S]*<\/item>/.test(xml)) &&
       /<\/rss>\s*$/.test(xml) &&
       xml.includes('智站-Be wise up');
-    if (valid) pass(`RSS 2.0 valid & branded: /${xmlRel.replace(/\\/g, '/')}`);
-    else fail(`RSS 2.0 valid: /${xmlRel.replace(/\\/g, '/')}`, 'Malformed RSS or missing brand');
+    if (valid) pass(`RSS 2.0 valid & branded: /${relNorm}`);
+    else fail(`RSS 2.0 valid: /${relNorm}`, 'Malformed RSS or missing brand');
   }
 
   // Verify /about/ lists all 9 domain RSS feeds & psychology/consciousness boundary while keeping Header/Sidebar/Footer clean
@@ -1004,7 +1020,7 @@ function verifyDistBuild() {
     const jf = JSON.parse(fs.readFileSync(path.join(DIST, 'feed.json'), 'utf8'));
     assert.equal(jf.version, 'https://jsonfeed.org/version/1.1');
     assert.equal(jf.title, '智站-Be wise up');
-    assert.ok(Array.isArray(jf.items) && jf.items.length >= 80);
+    assert.ok(Array.isArray(jf.items) && jf.items.length >= validPickUrls.size);
     pass('Hidden backend JSON Feed 1.1 valid & branded: /feed.json', `${jf.items.length} items`);
   } catch (err) {
     fail('Hidden backend JSON Feed 1.1 valid: /feed.json', String(err));
@@ -1458,8 +1474,10 @@ async function verifyLibraryPicks() {
       idx.totalPicks === snap.totalCount &&
       Array.isArray(idx.editions) &&
       idx.editions.includes(snap.latestIssue.date) &&
+      Array.isArray(idx.picks) &&
+      idx.picks.length === idx.totalPicks &&
       Array.isArray(idx.historicalUrls) &&
-      idx.historicalUrls.length >= idx.totalPicks
+      idx.historicalUrls.length === idx.totalPicks
     ) {
       pass('src/data/picks/latest-index.json valid single-fetch index', `latestDate=${idx.latestDate}, totalPicks=${idx.totalPicks}`);
     } else {
@@ -1475,16 +1493,19 @@ async function verifyLibraryPicks() {
 
     const seen = new Set();
     const dupes = [];
-    for (const p of picks) {
+    let descSorted = true;
+    for (let i = 0; i < picks.length; i += 1) {
+      const p = picks[i];
+      if (i > 0 && Number(p.score) > Number(picks[i - 1].score)) descSorted = false;
       const canon = canonicalizeUrl(p.url);
       if (seen.has(canon)) dupes.push(p.url);
       seen.add(canon);
     }
 
-    if (picks.length >= 1 && dupes.length === 0) {
-      pass(`Issue ${file} (${issue.issueNumber || 'issue'}): ${picks.length} unique articles (0 duplicate URLs)`);
+    if (picks.length === 5 && dupes.length === 0 && descSorted) {
+      pass(`Issue ${file} (${issue.issueNumber || 'issue'}): exact 5 unique articles sorted by weighted score desc`);
     } else {
-      fail(`Issue ${file} count/uniqueness`, `count=${picks.length}, dupes=${dupes.length}`);
+      fail(`Issue ${file} 5-pick cap/uniqueness/order`, `count=${picks.length}, dupes=${dupes.length}, descSorted=${descSorted}`);
     }
 
     const results = await mapConcurrent(picks, 12, async (pick) => {
@@ -1527,19 +1548,15 @@ async function verifyLibraryPicks() {
   let maxDim = 0;
   let subdimsBelow88 = 0;
   let subdimsBelow85 = 0;
-  let nonTopAll93 = 0;
   for (const p of allPicksMerged) {
     const b = p.breakdown || {};
-    let cnt93 = 0;
     for (const k of dimKeys) {
       const v = Number(b[k] ?? 0);
       if (v < minDim) minDim = v;
       if (v > maxDim) maxDim = v;
       if (v < 8.8) subdimsBelow88 += 1;
       if (v < 8.5) subdimsBelow85 += 1;
-      if (v >= 9.3) cnt93 += 1;
     }
-    if (Number(p.score) < 9.5 && cnt93 >= 4) nonTopAll93 += 1;
   }
   const coveredDomainsCount = new Set(allPicksMerged.map((p) => p.domain)).size;
   if (coveredDomainsCount >= 1 && allPicksMerged.length >= 1) {
@@ -1926,10 +1943,11 @@ async function runUnitTests() {
   const baseIssue = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-05.json'), 'utf8')
   );
-  const existing80 = baseIssue.picks;
-  const psychPicks = existing80.filter((p) => p.domain === 'psychology');
-  const psychMinScore = Math.min(...psychPicks.map((p) => p.score));
-  const existingUrl = psychPicks[0].url;
+  const existingBase = baseIssue.picks;
+  const targetDomain = existingBase[0].domain;
+  const targetDomainPicks = existingBase.filter((p) => p.domain === targetDomain);
+  const targetMinScore = Math.min(...targetDomainPicks.map((p) => p.score));
+  const existingUrl = targetDomainPicks[0].url;
 
   const makeCand = (domain, url, title, score) => ({
     candidate: {
@@ -1954,12 +1972,12 @@ async function runUnitTests() {
   // Case 1: duplicate URL (with UTM tracking params) + borderline 8.95 (8.5–9.2) => NO AUTO-ADMIT (queued for /studio);
   // V12 admission rule: unseen >9.2 essay in a domain < 25 IS admitted directly (no deadlock!)
   const noChangeRes = mergeAndUpgradeLibrary({
-    existingPicks: existing80,
+    existingPicks: existingBase,
     historicalUrls: new Set([existingUrl, 'https://historic.example/already-seen']),
     candidates: [
-      makeCand('psychology', `${existingUrl}?utm_source=rss&ref=hn`, 'Dup Existing', 9.95),
-      makeCand('psychology', 'http://historic.example/already-seen/', 'Dup Historical', 9.95),
-      makeCand('psychology', 'https://new.example/sub9', 'Sub Nine Essay', 8.95),
+      makeCand(targetDomain, `${existingUrl}?utm_source=rss&ref=hn`, 'Dup Existing', 9.95),
+      makeCand(targetDomain, 'http://historic.example/already-seen/', 'Dup Historical', 9.95),
+      makeCand(targetDomain, 'https://new.example/sub9', 'Sub Nine Essay', 8.95),
     ],
     date: '2026-12-06',
     maxPerDomain: 25,
@@ -1968,17 +1986,17 @@ async function runUnitTests() {
   assert.equal(noChangeRes.changed, false);
   assert.equal(noChangeRes.added.length, 0);
   assert.equal(noChangeRes.pendingManualReview.length, 1);
-  assert.equal(noChangeRes.mergedPicks.length, 80);
+  assert.equal(noChangeRes.mergedPicks.length, existingBase.length);
   assert.equal(noChangeRes.skippedDuplicate, 2);
   assert.equal(noChangeRes.skippedBelowThreshold, 1);
 
   // Case 2: unblocked admission — unseen >9.2 essay when domain has < 25 is admitted even if <= domain's lowest score!
-  const belowMinButAbove92 = Math.max(9.25, Number((psychMinScore - 0.05).toFixed(2)));
+  const belowMinButAbove92 = Math.max(9.25, Number((targetMinScore - 0.05).toFixed(2)));
   const appendRes = mergeAndUpgradeLibrary({
-    existingPicks: existing80,
-    historicalUrls: new Set(existing80.map((p) => p.url)),
+    existingPicks: existingBase,
+    historicalUrls: new Set(existingBase.map((p) => p.url)),
     candidates: [
-      makeCand('psychology', 'https://new.example/breakthrough-psych', 'Breakthrough Psychology Monograph', belowMinButAbove92),
+      makeCand(targetDomain, 'https://new.example/breakthrough-psych', 'Breakthrough Empirical Monograph', belowMinButAbove92),
     ],
     date: '2026-12-06',
     maxPerDomain: 25,
@@ -1987,7 +2005,7 @@ async function runUnitTests() {
   assert.equal(appendRes.changed, true);
   assert.equal(appendRes.added.length, 1);
   assert.equal(appendRes.replaced.length, 0);
-  assert.equal(appendRes.mergedPicks.length, 81);
+  assert.equal(appendRes.mergedPicks.length, existingBase.length + 1);
 
   // Case 3: domain at cap (25) — strictly better essay replaces ONLY the lowest-scored entry
   const full25 = Array.from({ length: 25 }, (_, i) => ({
@@ -3109,9 +3127,8 @@ async function runUnitTests() {
 
   let v12StageGhWrites = 0;
   let v12FeedSeq = 0;
-  const latestIdxDisk = fs.readFileSync(
-    path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'),
-    'utf8'
+  const latestIdxParsed = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', 'latest-index.json'), 'utf8')
   );
   const latestIdxParsed = JSON.parse(latestIdxDisk);
   const mockPreDec08Idx = {

@@ -79,6 +79,7 @@ import {
 } from '../../../src/lib/community-core.ts';
 import {
   BATCH_SCORE_SIZE,
+  DAILY_MAX_PICKS,
   DEFAULT_GEMINI_MODEL,
   REVIEW_BAND_MIN_SCORE,
   STRICT_SCORE_THRESHOLD,
@@ -111,7 +112,8 @@ export const STAGING_KEY_PREFIX = 'curator:staging:';
 export const PUBLISHED_KEY_PREFIX = 'curator:published:';
 export const STAGING_TTL_SECONDS = 48 * 3600;
 export const PUBLISHED_TTL_SECONDS = 14 * 86_400;
-export const MAX_STAGED_CANDIDATES = 90;
+export const MAX_STAGED_CANDIDATES = 20;
+export { DAILY_MAX_PICKS };
 export const PICK_FEEDBACK_PREFIX = 'pick-feedback:';
 export const DEFAULT_ALERT_RECIPIENT = 'zoggieliu@gmail.com';
 
@@ -152,6 +154,7 @@ export interface Env {
   ARTWORK_TIMEOUT_MS?: string;
   SCORE_THRESHOLD?: string;
   SHARD_COUNT?: string;
+  MAX_DAILY_PICKS?: string;
   MAX_PICKS_PER_DOMAIN?: string;
   MIN_PICKS_PER_DOMAIN?: string;
   MAX_CANDIDATES_PER_CYCLE?: string;
@@ -579,6 +582,11 @@ export async function executeContinuousCuration(
   const sources = (seedSourcesData.sources || []) as SeedSource[];
   const threshold = Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD));
   const shardCount = Math.max(1, Number(env.SHARD_COUNT || String(DEFAULT_SHARD_COUNT)));
+  const parsedMaxDailyPicks = Number(env.MAX_DAILY_PICKS);
+  const maxDailyPicks =
+    Number.isFinite(parsedMaxDailyPicks) && parsedMaxDailyPicks > 0
+      ? Math.floor(parsedMaxDailyPicks)
+      : DAILY_MAX_PICKS;
   const maxPerDomain = Number(env.MAX_PICKS_PER_DOMAIN || String(DEFAULT_MAX_PICKS_PER_DOMAIN));
   const minPerDomainFloor = Number(env.MIN_PICKS_PER_DOMAIN || String(DEFAULT_MIN_PICKS_PER_DOMAIN));
   const maxCandidatesToScore = Number(env.MAX_CANDIDATES_PER_CYCLE || '12');
@@ -893,7 +901,7 @@ export async function executeContinuousCuration(
     //   + all staged picks (plus mural backfill when budget permits) while ALWAYS protecting feeds + 2 LLM calls
     const actualShardSize = selectSourceShard(sources, shardIndex, shardCount).length;
     const minDiscoveryNeed = tracker.getUsed() + actualShardSize + 2;
-    const desiredPostDiscovery = stagedCandidates.length + 11;
+    const desiredPostDiscovery = Math.min(stagedCandidates.length, maxDailyPicks) + 11;
     const reservedAfterDiscovery =
       mode === 'publish'
         ? artworkEnabledForRun
@@ -913,7 +921,7 @@ export async function executeContinuousCuration(
     const effectiveMaxHtmlFetches = Math.min(
       maxHtmlFetches,
       mode === 'publish'
-        ? Math.min(stagedCandidates.length >= 6 ? 1 : 2, maxHtmlWithinBudget)
+        ? Math.min(stagedCandidates.length >= maxDailyPicks ? 1 : 2, maxHtmlWithinBudget)
         : maxHtmlWithinBudget
     );
 
@@ -1121,6 +1129,7 @@ export async function executeContinuousCuration(
       historicalItems: existingPicks,
       threshold,
       maxPerDomain,
+      maxDailyPicks,
     });
     const stagedMergedCount = finalMerge.added.filter((p) =>
       stagedUrlSet.has(canonicalizeUrl(p.url))
@@ -1277,7 +1286,9 @@ export async function executeContinuousCuration(
       (isPrMode ? 2 : 0) +
       (env.PAGES_DEPLOY_HOOK_URL ? 1 : 0);
 
-    const combinedTodayPicks = [...finalMerge.added].sort((a, b) => b.score - a.score);
+    const combinedTodayPicks = [...finalMerge.added]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxDailyPicks);
     const railPickPool =
       combinedTodayPicks.length >= 8
         ? combinedTodayPicks
@@ -1329,10 +1340,11 @@ export async function executeContinuousCuration(
     let artworkResult: DailyArtworkResult | undefined;
     const shouldProduceDailyArtworkContract = Boolean(finalMerge.changed && editionHistoryRail);
     if (shouldProduceDailyArtworkContract && editionHistoryRail) {
+      const maxPickIllustrations = Math.min(maxDailyPicks, DEFAULT_FEATURED_PICKS_COUNT);
       const featuredPicksForArt =
         combinedTodayPicks.length > 0
-          ? combinedTodayPicks
-          : finalMerge.mergedPicks.slice(0, DEFAULT_FEATURED_PICKS_COUNT);
+          ? combinedTodayPicks.slice(0, maxPickIllustrations)
+          : finalMerge.mergedPicks.slice(0, maxPickIllustrations);
       const topPickForArt = featuredPicksForArt[0] ?? finalMerge.mergedPicks[0];
       const maxBinaryBlobsByBudget = Math.max(0, tracker.getRemaining() - baseCommitReqs);
       const artworkTimeoutMs = Number(env.ARTWORK_TIMEOUT_MS || String(DEFAULT_IMAGE_TIMEOUT_MS));
@@ -1348,6 +1360,7 @@ export async function executeContinuousCuration(
           featuredPicks: featuredPicksForArt,
           historyRail: editionHistoryRail,
           existingMuralState,
+          maxFeaturedPicks: maxPickIllustrations,
           maxImages: maxBinaryBlobsByBudget,
           backfillUnillustratedMural: true,
           timeoutMs: Number.isFinite(artworkTimeoutMs) && artworkTimeoutMs > 0
@@ -1883,6 +1896,8 @@ export default {
         maxHtmlFetches: Number(env.MAX_HTML_FETCHES || String(DEFAULT_MAX_HTML_FETCHES)),
         maxSubrequestsPerCycle: Number(env.MAX_SUBREQUESTS_PER_CYCLE || String(DEFAULT_MAX_SUBREQUESTS)),
         batchScoreSize: BATCH_SCORE_SIZE,
+        maxDailyPicks: Number(env.MAX_DAILY_PICKS || String(DAILY_MAX_PICKS)),
+        maxFeaturedPickArtworks: DEFAULT_FEATURED_PICKS_COUNT,
         maxPicksPerDomain: Number(env.MAX_PICKS_PER_DOMAIN || String(DEFAULT_MAX_PICKS_PER_DOMAIN)),
         coverPoolCount: (coversManifestData.covers || []).length,
         llmProvider: env.LLM_PROVIDER || 'gemini',

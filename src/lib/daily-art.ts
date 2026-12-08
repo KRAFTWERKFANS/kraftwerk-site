@@ -77,8 +77,8 @@ function isUsableAssetSrc(src: unknown): src is string {
   if (!trimmed) return false;
   if (/^https?:\/\//i.test(trimmed)) return true;
   if (!trimmed.startsWith('/')) return false;
-  // Verify local /daily/* static files actually exist in public/ so broken paths fall back cleanly
-  if (trimmed.startsWith('/daily/')) {
+  // Verify local /daily/* and /mural/* static files actually exist in public/ so broken paths fall back cleanly
+  if (trimmed.startsWith('/daily/') || trimmed.startsWith('/mural/')) {
     const cleanRel = trimmed.split('?')[0].split('#')[0].replace(/^\/+/, '');
     const fullPath = path.join(PUBLIC_DIR, cleanRel);
     return fs.existsSync(fullPath);

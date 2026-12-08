@@ -2,9 +2,9 @@
   "date": "2026-12-08",
   "mode": "daily",
   "issueNumber": "NO. 004",
-  "editionTitle": "NO. 004 · 2026-12-08 精选新刊（1 篇）",
-  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
-  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 1 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 0 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "editionTitle": "NO. 004 · 2026-12-08 精选新刊（5 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片巡检（自动入库 1 篇），并从 Studio 高分待审池按加权总分降序、遵守跨期去重与同站限流择优补齐 4 篇，合计定稿 5 篇。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 5 篇（新篇 3 篇 · 经典重读 2 篇，深度媒体 2 篇 / 独立博客 3 篇，覆盖 3 大板块，加权总分严格 >9.0/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片巡检（自动入库 1 篇），并从 Studio 高分待审池按加权总分降序、遵守跨期去重与同站限流择优补齐 4 篇，合计定稿 5 篇。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
   "generatedAt": "2026-12-08T13:28:52.718Z",
   "scannedSources": 278,
   "evaluatedCandidates": 54,
@@ -12,14 +12,16 @@
   "shardCount": 12,
   "stagedMergedCount": 1,
   "liveAddedCount": 0,
-  "addedCount": 1,
+  "addedCount": 5,
   "replacedCount": 0,
   "tierDistribution": {
-    "mainstream": 1,
-    "indie": 0
+    "mainstream": 2,
+    "indie": 3
   },
   "domainDistribution": {
-    "consciousness": 1
+    "consciousness": 3,
+    "psychology": 1,
+    "history": 1
   },
   "historyRail": {
     "issueNumber": "NO. 004",
@@ -46,9 +48,7 @@
         "description": "前现代制度的经验在手抄本中沉淀，古代史学将远古城邦转化为长时段比较实验室。",
         "scene": "scholar:arch-library:paper-planes",
         "alt": "钢笔水彩插画：学者在巨大的拱形图书馆中高耸的梯子上翻阅巨著，无数纸飞机在书架间穿梭。",
-        "relatedDomain": "history",
-        "image": "/mural/era-02.webp",
-        "imageUrl": "/mural/era-02.webp"
+        "relatedDomain": "history"
       },
       {
         "id": "era-03",
@@ -57,9 +57,7 @@
         "description": "面对未知的疫病与灾难，人类文明以具象的牺牲与严苛仪式作为集体心理的确定性锚点。",
         "scene": "goose:scales:bubbles",
         "alt": "钢笔水彩插画：一只身穿祭司袍的鹅站在巨型天平一端，另一端是飘浮的水晶气泡。",
-        "relatedDomain": "psychology",
-        "image": "/mural/era-03.webp",
-        "imageUrl": "/mural/era-03.webp"
+        "relatedDomain": "psychology"
       },
       {
         "id": "era-04",
@@ -68,9 +66,7 @@
         "description": "近代的建筑风格争论折射国族想象，拜占庭传统与新古典主义在都市报端展开激辩。",
         "scene": "historian:miniature:curtain",
         "alt": "钢笔水彩插画：历史学家拉开红色幕布，展示桌上两座正在互相吐烟气的哥特与古典微缩教堂。",
-        "relatedDomain": "art-music",
-        "image": "/mural/era-04.webp",
-        "imageUrl": "/mural/era-04.webp"
+        "relatedDomain": "art-music"
       },
       {
         "id": "era-05",
@@ -79,9 +75,7 @@
         "description": "神经现象学探索极简意识，当叙事性自我暂时瓦解，纯粹觉察的客观边界得以显现。",
         "scene": "reader:mirror:floating-hand",
         "alt": "钢笔水彩插画：读者面对一面无反射的古董镜子，镜外一只虚幻的手正悬浮着为其翻书。",
-        "relatedDomain": "consciousness",
-        "image": "/mural/era-05.webp",
-        "imageUrl": "/mural/era-05.webp"
+        "relatedDomain": "consciousness"
       },
       {
         "id": "era-06",
@@ -90,9 +84,7 @@
         "description": "金融工程将保险浮存金转化为长期资本，去中心化治理结构重塑现代企业机器的运转方式。",
         "scene": "banker:hourglass:clockwork",
         "alt": "钢笔水彩插画：身穿燕尾服的银行家手持巨大的巨大沙漏，沙漏内部嵌满了精准运转的齿轮。",
-        "relatedDomain": "finance",
-        "image": "/mural/era-06.webp",
-        "imageUrl": "/mural/era-06.webp"
+        "relatedDomain": "finance"
       },
       {
         "id": "era-07",
@@ -101,9 +93,7 @@
         "description": "跨国协调与现场发明相结合，极低预算下的分叉针与冷链战术彻底根除千年来天花疾祸。",
         "scene": "captain:trolley:orbit",
         "alt": "钢笔水彩插画：船长推着装满疫苗冰盒的手推车，身后一条亮蓝色的轨道环绕着小型地球仪。",
-        "relatedDomain": "history",
-        "image": "/mural/era-07.webp",
-        "imageUrl": "/mural/era-07.webp"
+        "relatedDomain": "history"
       },
       {
         "id": "era-08",
@@ -112,9 +102,7 @@
         "description": "伊朗山村的之字形小径与孩童执拗的承诺，在极简长镜头中开辟出作者电影的哲学视界。",
         "scene": "director:gramophone:spotlight",
         "alt": "钢笔水彩插画：导演站在聚光灯下，将一台老式留声机的喇叭对准山丘模型的蜿蜒小径。",
-        "relatedDomain": "film",
-        "image": "/mural/era-08.webp",
-        "imageUrl": "/mural/era-08.webp"
+        "relatedDomain": "film"
       },
       {
         "id": "era-09",
@@ -123,9 +111,7 @@
         "description": "公共卫生准则要求限制使用防线药物，商业模式与研发成本的错位导致药企撤离抗生素领域。",
         "scene": "alchemist:teapot:clouds",
         "alt": "钢笔水彩插画：炼金术士用巨大的茶壶向试管倾倒发光液体，茶壶嘴喷出浓郁的药剂云雾。",
-        "relatedDomain": "science",
-        "image": "/mural/era-09.webp",
-        "imageUrl": "/mural/era-09.webp"
+        "relatedDomain": "science"
       },
       {
         "id": "era-10",
@@ -134,9 +120,7 @@
         "description": "以防止滥权为初衷的行政规则层层叠加，繁复程序最终陷入自我阻塞与公共建设失能。",
         "scene": "bureaucrat:typewriter:stairs",
         "alt": "钢笔水彩插画：官僚在一座通往虚无的超现实打字机楼梯上打字，打字纸无限延伸为台阶。",
-        "relatedDomain": "politics",
-        "image": "/mural/era-10.webp",
-        "imageUrl": "/mural/era-10.webp"
+        "relatedDomain": "politics"
       },
       {
         "id": "era-11",
@@ -145,9 +129,7 @@
         "description": "全球化时代的跨国调度与现场流行病学防线，再次检验人类面对公共威胁时的协同能力。",
         "scene": "physicist:satellite:rain-umbrella",
         "alt": "钢笔水彩插画：物理学家撑着雨伞，伞顶安装着一台迷你卫星，接收着倾盆而下的数据雨。",
-        "relatedDomain": "science",
-        "image": "/mural/era-11.webp",
-        "imageUrl": "/mural/era-11.webp"
+        "relatedDomain": "science"
       },
       {
         "id": "era-12",
@@ -181,7 +163,7 @@
         "title": "古典典籍实验室",
         "caption": "140 BC · 古典典籍实验室",
         "description": "前现代制度的经验在手抄本中沉淀，古代史学将远古城邦转化为长时段比较实验室。",
-        "imageUrl": "/mural/era-02.webp",
+        "imageUrl": "/data/mural-panel-02.svg",
         "alt": "钢笔水彩插画：学者在巨大的拱形图书馆中高耸的梯子上翻阅巨著，无数纸飞机在书架间穿梭。",
         "seed": 20260002,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -193,7 +175,7 @@
         "title": "象征仪式与代价",
         "caption": "1347 · 象征仪式与代价",
         "description": "面对未知的疫病与灾难，人类文明以具象的牺牲与严苛仪式作为集体心理的确定性锚点。",
-        "imageUrl": "/mural/era-03.webp",
+        "imageUrl": "/data/mural-panel-03.svg",
         "alt": "钢笔水彩插画：一只身穿祭司袍的鹅站在巨型天平一端，另一端是飘浮的水晶气泡。",
         "seed": 20260003,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -205,7 +187,7 @@
         "title": "教堂对立的民风",
         "caption": "1854 · 教堂对立的民风",
         "description": "近代的建筑风格争论折射国族想象，拜占庭传统与新古典主义在都市报端展开激辩。",
-        "imageUrl": "/mural/era-04.webp",
+        "imageUrl": "/data/mural-panel-04.svg",
         "alt": "钢笔水彩插画：历史学家拉开红色幕布，展示桌上两座正在互相吐烟气的哥特与古典微缩教堂。",
         "seed": 20260004,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -217,7 +199,7 @@
         "title": "自我感之解构",
         "caption": "1936 · 自我感之解构",
         "description": "神经现象学探索极简意识，当叙事性自我暂时瓦解，纯粹觉察的客观边界得以显现。",
-        "imageUrl": "/mural/era-05.webp",
+        "imageUrl": "/data/mural-panel-05.svg",
         "alt": "钢笔水彩插画：读者面对一面无反射的古董镜子，镜外一只虚幻的手正悬浮着为其翻书。",
         "seed": 20260005,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -229,7 +211,7 @@
         "title": "浮存金与资本纪律",
         "caption": "1967 · 浮存金与资本纪律",
         "description": "金融工程将保险浮存金转化为长期资本，去中心化治理结构重塑现代企业机器的运转方式。",
-        "imageUrl": "/mural/era-06.webp",
+        "imageUrl": "/data/mural-panel-06.svg",
         "alt": "钢笔水彩插画：身穿燕尾服的银行家手持巨大的巨大沙漏，沙漏内部嵌满了精准运转的齿轮。",
         "seed": 20260006,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -241,7 +223,7 @@
         "title": "环形免疫战术",
         "caption": "1977 · 环形免疫战术",
         "description": "跨国协调与现场发明相结合，极低预算下的分叉针与冷链战术彻底根除千年来天花疾祸。",
-        "imageUrl": "/mural/era-07.webp",
+        "imageUrl": "/data/mural-panel-07.svg",
         "alt": "钢笔水彩插画：船长推着装满疫苗冰盒的手推车，身后一条亮蓝色的轨道环绕着小型地球仪。",
         "seed": 20260007,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -253,7 +235,7 @@
         "title": "极简电影的道德张力",
         "caption": "1987 · 极简电影的道德张力",
         "description": "伊朗山村的之字形小径与孩童执拗的承诺，在极简长镜头中开辟出作者电影的哲学视界。",
-        "imageUrl": "/mural/era-08.webp",
+        "imageUrl": "/data/mural-panel-08.svg",
         "alt": "钢笔水彩插画：导演站在聚光灯下，将一台老式留声机的喇叭对准山丘模型的蜿蜒小径。",
         "seed": 20260008,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -265,7 +247,7 @@
         "title": "抗生素的产业悖论",
         "caption": "1995 · 抗生素的产业悖论",
         "description": "公共卫生准则要求限制使用防线药物，商业模式与研发成本的错位导致药企撤离抗生素领域。",
-        "imageUrl": "/mural/era-09.webp",
+        "imageUrl": "/data/mural-panel-09.svg",
         "alt": "钢笔水彩插画：炼金术士用巨大的茶壶向试管倾倒发光液体，茶壶嘴喷出浓郁的药剂云雾。",
         "seed": 20260009,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -277,7 +259,7 @@
         "title": "程序拜物教的反噬",
         "caption": "2010 · 程序拜物教的反噬",
         "description": "以防止滥权为初衷的行政规则层层叠加，繁复程序最终陷入自我阻塞与公共建设失能。",
-        "imageUrl": "/mural/era-10.webp",
+        "imageUrl": "/data/mural-panel-10.svg",
         "alt": "钢笔水彩插画：官僚在一座通往虚无的超现实打字机楼梯上打字，打字纸无限延伸为台阶。",
         "seed": 20260010,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -289,7 +271,7 @@
         "title": "公共卫生的制度边界",
         "caption": "2020 · 公共卫生的制度边界",
         "description": "全球化时代的跨国调度与现场流行病学防线，再次检验人类面对公共威胁时的协同能力。",
-        "imageUrl": "/mural/era-11.webp",
+        "imageUrl": "/data/mural-panel-11.svg",
         "alt": "钢笔水彩插画：物理学家撑着雨伞，伞顶安装着一台迷你卫星，接收着倾盆而下的数据雨。",
         "seed": 20260011,
         "updatedAt": "2026-12-08T13:28:52.718Z"
@@ -338,6 +320,126 @@
       "excerpt": "The Mohists played a central role in the debates of philosophers of all major schools of thought during China’s Warring States period...",
       "satireScene": "philosopher:typewriter:stairs",
       "readingMinutes": 88
+    },
+    {
+      "id": "2026-12-08-c2-edge-org",
+      "title": "John Tooby (1952-2023)",
+      "author": "edge_manager",
+      "sourceName": "Edge.org",
+      "sourceDomain": "edge.org",
+      "tier": "mainstream",
+      "url": "https://www.edge.org/john-tooby-1952-2023",
+      "publishedAt": "2023-11-16",
+      "domain": "consciousness",
+      "score": 9.18,
+      "breakdown": {
+        "originality": 9.2,
+        "evidence": 9,
+        "precision": 9.1,
+        "interdisciplinary": 9.4,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Coalition-mindedness makes everyone, including scientists, far stupider in coalitional collectivities than as individuals.",
+        "evidence": "Tooby was known for his work with his collaborators to integrate cognitive science, cultural anthropology, evolutionary biology, paleoanthropology, cognitive neuroscience, and hunter-gatherer studies",
+        "precision": "Under Tooby's direction, the Center maintained a field station in Ecuadorian Amazonia in order to conduct cross-cultural studies of psychological adaptations and human behavioral ecology.",
+        "interdisciplinary": "This involves using knowledge of specific adaptive problems our hunter-gatherer ancestors encountered to experimentally map the design of the cognitive and emotional mechanisms that evolved among our hominid ancestors to solve them.",
+        "longevity": "Paradoxically, a political party united by supernatural beliefs can revise its beliefs about economics or climate without revisers being bad coalition members."
+      },
+      "curatorNote": "本文为纪念进化心理学奠基人John Tooby的生平与思想精选，深刻剖析了人类心智架构、猎长祖先适应问题及“部落化思维”如何让人变蠢的跨学科洞察，具有极高的思想密度与长久智识价值。",
+      "excerpt": "Coalition-mindedness makes everyone, including scientists, far stupider in coalitional collectivities than as individuals.",
+      "satireScene": "philosopher:scales:lightning",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-08-c3-experimental-history-com",
+      "title": "Claude, don’t touch my lump",
+      "author": "Adam Mastroianni",
+      "sourceName": "Experimental History",
+      "sourceDomain": "experimental-history.com",
+      "tier": "indie",
+      "url": "https://www.experimental-history.com/p/claude-dont-touch-my-lump",
+      "publishedAt": "2026-10-13",
+      "domain": "psychology",
+      "score": 9.11,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 8.8,
+        "precision": 9.2,
+        "interdisciplinary": 9.1,
+        "longevity": 9
+      },
+      "quotes": {
+        "originality": "I think we find the “lump of labor” idea so intuitive and satisfying because we don’t understand our own minds.",
+        "evidence": "All of those technological transitions have been painful—just ask the movie theater musicians in the 1920s, the bowling pin-setters in the 1950s",
+        "precision": "Economists refer to this as the “lump of labor” fallacy, the mistaken idea that there’s one long list of all the jobs that need to be done, and that list only ever gets shorter.",
+        "interdisciplinary": "And the best way to grok this particular aspect of psychology is to read a classic paper by Laura Numeroff, which was published not as scientific journal article per se, but as a children’s book called If You Give a Mouse a Cookie.",
+        "longevity": "Technology has obviously displaced human labor; if it hadn’t, we’d all still be farmers, like we were until a few hundred years ago."
+      },
+      "curatorNote": "亚当·马斯特里亚尼（Adam Mastroianni）以精妙的笔触将经济学的“劳动总量谬误”与儿童绘本《如果你给老鼠一块饼干》结合，剖析了人类对AI自动化失业的心理恐惧。文章语言犀利、反直觉且充满认知解构的乐趣，是一篇极具跨界启发性的心理学与社会学佳作。",
+      "excerpt": "I think we find the “lump of labor” idea so intuitive and satisfying because we don’t understand our own minds.",
+      "satireScene": "kid:typewriter:clouds",
+      "readingMinutes": 14
+    },
+    {
+      "id": "2026-12-08-c4-themarginalian-org",
+      "title": "Consciousness Calling: How the Telephone Changed the Modern Mind and Rewired the Nervous System of the Social Organism",
+      "author": "Maria Popova",
+      "sourceName": "The Marginalian",
+      "sourceDomain": "themarginalian.org",
+      "tier": "indie",
+      "url": "https://www.themarginalian.org/2026/12/06/telephone-james-gleick",
+      "publishedAt": "2026-12-06",
+      "domain": "consciousness",
+      "score": 9.06,
+      "breakdown": {
+        "originality": 9.1,
+        "evidence": 8.8,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9
+      },
+      "quotes": {
+        "originality": "The paradox of the telephone was its plainness, its tendency to hide in the background while changing everything around it.",
+        "evidence": "Proust captured this discomposing rapidity when the telephone was still young, describing it as “a supernatural instrument before whose miracles we used to stand amazed",
+        "precision": "Every communication technology is a container — of our priorities, of our ideas about the world, of our self-image — that shapes its contents.",
+        "interdisciplinary": "The history of anything, rigorously told, is the history of everything, because history is the collective selective memory by which we look back on the facts and events of our lives",
+        "longevity": "In a sentiment that applies just as crisply to LLMs and AI, he writes: The paradox of the telephone was its plainness, its tendency to hide in the background while changing everything around it."
+      },
+      "curatorNote": "从詹姆斯·格雷克的电话史著作切入，深刻探讨了媒介技术如何隐蔽地重塑人类集体无意识与认知容器，兼具文学质感与哲学洞察。",
+      "excerpt": "The paradox of the telephone was its plainness, its tendency to hide in the background while changing everything around it.",
+      "satireScene": "detective:mirror:orbit",
+      "readingMinutes": 5
+    },
+    {
+      "id": "2026-12-08-c5-thepsmiths-com",
+      "title": "REVIEW: By Sword and Fire, by Sean McGlynn",
+      "author": "Jane Psmith",
+      "sourceName": "Mr. and Mrs. Psmith's Bookshelf",
+      "sourceDomain": "thepsmiths.com",
+      "tier": "indie",
+      "url": "https://www.thepsmiths.com/p/review-by-sword-and-fire-by-sean",
+      "publishedAt": "2026-11-23",
+      "domain": "history",
+      "score": 9.06,
+      "breakdown": {
+        "originality": 8.8,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 8.7,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "We tend to think of the pitched battles, 3 because they’re big and flashy and exciting and could change the course of a whole war in a few hours, which is exactly why commanders avoided them.",
+        "evidence": "The entire nineteen years of the Anarchy, for example, featured only four or five real battles.",
+        "precision": "It featured cutting-edge military technology for the era: overlapping fields of enfilading fire, buttressed walls to discourage undermining, 1 and some of the earliest European examples of machicolations .",
+        "interdisciplinary": "(The operational radius for “day trip” cavalry activity is about ten miles, but knights can threaten well beyond that if they’re not worried about getting back behind walls by nightfall; in 1174 rebels rode the 30+ miles from Leicester Castle to plunder Northampton.)",
+        "longevity": "Sieges were the central fact of medieval warfare."
+      },
+      "curatorNote": "Psmith 夫妇书评博客对 Sean McGlynn 著作《By Sword and Fire》的深度拆解。文章借由加雅尔城堡（Château Gaillard）围城战，深入剖析了中世纪战争的本质逻辑——非大规决战，而是漫长残酷的攻防战与骑兵掠夺。作者以扎实的史料、极高的表达精度与幽默洞察，还原了骑士时代地理、后勤与堡垒工事背后的真实军事经济学。",
+      "excerpt": "Sieges were the central fact of medieval warfare. We tend to think of the pitched battles, because they’re big and flashy and exciting and could change the course of a whole war in a few hours, which is exactly why commanders avoided them.",
+      "satireScene": "historian:blueprint:stairs",
+      "readingMinutes": 26
     }
   ]
 }

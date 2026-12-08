@@ -480,6 +480,7 @@ export interface MergeUpgradeOptions {
   maxPerDomain?: number;
   minPerDomainFloor?: number;
   maxPerSourcePerEdition?: number;
+  maxDailyPicks?: number;
   domains?: readonly string[];
 }
 
@@ -544,6 +545,10 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
     typeof opts.maxPerSourcePerEdition === 'number' && opts.maxPerSourcePerEdition > 0
       ? opts.maxPerSourcePerEdition
       : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
+  const maxDailyPicks =
+    typeof opts.maxDailyPicks === 'number' && Number.isFinite(opts.maxDailyPicks)
+      ? Math.max(1, Math.floor(opts.maxDailyPicks))
+      : undefined;
   const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
 
@@ -658,6 +663,10 @@ export function mergeAndUpgradeLibrary(opts: MergeUpgradeOptions): MergeUpgradeR
       continue;
     }
 
+    if (maxDailyPicks !== undefined && added.length >= maxDailyPicks) {
+      continue;
+    }
+
     const domain = cand.candidate.domain;
     const domainList = byDomain.get(domain);
     if (!domainList) {
@@ -725,6 +734,7 @@ export interface MergeStoredPicksOptions {
   threshold?: number;
   maxPerDomain?: number;
   maxPerSourcePerEdition?: number;
+  maxDailyPicks?: number;
   domains?: readonly string[];
 }
 
@@ -741,6 +751,10 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
     typeof opts.maxPerSourcePerEdition === 'number' && opts.maxPerSourcePerEdition > 0
       ? opts.maxPerSourcePerEdition
       : DEFAULT_MAX_PER_SOURCE_PER_EDITION;
+  const maxDailyPicks =
+    typeof opts.maxDailyPicks === 'number' && Number.isFinite(opts.maxDailyPicks)
+      ? Math.max(1, Math.floor(opts.maxDailyPicks))
+      : DAILY_MAX_PICKS;
   const domains = opts.domains ?? NINE_DOMAINS;
   const allowedDomains = new Set(domains);
 
@@ -798,6 +812,7 @@ export function mergeStoredPicksIntoLibrary(opts: MergeStoredPicksOptions): Merg
   let skippedNotBetterThanDomainFloor = 0;
 
   for (const item of sortedIncoming) {
+    if (added.length >= maxDailyPicks) break;
     const canon = canonicalizeUrl(item.url);
     const dedupRef: DedupReferenceItem = {
       url: canon,
