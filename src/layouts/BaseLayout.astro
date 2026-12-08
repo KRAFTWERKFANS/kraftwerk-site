@@ -58,40 +58,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     }
     <slot name="head" />
     <script is:inline define:vars={{ hasEntryCover, layoutMode }}>
-      (function () {
-        var root = document.documentElement;
-        var themeKey = 'kw-theme';
-        var sidebarKey = 'kw_sidebar_collapsed';
-        function applyTheme(t) {
-          if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
-          else root.removeAttribute('data-theme');
-        }
-        try { applyTheme(localStorage.getItem(themeKey)); } catch (e) {}
-
-        // Zero-FOUC sidebar state restoration before first paint
-        if (layoutMode === 'sidebar') {
-          try {
-            if (localStorage.getItem(sidebarKey) === '1') {
-              root.classList.add('sidebar-collapsed');
-            }
-          } catch (e) {}
-        }
-
-        // Synchronously activate full-bleed 4K cover before paint when appropriate
-        if (hasEntryCover) {
-          try {
-            var params = new URLSearchParams(window.location.search);
-            var forceCover = params.get('cover') === '1';
-            var seen = sessionStorage.getItem('kw-cover-seen') === '1';
-            if (forceCover || !seen) {
-              root.classList.add('kw-cover-open', 'kw-cover-lock');
-            }
-          } catch (e) {
-            root.classList.add('kw-cover-open', 'kw-cover-lock');
-          }
-        }
-
-      })();
+(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}if(layoutMode==='sidebar'){try{if(localStorage.getItem('kw_sidebar_collapsed')==='1')root.classList.add('sidebar-collapsed');}catch(e){}}if(hasEntryCover){try{var p=new URLSearchParams(location.search);if(p.get('cover')==='1'||sessionStorage.getItem('kw-cover-seen')!=='1')root.classList.add('kw-cover-open','kw-cover-lock');}catch(e){root.classList.add('kw-cover-open','kw-cover-lock');}}})();
     </script>
   </head>
   <body>
@@ -1240,6 +1207,47 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             applyLibraryFilters(true);
           }
+
+          // 5b. iOS Glass Segmented Controls (dynamic 2D X+Y sliding pill, zero hardcoded widths)
+          document.querySelectorAll('[data-glass-seg]').forEach(function (track) {
+            var thumb = track.querySelector('.kw-glass-seg-thumb'), AP = 'aria-pressed', P = '.lw-pill';
+            if (!thumb) return;
+            var ps = Array.from(track.querySelectorAll(P)), ts = thumb.style, rAF = requestAnimationFrame, raf = 0, pA = 0, tAt = 0, geo = '', lw = 0;
+            function sync(anim, scr) {
+              var a = track.querySelector(P + '[' + AP + '="true"]') || ps[0];
+              if (!a || !a.offsetWidth) return;
+              var x = a.offsetLeft, y = a.offsetTop, w = a.offsetWidth, h = a.offsetHeight, g = x + ',' + y + ',' + w + ',' + h;
+              if (geo !== g) {
+                var sn = !anim || (lw && Math.abs(w - lw) > 6 && !scr);
+                ts.cssText = (sn ? 'transition:none;' : '') + 'width:' + w + 'px;height:' + h + 'px;transform:translate3d(' + x + 'px,' + y + 'px,0)';
+                if (sn) { void thumb.offsetWidth; ts.transition = ''; }
+                geo = g; lw = w;
+              }
+              track.classList.add('is-positioned');
+              if (scr && track.scrollWidth > track.clientWidth + 2 && a.scrollIntoView) {
+                a.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', inline: 'nearest', block: 'nearest' });
+              }
+            }
+            function sched(anim) { pA |= anim ? 1 : 0; if (!raf) raf = rAF(function () { raf = 0; var da = pA; pA = 0; sync(da, 0); }); }
+            var snap = function () { tAt = 0; sched(0); };
+            sync(0, 0);
+            rAF(function () { rAF(function () { track.classList.add('is-animated'); }); });
+            if (window.MutationObserver) new MutationObserver(function (ms) {
+              if (ms.some(function (m) { return m.target.getAttribute(AP) === 'true'; })) { tAt = Date.now(); sync(1, 1); }
+            }).observe(track, { attributes: true, attributeFilter: [AP], subtree: true });
+            if (window.ResizeObserver) {
+              var ro = new ResizeObserver(function () { sched(Date.now() - tAt < 350); });
+              ro.observe(track);
+              ps.forEach(function (p) { ro.observe(p); });
+            }
+            addEventListener('resize', snap, { passive: true });
+            addEventListener('pageshow', snap);
+            document.fonts && document.fonts.ready.then(snap);
+            track.addEventListener('keydown', function (ev) {
+              var i = ps.indexOf(document.activeElement), k = ev.key, n = k === 'ArrowRight' ? (i + 1) % ps.length : k === 'ArrowLeft' ? (i - 1 + ps.length) % ps.length : k === 'Home' ? 0 : k === 'End' ? ps.length - 1 : -1;
+              if (i >= 0 && n >= 0) { ev.preventDefault(); ps[n].focus(); }
+            });
+          });
 
           // 6. Paper-Embedded 12-Era Vertical Scroll (1:1 caption + illustration, gentle scroll reveal + Beijing date sync)
           var muralRail = document.getElementById('kw-mural-rail');
