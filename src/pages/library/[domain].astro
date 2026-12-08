@@ -3,7 +3,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { DOMAINS, type DomainMeta } from '../../lib/categories';
 import { getAllPicksFlat, getLatestPickIssue, getPicksByDomain } from '../../lib/picks';
-import { renderSatireSpriteForPicks } from '../../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
@@ -28,7 +27,6 @@ const domainScoreTooltip = buildScoreTooltip({
   scopeDimRange: domainStats.dimRangeText,
   libraryDimRange: libraryStats.dimRangeText,
 });
-const satireSprite = renderSatireSpriteForPicks(domainPicks);
 const mainstreamCount = domainPicks.filter((p) => p.tier === 'mainstream').length;
 const indieCount = domainPicks.length - mainstreamCount;
 ---
@@ -73,8 +71,6 @@ const indieCount = domainPicks.length - mainstreamCount;
         </button>
       </div>
 
-      {satireSprite && <Fragment set:html={satireSprite} />}
-
       <p class="kw-score-legend mono" aria-label="板块评分刻度与区间口径说明">
         <span>总分满分 10 分（本板块 {domainStats.scoreRangeText}/10）</span>
         <span aria-hidden="true">·</span>
@@ -94,7 +90,8 @@ const indieCount = domainPicks.length - mainstreamCount;
             <PickRow
               pick={pick}
               referenceDate={latestIssue?.date}
-              useSprite={true}
+              issueDate={pick.issueDate}
+              isLatest={Boolean(latestIssue && pick.issueDate === latestIssue.date)}
               scoreTooltip={domainScoreTooltip}
             />
           ))

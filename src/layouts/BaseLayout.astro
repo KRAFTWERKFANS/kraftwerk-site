@@ -7,7 +7,6 @@ import HistoryRail from '../components/HistoryRail.astro';
 import EntryCover from '../components/EntryCover.astro';
 import GuestbookWall from '../components/GuestbookWall.astro';
 import Footer from '../components/Footer.astro';
-import { renderDomainMotifSprite } from '../lib/domain-art';
 import { SITE } from '../lib/site';
 
 interface Props {
@@ -65,7 +64,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
     <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
       <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
     </div>
-    {layoutMode !== 'bare' && <Fragment set:html={renderDomainMotifSprite()} />}
     {hasEntryCover && <EntryCover />}
     {layoutMode !== 'bare' && (
       <Header
@@ -76,13 +74,16 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
     {
       layoutMode === 'sidebar' && (
-        <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
-          <Sidebar />
-          <main id="main-content" class="lw-main">
-            <slot />
-          </main>
-          {showHistoryRail && <HistoryRail issueDate={historyRailDate} />}
-        </div>
+        <>
+          <slot name="top-banner" />
+          <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
+            <Sidebar />
+            <main id="main-content" class="lw-main">
+              <slot />
+            </main>
+            {showHistoryRail && <HistoryRail issueDate={historyRailDate} />}
+          </div>
+        </>
       )
     }
 
@@ -139,6 +140,59 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               applyTheme(next);
               try { localStorage.setItem(themeKey, next); } catch (e) {}
               syncTheme();
+            });
+          }
+
+          // 1b. Header social popovers (WeChat / Steam placeholders or configured contact)
+          var socialTriggers = Array.from(document.querySelectorAll('[data-social-popover-trigger]'));
+          if (socialTriggers.length) {
+            function closeAllSocialPopovers() {
+              socialTriggers.forEach(function (btn) {
+                var tid = btn.getAttribute('data-social-popover-trigger');
+                var pop = tid ? document.getElementById(tid) : null;
+                if (pop) pop.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+              });
+            }
+            socialTriggers.forEach(function (btn) {
+              btn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                var tid = btn.getAttribute('data-social-popover-trigger');
+                var pop = tid ? document.getElementById(tid) : null;
+                if (!pop) return;
+                var willOpen = pop.hidden;
+                closeAllSocialPopovers();
+                if (willOpen) {
+                  pop.hidden = false;
+                  btn.setAttribute('aria-expanded', 'true');
+                }
+              });
+            });
+            document.querySelectorAll('[data-social-popover-close]').forEach(function (btn) {
+              btn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                closeAllSocialPopovers();
+              });
+            });
+            document.querySelectorAll('[data-copy-text]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var txt = btn.getAttribute('data-copy-text') || '';
+                if (!txt) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(txt).then(function () {
+                    btn.textContent = '已复制 ✓';
+                    setTimeout(function () { btn.textContent = '复制'; }, 1600);
+                  }).catch(function () {});
+                }
+              });
+            });
+            document.addEventListener('click', function (ev) {
+              if (!ev.target || !ev.target.closest || !ev.target.closest('.kw-social-popover-wrap')) {
+                closeAllSocialPopovers();
+              }
+            });
+            document.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Escape') closeAllSocialPopovers();
             });
           }
 
@@ -392,7 +446,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           }
 
           var heroFigureEl = document.getElementById('kw-cinema-hero');
-          if (heroFigureEl) {
+          if (heroFigureEl && heroFigureEl.getAttribute('data-daily-hero') !== '1') {
             var heroBuiltDate = heroFigureEl.getAttribute('data-hero-date') || '';
             var heroPoolUrl = heroFigureEl.getAttribute('data-hero-pool-url') || '';
             if (heroPoolUrl && heroBuiltDate && activeEditorialIso !== heroBuiltDate) {
@@ -428,6 +482,126 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 })
                 .catch(function () {});
             }
+          }
+
+          // 3c. Zero-Broken-Image Fallback & Daily Manifest / Mural State Live Hydration (Moebius-only, zero legacy SVG mix)
+          document.addEventListener('error', function (ev) {
+            var t = ev.target;
+            if (!t || t.tagName !== 'IMG') return;
+            if (t.classList.contains('kw-edifice-img')) {
+              var fig = t.closest('figure.kw-edifice-era');
+              t.remove();
+              if (fig) {
+                fig.classList.remove('has-moebius-plate');
+                fig.classList.add('is-timeline-node');
+              }
+            } else if (t.hasAttribute('data-daily-pick-img')) {
+              var media = t.closest('.kw-card-media');
+              var cardEl = t.closest('article');
+              if (media) media.remove();
+              if (cardEl) {
+                cardEl.classList.remove('is-illustrated');
+                cardEl.classList.add('is-text-only');
+              }
+            }
+          }, true);
+
+          var syncMuralPanels = function (map) {
+            if (!map || typeof map !== 'object') return;
+            Object.keys(map).forEach(function (k) {
+              var e = map[k];
+              if (!e || !e.src) return;
+              var fig = document.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"]');
+              if (!fig) return;
+              var im = fig.querySelector('img.kw-edifice-img');
+              if (!im) {
+                im = document.createElement('img');
+                im.className = 'kw-edifice-img is-moebius';
+                im.width = 1200;
+                im.height = 896;
+                im.loading = 'lazy';
+                im.decoding = 'async';
+                fig.insertBefore(im, fig.firstChild);
+              }
+              if (im.getAttribute('src') !== e.src) {
+                im.setAttribute('src', e.src);
+                im.width = 1200;
+                im.height = 896;
+                if (e.alt || e.caption) im.setAttribute('alt', e.alt || e.caption);
+              }
+              im.classList.add('is-moebius');
+              fig.classList.remove('is-timeline-node');
+              fig.classList.add('has-moebius-plate');
+            });
+          };
+
+          var railEl = document.getElementById('kw-mural-rail');
+          var railSyncM = railEl ? railEl.getAttribute('data-rail-sync') : '';
+          var railDateM = railEl ? (railEl.getAttribute('data-rail-date') || '').slice(0, 10) : '';
+          if (heroFigureEl || document.querySelector('article[data-pick-id]')) {
+            fetch((heroFigureEl && heroFigureEl.getAttribute('data-daily-manifest-url')) || '/daily/latest.json')
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (m) {
+                if (!m) return;
+                if (m.hero && m.hero.src && heroFigureEl) {
+                  var hi = document.getElementById('kw-cinema-img');
+                  if (hi && hi.getAttribute('src') !== m.hero.src) {
+                    hi.removeAttribute('srcset');
+                    hi.removeAttribute('sizes');
+                    hi.setAttribute('src', m.hero.src);
+                    if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
+                    hi.classList.add('is-moebius-hero');
+                    heroFigureEl.setAttribute('data-daily-hero', '1');
+                  }
+                  var ht = document.getElementById('kw-cinema-title');
+                  if (ht && m.hero.caption) ht.textContent = m.hero.caption;
+                }
+                if (m.picks) {
+                  document.querySelectorAll('article[data-pick-id]').forEach(function (card) {
+                    var art = m.picks[card.getAttribute('data-pick-id') || ''] || m.picks[card.getAttribute('data-pick-slug') || ''];
+                    if (!art || !art.src) return;
+                    var med = card.querySelector('.kw-card-media');
+                    if (!med) {
+                      med = document.createElement('div');
+                      med.className = card.classList.contains('lw-pick-item') ? 'kw-card-media lw-pick-media' : 'kw-card-media';
+                      med.setAttribute('aria-hidden', 'true');
+                      card.insertBefore(med, card.firstChild);
+                    }
+                    var cur = med.querySelector('img[data-daily-pick-img]');
+                    if (cur) {
+                      if (cur.getAttribute('src') !== art.src) { cur.setAttribute('src', art.src); if (art.alt) cur.setAttribute('alt', art.alt); }
+                    } else {
+                      var img = document.createElement('img');
+                      img.className = 'kw-card-moebius-img';
+                      img.src = art.src;
+                      img.alt = art.alt || (card.querySelector('.kw-card-title, .lw-row-title')?.textContent || '').trim();
+                      img.width = 1200;
+                      img.height = 896;
+                      img.loading = 'lazy';
+                      img.decoding = 'async';
+                      img.setAttribute('data-daily-pick-img', '1');
+                      med.innerHTML = '';
+                      med.appendChild(img);
+                    }
+                    card.classList.remove('is-text-only');
+                    if (card.classList.contains('lw-pick-item')) card.classList.add('is-illustrated');
+                  });
+                }
+                if (m.mural && m.mural.panels && railEl && (railSyncM === 'daily' || m.issueDate === railDateM)) {
+                  syncMuralPanels(m.mural.panels);
+                }
+              })
+              .catch(function () {});
+          }
+          if (railEl) {
+            fetch(railEl.getAttribute('data-mural-state-url') || '/daily/mural-state.json')
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (st) {
+                if (st && st.panels && (railSyncM === 'daily' || !st.issueDate || st.issueDate === railDateM)) {
+                  syncMuralPanels(st.panels);
+                }
+              })
+              .catch(function () {});
           }
 
           // Shared helpers for dynamic Archive card binding (downvote + hover preview)
@@ -538,7 +712,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               };
             }
 
-            function buildArchiveCard(item, idx) {
+            function buildArchiveCard(item) {
               if (cardCache[item.id]) return cardCache[item.id];
               var dm = KW_DOMAINS[item.domain] || { i: '00', z: item.domain, e: item.domain, b: '#EEF3EC', a: '#426C46' };
               var tier = item.tier === 'mainstream' ? 'mainstream' : 'indie';
@@ -572,16 +746,17 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   Number(bars[2].v.toFixed(1))
                 ]
               };
-              if (item.coverImage) previewPayload.c = item.coverImage;
+              var artUrl = item.illustrationUrl || item.coverImage || '';
+              if (artUrl) previewPayload.c = artUrl;
 
-              var mediaInner = item.coverImage
-                ? '<img class="kw-card-cover-img" src="' + escHtml(item.coverImage) + '" alt="' + escHtml(item.title) + '" width="480" height="320" loading="lazy" decoding="async">'
-                : (item.artSvg
-                    ? item.artSvg
-                    : '<svg class="kw-bento-art-svg" viewBox="0 0 240 152" role="img" aria-label="' + escHtml(dm.z) + '视觉插画"><use href="#motif-' + escHtml(KW_DOMAINS[item.domain] ? item.domain : 'writing') + '"/></svg>');
+              var mediaBlock = artUrl
+                ? '<div class="kw-card-media" aria-hidden="true">' +
+                    '<img class="' + (item.illustrationUrl ? 'kw-card-moebius-img' : 'kw-card-cover-img') + '" src="' + escHtml(artUrl) + '" alt="' + escHtml(item.illustrationAlt || item.title) + '" width="' + (item.illustrationUrl ? '1200' : '480') + '" height="' + (item.illustrationUrl ? '896' : '320') + '" loading="lazy" decoding="async"' + (item.illustrationUrl ? ' data-daily-pick-img="1"' : '') + '>' +
+                  '</div>'
+                : '';
 
               var art = document.createElement('article');
-              art.className = 'kw-bento-article kw-bento-pick' + (idx % 2 === 1 ? ' is-media-right' : '');
+              art.className = 'kw-bento-article kw-bento-pick' + (artUrl ? '' : ' is-text-only');
               art.setAttribute('data-pick-id', item.id);
               art.setAttribute('data-pick-domain', item.domain);
               art.setAttribute('data-pick-score', sc.toFixed(2));
@@ -592,21 +767,20 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               art.setAttribute('data-hover-preview', JSON.stringify(previewPayload));
               var scoreTitle = '5 维加权总分/10' + (libraryDimRange ? ' · 全库单维 ' + libraryDimRange : '');
               art.innerHTML =
-                '<div class="kw-card-media" style="--domain-tint:' + dm.b + ';--domain-accent:' + dm.a + ';" aria-hidden="true">' +
-                  mediaInner +
-                  '<span class="kw-card-media-badge mono">' + dm.i + ' · ' + escHtml(dm.z) + '</span>' +
-                  '<span class="kw-card-score-pill mono" title="' + escHtml(scoreTitle) + '"><em>总分</em> ' + sc.toFixed(2) + '<small>/10</small></span>' +
-                '</div>' +
+                mediaBlock +
                 '<div class="kw-card-copy">' +
                   '<div class="kw-card-tags">' +
                     '<span class="kw-tag-apricot">' + escHtml(dm.z) + '</span>' +
                     '<span class="kw-tag-tier ' + (tier === 'mainstream' ? 'is-mainstream' : 'is-indie') + '">' + tierLabel + '</span>' +
-                    '<span class="kw-fresh-badge ' + (isClassic ? 'is-classic' : 'is-new') + '" title="' + (isClassic ? '发表于 30 天前，经时间检验仍具重读价值' : '近 30 天新发表精选') + '">' + freshLabel + '</span>' +
+                    '<span class="kw-fresh-badge ' + (isClassic ? 'is-classic' : 'is-new') + '">' + freshLabel + '</span>' +
                     '<time class="kw-card-date mono" datetime="' + escHtml(item.publishedAt) + '">' + escHtml(item.publishedAt) + '</time>' +
                   '</div>' +
                   '<h3 class="kw-card-title">' + escHtml(item.title) + '</h3>' +
                   '<p class="kw-card-summary">' + escHtml(item.curatorNote) + '</p>' +
-                  '<div class="kw-dim-bars" aria-label="五维评分明细">' + barsHtml + '</div>' +
+                  '<div class="kw-dim-bars">' + barsHtml + '</div>' +
+                  '<div class="kw-editorial-leader">' +
+                    '<span class="kw-editorial-score" title="' + escHtml(scoreTitle) + '"><em>总分</em>' + sc.toFixed(2) + '<small>/10</small></span>' +
+                  '</div>' +
                   '<div class="kw-card-foot">' +
                     '<span class="kw-card-author"><span>' + escHtml(item.author) + '</span><span aria-hidden="true">·</span><span class="mono">' + escHtml(item.sourceName) + '</span>' +
                       (item.readingMinutes ? '<span aria-hidden="true">·</span><span class="mono">' + escHtml(item.readingMinutes) + ' min</span>' : '') +
@@ -696,10 +870,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               var slice = matchedNodes.slice(0, visibleLimit);
               if (bentoStreamEl) {
                 var frag = document.createDocumentFragment();
-                slice.forEach(function (entry, idx) {
-                  var node = entry.kind === 'writing' ? entry.el : buildArchiveCard(entry.item, idx);
+                slice.forEach(function (entry) {
+                  var node = entry.kind === 'writing' ? entry.el : buildArchiveCard(entry.item);
                   node.hidden = false;
-                  node.classList.toggle('is-media-right', idx % 2 === 1);
                   frag.appendChild(node);
                 });
                 bentoStreamEl.innerHTML = '';
@@ -1066,6 +1239,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
           if (calGrid) {
             var editionDatesList = [];
             try { editionDatesList = JSON.parse((calWidget && calWidget.getAttribute('data-edition-dates')) || '[]'); } catch (e) {}
+            var activeEditionDate = (calWidget && calWidget.getAttribute('data-active-edition-date')) || '';
             var editionSet = {};
             editionDatesList.forEach(function (dt) { editionSet[dt] = true; });
             var bjNow = new Date(Date.now() + 8 * 3600000);
@@ -1083,11 +1257,13 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
             for (var d = 1; d <= daysInMonth; d++) {
               var iso = yr + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
               var isToday = d === curDay;
+              var isActiveEd = Boolean(activeEditionDate && iso === activeEditionDate);
               var hasEdition = Boolean(editionSet[iso]);
               if (hasEdition) {
                 var edHref = '/editions/' + iso + '/';
                 cells.push(
                   '<a class="kw-cal-day is-edition' +
+                    (isActiveEd ? ' is-active-edition' : '') +
                     (isToday ? ' is-today' : '') +
                     '" href="' +
                     edHref +
@@ -1098,7 +1274,7 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                     '</a>'
                 );
               } else {
-                cells.push('<span class="kw-cal-day' + (isToday ? ' is-today' : '') + '">' + d + '</span>');
+                cells.push('<span class="kw-cal-day' + (isActiveEd ? ' is-active-edition' : '') + (isToday ? ' is-today' : '') + '">' + d + '</span>');
               }
             }
             calGrid.innerHTML = cells.join('');
@@ -1458,29 +1634,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               );
             }
 
-            function renderDomainArtSvg(domain, domainIndex, domainEn) {
-              var dm = KW_DOMAINS[domain];
-              var motif = dm ? domain : 'writing';
-              var accent = dm ? dm.a : '#426C46';
-              return (
-                '<svg class="kw-thumb-svg" style="--domain-accent:' + accent + '" viewBox="0 0 240 152" role="img" aria-label="' +
-                esc(domainEn || domain) +
-                ' 视觉配图"><use href="#motif-' + motif + '"/>' +
-                '<text class="kw-motif-caption" x="14" y="144">' +
-                esc((domainIndex || '00') + ' · ' + (domainEn || domain).toUpperCase()) +
-                '</text></svg>'
-              );
-            }
-
-            function renderWritingArtSvg(category) {
-              return (
-                '<svg class="kw-thumb-svg" style="--domain-accent:#426C46" viewBox="0 0 240 152" role="img" aria-label="原创文章排版微图">' +
-                '<use href="#motif-writing"/><text class="kw-motif-caption" x="14" y="144">ESSAY · ' +
-                esc(category || 'ORIGINAL') +
-                '</text></svg>'
-              );
-            }
-
             function renderWritingStructureSvg(sections, charCount, readingMinutes) {
               var segs = Array.isArray(sections) && sections.length ? sections : [{ title: '正文', ratio: 1 }];
               var totalW = 200;
@@ -1520,9 +1673,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 
             function renderPreviewHtml(data) {
               if (data.kind === 'writing') {
-                var writingThumb = data.coverImage
-                  ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
-                  : renderWritingArtSvg(data.category);
+                var writingThumbBlock = data.coverImage
+                  ? '<div class="kw-preview-thumb"><img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" /></div>'
+                  : '';
                 var tagsHtml = Array.isArray(data.tags) && data.tags.length
                   ? data.tags.map(function (t) { return '<span class="kw-preview-tag">' + esc(t) + '</span>'; }).join('')
                   : '';
@@ -1536,8 +1689,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                   '<span class="kw-preview-score mono">' + esc(data.readingMinutes) + ' min</span>' +
                   '</div>' +
                   '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
-                  '<div class="kw-preview-visual is-writing">' +
-                  '<div class="kw-preview-thumb">' + writingThumb + '</div>' +
+                  '<div class="kw-preview-visual is-writing' + (writingThumbBlock ? '' : ' is-radar-only') + '">' +
+                  writingThumbBlock +
                   renderWritingStructureSvg(data.sections, data.charCount, data.readingMinutes) +
                   '</div>' +
                   '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
@@ -1548,9 +1701,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 );
               }
 
-              var visualThumb = data.coverImage
-                ? '<img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" />'
-                : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
+              var visualThumbBlock = data.coverImage
+                ? '<div class="kw-preview-thumb"><img class="kw-preview-cover" src="' + esc(data.coverImage) + '" alt="' + esc(data.title) + '" width="180" height="128" loading="lazy" decoding="async" /></div>'
+                : '';
 
               return (
                 '<div class="kw-preview-top">' +
@@ -1562,8 +1715,8 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
                 '<span class="kw-preview-score mono"><em>总分</em> ' + Number(data.score).toFixed(2) + ' / 10</span>' +
                 '</div>' +
                 '<div class="kw-preview-title">' + esc(data.title) + '</div>' +
-                '<div class="kw-preview-visual">' +
-                '<div class="kw-preview-thumb">' + visualThumb + '</div>' +
+                '<div class="kw-preview-visual' + (visualThumbBlock ? '' : ' is-radar-only') + '">' +
+                visualThumbBlock +
                 '<div class="kw-preview-radar">' + renderRadarSvg(data.scores) + '</div>' +
                 '</div>' +
                 '<p class="kw-preview-summary">' + esc(data.summary) + '</p>' +
@@ -1696,11 +1849,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
               if (coverImgEl) {
                 coverImgEl.addEventListener('error', function () {
                   var box = coverImgEl.parentElement;
-                  if (box) {
-                    box.innerHTML = data.kind === 'writing'
-                      ? renderWritingArtSvg(data.category)
-                      : renderDomainArtSvg(data.domain, data.domainIndex, data.domainEn, data.id);
-                  }
+                  var vis = box && box.parentElement;
+                  if (box) box.remove();
+                  if (vis) vis.classList.add('is-radar-only');
                 });
               }
 

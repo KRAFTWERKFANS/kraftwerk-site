@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAllPicksFlat, getLatestPickIssue, isClassicReread } from '../../lib/picks';
-import { renderSatireArtSvg, resolveSatireSceneId } from '../../lib/satire-art';
+import { resolvePickIllustration } from '../../lib/daily-art';
 import { computePickScoreStats } from '../../lib/score-stats';
 
 export const prerender = true;
@@ -16,7 +16,7 @@ export const GET: APIRoute = () => {
   const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 
   const payload = {
-    schemaVersion: '10.0',
+    schemaVersion: '11.0',
     generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
     referenceDate,
     totalLibrary: allPicks.length,
@@ -24,32 +24,40 @@ export const GET: APIRoute = () => {
     totalArchive: archivePicks.length,
     ssrCount: 12,
     libraryStats,
-    items: allPicks.map((p) => ({
-      id: p.id,
-      title: p.title,
-      author: p.author,
-      sourceName: p.sourceName,
-      sourceDomain: p.sourceDomain,
-      tier: p.tier === 'mainstream' ? 'mainstream' : 'indie',
-      url: p.url,
-      publishedAt: p.publishedAt,
-      domain: p.domain,
-      score: Number(p.score.toFixed(2)),
-      breakdown: {
-        originality: Number((p.breakdown?.originality ?? p.score).toFixed(1)),
-        evidence: Number((p.breakdown?.evidence ?? p.score).toFixed(1)),
-        precision: Number((p.breakdown?.precision ?? p.score).toFixed(1)),
-        interdisciplinary: Number((p.breakdown?.interdisciplinary ?? p.score).toFixed(1)),
-        longevity: Number((p.breakdown?.longevity ?? p.score).toFixed(1)),
-      },
-      curatorNote: p.curatorNote,
-      readingMinutes: p.readingMinutes,
-      coverImage: p.coverImage,
-      satireScene: resolveSatireSceneId(p),
-      artSvg: p.coverImage ? undefined : renderSatireArtSvg(p),
-      isClassic: isClassicReread(p.publishedAt, referenceDate),
-      inTodayFeatured: todayUrlSet.has(p.url),
-    })),
+    items: allPicks.map((p) => {
+      const resolvedArt = resolvePickIllustration(
+        p,
+        p.issueDate,
+        Boolean(latestIssue && p.issueDate === latestIssue.date)
+      );
+      return {
+        id: p.id,
+        title: p.title,
+        author: p.author,
+        sourceName: p.sourceName,
+        sourceDomain: p.sourceDomain,
+        tier: p.tier === 'mainstream' ? 'mainstream' : 'indie',
+        url: p.url,
+        publishedAt: p.publishedAt,
+        issueDate: p.issueDate,
+        domain: p.domain,
+        score: Number(p.score.toFixed(2)),
+        breakdown: {
+          originality: Number((p.breakdown?.originality ?? p.score).toFixed(1)),
+          evidence: Number((p.breakdown?.evidence ?? p.score).toFixed(1)),
+          precision: Number((p.breakdown?.precision ?? p.score).toFixed(1)),
+          interdisciplinary: Number((p.breakdown?.interdisciplinary ?? p.score).toFixed(1)),
+          longevity: Number((p.breakdown?.longevity ?? p.score).toFixed(1)),
+        },
+        curatorNote: p.curatorNote,
+        readingMinutes: p.readingMinutes,
+        coverImage: p.coverImage,
+        illustrationUrl: resolvedArt?.src,
+        illustrationAlt: resolvedArt?.alt,
+        isClassic: isClassicReread(p.publishedAt, referenceDate),
+        inTodayFeatured: todayUrlSet.has(p.url),
+      };
+    }),
   };
 
   return new Response(JSON.stringify(payload), {

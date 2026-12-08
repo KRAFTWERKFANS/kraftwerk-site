@@ -411,6 +411,7 @@ function verifyDistBuild() {
   const hasFeedAndWriting =
     sidebarHtml.includes('<span>信息流</span>') &&
     sidebarHtml.includes('<span>个人写作</span>') &&
+    sidebarHtml.includes('<span>往期归档</span>') &&
     !sidebarHtml.includes('<span>首页</span>') &&
     !sidebarHtml.includes('<span>精选文库</span>') &&
     !sidebarHtml.includes('<span>关于</span>') &&
@@ -427,11 +428,11 @@ function verifyDistBuild() {
     '政治',
     '历史',
   ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
-  if (topItemMatches.length === 2 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
-    pass('V9 Sidebar NAVIGATE streamlined: exactly 2 top items (信息流 w/ 9 nested domains + 个人写作)');
+  if (topItemMatches.length === 3 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
+    pass('Item 26 Sidebar INDEX streamlined: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
   } else {
     fail(
-      'V9 Sidebar NAVIGATE audit',
+      'Item 26 Sidebar INDEX audit',
       `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all9=${allNineNestedInSidebar}`
     );
   }
@@ -458,17 +459,25 @@ function verifyDistBuild() {
     fail('Footer light links', 'Missing /about/ or /colophon/ in footer');
   }
 
-  // V6 Header top-right replaced "重看今日封面" with "反馈" -> /feedback/
+  // Item 26 Streamlined Header: Brand left; 反馈 + GitHub/WeChat/Steam + Theme right; zero center kraftwerk.site / 个人写作 / 往期归档
   const headerHtml = indexHtml.match(/<header class="lw-header">[\s\S]*?<\/header>/i)?.[0] || '';
   if (
     headerHtml.includes('href="/feedback/"') &&
     headerHtml.includes('反馈') &&
+    headerHtml.includes('https://github.com/KRAFTWERKFANS') &&
+    headerHtml.includes('id="header-wechat-btn"') &&
+    headerHtml.includes('lyz19195488753') &&
+    headerHtml.includes('id="header-steam-link"') &&
+    headerHtml.includes('https://steamcommunity.com/profiles/76561198147329769/') &&
+    !headerHtml.includes('kraftwerk.site') &&
+    !headerHtml.includes('个人写作') &&
+    !headerHtml.includes('往期归档') &&
     !headerHtml.includes('重看今日封面') &&
     !headerHtml.includes('reopen-cover-btn')
   ) {
-    pass('V6 Header top-right displays "反馈" (/feedback/) with "重看今日封面" removed');
+    pass('Item 26 Streamlined Header verified: 反馈 + GitHub/WeChat(lyz19195488753)/Steam icons, removed kraftwerk.site & duplicate nav links');
   } else {
-    fail('V6 Header top-right feedback button', 'Missing /feedback/ link or legacy cover button still present');
+    fail('Item 26 Streamlined Header audit', 'Header missing 反馈/social icons or still contains removed items');
   }
 
   // V6 /feedback/ page contains complete accessible feedback form + honeypot
@@ -495,16 +504,15 @@ function verifyDistBuild() {
     if (
       !h.includes('data-hover-preview=') ||
       !h.includes('id="kw-hover-preview"') ||
-      !h.includes('kw-radar-svg') ||
-      !h.includes('kw-thumb-svg')
+      !h.includes('kw-radar-svg')
     ) {
       hoverMissing.push(hp);
     }
   }
   if (hoverMissing.length === 0) {
-    pass('V6 Hover Visual Preview payload & inline SVG radar/motif renderer present on all feed & writing pages');
+    pass('Hover Visual Preview payload & inline 5D SVG radar renderer present on all feed & writing pages');
   } else {
-    fail('V6 Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
+    fail('Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
   }
 
   // Zero-conflict direct "阅读全文" links & ZERO <details> drawers across all public article listings
@@ -588,7 +596,7 @@ function verifyDistBuild() {
   const hasV10Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="\/covers\/[^"]+\.webp"/.test(indexHtml) &&
+    /rel="preload" as="image" href="\/(?:daily|covers)\/[^"]+\.webp"/.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -681,39 +689,64 @@ function verifyDistBuild() {
     );
   }
 
-  const hasMotifSprite =
-    indexHtml.includes('<symbol id="motif-art-music"') &&
-    indexHtml.includes('<symbol id="motif-history"') &&
-    indexHtml.includes('<use href="#motif-') &&
-    indexHtml.includes('kw-profile-tag');
-  if (hasMotifSprite) {
-    pass('V8.1 Shared SVG motif sprite (<symbol> + <use>) & structural score profile badges verified');
+  const indexNoScripts = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const zeroLegacySvgMix =
+    !indexNoScripts.includes('<symbol id="motif-') &&
+    !indexNoScripts.includes('kw-satire-svg') &&
+    !indexNoScripts.includes('kw-today-intro') &&
+    indexNoScripts.includes('kw-profile-tag');
+  if (zeroLegacySvgMix) {
+    pass('Item 26 Homepage verified: zero legacy motif/satire SVGs, zero verbose intro paragraph, profile tags intact');
   } else {
-    fail('V8.1 SVG sprite & profile tags', 'Missing <symbol id="motif-*">, <use href="#motif-*">, or kw-profile-tag');
+    fail('Item 26 Homepage legacy SVG & intro cleanup', 'Found legacy motif/satire SVG or kw-today-intro on dist/index.html');
   }
 
-  // V8.2 Viewport-fit=cover + 20/20 Unique Bespoke Satirical Illustrations on Homepage
+  // V8.2 Viewport-fit=cover + Unified Moebius Art (zero conflicting old SVGs)
   if (indexHtml.includes('viewport-fit=cover')) {
     pass('V8.2 Viewport meta includes viewport-fit=cover for iOS safe-area fullscreen cover');
   } else {
     fail('V8.2 Viewport meta', 'Missing viewport-fit=cover in dist/index.html');
   }
 
-  const satireSvgs = indexHtml.match(/<svg class="kw-bento-art-svg kw-satire-svg"[\s\S]*?<\/svg>/g) || [];
-  const satireInnerSet = new Set(
-    satireSvgs.map((s) => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
-  );
-  const satireTextLeak = satireSvgs.some((s) => /<text\b/i.test(s));
-  if (satireSvgs.length === 20 && satireInnerSet.size === 20 && !satireTextLeak) {
+  const dailyPickImgs = indexNoScripts.match(/data-daily-pick-img="1"/g) || [];
+  const satireSvgs = indexNoScripts.match(/<svg[^>]*kw-satire-svg[\s\S]*?<\/svg>/g) || [];
+  const textOnlyCards = indexNoScripts.match(/class="[^"]*\bis-text-only\b[^"]*"/g) || [];
+  if (
+    dailyPickImgs.length === 6 &&
+    satireSvgs.length === 0 &&
+    textOnlyCards.length === 14
+  ) {
     pass(
-      'V9 Homepage 20/20 bespoke satirical pen-and-watercolor SVGs verified (100% unique, zero text clutter)',
-      `20 cards, ${satireInnerSet.size} unique SVGs`
+      'Item 26 Homepage unified visual style verified (6 Moebius WebP cards + 14 clean full-width text-only cards, 0 legacy SVGs)',
+      `6 Moebius WebP + 14 text-only, 0 old SVGs`
     );
   } else {
     fail(
-      'V9 Homepage satirical SVGs',
-      `count=${satireSvgs.length}, unique=${satireInnerSet.size}, textLeak=${satireTextLeak}`
+      'Item 26 Homepage unified cards',
+      `dailyWebP=${dailyPickImgs.length}, oldSatireSvg=${satireSvgs.length}, textOnly=${textOnlyCards.length}`
     );
+  }
+
+  // Item 26 Daily static manifests & 9 v2 WebP assets check
+  const dailyAssets = [
+    'daily/latest.json',
+    'daily/mural-state.json',
+    'daily/2026-12-07/manifest.json',
+    'daily/2026-12-07/hero.webp',
+    'daily/2026-12-07/pick-01-bliss-beyond-boredom.webp',
+    'daily/2026-12-07/pick-02-military-reforms-unraveled.webp',
+    'daily/2026-12-07/pick-03-clipper-ships-none-were-faster.webp',
+    'daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.webp',
+    'daily/2026-12-07/pick-07-art-and-ethical-value.webp',
+    'daily/2026-12-07/pick-08-robot-sounds.webp',
+    'daily/2026-12-07/mural-panel-01.webp',
+    'daily/2026-12-07/mural-panel-12-now.webp',
+  ];
+  const missingDailyAssets = dailyAssets.filter((rel) => !fs.existsSync(path.join(DIST, rel)));
+  if (missingDailyAssets.length === 0) {
+    pass('Item 26 Daily manifests (latest.json, mural-state.json, 2026-12-07/manifest.json) & 9 v2 WebP assets present in dist/');
+  } else {
+    fail('Item 26 Daily assets in dist/', `Missing: ${missingDailyAssets.join(', ')}`);
   }
 
   const archiveJsonPath = path.join(DIST, 'data', 'archive.json');
@@ -731,12 +764,8 @@ function verifyDistBuild() {
           typeof it.breakdown.interdisciplinary === 'number' &&
           typeof it.breakdown.longevity === 'number'
       );
-      const allSatireArtValid = items.every(
-        (it) => typeof it.satireScene === 'string' && typeof it.artSvg === 'string' && it.artSvg.includes('kw-satire-svg')
-      );
-      const uniqueArchiveSvgs = new Set(
-        items.map((it) => String(it.artSvg || '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
-      );
+      const zeroLegacyArtSvg = items.every((it) => !it.artSvg);
+      const moebiusItemsCount = items.filter((it) => typeof it.illustrationUrl === 'string' && it.illustrationUrl.startsWith('/daily/')).length;
       const expectedTotalCount = validPickUrls.size;
       const expectedArchiveCount = validPickUrls.size - 8;
       const archiveOnlyItems = items.filter((it) => !it.inTodayFeatured);
@@ -745,17 +774,17 @@ function verifyDistBuild() {
         archiveOnlyItems.length === expectedArchiveCount &&
         allUrlsValid &&
         allBreakdownsValid &&
-        allSatireArtValid &&
-        uniqueArchiveSvgs.size === expectedTotalCount
+        zeroLegacyArtSvg &&
+        moebiusItemsCount === 6
       ) {
         pass(
-          `V10 Static /data/archive.json full-library index + ${expectedTotalCount}/${expectedTotalCount} unique satirical SVGs verified`,
+          `Item 26 Static /data/archive.json verified (${expectedTotalCount} picks, 6 Moebius WebP illustrationUrls, 0 legacy artSvg)`,
           `${items.length} total (${archiveOnlyItems.length} archive + 8 featured), ${(Buffer.byteLength(fs.readFileSync(archiveJsonPath), 'utf8') / 1024).toFixed(1)} KB`
         );
       } else {
         fail(
-          'V10 /data/archive.json schema',
-          `count=${items.length} (expected ${expectedTotalCount}), archiveOnly=${archiveOnlyItems.length} (expected ${expectedArchiveCount}), urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, satireArt=${allSatireArtValid}, unique=${uniqueArchiveSvgs.size}`
+          'Item 26 /data/archive.json schema',
+          `count=${items.length} (expected ${expectedTotalCount}), archiveOnly=${archiveOnlyItems.length} (expected ${expectedArchiveCount}), urlsValid=${allUrlsValid}, breakdownsValid=${allBreakdownsValid}, zeroLegacySvg=${zeroLegacyArtSvg}, moebius=${moebiusItemsCount}`
         );
       }
     } catch (err) {
@@ -1042,22 +1071,39 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify 12 dedicated 4:3 era WebP illustrations (public/mural & dist/mural) + frameless paper embedding
-  const eraImages = Array.from({ length: 12 }, (_, i) => `era-${String(i + 1).padStart(2, '0')}.webp`);
-  for (const name of eraImages) {
-    const pubM = path.join(ROOT, 'public', 'mural', name);
-    const distM = path.join(DIST, 'mural', name);
+  // Verify 9 Daily Moebius WebP assets (public/daily/2026-12-07 & dist/daily/2026-12-07) + zero legacy mural SVGs
+  const dailyMoebiusSpecs = [
+    { name: 'hero.webp', w: 1376, h: 768 },
+    { name: 'pick-01-bliss-beyond-boredom.webp', w: 1200, h: 896 },
+    { name: 'pick-02-military-reforms-unraveled.webp', w: 1200, h: 896 },
+    { name: 'pick-03-clipper-ships-none-were-faster.webp', w: 1200, h: 896 },
+    { name: 'pick-04-ultralight-dark-matter-hunt.webp', w: 1200, h: 896 },
+    { name: 'pick-07-art-and-ethical-value.webp', w: 1200, h: 896 },
+    { name: 'pick-08-robot-sounds.webp', w: 1200, h: 896 },
+    { name: 'mural-panel-01.webp', w: 1200, h: 896 },
+    { name: 'mural-panel-12-now.webp', w: 1200, h: 896 },
+  ];
+  for (const spec of dailyMoebiusSpecs) {
+    const pubM = path.join(ROOT, 'public', 'daily', '2026-12-07', spec.name);
+    const distM = path.join(DIST, 'daily', '2026-12-07', spec.name);
     if (!fs.existsSync(pubM) || !fs.existsSync(distM)) {
-      fail(`Era illustration ${name}`, 'missing in public/mural or dist/mural');
+      fail(`Daily Moebius WebP ${spec.name}`, 'missing in public/daily/2026-12-07 or dist/daily/2026-12-07');
       continue;
     }
     const meta = await sharp(pubM).metadata();
     const kb = (fs.statSync(pubM).size / 1024).toFixed(1);
-    if (meta.format === 'webp' && meta.width === 800 && meta.height === 600) {
-      pass(`Era illustration ${name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
+    if (meta.format === 'webp' && meta.width === spec.w && meta.height === spec.h) {
+      pass(`Daily Moebius WebP ${spec.name}`, `${meta.width}x${meta.height} WebP (${kb} KB)`);
     } else {
-      fail(`Era illustration ${name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
+      fail(`Daily Moebius WebP ${spec.name} dimensions`, `${meta.width}x${meta.height} (${meta.format})`);
     }
+  }
+
+  const distLegacyMuralDir = path.join(DIST, 'mural', 'editions');
+  if (!fs.existsSync(distLegacyMuralDir)) {
+    pass('Zero legacy /mural/editions/*.svg files emitted in dist/');
+  } else {
+    fail('Legacy /mural/editions/ cleanup', 'dist/mural/editions/ still exists');
   }
 
   const globalCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
@@ -1127,39 +1173,6 @@ async function verify4kCovers() {
     fail('V11 /data/history-rails.json presence', 'Missing dist/data/history-rails.json');
   }
 
-  // Verify 12 bespoke 800x600 pen-and-watercolor SVG files for NO. 003 (100% unique, zero <text>, pure #FFFFFF paper)
-  const no003SvgBodies = new Set();
-  let no003SvgValidCount = 0;
-  for (let i = 1; i <= 12; i += 1) {
-    const slug = `2026-12-07-${String(i).padStart(2, '0')}.svg`;
-    const distSvg = path.join(DIST, 'mural', 'editions', slug);
-    if (!fs.existsSync(distSvg)) {
-      fail(`V11 NO. 003 SVG ${slug}`, 'missing in dist/mural/editions/');
-      continue;
-    }
-    const svgText = fs.readFileSync(distSvg, 'utf8');
-    const ok =
-      svgText.includes('width="800"') &&
-      svgText.includes('height="600"') &&
-      svgText.includes('viewBox="0 0 400 300"') &&
-      svgText.includes('fill="#FFFFFF"') &&
-      !/<text\b/i.test(svgText);
-    if (ok) {
-      no003SvgValidCount += 1;
-      no003SvgBodies.add(svgText);
-    } else {
-      fail(`V11 NO. 003 SVG ${slug}`, 'invalid dimensions, missing white paper rect, or contains <text>');
-    }
-  }
-  if (no003SvgValidCount === 12 && no003SvgBodies.size === 12) {
-    pass(
-      'V11 NO. 003 bespoke 12/12 pen-and-watercolor SVGs verified (800x600, 100% unique, zero <text>)',
-      'dist/mural/editions/2026-12-07-01..12.svg'
-    );
-  } else {
-    fail('V11 NO. 003 bespoke SVGs uniqueness', `valid=${no003SvgValidCount}, unique=${no003SvgBodies.size}`);
-  }
-
   const LEGACY_NO001_TITLES = ['火与工具', '泥板与书写', '广场与辩证法', '独立纸页与长久思考'];
 
   for (const pageRel of ['index.html', path.join('library', 'index.html'), path.join('editions', '2026-12-07', 'index.html')]) {
@@ -1174,27 +1187,29 @@ async function verify4kCovers() {
       railHtml.includes(latestIssueRail.themeTitle) &&
       railHtml.includes(latestIssueRail.subtitle);
     const figureBlocks = railHtml.match(/<figure\b[^>]*class="[^"]*kw-edifice-era[^"]*"[^>]*>[\s\S]*?<\/figure>/gi) || [];
-    const oneToOneValid =
+    const panelsValid =
       figureBlocks.length === 12 &&
       latestIssueRail.eras.every((era, idx) => {
         const block = figureBlocks[idx] || '';
         const capIdx = block.indexOf('<figcaption');
         const imgIdx = block.indexOf('<img');
-        const expectedImg = `/mural/editions/2026-12-07-${String(idx + 1).padStart(2, '0')}.svg`;
-        return (
+        const isMoebius = idx === 0 || idx === 11;
+        const expectedImg = idx === 0 ? '/daily/2026-12-07/mural-panel-01.webp' : '/daily/2026-12-07/mural-panel-12-now.webp';
+        const captionValid =
           capIdx !== -1 &&
-          imgIdx !== -1 &&
-          capIdx < imgIdx &&
           block.includes(era.year) &&
           block.includes(era.title) &&
           block.includes(era.description) &&
-          era.description.length >= 24 &&
-          block.includes(`src="${expectedImg}"`)
-        );
+          era.description.length >= 24;
+        if (isMoebius) {
+          return captionValid && imgIdx !== -1 && imgIdx < capIdx && block.includes(`src="${expectedImg}"`);
+        }
+        return captionValid && imgIdx === -1 && block.includes('is-timeline-node');
       });
-    const noStaleNo001Leak =
+    const zeroLegacyMuralRefs =
       LEGACY_NO001_TITLES.every((oldTitle) => !railHtml.includes(oldTitle)) &&
-      !railHtml.includes('/mural/era-01.webp');
+      !railHtml.includes('/mural/era-') &&
+      !railHtml.includes('/mural/editions/');
     const noLegacyQuipResidue =
       !html.includes('kw-mural-note') &&
       !html.includes('data-era-index') &&
@@ -1202,35 +1217,35 @@ async function verify4kCovers() {
       !html.includes('kw-mural-mobile') &&
       !html.includes('kw-mural-echo') &&
       !railHtml.includes('data-related-article');
-    if (hasHeader && oneToOneValid && noStaleNo001Leak && noLegacyQuipResidue) {
+    if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue) {
       pass(
-        `V11 Dynamic NO. 003 12-era scroll verified in ${pageRel.replace(/\\/g, '/')}`,
-        `NO. 003 · 2026-12-07 · 12/12 fresh museum captions × 12/12 bespoke SVGs`
+        `Item 26 Unified NO. 003 12-era scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        `NO. 003 · 2026-12-07 · Panel 1 & 12 Moebius plates + 10 pure paper timeline nodes (0 legacy SVGs)`
       );
     } else {
       fail(
-        `V11 Dynamic NO. 003 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasHeader=${hasHeader} figures=${figureBlocks.length} oneToOneValid=${oneToOneValid} noStale=${noStaleNo001Leak} noLegacy=${noLegacyQuipResidue}`
+        `Item 26 NO. 003 scroll audit in ${pageRel.replace(/\\/g, '/')}`,
+        `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue}`
       );
     }
   }
 
-  // Verify archived edition pages render their own distinct scrolls (NO. 001 & NO. 002)
+  // Verify archived edition pages render their own distinct 12-era timelines without legacy mural SVGs/WebPs
   const ed01Html = fs.readFileSync(path.join(DIST, 'editions', '2026-12-05', 'index.html'), 'utf8');
   const ed02Html = fs.readFileSync(path.join(DIST, 'editions', '2026-12-06', 'index.html'), 'utf8');
   const ed01Rail = (ed01Html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i) || ['', ''])[1];
   const ed02Rail = (ed02Html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i) || ['', ''])[1];
   if (
     ed01Rail.includes('NO. 001') &&
-    ed01Rail.includes('/mural/era-01.webp') &&
     ed01Rail.includes('火与工具') &&
+    !ed01Rail.includes('/mural/era-') &&
     ed02Rail.includes('NO. 002') &&
-    ed02Rail.includes('/mural/editions/2026-12-06-01.svg') &&
-    ed02Rail.includes(pick20261206.historyRail.themeTitle)
+    ed02Rail.includes(pick20261206.historyRail.themeTitle) &&
+    !ed02Rail.includes('/mural/editions/')
   ) {
-    pass('V11 Archived edition pages (/editions/2026-12-05 & 2026-12-06) render independent per-issue HistoryRails');
+    pass('Item 26 Archived edition pages (/editions/2026-12-05 & 2026-12-06) render clean per-issue HistoryRails with 0 legacy SVGs');
   } else {
-    fail('V11 Archived edition HistoryRails', 'NO. 001 or NO. 002 archived edition rail mismatch');
+    fail('Item 26 Archived edition HistoryRails', 'NO. 001 or NO. 002 archived edition rail mismatch or legacy mural leak');
   }
 
   // Verify Vinyl Albums Catalog (`src/data/vinyl-albums.json`) & all local 320x320 WebP covers
@@ -3602,36 +3617,39 @@ async function verifyHeadlessBrowser() {
       const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
       const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
       const eraChecks = eras.map((el, idx) => {
-        const expectedSrc = '/mural/editions/2026-12-07-' + String(idx + 1).padStart(2, '0') + '.svg';
+        const isMoebiusPanel = idx === 0 || idx === 11;
+        const expectedSrc =
+          idx === 0
+            ? '/daily/2026-12-07/mural-panel-01.webp'
+            : idx === 11
+              ? '/daily/2026-12-07/mural-panel-12-now.webp'
+              : null;
         const cap = el.querySelector('figcaption.kw-edifice-caption');
         const desc = el.querySelector('.kw-edifice-era-desc');
         const img = el.querySelector('img.kw-edifice-img');
-        const elCs = getComputedStyle(el);
-        const capCs = cap ? getComputedStyle(cap) : null;
         const imgCs = img ? getComputedStyle(img) : null;
         const descCs = desc ? getComputedStyle(desc) : null;
         const capRect = cap ? cap.getBoundingClientRect() : null;
         const imgRect = img ? img.getBoundingClientRect() : null;
-        const zeroFrame = (cs) =>
+        const hairlineFrame = (cs) =>
           cs &&
-          cs.borderTopWidth === '0px' &&
-          cs.borderRightWidth === '0px' &&
-          cs.borderBottomWidth === '0px' &&
-          cs.borderLeftWidth === '0px' &&
+          cs.borderTopWidth === '1px' &&
+          cs.borderRightWidth === '1px' &&
+          cs.borderBottomWidth === '1px' &&
+          cs.borderLeftWidth === '1px' &&
           cs.boxShadow === 'none';
         return {
-          srcMatch: img ? img.getAttribute('src') === expectedSrc : false,
-          imgBelowCaption: Boolean(capRect && imgRect && imgRect.top >= capRect.bottom - 4),
-          frameless: Boolean(zeroFrame(elCs) && zeroFrame(capCs) && zeroFrame(imgCs)),
+          isMoebiusPanel,
+          validVisual: isMoebiusPanel
+            ? Boolean(img && img.getAttribute('src') === expectedSrc && hairlineFrame(imgCs) && imgRect && capRect && imgRect.bottom <= capRect.top + 4 && imgRect.width >= 220 && imgRect.height >= 160)
+            : Boolean(!img && el.classList.contains('is-timeline-node')),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
           descLen: desc ? desc.textContent.trim().length : 0,
-          imgWidth: imgRect ? Math.round(imgRect.width) : 0,
-          imgHeight: imgRect ? Math.round(imgRect.height) : 0,
         };
       });
       const allErasValid =
         eras.length === 12 &&
-        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameless && c.uprightProse && c.descLen >= 24 && c.imgWidth >= 260 && c.imgHeight >= 195);
+        eraChecks.every((c) => c.validVisual && c.uprightProse && c.descLen >= 24);
       const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
@@ -3664,7 +3682,7 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 800 && im.naturalHeight === 600).length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0 && im.naturalHeight > 0).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
         mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
@@ -3683,14 +3701,14 @@ async function verifyHeadlessBrowser() {
       `All 12 eras must be frameless with exact 1:1 caption-above-img (img.top >= caption.bottom - 4): ${JSON.stringify(expanded.eraChecks)}`
     );
     assert.ok(
-      expanded.railHeight >= 4000,
-      `Right 12-era vertical scroll height should naturally extend >=4000px, got ${expanded.railHeight}px`
+      expanded.railHeight >= 1800,
+      `Right 12-era vertical scroll height should naturally extend >=1800px, got ${expanded.railHeight}px`
     );
     assert.equal(expanded.hasMuralHeader, true, 'Museum header must clearly show THE EDIFICE · 历史长卷 · NO. 003 · 2026-12-07 & theme');
     assert.equal(expanded.hasFirstAndLastEra, true, 'First and last NO. 003 historical eras must render cleanly without stale NO. 001 copy');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
-    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12 dedicated NO. 003 illustrations');
-    assert.ok(expanded.muralImgsLoaded >= 2, 'At least above-the-fold 800x600 NO. 003 illustrations must load immediately');
+    assert.equal(expanded.muralImgCount, 2, 'Right rail must render only the 2 daily Moebius mural plates (0 legacy SVGs)');
+    assert.ok(expanded.muralImgsLoaded >= 1, 'At least above-the-fold NO. 003 mural illustration must load cleanly');
     assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
     assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
     assert.equal(expanded.collapsedClass, false);
@@ -3856,13 +3874,13 @@ async function verifyHeadlessBrowser() {
         benderLoaded: Boolean(benderImg && benderImg.complete && benderImg.naturalWidth > 0),
       };
     })()`);
-    assert.deepEqual(v6Dom.topLabels, ['信息流', '个人写作']);
+    assert.deepEqual(v6Dom.topLabels, ['信息流', '个人写作', '往期归档']);
     assert.equal(v6Dom.subCount, 9);
     assert.equal(v6Dom.fbHref, '/feedback/');
     assert.equal(v6Dom.fbText, '反馈');
     assert.equal(v6Dom.hasLegacyReopen, false);
     assert.equal(v6Dom.benderLoaded, true, 'Futurama Bender avatar SVG must render cleanly');
-    pass('Headless Chrome V9 sidebar (Bender avatar + 信息流+9板块 / 个人写作) & header 反馈 link verified');
+    pass('Headless Chrome Item 26 sidebar (INDEX + Bender avatar + 信息流+9板块 / 个人写作 / 往期归档) & header 反馈 link verified');
 
     // Hover a Bento pick card -> wait >185ms -> verify 5D SVG radar + pointer-events:none + unobstructed direct "阅读全文" link -> wheel & click immediately hide preview
     const pickHoverRes = await cdp.evaluate(`(async () => {
@@ -4331,6 +4349,7 @@ async function verifyHeadlessBrowser() {
       const firstCopyRect = firstCard?.querySelector('.kw-card-copy')?.getBoundingClientRect();
       const allHomeSvgs = Array.from(document.querySelectorAll('#kw-today-stream .kw-satire-svg, #kw-bento-stream .kw-satire-svg'));
       const uniqueSvgInner = new Set(allHomeSvgs.map((el) => el.innerHTML));
+      const allHomeDailyImgs = Array.from(document.querySelectorAll('#kw-today-stream img[data-daily-pick-img], #kw-bento-stream img[data-daily-pick-img]'));
       return {
         coverOpenState,
         coverClosed: !document.documentElement.classList.contains('kw-cover-open') && !document.body.classList.contains('kw-cover-lock'),
@@ -4339,6 +4358,7 @@ async function verifyHeadlessBrowser() {
         searchWidth: searchRect ? Math.round(searchRect.width) : -1,
         kbdDisplay,
         mediaStackedAboveCopy: Boolean(firstMediaRect && firstCopyRect && firstMediaRect.bottom <= firstCopyRect.top + 4),
+        homeDailyImgCount: allHomeDailyImgs.length,
         homeSatireCount: allHomeSvgs.length,
         homeSatireUnique: uniqueSvgInner.size,
         overflowHome: document.documentElement.scrollWidth - window.innerWidth,
@@ -4367,12 +4387,12 @@ async function verifyHeadlessBrowser() {
     );
     assert.equal(iphoneRes.kbdDisplay, 'none', 'Desktop / shortcut kbd hint must be hidden on mobile');
     assert.equal(iphoneRes.mediaStackedAboveCopy, true, 'Mobile card illustration must stack cleanly above text copy');
-    assert.equal(iphoneRes.homeSatireCount, 20, `Homepage must render 20 satirical SVGs, got ${iphoneRes.homeSatireCount}`);
-    assert.equal(iphoneRes.homeSatireUnique, 20, `Homepage top 20 satirical SVGs must all be unique, got ${iphoneRes.homeSatireUnique}/20`);
+    assert.equal(iphoneRes.homeDailyImgCount, 6, `Homepage must render 6 daily Moebius WebP pick images, got ${iphoneRes.homeDailyImgCount}`);
+    assert.equal(iphoneRes.homeSatireCount, 0, `Homepage must render 0 legacy satirical SVGs, got ${iphoneRes.homeSatireCount}`);
     assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
     pass(
-      'Headless Chrome iPhone 390x844 V8.2 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 20/20 unique satirical SVGs & 0 overflow',
-      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, satire=20/20`
+      'Headless Chrome iPhone 390x844 Item 26 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 6 Moebius WebP + 0 legacy SVGs & 0 overflow',
+      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, daily=6, oldSvg=0`
     );
 
     // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, drawer opens on button click and closes on Escape

@@ -3,7 +3,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PickRow from '../../components/PickRow.astro';
 import { DOMAINS } from '../../lib/categories';
 import { getAllPicksFlat, getLatestPickIssue } from '../../lib/picks';
-import { renderSatireSpriteForPicks } from '../../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../../lib/score-stats';
 import { SITE } from '../../lib/site';
 
@@ -11,7 +10,6 @@ const allPicks = getAllPicksFlat();
 const latestIssue = getLatestPickIssue();
 const libraryStats = computePickScoreStats(allPicks);
 const libraryScoreTooltip = buildScoreTooltip({ libraryDimRange: libraryStats.dimRangeText });
-const satireSprite = renderSatireSpriteForPicks(allPicks);
 const domainCounts = new Map<string, number>();
 for (const p of allPicks) {
   domainCounts.set(p.domain, (domainCounts.get(p.domain) ?? 0) + 1);
@@ -69,8 +67,6 @@ const indieCount = allPicks.length - mainstreamCount;
         </button>
       </div>
 
-      {satireSprite && <Fragment set:html={satireSprite} />}
-
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
@@ -82,7 +78,8 @@ const indieCount = allPicks.length - mainstreamCount;
             <PickRow
               pick={pick}
               referenceDate={latestIssue?.date}
-              useSprite={true}
+              issueDate={pick.issueDate}
+              isLatest={Boolean(latestIssue && pick.issueDate === latestIssue.date)}
               scoreTooltip={libraryScoreTooltip}
             />
           ))

@@ -31,27 +31,19 @@ body {
   display: flex;
   flex-direction: column;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(255, 241, 224, 0.72), transparent 46%),
-    radial-gradient(circle at 88% 18%, rgba(235, 243, 236, 0.56), transparent 44%),
-    linear-gradient(180deg, #F8F2EC 0%, var(--bg) 52%, #F2EAE1 100%);
-  background-attachment: fixed;
+  background-image: none;
   color: var(--ink);
 }
 
 :root[data-theme='dark'] body {
-  background-image:
-    radial-gradient(circle at 14% 10%, rgba(56, 46, 38, 0.28), transparent 46%),
-    radial-gradient(circle at 88% 18%, rgba(36, 52, 40, 0.24), transparent 44%),
-    linear-gradient(180deg, #161614 0%, var(--bg) 100%);
+  background-color: var(--bg);
+  background-image: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) body {
-    background-image:
-      radial-gradient(circle at 14% 10%, rgba(56, 46, 38, 0.28), transparent 46%),
-      radial-gradient(circle at 88% 18%, rgba(36, 52, 40, 0.24), transparent 44%),
-      linear-gradient(180deg, #161614 0%, var(--bg) 100%);
+    background-color: var(--bg);
+    background-image: none;
   }
 }
 
@@ -5213,5 +5205,1557 @@ html.kw-cover-leaving .kw-cover {
 
   .kw-guestbook-section {
     padding-inline: 0.85rem;
+  }
+}
+
+/* ==========================================================================
+   12. Franco-Belgian Ligne Claire Literary Periodical Architecture (Item 26)
+       Warm Ivory Paper (#F7F3EA), Hairline Rules (#2A2520), Double-Line Notched
+       Bookplate Frames, Ultrawide Moebius Panorama Hero, 3-Column Editorial Grid
+   ========================================================================== */
+
+/* 12.1 Classical 3-Column Masthead */
+.lw-header {
+  height: var(--header-height);
+  background: var(--bg-glass);
+  border-bottom: 1px solid var(--rule);
+  padding-inline: 0;
+  display: block;
+}
+
+.kw-masthead-inner {
+  width: 100%;
+  max-width: 1460px;
+  height: 100%;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 2.8vw, 2.2rem);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.lw-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.lw-wordmark-pip {
+  display: none;
+}
+
+.lw-wordmark {
+  font-size: 1.18rem;
+  letter-spacing: 0.01em;
+}
+
+.kw-brand.is-header .brand-zh {
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.kw-brand.is-header .brand-sep {
+  color: var(--ink-muted);
+  margin-inline: 0.32em;
+  font-weight: 400;
+}
+
+.kw-brand.is-header .brand-en {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.kw-masthead-center {
+  text-align: center;
+  min-width: 0;
+}
+
+.kw-masthead-domain {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.kw-masthead-domain:hover {
+  color: var(--accent);
+}
+
+.lw-header-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: nowrap;
+}
+
+.kw-masthead-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.kw-masthead-link {
+  text-decoration: none;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  padding: 0.2rem 0.1rem;
+  border-bottom: 1px solid transparent;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.kw-masthead-link:hover,
+.kw-masthead-link.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--rule-strong);
+}
+
+.kw-masthead-dot {
+  color: var(--ink-muted);
+  opacity: 0.6;
+  user-select: none;
+}
+
+.lw-feedback-trigger {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 0.2rem 0.1rem;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lw-feedback-trigger:hover,
+.lw-feedback-trigger.is-active {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+  border-bottom-color: var(--rule-strong);
+}
+
+.lw-theme-btn {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.26rem 0.54rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-secondary);
+  background: transparent;
+}
+
+.lw-theme-btn:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+  background: var(--bg-surface);
+}
+
+.lw-drawer-btn,
+.lw-sidebar-toggle {
+  border-radius: 2px;
+  border: 1px solid transparent;
+}
+
+.lw-drawer-btn:hover,
+.lw-sidebar-toggle:hover {
+  background: var(--bg-elevated);
+  border-color: var(--rule);
+}
+
+/* 12.2 Full-Width Ultrawide Moebius Hero Banner + Double-Hairline Issue Banner */
+.kw-editorial-top-band {
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 0.95rem clamp(1rem, 2.8vw, 2.2rem) 0;
+}
+
+.kw-cinema-hero {
+  position: relative;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--frame-ink);
+  box-shadow: none;
+  background: var(--frame-paper);
+  aspect-ratio: 3.7 / 1;
+}
+
+.kw-cinema-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  display: block;
+}
+
+:root[data-theme='dark'] .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
+  filter: brightness(0.9) contrast(1.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-cinema-hero .kw-cinema-img.is-moebius-hero {
+    filter: brightness(0.9) contrast(1.04);
+  }
+}
+
+.kw-cinema-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.65rem 0.9rem 0.5rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(22, 18, 14, 0.58) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: rgba(250, 247, 240, 0.94);
+  opacity: 0.92;
+  transition: opacity 180ms ease;
+}
+
+.kw-cinema-title {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
+.kw-cinema-tag {
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  padding: 0.1rem 0.44rem;
+  border-radius: 2px;
+  background: rgba(31, 27, 23, 0.56);
+  border: 1px solid rgba(250, 247, 240, 0.24);
+  color: #FAF7F0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kw-cinema-tag.is-date {
+  background: rgba(47, 93, 80, 0.9);
+  border-color: rgba(250, 247, 240, 0.3);
+  color: #FAF7F0;
+}
+
+/* Double-Hairline Issue Banner */
+.kw-issue-banner {
+  margin-top: 0.85rem;
+  padding: 0.62rem 0.4rem;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.kw-issue-banner .kw-today-duration {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.kw-issue-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.69rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.kw-issue-banner-center {
+  text-align: center;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.86rem, 1.3vw, 1.04rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.kw-issue-banner-right {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.kw-issue-banner-link {
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 0.05rem;
+  white-space: nowrap;
+}
+
+.kw-issue-banner-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+/* 12.3 Three-Column Hairline Book Grid */
+.lw-workspace,
+.lw-workspace.has-history-rail {
+  max-width: 1460px;
+  padding-inline: clamp(1rem, 2.8vw, 2.2rem);
+  align-items: stretch;
+}
+
+.lw-sidebar {
+  padding: 1.5rem 1.35rem 2.5rem 0;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  gap: 1.2rem;
+}
+
+.lw-sidebar .kw-bento-card,
+.kw-mural-rail .kw-bento-card {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Left Column: Classical INDEX Directory */
+.kw-nav-card {
+  padding: 0;
+}
+
+.kw-editorial-col-title {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: 0.28rem;
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: 0.85rem;
+}
+
+.lw-sidebar .lw-nav-heading {
+  padding: 0 0 0.3rem;
+  margin-bottom: 0.75rem;
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.lw-sidebar .lw-nav-link {
+  padding: 0.34rem 0.25rem;
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  font-size: 0.87rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.lw-sidebar .lw-nav-link:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.lw-sidebar .lw-nav-link[aria-current='page'] {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.lw-sidebar .lw-nav-sublist {
+  margin: 0.25rem 0 0.55rem 0;
+  padding: 0;
+  border-left: 0;
+  gap: 0.16rem;
+}
+
+.lw-sidebar .lw-nav-sublink {
+  padding: 0.26rem 0.1rem;
+  font-size: 0.84rem;
+  letter-spacing: 0.08em;
+}
+
+.lw-sidebar .lw-nav-sublink > span:first-child::before {
+  content: '· ';
+  color: var(--ink-muted);
+  margin-right: 0.18rem;
+}
+
+.lw-sidebar .lw-nav-sublink[aria-current='page'] > span:first-child::before {
+  color: var(--terracotta);
+}
+
+.lw-sidebar .kw-profile-card {
+  padding: 0 0 1.1rem;
+  border-bottom: 1px solid var(--rule);
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.55rem;
+}
+
+.lw-sidebar .kw-profile-crest {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.lw-sidebar .kw-crest-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 2px;
+  background: var(--frame-paper);
+  border: 1px solid var(--frame-ink);
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.lw-sidebar .kw-bender-avatar {
+  width: 54px;
+  height: 54px;
+}
+
+.lw-sidebar .kw-profile-stats {
+  padding-top: 0.55rem;
+  margin-top: 0.15rem;
+  border-top: 1px solid var(--rule);
+}
+
+.lw-sidebar .kw-clock-card {
+  padding: 0.9rem 0 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+}
+
+.lw-sidebar .kw-clock-digits {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.lw-sidebar .kw-stats-card {
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* Center Column */
+.lw-main,
+.lw-workspace.has-history-rail .lw-main {
+  padding: 1.15rem clamp(1.2rem, 2.8vw, 2.4rem) 3.5rem;
+}
+
+.lw-feed-column {
+  max-width: var(--feed-max);
+}
+
+/* Compact Editorial Search & Score Filter Bar */
+.kw-search-wrap {
+  margin-bottom: 0.9rem;
+}
+
+.kw-search-box {
+  background: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow: none;
+  padding: 0.48rem 0.82rem;
+}
+
+.kw-search-box:focus-within {
+  border-color: var(--rule-strong);
+  box-shadow: none;
+}
+
+.kw-search-kbd {
+  border-radius: 2px;
+}
+
+.kw-score-band-group {
+  border-radius: 2px;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  padding: 0.16rem;
+}
+
+.kw-score-btn {
+  border-radius: 2px;
+  font-size: 0.73rem;
+}
+
+/* Today's Edition Section: Clean Editorial Rhythm */
+.kw-today-section {
+  margin-top: 0;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-today-intro {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.kw-score-legend {
+  border-radius: 2px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 0.34rem 0;
+  margin-bottom: 0.95rem;
+  font-size: 0.69rem;
+}
+
+.kw-today-footer-link {
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-surface);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  letter-spacing: 0.04em;
+}
+
+.kw-today-footer-link:hover {
+  background: var(--ink);
+  color: var(--bg-surface);
+  border-color: var(--ink);
+}
+
+/* 12.4 Ligne Claire Editorial Article Cards (Unified across Home, Editions, Library) */
+.kw-bento-stream {
+  gap: 1.3rem;
+}
+
+.kw-bento-article {
+  background: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow: none;
+  overflow: hidden;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.kw-bento-article:hover {
+  transform: none;
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.kw-bento-pick,
+.kw-bento-writing,
+.kw-bento-pick.is-media-right,
+.kw-bento-writing.is-media-right {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  gap: 1.35rem;
+  align-items: center;
+  padding: 1.2rem 1.3rem;
+}
+
+/* Desktop: Copy ALWAYS left, Framed Illustration ALWAYS right (matching reference image!) */
+.kw-bento-pick .kw-card-copy,
+.kw-bento-writing .kw-card-copy,
+.kw-bento-pick.is-media-right .kw-card-copy,
+.kw-bento-writing.is-media-right .kw-card-copy {
+  order: 1;
+  gap: 0.48rem;
+}
+
+.kw-bento-pick .kw-card-media,
+.kw-bento-writing .kw-card-media,
+.kw-bento-pick.is-media-right .kw-card-media,
+.kw-bento-writing.is-media-right .kw-card-media {
+  order: 2;
+}
+
+/* Unified Library / Edition Rows (.lw-pick-item.is-illustrated) */
+.lw-curated-box {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.lw-curated-banner {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--bg-surface);
+  padding: 0.52rem 0.9rem;
+}
+
+.lw-pick-item.is-illustrated {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 204px;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lw-pick-item.is-illustrated:hover {
+  background: var(--bg-surface);
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.lw-pick-item.is-illustrated .lw-pick-main {
+  order: 1;
+}
+
+.lw-pick-item.is-illustrated .lw-pick-media {
+  order: 2;
+}
+
+/* Double-Line Classical Corner-Notched Bookplate Frame (Reference Image Signature!) */
+.kw-card-media,
+.lw-pick-item.is-illustrated .lw-pick-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  border-radius: 0;
+  border: 1px solid var(--frame-ink);
+  padding: 5px;
+  background: var(--frame-paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inner hairline border + 4 crisp 7x7px notched corner squares */
+.kw-card-media::after,
+.lw-pick-item.is-illustrated .lw-pick-media::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--frame-ink);
+  pointer-events: none;
+  z-index: 3;
+  background:
+    linear-gradient(var(--frame-ink), var(--frame-ink)) top 0 left 6px / 1px 7px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) top 6px left 0 / 7px 1px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) top 0 right 6px / 1px 7px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) top 6px right 0 / 7px 1px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) bottom 0 left 6px / 1px 7px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) bottom 6px left 0 / 7px 1px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) bottom 0 right 6px / 1px 7px no-repeat,
+    linear-gradient(var(--frame-ink), var(--frame-ink)) bottom 6px right 0 / 7px 1px no-repeat;
+}
+
+.kw-card-cover-img,
+.kw-card-moebius-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--frame-paper);
+}
+
+.kw-card-moebius-img {
+  object-fit: contain;
+  background: #F6F1E6;
+}
+
+:root[data-theme='dark'] .kw-card-moebius-img {
+  filter: brightness(0.86) contrast(1.04) sepia(0.08);
+  background: #E8E1D2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-card-moebius-img {
+    filter: brightness(0.86) contrast(1.04) sepia(0.08);
+    background: #E8E1D2;
+  }
+}
+
+/* Keep frame artwork completely clean and unobstructed (score & domain live in editorial copy) */
+.kw-card-media .kw-card-media-badge,
+.kw-card-media .kw-card-score-pill {
+  display: none;
+}
+
+/* Editorial Typography inside Card */
+.kw-card-tags {
+  gap: 0.35rem;
+}
+
+.kw-tag-apricot,
+.kw-tag-sage,
+.kw-tag-tier,
+.kw-fresh-badge {
+  border-radius: 2px;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+}
+
+.kw-card-title,
+.lw-pick-item.is-illustrated .lw-row-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.16rem, 1.75vw, 1.42rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.kw-card-summary,
+.lw-pick-item.is-illustrated .lw-pick-summary-line {
+  font-family: var(--font-serif);
+  font-size: 0.87rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+/* Signature Reference Spaced Dashed Leader Line (— — — — — — 总分 9.52/10) */
+.kw-editorial-leader {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  margin-top: 0.28rem;
+}
+
+.kw-editorial-leader::before {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--frame-ink) 0 11px,
+    transparent 11px 22px
+  );
+  opacity: 0.55;
+}
+
+.kw-editorial-score {
+  font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+.kw-editorial-score em {
+  font-style: normal;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-right: 0.22rem;
+}
+
+.kw-editorial-score small {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.kw-card-foot,
+.lw-pick-item-foot {
+  border-top: 0;
+  padding-top: 0.15rem;
+}
+
+.kw-card-read-link,
+.lw-pick-item.is-illustrated .lw-read-link {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.62rem;
+}
+
+.kw-bento-article:hover .kw-card-read-link,
+.kw-card-read-link:hover,
+.lw-pick-item.is-illustrated:hover .lw-read-link,
+.lw-pick-item.is-illustrated .lw-read-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.kw-downvote-btn {
+  border-radius: 2px;
+}
+
+.kw-load-more-btn,
+.kw-page-btn {
+  border-radius: 2px;
+}
+
+.lw-sequence-card {
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--bg-surface);
+  box-shadow: none;
+}
+
+.lw-sequence-card:hover {
+  border-color: var(--rule-strong);
+}
+
+/* 12.5 Right Column: SOUND + CALENDAR + HISTORY RAIL separated by hairline rules */
+.kw-mural-rail {
+  padding: 1.5rem 0 3.5rem 1.35rem;
+  border-left: 1px solid var(--rule);
+}
+
+.kw-rail-widgets {
+  gap: 0;
+  margin-bottom: 1.35rem;
+}
+
+.kw-rail-section-head {
+  text-align: center;
+  margin-bottom: 0.85rem;
+}
+
+.kw-vinyl-card {
+  padding: 0 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+  gap: 0.6rem;
+}
+
+.kw-vinyl-day-bar {
+  border-bottom: 0;
+  padding-bottom: 0;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.kw-vinyl-day-title {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.kw-vinyl-day-date {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--ink-secondary);
+  font-size: 0.64rem;
+  padding: 0.06rem 0.36rem;
+}
+
+.kw-vinyl-top {
+  flex-direction: column;
+  text-align: center;
+  gap: 0.65rem;
+}
+
+.kw-vinyl-disc-wrap {
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+}
+
+.kw-vinyl-disc {
+  width: 80px;
+  height: 80px;
+  box-shadow: 0 3px 10px rgba(31, 27, 23, 0.16);
+}
+
+.kw-vinyl-info {
+  width: 100%;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.kw-vinyl-kicker-row {
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.kw-vinyl-album,
+.kw-vinyl-artist {
+  max-width: 100%;
+}
+
+.kw-vinyl-scores {
+  justify-content: center;
+}
+
+.kw-vinyl-badge,
+.kw-vinyl-genre,
+.kw-vinyl-ext-link,
+.kw-vinyl-switch,
+.kw-vinyl-reset {
+  border-radius: 2px;
+}
+
+.kw-vinyl-note {
+  text-align: center;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.5rem;
+  font-family: var(--font-serif);
+}
+
+/* Right Column: CALENDAR with Terracotta Red (#C64B2C) Active Circle */
+.kw-calendar-card {
+  padding: 1.25rem 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-cal-head {
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.kw-cal-title {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.kw-cal-today-pill {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--terracotta);
+  text-decoration: none;
+  font-size: 0.64rem;
+}
+
+.kw-cal-day {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--ink-secondary);
+}
+
+.kw-cal-day.is-edition {
+  color: var(--ink);
+  font-weight: 700;
+  border: 1px solid var(--rule-strong);
+}
+
+.kw-cal-day.is-edition:hover {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--terracotta-ink);
+}
+
+.kw-cal-day.is-today {
+  background: transparent;
+  border: 1px solid var(--terracotta);
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+.kw-cal-day.is-active-edition {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--terracotta-ink);
+  font-weight: 700;
+}
+
+/* Right Column: HistoryRail — Daily Moebius Panels with Crisp Hairline Frame */
+.kw-mural-header {
+  margin: 0 0 1.3rem;
+  padding: 0 0 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-mural-header::before {
+  display: none;
+}
+
+.kw-edifice-img.is-moebius {
+  border: 1px solid var(--frame-ink);
+  border-radius: 0;
+  background: var(--frame-paper);
+  mix-blend-mode: normal;
+  opacity: 0.96;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  pointer-events: auto;
+}
+
+.kw-edifice-era.is-active .kw-edifice-img.is-moebius,
+.kw-edifice-era:hover .kw-edifice-img.is-moebius {
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .kw-edifice-img.is-moebius {
+  mix-blend-mode: normal;
+  filter: brightness(0.88) contrast(1.04);
+  opacity: 0.92;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kw-edifice-img.is-moebius {
+    mix-blend-mode: normal;
+    filter: brightness(0.88) contrast(1.04);
+    opacity: 0.92;
+  }
+}
+
+/* 12.6 Restrained Periodical Footer */
+.lw-footer {
+  border-top: 1px solid var(--rule);
+  background: var(--bg);
+}
+
+.lw-footer-inner {
+  max-width: 1460px;
+  padding-inline: clamp(1rem, 2.8vw, 2.2rem);
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+
+/* 12.7 Responsive Refinements */
+@media (max-width: 1079px) {
+  .lw-sidebar {
+    border-right: 1px solid var(--rule);
+    padding: 1.15rem 1rem 2rem;
+    background: var(--bg);
+  }
+
+  .kw-issue-banner {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+    gap: 0.4rem;
+  }
+
+  .kw-issue-banner-right {
+    justify-self: center;
+  }
+}
+
+@media (max-width: 820px) {
+  .kw-masthead-center {
+    display: none;
+  }
+
+  .kw-masthead-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .kw-masthead-inner {
+    padding-inline: 0.75rem;
+    gap: 0.45rem;
+  }
+
+  .kw-masthead-nav .kw-masthead-hide-sm,
+  .kw-masthead-nav .kw-masthead-dot {
+    display: none;
+  }
+
+  .kw-editorial-top-band {
+    padding: 0.85rem 0.75rem 0;
+  }
+
+  .kw-cinema-hero {
+    aspect-ratio: 16 / 9;
+  }
+
+  .kw-cinema-img {
+    object-position: center 52%;
+  }
+
+  .kw-cinema-caption {
+    padding: 0.35rem 0.55rem;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .kw-cinema-title {
+    font-size: 0.68rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .kw-cinema-tag:not(.is-date) {
+    display: none;
+  }
+
+  .kw-issue-banner {
+    margin-top: 0.75rem;
+    padding: 0.62rem 0.25rem;
+  }
+
+  .lw-workspace,
+  .lw-workspace.has-history-rail {
+    padding-inline: 0;
+  }
+
+  .lw-main,
+  .lw-workspace.has-history-rail .lw-main {
+    padding: 1rem 0.75rem 2.5rem;
+  }
+
+  .kw-search-row .kw-search-box {
+    border-radius: 2px;
+    min-height: 44px;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .kw-bento-pick,
+  .kw-bento-writing,
+  .kw-bento-pick.is-media-right,
+  .kw-bento-writing.is-media-right,
+  .lw-pick-item.is-illustrated {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding: 0.95rem;
+  }
+
+  /* Mobile: framed illustration stacks cleanly above editorial copy */
+  .kw-bento-pick .kw-card-media,
+  .kw-bento-writing .kw-card-media,
+  .kw-bento-pick.is-media-right .kw-card-media,
+  .kw-bento-writing.is-media-right .kw-card-media,
+  .lw-pick-item.is-illustrated .lw-pick-media {
+    order: 1;
+    aspect-ratio: 4 / 3;
+    max-height: 240px;
+  }
+
+  .kw-bento-pick .kw-card-copy,
+  .kw-bento-writing .kw-card-copy,
+  .kw-bento-pick.is-media-right .kw-card-copy,
+  .kw-bento-writing.is-media-right .kw-card-copy,
+  .lw-pick-item.is-illustrated .lw-pick-main {
+    order: 2;
+  }
+
+  .kw-card-title,
+  .lw-pick-item.is-illustrated .lw-row-title {
+    font-size: 1.12rem;
+    line-height: 1.36;
+  }
+}
+
+/* ==========================================================================
+   13. Round 2 Editorial Refinements: Streamlined Masthead + Social Icons,
+       Text-Only Paper Cards (Zero Conflicting Old Art), Timeline Mural Nodes
+   ========================================================================== */
+
+.kw-masthead-inner.is-streamlined {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kw-header-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--rule);
+  flex-shrink: 0;
+}
+
+.kw-social-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.kw-social-popover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kw-social-icon-btn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.kw-social-icon-btn:hover,
+.kw-social-icon-btn[aria-expanded='true'] {
+  color: var(--ink);
+  border-color: var(--rule);
+  background: var(--bg-surface);
+}
+
+.kw-social-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kw-social-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 236px;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.75rem 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(31, 27, 23, 0.14);
+  color: var(--ink);
+}
+
+.kw-social-popover[hidden] {
+  display: none;
+}
+
+.kw-social-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.42rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kw-social-popover-title {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.kw-social-popover-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.25rem;
+  cursor: pointer;
+}
+
+.kw-social-popover-close:hover {
+  color: var(--ink);
+}
+
+.kw-social-popover-placeholder {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.kw-social-popover-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.kw-social-qr {
+  width: 144px;
+  height: 144px;
+  border: 1px solid var(--rule);
+  display: block;
+}
+
+.kw-social-copy-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.kw-social-copy-btn {
+  appearance: none;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.7rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.kw-social-copy-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Clean Full-Width Paper Cards When Moebius Illustration Is Not Yet Generated */
+.kw-bento-pick.is-text-only,
+.kw-bento-writing.is-text-only,
+.lw-pick-item.is-text-only {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.15rem 1.35rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lw-pick-item.is-text-only:hover {
+  background: var(--bg-surface);
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.lw-pick-item.is-text-only .lw-row-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.14rem, 1.7vw, 1.38rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.lw-pick-item.is-text-only .lw-pick-summary-line {
+  font-family: var(--font-serif);
+  font-size: 0.87rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.lw-pick-item.is-text-only .lw-read-link {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.62rem;
+}
+
+.lw-pick-item.is-text-only:hover .lw-read-link,
+.lw-pick-item.is-text-only .lw-read-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Hover preview without legacy domain motif SVG */
+.kw-preview-visual.is-radar-only {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+/* Right-Rail 12-Panel History Scroll: Moebius Plates Above Caption + Paper Timeline Nodes */
+.kw-edifice-stream {
+  gap: 1.5rem;
+}
+
+.kw-edifice-era.has-moebius-plate {
+  gap: 0.65rem;
+  padding-bottom: 0.45rem;
+}
+
+.kw-edifice-era.is-timeline-node {
+  position: relative;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--rule);
+  margin-left: 0.35rem;
+}
+
+.kw-edifice-era.is-timeline-node::before {
+  content: '';
+  position: absolute;
+  left: -3.5px;
+  top: 0.42rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.25px solid var(--rule-strong);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.kw-edifice-era.is-timeline-node.is-active::before,
+.kw-edifice-era.is-timeline-node:hover::before {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.kw-edifice-era.is-timeline-node .kw-edifice-caption {
+  padding-left: 0.1rem;
+  opacity: 0.88;
+}
+
+.kw-edifice-era.is-timeline-node .kw-edifice-caption::before {
+  display: none;
+}
+
+.kw-edifice-era.has-moebius-plate .kw-edifice-caption {
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .kw-masthead-inner.is-streamlined {
+    padding-inline: 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .lw-header-right {
+    gap: 0.26rem;
+    flex-shrink: 0;
+  }
+
+  .lw-feedback-trigger {
+    min-height: 34px;
+    padding-inline: 0.22rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .kw-social-group {
+    gap: 0.06rem;
+  }
+
+  .kw-social-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .lw-theme-btn {
+    min-height: 32px;
+    padding: 0.2rem 0.44rem;
+    font-size: 0.64rem;
+    flex-shrink: 0;
+  }
+
+  .kw-bento-pick.is-text-only,
+  .kw-bento-writing.is-text-only,
+  .lw-pick-item.is-text-only {
+    padding: 0.95rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .kw-masthead-inner.is-streamlined {
+    padding-inline: 0.55rem;
+    gap: 0.25rem;
+  }
+
+  .lw-header-left {
+    gap: 0.32rem;
+  }
+
+  .lw-drawer-btn,
+  .lw-sidebar-toggle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lw-wordmark {
+    font-size: 0.9rem;
+  }
+
+  .kw-brand.is-header .brand-zh {
+    letter-spacing: 0.04em;
+  }
+
+  .kw-brand.is-header .brand-sep {
+    margin-inline: 0.16em;
+  }
+
+  .kw-header-sep {
+    display: none;
+  }
+
+  .lw-header-right {
+    gap: 0.18rem;
+  }
+
+  .kw-social-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .kw-social-icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .lw-theme-btn {
+    min-height: 30px;
+    padding: 0.18rem 0.38rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
   }
 }

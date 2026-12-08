@@ -29,6 +29,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 
+/daily/*
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
 /studio
   ! Cache-Control
   Cache-Control: no-store

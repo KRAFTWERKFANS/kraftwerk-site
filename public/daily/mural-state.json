@@ -1,0 +1,21 @@
+{
+  "updatedAt": "2026-12-08",
+  "issueDate": "2026-12-07",
+  "lastRotatedPanel": 1,
+  "nextRotatePanel": 2,
+  "nowPanel": 12,
+  "panels": {
+    "1": {
+      "src": "/daily/2026-12-07/mural-panel-01.webp",
+      "updatedAt": "2026-12-08",
+      "seed": 20260001,
+      "caption": "3000 BC · 青金石与光学之蓝"
+    },
+    "12": {
+      "src": "/daily/2026-12-07/mural-panel-12-now.webp",
+      "updatedAt": "2026-12-08",
+      "seed": 20261208,
+      "caption": "NOW · 无聊彼岸、公域与图书馆"
+    }
+  }
+}

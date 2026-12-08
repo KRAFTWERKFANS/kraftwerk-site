@@ -1,36 +1,40 @@
 ---
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
-import { getDomainPalette } from '../lib/domain-art';
-import { renderSatireArtSvg } from '../lib/satire-art';
+import { resolvePickIllustration } from '../lib/daily-art';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
-  index: number;
+  index?: number;
   feedItem?: boolean;
   referenceDate?: string;
+  issueDate?: string;
+  isLatest?: boolean;
   headingTag?: 'h2' | 'h3';
   initialHidden?: boolean;
-  useSprite?: boolean;
   scoreTooltip?: string;
 }
 
 const {
   pick,
-  index,
   feedItem = true,
   referenceDate,
+  issueDate,
+  isLatest = false,
   headingTag = 'h3',
   initialHidden = false,
-  useSprite = false,
-  scoreTooltip = '5 维加权总分（满分 10 分，仅收录加权总分 > 9.0/10）',
 } = Astro.props;
+
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
 const isClassic = isClassicReread(pick.publishedAt, referenceDate);
 const freshnessLabel = isClassic ? '经典重读' : '新';
+const resolvedArt = resolvePickIllustration(pick, issueDate || referenceDate, isLatest);
+const artUrl = resolvedArt?.src || pick.coverImage;
+const artAlt = resolvedArt?.alt || pick.title;
+
 const previewJson = JSON.stringify({
   k: 'p',
   s: [
@@ -40,20 +44,18 @@ const previewJson = JSON.stringify({
     Number((pick.breakdown?.interdisciplinary ?? pick.score).toFixed(1)),
     Number((pick.breakdown?.longevity ?? pick.score).toFixed(1)),
   ],
-  ...(pick.coverImage ? { c: pick.coverImage } : {}),
+  ...(artUrl ? { c: artUrl } : {}),
 });
-const palette = getDomainPalette(pick.domain);
-const artSvg = pick.coverImage ? '' : renderSatireArtSvg(pick, { useSprite });
-const isMediaRight = index % 2 === 1;
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
 ---
 
 <article
-  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-media-right': isMediaRight }]}
+  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-text-only': !artUrl }]}
   hidden={initialHidden || undefined}
   data-pick-id={pick.id}
+  data-pick-slug={pick.slug || undefined}
   data-pick-domain={pick.domain}
   data-pick-score={pick.score.toFixed(2)}
   data-pick-tier={tier}
@@ -62,29 +64,22 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
   data-feed-domain={feedItem ? pick.domain : undefined}
   data-hover-preview={previewJson}
 >
-  <div
-    class="kw-card-media"
-    style={`--domain-tint: ${palette.bgLight}; --domain-accent: ${palette.accent};`}
-    aria-hidden="true"
-  >
-    {
-      pick.coverImage ? (
+  {
+    artUrl && (
+      <div class="kw-card-media" aria-hidden="true">
         <img
-          class="kw-card-cover-img"
-          src={pick.coverImage}
-          alt={pick.title}
-          width="480"
-          height="320"
+          class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
+          src={artUrl}
+          alt={artAlt}
+          width={resolvedArt ? '1200' : '480'}
+          height={resolvedArt ? '896' : '320'}
           loading="lazy"
           decoding="async"
+          data-daily-pick-img={resolvedArt ? '1' : undefined}
         />
-      ) : (
-        <Fragment set:html={artSvg} />
-      )
-    }
-    <span class="kw-card-media-badge mono">{domain.index} · {domain.zh}</span>
-    <span class="kw-card-score-pill mono" title={scoreTooltip}><em>总分</em> {pick.score.toFixed(2)}<small>/10</small></span>
-  </div>
+      </div>
+    )
+  }
 
   <div class="kw-card-copy">
     <div class="kw-card-tags">
@@ -92,10 +87,7 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
       <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
         {tierLabel}
       </span>
-      <span
-        class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}
-        title={isClassic ? '发表于 30 天前，经时间检验仍具重读价值' : '近 30 天新发表精选'}
-      >
+      <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
         {freshnessLabel}
       </span>
       <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
@@ -104,7 +96,7 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
     {headingTag === 'h2' ? <h2 class="kw-card-title">{pick.title}</h2> : <h3 class="kw-card-title">{pick.title}</h3>}
     <p class="kw-card-summary">{pick.curatorNote}</p>
 
-    <div class="kw-dim-bars" aria-label="五维评分明细">
+    <div class="kw-dim-bars">
       {
         scoreBars.map((dim) => (
           <span class:list={['kw-dim-item', dim.tier]}>
@@ -117,6 +109,12 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
         ))
       }
       <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
+    </div>
+
+    <div class="kw-editorial-leader">
+      <span class="kw-editorial-score" title="5 维加权总分/10">
+        <em>总分</em>{pick.score.toFixed(2)}<small>/10</small>
+      </span>
     </div>
 
     <div class="kw-card-foot">
