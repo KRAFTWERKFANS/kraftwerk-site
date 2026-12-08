@@ -210,38 +210,44 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 
   <div class="kw-edifice-stream" id="kw-edifice-stream">
     {
-      rail.eras.map((era, idx) => (
-        <figure
-          class:list={[
-            'kw-edifice-era',
-            era.image ? 'has-moebius-plate' : 'is-timeline-node',
-            { 'is-active': idx === 0 },
-          ]}
-          id={era.id}
-          data-mural-era={idx}
-          data-mural-panel={idx + 1}
-          data-mural-year={era.year}
-        >
-          {era.image && (
-            <img
-              class="kw-edifice-img is-moebius"
-              src={era.image}
-              alt={era.alt}
-              width="1200"
-              height="896"
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-          <figcaption class="kw-edifice-caption">
-            <div class="kw-edifice-era-head">
-              <span class="kw-edifice-era-year mono">{era.year}</span>
-              <span class="kw-edifice-era-title">{era.title}</span>
+      rail.eras.map((era, idx) => {
+        const panelNum = String(idx + 1).padStart(2, '0');
+        const plateSrc = era.image || `/data/mural-panel-${panelNum}.svg`;
+        const isAiPng = Boolean(era.image);
+        return (
+          <figure
+            class:list={[
+              'kw-edifice-era',
+              'has-moebius-plate',
+              { 'is-active': idx === 0 },
+            ]}
+            id={era.id}
+            data-mural-era={idx}
+            data-mural-panel={idx + 1}
+            data-mural-year={era.year}
+          >
+            <div class="kw-edifice-plate">
+              <img
+                class="kw-edifice-img is-moebius"
+                src={plateSrc}
+                alt={era.alt}
+                width="1200"
+                height="896"
+                loading="lazy"
+                decoding="async"
+                data-mural-source={isAiPng ? 'daily-png' : 'moebius-svg'}
+              />
             </div>
-            <p class="kw-edifice-era-desc">{era.description}</p>
-          </figcaption>
-        </figure>
-      ))
+            <figcaption class="kw-edifice-caption">
+              <div class="kw-edifice-era-head">
+                <span class="kw-edifice-era-year mono">{era.year}</span>
+                <span class="kw-edifice-era-title">{era.title}</span>
+              </div>
+              <p class="kw-edifice-era-desc">{era.description}</p>
+            </figcaption>
+          </figure>
+        );
+      })
     }
   </div>
 </aside>

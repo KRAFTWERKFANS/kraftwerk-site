@@ -6,13 +6,13 @@
   "nowPanel": 12,
   "panels": {
     "1": {
-      "src": "/daily/2026-12-07/mural-panel-01.webp",
+      "src": "/daily/2026-12-07/mural-panel-01.png",
       "updatedAt": "2026-12-08",
       "seed": 20260001,
       "caption": "3000 BC · 青金石与光学之蓝"
     },
     "12": {
-      "src": "/daily/2026-12-07/mural-panel-12-now.webp",
+      "src": "/daily/2026-12-07/mural-panel-12-now.png",
       "updatedAt": "2026-12-08",
       "seed": 20261208,
       "caption": "NOW · 无聊彼岸、公域与图书馆"

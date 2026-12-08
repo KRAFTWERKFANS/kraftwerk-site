@@ -2,6 +2,7 @@
 import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
+import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
 import { buildScoreBars, buildScoreProfileTag } from '../lib/score-profile';
 
 interface Props {
@@ -29,7 +30,8 @@ const isClassic = isClassicReread(pick.publishedAt, referenceDate);
 const freshnessLabel = isClassic ? '经典重读' : '新';
 const resolvedArt = resolvePickIllustration(pick, issueDate || referenceDate, isLatest);
 const artUrl = resolvedArt?.src || pick.coverImage;
-const artAlt = resolvedArt?.alt || pick.title;
+const vignette = resolveMoebiusVignette(pick);
+const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
 
 const previewJson = JSON.stringify({
   k: 'p',
@@ -40,7 +42,7 @@ const previewJson = JSON.stringify({
     Number((pick.breakdown?.interdisciplinary ?? pick.score).toFixed(1)),
     Number((pick.breakdown?.longevity ?? pick.score).toFixed(1)),
   ],
-  ...(artUrl ? { c: artUrl } : {}),
+  ...(artUrl ? { c: artUrl } : { v: vignette.id }),
 });
 
 const scoreBars = buildScoreBars(pick.breakdown, pick.score);
@@ -61,10 +63,11 @@ const searchBlob = [
 ---
 
 <article
-  class:list={['lw-pick-item', artUrl ? 'is-illustrated' : 'is-text-only']}
+  class="lw-pick-item is-illustrated"
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
   data-pick-domain={pick.domain}
+  data-base-score={pick.score.toFixed(2)}
   data-pick-score={pick.score.toFixed(2)}
   data-pick-tier={tier}
   data-pick-freshness={isClassic ? 'classic' : 'new'}
@@ -73,22 +76,34 @@ const searchBlob = [
   data-search-text={searchBlob}
   data-hover-preview={previewJson}
 >
-  {
-    artUrl && (
-      <div class="kw-card-media lw-pick-media" aria-hidden="true">
+  <div class="kw-card-media lw-pick-media" aria-hidden="true">
+    {
+      artUrl ? (
         <img
           class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
           src={artUrl}
           alt={artAlt}
-          width={resolvedArt ? '1200' : '360'}
-          height={resolvedArt ? '896' : '228'}
+          width="1200"
+          height="896"
           loading="lazy"
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
         />
-      </div>
-    )
-  }
+      ) : (
+        <svg
+          class="kw-moebius-vignette-svg"
+          viewBox="0 0 300 224"
+          width="1200"
+          height="896"
+          role="img"
+          aria-label={vignette.alt}
+          data-moebius-vignette={vignette.id}
+        >
+          <use href={`#${vignette.id}`} />
+        </svg>
+      )
+    }
+  </div>
 
   <div class="lw-pick-main">
     <div class="kw-card-tags" style="margin-bottom: 0.25rem;">
@@ -125,7 +140,8 @@ const searchBlob = [
 
     <div class="kw-editorial-leader">
       <span class="kw-editorial-score" title={scoreTooltip}>
-        <em>总分</em>{pick.score.toFixed(2)}<small>/10</small>
+        <em>总分</em><span class="kw-score-val">{pick.score.toFixed(2)}</span><small>/10</small>
+        <span class="kw-score-delta mono" hidden></span>
       </span>
     </div>
 
@@ -150,6 +166,9 @@ const searchBlob = [
           class="kw-downvote-btn"
           data-pick-downvote
           data-pick-id={pick.id}
+          data-base-score={pick.score.toFixed(2)}
+          aria-pressed="false"
+          aria-label={`反馈这篇不值 9 分：${pick.title}`}
         >
           这篇不值 9 分
         </button>

@@ -10,7 +10,8 @@ import {
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
-import { resolveDailyHero } from '../lib/daily-art';
+import { resolveDailyHero, resolvePickIllustration } from '../lib/daily-art';
+import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
 import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
 import seedData from '../../data/seed-sources.json';
 import heroStillsManifest from '../data/hero-stills.json';
@@ -63,6 +64,16 @@ const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 const INITIAL_ARCHIVE_SSR = Math.max(0, 12 - homepagePosts.length);
 const initialArchivePicks = archivePicks.slice(0, INITIAL_ARCHIVE_SSR);
 const initialRemainingArchive = Math.max(0, archivePicks.length - initialArchivePicks.length);
+const initialSpriteIds = [
+  ...todayPicks.map((p) => ({ pick: p, issueDate: latestIssue?.date, isLatest: true })),
+  ...initialArchivePicks.map((p) => ({
+    pick: p,
+    issueDate: p.issueDate,
+    isLatest: Boolean(latestIssue && p.issueDate === latestIssue.date),
+  })),
+]
+  .filter(({ pick, issueDate, isLatest }) => !resolvePickIllustration(pick, issueDate, isLatest))
+  .map(({ pick }) => resolveMoebiusVignette(pick).id);
 
 const allDomainPickCounts = new Map<string, number>();
 for (const p of allPicks) {
@@ -83,7 +94,7 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout showHistoryRail={true} hasEntryCover={true}>
+<BaseLayout layoutMode="editorial" showHistoryRail={true} hasEntryCover={true} moebiusSpriteIds={initialSpriteIds}>
   {
     dailyHero ? (
       <link
@@ -192,7 +203,10 @@ function estimateMinutes(body: string | undefined): number {
               </a>
             )}
             <a class="kw-issue-banner-link" href="/editions/">
-              往期日历
+              往期归档
+            </a>
+            <a class="kw-issue-banner-link" href="/writing/">
+              个人写作
             </a>
           </div>
         </div>
