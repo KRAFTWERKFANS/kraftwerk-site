@@ -17,9 +17,12 @@ import {
   type HistoryRailEdition,
   type HistoryRailEra,
 } from './picks';
+import { resolveDailyMuralPanel } from './daily-art';
 
 export interface ResolvedHistoryRailEra extends HistoryRailEra {
   image: string;
+  fallbackImage: string;
+  isDailyMoebius?: boolean;
 }
 
 export interface ResolvedHistoryRail extends HistoryRailEdition {
@@ -215,20 +218,40 @@ function hashDate(date: string): number {
   return h >>> 0;
 }
 
-export function resolveHistoryRailForIssue(issue?: DailyPickIssue): ResolvedHistoryRail {
-  if (issue?.historyRail && Array.isArray(issue.historyRail.eras) && issue.historyRail.eras.length === 12) {
+export function resolveHistoryRailForIssue(
+  issue?: DailyPickIssue,
+  options: { isLatest?: boolean } = {}
+): ResolvedHistoryRail {
+  const latestDate = getLatestPickIssue()?.date;
+  const isLatest = options.isLatest ?? Boolean(issue && latestDate && issue.date === latestDate);
+
+  const rawPanels =
+    issue?.historyRail && Array.isArray(issue.historyRail.eras) && issue.historyRail.eras.length === 12
+      ? issue.historyRail.eras
+      : issue?.historyRail && Array.isArray(issue.historyRail.panels) && issue.historyRail.panels.length === 12
+        ? issue.historyRail.panels
+        : null;
+
+  if (issue?.historyRail && rawPanels) {
     const hr = issue.historyRail;
+    const issueDate = hr.date || issue.date;
     return {
       issueNumber: hr.issueNumber || issue.issueNumber,
-      date: hr.date || issue.date,
+      date: issueDate,
       themeTitle: hr.themeTitle,
       subtitle: hr.subtitle,
       generatedBy: hr.generatedBy,
-      eras: hr.eras.map((era, idx) => ({
-        ...era,
-        id: era.id || `era-${pad2(idx + 1)}`,
-        image: era.image || `/mural/editions/${issue.date}-${pad2(idx + 1)}.svg`,
-      })),
+      eras: rawPanels.map((era, idx) => {
+        const fallbackImage = era.image || `/mural/editions/${issue.date}-${pad2(idx + 1)}.svg`;
+        const dailyPanel = resolveDailyMuralPanel(era, idx, issueDate, isLatest);
+        return {
+          ...era,
+          id: era.id || `era-${pad2(idx + 1)}`,
+          image: dailyPanel?.src || fallbackImage,
+          fallbackImage,
+          isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
+        };
+      }),
     };
   }
 
@@ -242,10 +265,15 @@ export function resolveHistoryRailForIssue(issue?: DailyPickIssue): ResolvedHist
       themeTitle: '人类思想进程：从取火到独立纸页',
       subtitle: '创刊卷 · 十二座跨越四万年的文明坐标',
       generatedBy: 'founding-classic',
-      eras: FOUNDING_NO001_ERAS.map((e, idx) => ({
-        ...e,
-        image: e.image || `/mural/era-${pad2(idx + 1)}.webp`,
-      })),
+      eras: FOUNDING_NO001_ERAS.map((e, idx) => {
+        const fallbackImage = e.image || `/mural/era-${pad2(idx + 1)}.webp`;
+        return {
+          ...e,
+          image: fallbackImage,
+          fallbackImage,
+          isDailyMoebius: false,
+        };
+      }),
     };
   }
 
@@ -256,20 +284,30 @@ export function resolveHistoryRailForIssue(issue?: DailyPickIssue): ResolvedHist
     themeTitle: pool.themeTitle,
     subtitle: pool.subtitle,
     generatedBy: `fallback:${pool.poolId}`,
-    eras: pool.eras.map((e, idx) => ({
-      ...e,
-      image: `/mural/editions/${pool.poolId}-${pad2(idx + 1)}.svg`,
-    })),
+    eras: pool.eras.map((e, idx) => {
+      const fallbackImage = `/mural/editions/${pool.poolId}-${pad2(idx + 1)}.svg`;
+      const dailyPanel = resolveDailyMuralPanel(e, idx, date, isLatest);
+      return {
+        ...e,
+        image: dailyPanel?.src || fallbackImage,
+        fallbackImage,
+        isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
+      };
+    }),
   };
 }
 
 export function getResolvedHistoryRail(issueDate?: string): ResolvedHistoryRail {
-  const issue = issueDate ? getPickIssueByDate(issueDate) : getLatestPickIssue();
-  return resolveHistoryRailForIssue(issue ?? getLatestPickIssue());
+  const latest = getLatestPickIssue();
+  const issue = issueDate ? getPickIssueByDate(issueDate) : latest;
+  const resolvedIssue = issue ?? latest;
+  const isLatest = !issueDate || Boolean(resolvedIssue && latest && resolvedIssue.date === latest.date);
+  return resolveHistoryRailForIssue(resolvedIssue, { isLatest });
 }
 
 export function getAllResolvedHistoryRails(): ResolvedHistoryRail[] {
-  return getAllPickIssues().map((issue) => resolveHistoryRailForIssue(issue));
+  const issues = getAllPickIssues();
+  return issues.map((issue, idx) => resolveHistoryRailForIssue(issue, { isLatest: idx === 0 }));
 }
 
 /**
@@ -281,7 +319,8 @@ export function getStaticHistoryRailSvgSpecs(): StaticHistoryRailSvgSpec[] {
   for (const issue of getAllPickIssues()) {
     const resolved = resolveHistoryRailForIssue(issue);
     resolved.eras.forEach((era, idx) => {
-      const m = era.image.match(/^\/mural\/editions\/([a-z0-9-]+)\.svg$/i);
+      const svgTarget = era.fallbackImage || era.image;
+      const m = svgTarget.match(/^\/mural\/editions\/([a-z0-9-]+)\.svg$/i);
       if (m) {
         const slug = m[1];
         specs.set(slug, {

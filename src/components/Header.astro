@@ -10,60 +10,88 @@ interface Props {
 const { layoutMode = 'sidebar' } = Astro.props;
 const isReadingMode = layoutMode === 'reading';
 const currentPath = Astro.url.pathname;
+const isWritingPage = currentPath === '/writing' || currentPath.startsWith('/writing/');
+const isEditionsPage = currentPath === '/editions' || currentPath.startsWith('/editions/');
 const isFeedbackPage = currentPath === '/feedback' || currentPath === '/feedback/';
 ---
 
 <header class="lw-header">
-  <div class="lw-header-left">
-    <button
-      id="sidebar-toggle"
-      class="lw-drawer-btn lw-sidebar-toggle"
-      type="button"
-      data-layout-mode={layoutMode}
-      aria-label={isReadingMode ? '展开板块栏' : '隐藏板块栏'}
-      title={isReadingMode ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)'}
-      aria-expanded={isReadingMode ? 'false' : 'true'}
-      aria-controls="lw-sidebar"
-    >
-      <svg
-        class="lw-sidebar-icon"
-        width="18"
-        height="18"
-        viewBox="0 0 20 20"
-        fill="none"
-        aria-hidden="true"
+  <div class="kw-masthead-inner">
+    <div class="lw-header-left">
+      <button
+        id="sidebar-toggle"
+        class="lw-drawer-btn lw-sidebar-toggle"
+        type="button"
+        data-layout-mode={layoutMode}
+        aria-label={isReadingMode ? '展开板块栏' : '隐藏板块栏'}
+        title={isReadingMode ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)'}
+        aria-expanded={isReadingMode ? 'false' : 'true'}
+        aria-controls="lw-sidebar"
       >
-        <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="2" stroke="currentColor" stroke-width="1.45"></rect>
-        <line x1="7.4" y1="3.7" x2="7.4" y2="16.3" stroke="currentColor" stroke-width="1.45"></line>
-        <line x1="10.2" y1="7.4" x2="14.8" y2="7.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></line>
-        <line x1="10.2" y1="10.2" x2="14.8" y2="10.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></line>
-        <line x1="10.2" y1="13.0" x2="13.4" y2="13.0" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"></line>
-      </svg>
-    </button>
-    <a class="lw-wordmark" href="/" aria-label={`${SITE.name} 首页`}>
-      <span class="lw-wordmark-pip" aria-hidden="true"></span>
-      <BrandMark variant="header" />
-    </a>
-  </div>
+        <svg
+          class="lw-sidebar-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="1.5" stroke="currentColor" stroke-width="1.35"></rect>
+          <line x1="7.4" y1="3.7" x2="7.4" y2="16.3" stroke="currentColor" stroke-width="1.35"></line>
+          <line x1="10.2" y1="7.4" x2="14.8" y2="7.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+          <line x1="10.2" y1="10.2" x2="14.8" y2="10.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+          <line x1="10.2" y1="13.0" x2="13.4" y2="13.0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+        </svg>
+      </button>
+      <a class="lw-wordmark" href="/" aria-label={`${SITE.name} 首页`}>
+        <span class="lw-wordmark-pip" aria-hidden="true"></span>
+        <BrandMark variant="header" />
+      </a>
+    </div>
 
-  <div class="lw-header-right">
-    <a
-      id="header-feedback-link"
-      class:list={['lw-feedback-trigger', { 'is-active': isFeedbackPage }]}
-      href="/feedback/"
-      aria-current={isFeedbackPage ? 'page' : undefined}
-      title="向站长提交意见与建议"
-    >
-      反馈
-    </a>
-    <button
-      id="theme-toggle"
-      class="lw-theme-btn"
-      type="button"
-      aria-label="切换亮色或暗色主题"
-      aria-pressed="false"
-    >
-      DARK
-    </button>
+    <div class="kw-masthead-center">
+      <a class="kw-masthead-domain" href="/" aria-label={`${SITE.domain} 首页`}>
+        {SITE.domain}
+      </a>
+    </div>
+
+    <div class="lw-header-right">
+      <nav class="kw-masthead-nav" aria-label="刊头导航">
+        <a
+          class:list={['kw-masthead-link', 'kw-masthead-hide-sm', { 'is-active': isWritingPage }]}
+          href="/writing/"
+          aria-current={isWritingPage ? 'page' : undefined}
+        >
+          个人写作
+        </a>
+        <span class="kw-masthead-dot" aria-hidden="true">·</span>
+        <a
+          class:list={['kw-masthead-link', 'kw-masthead-hide-sm', { 'is-active': isEditionsPage }]}
+          href="/editions/"
+          aria-current={isEditionsPage ? 'page' : undefined}
+        >
+          往期归档
+        </a>
+        <span class="kw-masthead-dot" aria-hidden="true">·</span>
+        <a
+          id="header-feedback-link"
+          class:list={['lw-feedback-trigger', { 'is-active': isFeedbackPage }]}
+          href="/feedback/"
+          aria-current={isFeedbackPage ? 'page' : undefined}
+          title="向站长提交意见与建议"
+        >
+          反馈
+        </a>
+      </nav>
+      <button
+        id="theme-toggle"
+        class="lw-theme-btn"
+        type="button"
+        aria-label="切换亮色或暗色主题"
+        aria-pressed="false"
+      >
+        DARK
+      </button>
+    </div>
   </div>
 </header>

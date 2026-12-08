@@ -1,0 +1,52 @@
+{
+  "issueDate": "2026-12-07",
+  "updatedAt": "2026-12-08",
+  "hero": {
+    "src": "/daily/2026-12-07/hero.webp",
+    "alt": "墨比斯清线沙漠全景：斜线排线淡松石蓝天空、赭黄砂岩崖壁、铁锈红平顶山与地平线旷野独行旅人",
+    "pickId": "2026-12-07-01-henrikkarlsson-xyz",
+    "caption": "NO. 003 · 寂静觉察、精密观测与公共契约 — Ligne Claire Desert Panorama"
+  },
+  "picks": {
+    "2026-12-07-01-henrikkarlsson-xyz": {
+      "src": "/daily/2026-12-07/pick-01-bliss-beyond-boredom.webp",
+      "alt": "清线纸刊插画：戴圆眼镜穿赭黄斗篷的沉思青蛙端坐木凳，头顶悬浮融化沙漏与淡松石小云"
+    },
+    "2026-12-07-03-propublica-org": {
+      "src": "/daily/2026-12-07/pick-02-military-reforms-unraveled.webp",
+      "alt": "清线纸刊插画：头戴铁锈红军帽的发条木偶鸟手持黄铜剪刀拆解盾牌天平挂毯"
+    },
+    "2026-12-07-06-laphamsquarterly-org": {
+      "src": "/daily/2026-12-07/pick-03-clipper-ships-none-were-faster.webp",
+      "alt": "清线纸刊插画：身穿维多利亚海军礼服的蜥蜴船长手托瓷碟，碟中微缩三桅飞剪船扬帆疾驰"
+    },
+    "2026-12-07-04-quantamagazine-org": {
+      "src": "/daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.webp",
+      "alt": "清线纸刊插画：戴单边放大镜的猫头鹰物理学家踮脚举黄铜捕蝶网与音叉捕捉暗物质波纹"
+    },
+    "2026-12-07-08-plato-stanford-edu": {
+      "src": "/daily/2026-12-07/pick-07-art-and-ethical-value.webp",
+      "alt": "清线纸刊插画：戴英国大法官假发与法袍的赤陶红狐狸守在黄铜天平旁，称量微型风景画与羽毛"
+    },
+    "2026-12-07-05-spectrum-ieee-org": {
+      "src": "/daily/2026-12-07/pick-08-robot-sounds.webp",
+      "alt": "清线纸刊插画：圆肚皮黄铜发条机器人对着大喇叭留声机试音，戴耳机的猫咪偏头聆听"
+    }
+  },
+  "mural": {
+    "rotatedPanel": 1,
+    "nowPanel": 12,
+    "panels": {
+      "1": {
+        "src": "/daily/2026-12-07/mural-panel-01.webp",
+        "seed": 20260001,
+        "caption": "3000 BC · 青金石与光学之蓝"
+      },
+      "12": {
+        "src": "/daily/2026-12-07/mural-panel-12-now.webp",
+        "seed": 20261208,
+        "caption": "NOW · 无聊彼岸、公域与图书馆"
+      }
+    }
+  }
+}

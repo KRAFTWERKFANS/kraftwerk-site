@@ -25,6 +25,7 @@ export interface ScoreBreakdown {
 
 export interface CuratedPick {
   id: string;
+  slug?: string;
   title: string;
   author: string;
   sourceName: string;
@@ -39,6 +40,8 @@ export interface CuratedPick {
   excerpt: string;
   readingMinutes?: number;
   coverImage?: string;
+  illustrationUrl?: string;
+  illustrationAlt?: string;
   satireScene?: string;
 }
 
@@ -49,6 +52,7 @@ export interface HistoryRailEra {
   description: string;
   scene: string;
   image?: string;
+  imageUrl?: string;
   alt: string;
   relatedDomain?: string;
 }
@@ -60,6 +64,14 @@ export interface HistoryRailEdition {
   subtitle: string;
   generatedBy?: string;
   eras: HistoryRailEra[];
+  panels?: HistoryRailEra[];
+}
+
+export interface DailyPickIssueHeroImage {
+  src: string;
+  alt: string;
+  pickId?: string;
+  caption?: string;
 }
 
 export interface DailyPickIssue {
@@ -76,6 +88,7 @@ export interface DailyPickIssue {
   tierDistribution?: { mainstream: number; indie: number };
   domainDistribution?: Record<string, number>;
   stats?: IssueComputedStats;
+  heroImage?: DailyPickIssueHeroImage;
   historyRail?: HistoryRailEdition;
   picks: CuratedPick[];
 }

@@ -12,6 +12,7 @@ export async function getStaticPaths() {
     params: { date: issue.date },
     props: {
       issue,
+      isLatest: idx === 0,
       newerIssue: idx > 0 ? issues[idx - 1] : null,
       olderIssue: idx < issues.length - 1 ? issues[idx + 1] : null,
     },
@@ -20,11 +21,12 @@ export async function getStaticPaths() {
 
 interface Props {
   issue: DailyPickIssue;
+  isLatest: boolean;
   newerIssue: DailyPickIssue | null;
   olderIssue: DailyPickIssue | null;
 }
 
-const { issue, newerIssue, olderIssue } = Astro.props;
+const { issue, isLatest, newerIssue, olderIssue } = Astro.props;
 const totalMinutes = estimateIssueReadingMinutes(issue);
 const issueStats = computePickScoreStats(issue.picks);
 const libraryStats = computePickScoreStats(getAllPicksFlat());
@@ -89,6 +91,8 @@ const satireSprite = renderSatireSpriteForPicks(issue.picks);
             <PickRow
               pick={pick}
               referenceDate={issue.date}
+              issueDate={issue.date}
+              isLatest={isLatest}
               useSprite={true}
               scoreTooltip={issueScoreTooltip}
             />

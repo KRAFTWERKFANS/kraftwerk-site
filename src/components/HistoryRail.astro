@@ -1,10 +1,9 @@
 ---
 /**
- * HistoryRail.astro — Right Column (V11 Dynamic Edition-Synced History Scroll):
- *  1. Two minimal soft Bento ambient cards (Vinyl Record Mood + Current Month Calendar)
- *  2. Paper-Fused 12-Era Vertical Scroll (1:1 Caption Above Illustration) synced to the
- *     active issue's `historyRail` (NO. 001 / NO. 002 / NO. 003 / ...), with client-side
- *     Beijing date sync via `/data/history-rails.json` and zero borders/cards/shadows.
+ * HistoryRail.astro — Right Column (Editorial Ligne Claire Edition):
+ *  1. SOUND (Vinyl Mood with RYM/AOTY scores, edition date lock, cross-page shuffle & reset)
+ *  2. CALENDAR (Compact month grid with Terracotta Red #C64B2C active edition highlight)
+ *  3. THE EDIFICE (12-era vertical scroll consuming daily rotated Moebius panels with seamless SVG fallback)
  */
 
 import vinylCatalog from '../data/vinyl-albums.json';
@@ -47,7 +46,6 @@ const defaultAlbumIdx = ((editorialDayNumber % Math.max(1, VINYL_ALBUMS.length))
 const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
 ---
 
-{/* Desktop (>= 1180px): Top Ambient Bento Cards + 12-Era Paper-Fused Vertical Scroll */}
 <aside
   class="kw-mural-rail"
   id="kw-mural-rail"
@@ -56,9 +54,10 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
   data-rail-date={rail.date}
   data-rail-issue={rail.issueNumber}
   data-rail-pool-url="/data/history-rails.json"
+  data-mural-state-url="/daily/mural-state.json"
 >
   <div class="kw-rail-widgets">
-    {/* Mini Bento Card 1: Vinyl Mood (RYM / AOTY Cult Album Recommendations) */}
+    {/* Right Section 1: SOUND (Vinyl Mood — RYM / AOTY Cult Album Recommendations) */}
     <section
       class="kw-bento-card kw-vinyl-card"
       id="kw-vinyl-widget"
@@ -71,6 +70,9 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
       data-vinyl-date={vinylTargetDate}
       style={`--vinyl-accent: ${defaultAlbum.accentColor};`}
     >
+      <div class="kw-rail-section-head">
+        <span class="kw-editorial-col-title">SOUND</span>
+      </div>
       <div class="kw-vinyl-day-bar">
         <span class="kw-vinyl-day-title">{vinylTitleLabel}</span>
         <span class="kw-vinyl-day-meta">
@@ -81,7 +83,7 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
       <div class="kw-vinyl-top">
         <div class="kw-vinyl-disc-wrap" aria-hidden="true">
           <div class="kw-vinyl-disc">
-            <svg class="kw-vinyl-platter" viewBox="0 0 88 88" width="76" height="76">
+            <svg class="kw-vinyl-platter" viewBox="0 0 88 88" width="80" height="80">
               <circle cx="44" cy="44" r="42" fill="#1C1A18" stroke="#3B3733" stroke-width="1.2" />
               <circle cx="44" cy="44" r="36.5" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.7" />
               <circle cx="44" cy="44" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.7" />
@@ -171,13 +173,17 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
       </div>
     </section>
 
-    {/* Mini Bento Card 2: Current Month Calendar (clickable edition dates -> /editions/YYYY-MM-DD/) */}
+    {/* Right Section 2: CALENDAR (Terracotta Red active edition circle) */}
     <section
       class="kw-bento-card kw-calendar-card"
       id="kw-calendar-widget"
       aria-label="当月日历与刊期归档"
       data-edition-dates={JSON.stringify(editionDates)}
+      data-active-edition-date={rail.date}
     >
+      <div class="kw-rail-section-head">
+        <span class="kw-editorial-col-title">CALENDAR</span>
+      </div>
       <div class="kw-cal-head">
         <a id="kw-cal-title" class="kw-cal-title" href="/editions/" title="翻看全部往期日历">当月日历</a>
         <a id="kw-cal-today-pill" class="kw-cal-today-pill mono" href="/editions/" title="前往往期日历">TODAY</a>
@@ -189,6 +195,7 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
     </section>
   </div>
 
+  {/* Right Section 3: 12-Panel Historical Scroll */}
   <header class="kw-mural-header" id="kw-mural-header">
     <div class="kw-mural-header-meta">
       <span class="kw-mural-header-en mono">THE EDIFICE</span>
@@ -208,6 +215,7 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
           class:list={['kw-edifice-era', { 'is-active': idx === 0 }]}
           id={era.id}
           data-mural-era={idx}
+          data-mural-panel={idx + 1}
           data-mural-year={era.year}
         >
           <figcaption class="kw-edifice-caption">
@@ -218,12 +226,13 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
             <p class="kw-edifice-era-desc">{era.description}</p>
           </figcaption>
           <img
-            class="kw-edifice-img"
+            class:list={['kw-edifice-img', { 'is-moebius': era.isDailyMoebius }]}
             src={era.image}
+            data-fallback-src={era.fallbackImage}
             alt={era.alt}
-            width="800"
-            height="600"
-            loading={idx < 2 ? 'eager' : 'lazy'}
+            width={era.isDailyMoebius ? '1200' : '800'}
+            height={era.isDailyMoebius ? '896' : '600'}
+            loading="lazy"
             decoding="async"
           />
         </figure>

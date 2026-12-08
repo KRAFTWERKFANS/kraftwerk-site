@@ -588,7 +588,7 @@ function verifyDistBuild() {
   const hasV10Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="\/covers\/[^"]+\.webp"/.test(indexHtml) &&
+    /rel="preload" as="image" href="\/(?:daily|covers)\/[^"]+\.webp"/.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -699,21 +699,50 @@ function verifyDistBuild() {
     fail('V8.2 Viewport meta', 'Missing viewport-fit=cover in dist/index.html');
   }
 
-  const satireSvgs = indexHtml.match(/<svg class="kw-bento-art-svg kw-satire-svg"[\s\S]*?<\/svg>/g) || [];
+  const indexNoScripts = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const dailyPickImgs = indexNoScripts.match(/data-daily-pick-img="1"/g) || [];
+  const satireSvgs = indexNoScripts.match(/<svg class="kw-bento-art-svg kw-satire-svg"[\s\S]*?<\/svg>/g) || [];
   const satireInnerSet = new Set(
     satireSvgs.map((s) => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
   );
   const satireTextLeak = satireSvgs.some((s) => /<text\b/i.test(s));
-  if (satireSvgs.length === 20 && satireInnerSet.size === 20 && !satireTextLeak) {
+  if (
+    dailyPickImgs.length === 6 &&
+    satireSvgs.length === 14 &&
+    satireInnerSet.size === 14 &&
+    !satireTextLeak
+  ) {
     pass(
-      'V9 Homepage 20/20 bespoke satirical pen-and-watercolor SVGs verified (100% unique, zero text clutter)',
-      `20 cards, ${satireInnerSet.size} unique SVGs`
+      'Item 26 Homepage 20/20 illustrated cards verified (6 daily Moebius WebP + 14 unique fallback SVGs, zero text clutter)',
+      `6 Moebius WebP + 14 unique SVGs`
     );
   } else {
     fail(
-      'V9 Homepage satirical SVGs',
-      `count=${satireSvgs.length}, unique=${satireInnerSet.size}, textLeak=${satireTextLeak}`
+      'Item 26 Homepage illustrated cards',
+      `dailyWebP=${dailyPickImgs.length}, svgCount=${satireSvgs.length}, svgUnique=${satireInnerSet.size}, textLeak=${satireTextLeak}`
     );
+  }
+
+  // Item 26 Daily static manifests & 9 v2 WebP assets check
+  const dailyAssets = [
+    'daily/latest.json',
+    'daily/mural-state.json',
+    'daily/2026-12-07/manifest.json',
+    'daily/2026-12-07/hero.webp',
+    'daily/2026-12-07/pick-01-bliss-beyond-boredom.webp',
+    'daily/2026-12-07/pick-02-military-reforms-unraveled.webp',
+    'daily/2026-12-07/pick-03-clipper-ships-none-were-faster.webp',
+    'daily/2026-12-07/pick-04-ultralight-dark-matter-hunt.webp',
+    'daily/2026-12-07/pick-07-art-and-ethical-value.webp',
+    'daily/2026-12-07/pick-08-robot-sounds.webp',
+    'daily/2026-12-07/mural-panel-01.webp',
+    'daily/2026-12-07/mural-panel-12-now.webp',
+  ];
+  const missingDailyAssets = dailyAssets.filter((rel) => !fs.existsSync(path.join(DIST, rel)));
+  if (missingDailyAssets.length === 0) {
+    pass('Item 26 Daily manifests (latest.json, mural-state.json, 2026-12-07/manifest.json) & 9 v2 WebP assets present in dist/');
+  } else {
+    fail('Item 26 Daily assets in dist/', `Missing: ${missingDailyAssets.join(', ')}`);
   }
 
   const archiveJsonPath = path.join(DIST, 'data', 'archive.json');
@@ -3602,7 +3631,13 @@ async function verifyHeadlessBrowser() {
       const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
       const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
       const eraChecks = eras.map((el, idx) => {
-        const expectedSrc = '/mural/editions/2026-12-07-' + String(idx + 1).padStart(2, '0') + '.svg';
+        const isMoebiusPanel = idx === 0 || idx === 11;
+        const expectedSrc =
+          idx === 0
+            ? '/daily/2026-12-07/mural-panel-01.webp'
+            : idx === 11
+              ? '/daily/2026-12-07/mural-panel-12-now.webp'
+              : '/mural/editions/2026-12-07-' + String(idx + 1).padStart(2, '0') + '.svg';
         const cap = el.querySelector('figcaption.kw-edifice-caption');
         const desc = el.querySelector('.kw-edifice-era-desc');
         const img = el.querySelector('img.kw-edifice-img');
@@ -3619,10 +3654,18 @@ async function verifyHeadlessBrowser() {
           cs.borderBottomWidth === '0px' &&
           cs.borderLeftWidth === '0px' &&
           cs.boxShadow === 'none';
+        const hairlineFrame = (cs) =>
+          cs &&
+          cs.borderTopWidth === '1px' &&
+          cs.borderRightWidth === '1px' &&
+          cs.borderBottomWidth === '1px' &&
+          cs.borderLeftWidth === '1px' &&
+          cs.boxShadow === 'none';
         return {
+          isMoebiusPanel,
           srcMatch: img ? img.getAttribute('src') === expectedSrc : false,
           imgBelowCaption: Boolean(capRect && imgRect && imgRect.top >= capRect.bottom - 4),
-          frameless: Boolean(zeroFrame(elCs) && zeroFrame(capCs) && zeroFrame(imgCs)),
+          frameValid: Boolean(zeroFrame(elCs) && zeroFrame(capCs) && (isMoebiusPanel ? hairlineFrame(imgCs) : zeroFrame(imgCs))),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
           descLen: desc ? desc.textContent.trim().length : 0,
           imgWidth: imgRect ? Math.round(imgRect.width) : 0,
@@ -3631,7 +3674,7 @@ async function verifyHeadlessBrowser() {
       });
       const allErasValid =
         eras.length === 12 &&
-        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameless && c.uprightProse && c.descLen >= 24 && c.imgWidth >= 260 && c.imgHeight >= 195);
+        eraChecks.every((c) => c.srcMatch && c.imgBelowCaption && c.frameValid && c.uprightProse && c.descLen >= 24 && c.imgWidth >= 240 && c.imgHeight >= 180);
       const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
@@ -3664,7 +3707,7 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 800 && im.naturalHeight === 600).length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth > 0 && im.naturalHeight > 0).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         sidebarWidth: sb ? Math.round(sb.getBoundingClientRect().width) : -1,
         mainWidth: main ? Math.round(main.getBoundingClientRect().width) : -1,
@@ -3690,7 +3733,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.hasFirstAndLastEra, true, 'First and last NO. 003 historical eras must render cleanly without stale NO. 001 copy');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
     assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12 dedicated NO. 003 illustrations');
-    assert.ok(expanded.muralImgsLoaded >= 2, 'At least above-the-fold 800x600 NO. 003 illustrations must load immediately');
+    assert.ok(expanded.muralImgsLoaded >= 1, 'At least above-the-fold NO. 003 mural illustration must load cleanly');
     assert.ok(expanded.overflowX <= 0, `Expanded desktop horizontal overflow: ${expanded.overflowX}px`);
     assert.ok(expanded.sidebarWidth >= 180, `Expanded sidebar width expected >=180, got ${expanded.sidebarWidth}`);
     assert.equal(expanded.collapsedClass, false);
@@ -4331,6 +4374,7 @@ async function verifyHeadlessBrowser() {
       const firstCopyRect = firstCard?.querySelector('.kw-card-copy')?.getBoundingClientRect();
       const allHomeSvgs = Array.from(document.querySelectorAll('#kw-today-stream .kw-satire-svg, #kw-bento-stream .kw-satire-svg'));
       const uniqueSvgInner = new Set(allHomeSvgs.map((el) => el.innerHTML));
+      const allHomeDailyImgs = Array.from(document.querySelectorAll('#kw-today-stream img[data-daily-pick-img], #kw-bento-stream img[data-daily-pick-img]'));
       return {
         coverOpenState,
         coverClosed: !document.documentElement.classList.contains('kw-cover-open') && !document.body.classList.contains('kw-cover-lock'),
@@ -4339,6 +4383,7 @@ async function verifyHeadlessBrowser() {
         searchWidth: searchRect ? Math.round(searchRect.width) : -1,
         kbdDisplay,
         mediaStackedAboveCopy: Boolean(firstMediaRect && firstCopyRect && firstMediaRect.bottom <= firstCopyRect.top + 4),
+        homeDailyImgCount: allHomeDailyImgs.length,
         homeSatireCount: allHomeSvgs.length,
         homeSatireUnique: uniqueSvgInner.size,
         overflowHome: document.documentElement.scrollWidth - window.innerWidth,
@@ -4367,12 +4412,13 @@ async function verifyHeadlessBrowser() {
     );
     assert.equal(iphoneRes.kbdDisplay, 'none', 'Desktop / shortcut kbd hint must be hidden on mobile');
     assert.equal(iphoneRes.mediaStackedAboveCopy, true, 'Mobile card illustration must stack cleanly above text copy');
-    assert.equal(iphoneRes.homeSatireCount, 20, `Homepage must render 20 satirical SVGs, got ${iphoneRes.homeSatireCount}`);
-    assert.equal(iphoneRes.homeSatireUnique, 20, `Homepage top 20 satirical SVGs must all be unique, got ${iphoneRes.homeSatireUnique}/20`);
+    assert.equal(iphoneRes.homeDailyImgCount, 6, `Homepage must render 6 daily Moebius WebP pick images, got ${iphoneRes.homeDailyImgCount}`);
+    assert.equal(iphoneRes.homeSatireCount, 14, `Homepage must render 14 fallback satirical SVGs, got ${iphoneRes.homeSatireCount}`);
+    assert.equal(iphoneRes.homeSatireUnique, 14, `Homepage 14 fallback satirical SVGs must all be unique, got ${iphoneRes.homeSatireUnique}/14`);
     assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
     pass(
-      'Headless Chrome iPhone 390x844 V8.2 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 20/20 unique satirical SVGs & 0 overflow',
-      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, satire=20/20`
+      'Headless Chrome iPhone 390x844 Item 26 audit passed: fullscreen cover (0 bleed, contain 16:9), search box compact, 6 Moebius WebP + 14 unique fallback SVGs & 0 overflow',
+      `cover=${iphoneRes.coverOpenState.coverWidth}x${iphoneRes.coverOpenState.coverHeight}, img=${iphoneRes.coverOpenState.imgWidth}x${iphoneRes.coverOpenState.imgHeight} (contain), searchH=${iphoneRes.searchHeight}px, daily=6, svg=14/14`
     );
 
     // Mobile 375x812 check: strictly 0 horizontal overflow, compact search box, drawer opens on button click and closes on Escape

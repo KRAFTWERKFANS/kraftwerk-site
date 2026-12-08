@@ -11,6 +11,7 @@ import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
 import { getDomainPalette } from '../lib/domain-art';
+import { resolveDailyHero } from '../lib/daily-art';
 import { renderSatireArtSvg } from '../lib/satire-art';
 import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
 import seedData from '../../data/seed-sources.json';
@@ -34,6 +35,7 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 );
 
 const latestIssue = getLatestPickIssue();
+const dailyHero = resolveDailyHero(latestIssue, true);
 const allPicks = getAllPicksFlat();
 const libraryScoreStats = computePickScoreStats(allPicks);
 const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
@@ -86,18 +88,124 @@ const writingPalette = getDomainPalette('writing');
 ---
 
 <BaseLayout showHistoryRail={true} hasEntryCover={true}>
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    href={heroStill.image1080}
-    imagesrcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
-    imagesizes="(max-width: 900px) 100vw, 820px"
-    fetchpriority="high"
-  />
+  {
+    dailyHero ? (
+      <link
+        slot="head"
+        rel="preload"
+        as="image"
+        href={dailyHero.src}
+        fetchpriority="high"
+      />
+    ) : (
+      <link
+        slot="head"
+        rel="preload"
+        as="image"
+        href={heroStill.image1080}
+        imagesrcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
+        imagesizes="(max-width: 900px) 100vw, 1380px"
+        fetchpriority="high"
+      />
+    )
+  }
+
+  {/* Full-Width Ultrawide Moebius Hero Banner + Double-Hairline Issue Banner (Across All 3 Columns) */}
+  <div slot="top-banner" class="kw-editorial-top-band">
+    <figure
+      id="kw-cinema-hero"
+      class="kw-cinema-hero"
+      data-daily-hero={dailyHero ? '1' : '0'}
+      data-daily-manifest-url="/daily/latest.json"
+      data-hero-date={latestIssue?.date || activeEditorialDate}
+      data-hero-pool-url="/data/hero-stills.json"
+      aria-label={
+        dailyHero
+          ? `每日墨比斯全景横幅 (${latestIssue?.date || activeEditorialDate})：${dailyHero.alt}`
+          : `每日剧照 (${activeEditorialDate})：${heroStill.title} (${heroStill.year})`
+      }
+    >
+      {
+        dailyHero ? (
+          <img
+            id="kw-cinema-img"
+            class="kw-cinema-img is-moebius-hero"
+            src={dailyHero.src}
+            alt={dailyHero.alt}
+            width="1376"
+            height="768"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          />
+        ) : (
+          <img
+            id="kw-cinema-img"
+            class="kw-cinema-img"
+            src={heroStill.image1080}
+            srcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
+            sizes="(max-width: 900px) 100vw, 1380px"
+            alt={heroStill.alt}
+            width="1920"
+            height="1080"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          />
+        )
+      }
+      <figcaption class="kw-cinema-caption">
+        <span id="kw-cinema-title" class="kw-cinema-title">
+          {
+            dailyHero ? (
+              dailyHero.caption || `${latestIssue?.issueNumber || 'NO. 003'} · 墨比斯清线全景横幅`
+            ) : (
+              <>
+                <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
+              </>
+            )
+          }
+        </span>
+        <span class="kw-cinema-meta-tags">
+          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={latestIssue?.date || activeEditorialDate}>
+            {latestIssue?.date || activeEditorialDate}
+          </time>
+          <span id="kw-cinema-tag" class="kw-cinema-tag mono">
+            {dailyHero ? 'LIGNE CLAIRE · DAILY' : heroStill.tag}
+          </span>
+        </span>
+      </figcaption>
+    </figure>
+
+    {
+      latestIssue && (
+        <div class="kw-issue-banner" aria-label="当期刊号信息">
+          <div class="kw-issue-banner-left mono">
+            <span id="kw-today-label">{editionLabel.zh} · {editionLabel.en}</span>
+            <span aria-hidden="true">·</span>
+            <span id="kw-today-schedule" class="kw-today-schedule">{EDITORIAL_SCHEDULE_SHORT_ZH}</span>
+          </div>
+          <h1 id="today-edition-heading" class="kw-issue-banner-center">
+            Curated {latestIssue.issueNumber} — <span class="mono">{latestIssue.date}</span> ·{' '}
+            <span class="kw-today-duration">本期共 {todayTotalCount} 篇 · 共 {todayTotalMinutes} 分钟</span>
+          </h1>
+          <div class="kw-issue-banner-right">
+            {hasMoreInToday && (
+              <a id="kw-today-view-all" class="kw-issue-banner-link" href={`/editions/${latestIssue.date}/`}>
+                查看全部 →
+              </a>
+            )}
+            <a class="kw-issue-banner-link" href="/editions/">
+              往期日历
+            </a>
+          </div>
+        </div>
+      )
+    }
+  </div>
 
   <div class="lw-feed-column kw-home-center">
-    {/* 1. Site-wide Real-Time Search Bar + Quick Score Band Filters */}
+    {/* 1. Compact Editorial Search Bar + Quick Score Band Filters */}
     <section class="kw-search-wrap" aria-label="全站实时搜索与分数段筛选">
       <div class="kw-search-row">
         <div class="kw-search-box">
@@ -140,39 +248,7 @@ const writingPalette = getDomainPalette('writing');
       </div>
     </section>
 
-    {/* 2. Daily Rotating 4K Cinema & Archival Hero Frame (20:00 CST Editorial Date Rotation, LCP Hero) */}
-    <figure
-      id="kw-cinema-hero"
-      class="kw-cinema-hero"
-      data-hero-date={activeEditorialDate}
-      data-hero-pool-url="/data/hero-stills.json"
-      aria-label={`每日剧照 (${activeEditorialDate})：${heroStill.title} (${heroStill.year})`}
-    >
-      <img
-        id="kw-cinema-img"
-        class="kw-cinema-img"
-        src={heroStill.image1080}
-        srcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
-        sizes="(max-width: 900px) 100vw, 820px"
-        alt={heroStill.alt}
-        width="1920"
-        height="1080"
-        loading="eager"
-        fetchpriority="high"
-        decoding="async"
-      />
-      <figcaption class="kw-cinema-caption">
-        <span id="kw-cinema-title" class="kw-cinema-title">
-          <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
-        </span>
-        <span class="kw-cinema-meta-tags">
-          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={activeEditorialDate}>{activeEditorialDate}</time>
-          <span id="kw-cinema-tag" class="kw-cinema-tag mono">{heroStill.tag}</span>
-        </span>
-      </figcaption>
-    </figure>
-
-    {/* 3. Section 1: Latest Curated Edition (honest Beijing date label + full count & View All CTA) */}
+    {/* 2. Section 1: Latest Curated Edition (8 featured picks) */}
     {
       latestIssue && (
         <section
@@ -181,35 +257,6 @@ const writingPalette = getDomainPalette('writing');
           data-edition-date={latestIssue.date}
           aria-labelledby="today-edition-heading"
         >
-          <div class="kw-today-header">
-            <div class="kw-today-title-group">
-              <div class="kw-today-kicker mono">
-                <span id="kw-today-label">{editionLabel.zh} · {editionLabel.en}</span>
-                <span aria-hidden="true">·</span>
-                <span id="kw-today-schedule" class="kw-today-schedule">{EDITORIAL_SCHEDULE_SHORT_ZH}</span>
-                <span aria-hidden="true">·</span>
-                <span class="kw-today-duration">
-                  {hasMoreInToday
-                    ? `首页精选 ${todayPreviewCount} 篇 · 本期共 ${todayTotalCount} 篇 · 约 ${todayTotalMinutes} 分钟`
-                    : `本期共 ${todayTotalCount} 篇 · 约 ${todayTotalMinutes} 分钟`}
-                </span>
-              </div>
-              <h1 id="today-edition-heading" class="kw-today-heading serif">
-                Curated {latestIssue.issueNumber} · <span class="mono">{latestIssue.date}</span>
-              </h1>
-            </div>
-            <div class="kw-today-actions">
-              {hasMoreInToday && (
-                <a id="kw-today-view-all" class="kw-today-all-link" href={`/editions/${latestIssue.date}/`}>
-                  共 {todayTotalCount} 篇 · {todayTotalMinutes} 分钟，查看全部 →
-                </a>
-              )}
-              <a class="kw-today-calendar-link" href="/editions/">
-                翻看往期日历 →
-              </a>
-            </div>
-          </div>
-
           <p class="kw-today-intro">{latestIssue.editorialIntro}</p>
 
           <p class="kw-score-legend mono" aria-label="评分刻度与区间口径说明">
@@ -228,6 +275,8 @@ const writingPalette = getDomainPalette('writing');
                   index={idx}
                   feedItem={false}
                   referenceDate={latestIssue.date}
+                  issueDate={latestIssue.date}
+                  isLatest={true}
                   headingTag="h2"
                   scoreTooltip={todayScoreTooltip}
                 />
@@ -393,6 +442,8 @@ const writingPalette = getDomainPalette('writing');
               index={homepagePosts.length + idx}
               feedItem={true}
               referenceDate={latestIssue?.date}
+              issueDate={pick.issueDate}
+              isLatest={Boolean(latestIssue && pick.issueDate === latestIssue.date)}
               scoreTooltip={libraryScoreTooltip}
             />
           ))

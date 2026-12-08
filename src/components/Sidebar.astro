@@ -24,45 +24,9 @@ function isDomainCurrent(domainId: string): boolean {
 ---
 
 <aside id="lw-sidebar" class="lw-sidebar" aria-label="站点侧边导航">
-  {/* Bento Card 1: Brand Profile Card */}
-  <section class="kw-bento-card kw-profile-card" aria-label="站点名片">
-    <a class="kw-profile-crest" href="/" aria-label={`${SITE.name} 首页`}>
-      <span class="kw-crest-ring">
-        <img
-          class="kw-bender-avatar"
-          src="/avatars/bender.svg"
-          alt="Bender (Futurama)"
-          width="72"
-          height="72"
-          loading="eager"
-          decoding="async"
-        />
-      </span>
-      <span class="kw-profile-name">
-        <span class="brand-zh">{SITE.brandZh}</span><span class="brand-sep">-</span><span class="brand-en">{SITE.brandEn}</span>
-      </span>
-    </a>
-    <p class="kw-profile-motto">独立长文 · 缓慢筛选 · 安静档案</p>
-
-    <div class="kw-profile-stats" aria-label="内容概览">
-      <div class="kw-stat-cell">
-        <strong class="mono">{allPosts.length}</strong>
-        <span>个人写作</span>
-      </div>
-      <div class="kw-stat-cell">
-        <strong class="mono">{allPicks.length}</strong>
-        <span>精选文章</span>
-      </div>
-      <div class="kw-stat-cell">
-        <strong class="mono">{DOMAINS.length}</strong>
-        <span>板块数</span>
-      </div>
-    </div>
-  </section>
-
-  {/* Bento Card 2: Streamlined NAVIGATE Card (strictly 信息流 w/ 9 domains + 个人写作) */}
+  {/* Primary Editorial INDEX Directory (strictly 信息流 w/ 9 domains + 个人写作) */}
   <nav class="kw-bento-card kw-nav-card lw-nav-group" aria-label="主导航">
-    <div class="lw-nav-heading">Navigate</div>
+    <div class="lw-nav-heading">INDEX</div>
     <ul class="lw-nav-list lw-nav-top">
       <li class="lw-nav-top-item lw-nav-feed-branch">
         <a
@@ -71,7 +35,7 @@ function isDomainCurrent(domainId: string): boolean {
           aria-current={isFeedRoot ? 'page' : undefined}
         >
           <span>信息流</span>
-          <span class="lw-nav-sub">Feed</span>
+          <span class="lw-nav-sub">ALL</span>
         </a>
 
         <ul class="lw-nav-sublist" aria-label="信息流九大板块">
@@ -99,20 +63,56 @@ function isDomainCurrent(domainId: string): boolean {
           aria-current={isWritingRoute ? 'page' : undefined}
         >
           <span>个人写作</span>
-          <span class="lw-nav-sub">Essays</span>
+          <span class="lw-nav-sub">ESSAYS</span>
         </a>
       </li>
     </ul>
   </nav>
 
-  {/* Bento Card 3: Live Digital Clock Card (Real Beijing Time UTC+8) */}
+  {/* Restrained Archival Profile Crest (Futurama Bender Avatar + Site Counts) */}
+  <section class="kw-bento-card kw-profile-card" aria-label="站点名片">
+    <a class="kw-profile-crest" href="/" aria-label={`${SITE.name} 首页`}>
+      <span class="kw-crest-ring">
+        <img
+          class="kw-bender-avatar"
+          src="/avatars/bender.svg"
+          alt="Bender (Futurama)"
+          width="72"
+          height="72"
+          loading="eager"
+          decoding="async"
+        />
+      </span>
+      <span class="kw-profile-name">
+        <span class="brand-zh">{SITE.brandZh}</span><span class="brand-sep">-</span><span class="brand-en">{SITE.brandEn}</span>
+        <span class="kw-profile-motto" style="display:block;margin-top:0.16rem;">缓慢筛选 · 安静档案</span>
+      </span>
+    </a>
+
+    <div class="kw-profile-stats" aria-label="内容概览">
+      <div class="kw-stat-cell">
+        <strong class="mono">{allPosts.length}</strong>
+        <span>写作</span>
+      </div>
+      <div class="kw-stat-cell">
+        <strong class="mono">{allPicks.length}</strong>
+        <span>精选</span>
+      </div>
+      <div class="kw-stat-cell">
+        <strong class="mono">{DOMAINS.length}</strong>
+        <span>板块</span>
+      </div>
+    </div>
+  </section>
+
+  {/* Live Digital Clock (Real Beijing Time UTC+8) */}
   <section class="kw-bento-card kw-clock-card" aria-label="实时北京时间时钟">
     <div class="kw-clock-kicker mono">BEIJING TIME · UTC+8</div>
     <div id="kw-live-clock" class="kw-clock-digits mono" aria-live="off">-- : -- : --</div>
     <div id="kw-live-date" class="kw-clock-date">同步北京时间中…</div>
   </section>
 
-  {/* Bento Card 4: Site Discovery Status Card */}
+  {/* Source Discovery Status */}
   <section class="kw-bento-card kw-stats-card" aria-label="站点信源统计">
     <div class="kw-stats-head">
       <span class="kw-status-dot" aria-hidden="true"></span>

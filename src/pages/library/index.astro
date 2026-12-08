@@ -126,6 +126,8 @@ const indieCount = allPicks.length - mainstreamCount;
             <PickRow
               pick={pick}
               referenceDate={latestIssue?.date}
+              issueDate={pick.issueDate}
+              isLatest={Boolean(latestIssue && pick.issueDate === latestIssue.date)}
               useSprite={true}
               scoreTooltip={libraryScoreTooltip}
             />
