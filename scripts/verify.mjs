@@ -466,14 +466,16 @@ function verifyDistBuild() {
     headerHtml.includes('反馈') &&
     headerHtml.includes('https://github.com/KRAFTWERKFANS') &&
     headerHtml.includes('id="header-wechat-btn"') &&
-    (headerHtml.includes('id="header-steam-btn"') || headerHtml.includes('id="header-steam-link"')) &&
+    headerHtml.includes('lyz19195488753') &&
+    headerHtml.includes('id="header-steam-link"') &&
+    headerHtml.includes('https://steamcommunity.com/profiles/76561198147329769/') &&
     !headerHtml.includes('kraftwerk.site') &&
     !headerHtml.includes('个人写作') &&
     !headerHtml.includes('往期归档') &&
     !headerHtml.includes('重看今日封面') &&
     !headerHtml.includes('reopen-cover-btn')
   ) {
-    pass('Item 26 Streamlined Header verified: 反馈 + GitHub/WeChat/Steam icons, removed kraftwerk.site & duplicate nav links');
+    pass('Item 26 Streamlined Header verified: 反馈 + GitHub/WeChat(lyz19195488753)/Steam icons, removed kraftwerk.site & duplicate nav links');
   } else {
     fail('Item 26 Streamlined Header audit', 'Header missing 反馈/social icons or still contains removed items');
   }

@@ -27,13 +27,13 @@ export const SOCIAL_LINKS: SocialLinksConfig = {
   },
   wechat: {
     label: '微信联系方式',
-    id: null,
+    id: 'lyz19195488753',
     qrImage: null,
     placeholderText: '微信号待配置',
   },
   steam: {
     label: 'Steam 个人主页',
-    url: null,
+    url: 'https://steamcommunity.com/profiles/76561198147329769/',
     placeholderText: 'Steam 主页待配置',
   },
 };

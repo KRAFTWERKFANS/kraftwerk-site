@@ -6462,7 +6462,7 @@ html.kw-cover-leaving .kw-cover {
   top: calc(100% + 8px);
   right: 0;
   z-index: 80;
-  width: 210px;
+  width: 236px;
   max-width: calc(100vw - 1.5rem);
   padding: 0.75rem 0.85rem;
   background: var(--bg-surface);
