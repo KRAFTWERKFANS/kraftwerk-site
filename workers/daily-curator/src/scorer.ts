@@ -50,7 +50,9 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_FALLBACK_MODELS: readonly string[] = [
   'gemini-3.5-flash-lite',
   'gemini-3.6-flash',
+  'gemini-3.8-flash',
 ];
+const GEMINI_RETRYABLE_FALLBACK_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 export interface ScoredCandidate {
   candidate: CandidateArticle;
@@ -597,15 +599,27 @@ export async function callGeminiGenerateContent(opts: {
     };
     if (/2\.5-flash/i.test(model)) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    } else if (/3\.[56]-flash/i.test(model)) {
+      generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    } else if (/3\.8-flash/i.test(model)) {
+      generationConfig.thinkingConfig = { thinkingLevel: 'low' };
     }
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: opts.prompt }] }],
-        generationConfig,
-      }),
-    });
+
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: opts.prompt }] }],
+          generationConfig,
+        }),
+      });
+    } catch (fetchErr) {
+      if (lastError) throw lastError;
+      throw fetchErr;
+    }
+
     if (res.ok) {
       const data = (await res.json()) as {
         candidates?: Array<{
@@ -625,8 +639,8 @@ export async function callGeminiGenerateContent(opts: {
 
     const errText = (await res.text()).slice(0, 300);
     lastError = new Error(`Gemini API error ${res.status}: ${errText}`);
-    // Automatically fall back to current stable Gemini Flash models when a configured model returns 404 (retired/unavailable)
-    if (res.status === 404 && idx < modelsToTry.length - 1) {
+    // Automatically fall back to next active Gemini Flash model on 404 (retired) or 429/5xx (demand spike/outage)
+    if (GEMINI_RETRYABLE_FALLBACK_STATUSES.has(res.status) && idx < modelsToTry.length - 1) {
       continue;
     }
     throw lastError;
