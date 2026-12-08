@@ -84,8 +84,22 @@ export interface HistoryRailEra {
   description: string;
   scene: string;
   image?: string;
+  imageUrl?: string;
   alt: string;
   relatedDomain?: string;
+}
+
+export interface HistoryRailPanel {
+  panel: number;
+  id: string;
+  year: string;
+  title: string;
+  caption: string;
+  description: string;
+  imageUrl: string;
+  alt: string;
+  seed: number;
+  updatedAt: string;
 }
 
 export interface HistoryRailEdition {
@@ -95,6 +109,7 @@ export interface HistoryRailEdition {
   subtitle: string;
   generatedBy?: string;
   eras: HistoryRailEra[];
+  panels?: HistoryRailPanel[];
 }
 
 export interface DailyEditionData {

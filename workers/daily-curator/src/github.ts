@@ -14,6 +14,11 @@ export interface ExtraCommitFile {
   path: string;
   content: string;
   encoding?: 'utf-8' | 'base64';
+  /**
+   * When true (or automatically for non-primary UTF-8 extraFiles), embed content directly
+   * in GitHub's `POST /git/trees` payload instead of spending an extra `POST /git/blobs` subrequest.
+   */
+  inlineTree?: boolean;
 }
 
 export interface CommitPicksOptions {
@@ -275,17 +280,29 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
 
   const filesToCommit: ExtraCommitFile[] = [];
   if (opts.jsonContent) {
-    filesToCommit.push({ path: picksPath, content: opts.jsonContent, encoding: 'utf-8' });
+    // Primary daily issue JSON goes via `/git/blobs` (1 subrequest; preserves blob audit trail)
+    filesToCommit.push({
+      path: picksPath,
+      content: opts.jsonContent,
+      encoding: 'utf-8',
+      inlineTree: false,
+    });
   }
   if (opts.dailyEditionJsonContent) {
     filesToCommit.push({
       path: 'src/data/daily-edition.json',
       content: opts.dailyEditionJsonContent,
       encoding: 'utf-8',
+      inlineTree: true,
     });
   }
   if (opts.extraFiles?.length) {
-    filesToCommit.push(...opts.extraFiles);
+    for (const f of opts.extraFiles) {
+      filesToCommit.push({
+        ...f,
+        inlineTree: f.encoding === 'base64' ? false : (f.inlineTree ?? true),
+      });
+    }
   }
 
   const baseBranch = opts.baseBranch || 'main';
@@ -331,26 +348,64 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
     targetBranch = newBranch;
   }
 
-  const treeEntries: Array<{ path: string; mode: '100644'; type: 'blob'; sha: string }> = [];
-  for (const file of filesToCommit) {
-    const blobRes = await fetchImpl(`${apiBase}/git/blobs`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
+  type GitTreeEntry =
+    | { path: string; mode: '100644'; type: 'blob'; sha: string }
+    | { path: string; mode: '100644'; type: 'blob'; content: string };
+
+  const treeEntries: GitTreeEntry[] = new Array(filesToCommit.length);
+  const blobUploadIndices: number[] = [];
+
+  for (let i = 0; i < filesToCommit.length; i += 1) {
+    const file = filesToCommit[i];
+    const useInline = file.encoding !== 'base64' && file.inlineTree === true;
+    if (useInline) {
+      treeEntries[i] = {
+        path: file.path,
+        mode: '100644',
+        type: 'blob',
         content: file.content,
-        encoding: file.encoding || 'utf-8',
-      }),
-    });
-    if (!blobRes.ok) {
-      throw new Error(`GitHub blob create failed for ${file.path} (${blobRes.status}): ${await blobRes.text()}`);
+      };
+    } else {
+      blobUploadIndices.push(i);
     }
-    const blobJson = (await blobRes.json()) as { sha: string };
-    treeEntries.push({
-      path: file.path,
-      mode: '100644',
-      type: 'blob',
-      sha: blobJson.sha,
-    });
+  }
+
+  // Upload required blobs (binary PNG base64 assets + primary daily picks JSON) with bounded concurrency
+  const BLOB_CONCURRENCY = 3;
+  let uploadCursor = 0;
+  async function uploadBlobWorker(): Promise<void> {
+    while (true) {
+      const pos = uploadCursor;
+      if (pos >= blobUploadIndices.length) return;
+      uploadCursor += 1;
+      const fileIdx = blobUploadIndices[pos];
+      const file = filesToCommit[fileIdx];
+      const blobRes = await fetchImpl(`${apiBase}/git/blobs`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          content: file.content,
+          encoding: file.encoding || 'utf-8',
+        }),
+      });
+      if (!blobRes.ok) {
+        throw new Error(
+          `GitHub blob create failed for ${file.path} (${blobRes.status}): ${await blobRes.text()}`
+        );
+      }
+      const blobJson = (await blobRes.json()) as { sha: string };
+      treeEntries[fileIdx] = {
+        path: file.path,
+        mode: '100644',
+        type: 'blob',
+        sha: blobJson.sha,
+      };
+    }
+  }
+
+  const workerCount = Math.min(BLOB_CONCURRENCY, blobUploadIndices.length);
+  if (workerCount > 0) {
+    await Promise.all(Array.from({ length: workerCount }, () => uploadBlobWorker()));
   }
 
   const treeRes = await fetchImpl(`${apiBase}/git/trees`, {
@@ -371,17 +426,21 @@ export async function commitDailyPicksToGitHub(opts: CommitPicksOptions): Promis
   const hasVinylUpdate = Boolean(
     opts.extraFiles?.some((f) => f.path === 'src/data/vinyl-albums.json')
   );
+  const artworkImageCount = (opts.extraFiles ?? []).filter(
+    (f) => f.encoding === 'base64' && f.path.startsWith('public/daily/')
+  ).length;
+  const artworkSuffix = artworkImageCount > 0 ? ` + ${artworkImageCount} Moebius artworks` : '';
   let commitMessage: string;
   if (opts.jsonContent && opts.dailyEditionJsonContent) {
-    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount} + daily cover${hasVinylUpdate ? ' + vinyl' : ''})`;
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount} + daily cover${artworkSuffix}${hasVinylUpdate ? ' + vinyl' : ''})`;
   } else if (opts.jsonContent) {
-    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount}${hasVinylUpdate ? ' + vinyl' : ''})`;
+    commitMessage = `curate(v5): ${opts.date} (+${addedCount} better picks, ${replacedCount} upgraded, total ${opts.pickCount}${artworkSuffix}${hasVinylUpdate ? ' + vinyl' : ''})`;
   } else if (opts.dailyEditionJsonContent) {
-    commitMessage = `curate(cover): ${opts.date} rotate daily 4K archival cover${opts.coverTitle ? ` (${opts.coverTitle})` : ''}${hasVinylUpdate ? ' + vinyl' : ''}`;
+    commitMessage = `curate(cover): ${opts.date} rotate daily 4K archival cover${opts.coverTitle ? ` (${opts.coverTitle})` : ''}${artworkSuffix}${hasVinylUpdate ? ' + vinyl' : ''}`;
   } else if (hasVinylUpdate) {
     commitMessage = `curate(vinyl): ${opts.date} append verified high-acclaim cult vinyl album`;
   } else {
-    commitMessage = `curate(v5): ${opts.date} update catalog`;
+    commitMessage = `curate(v5): ${opts.date} update catalog${artworkSuffix}`;
   }
 
   const newCommitRes = await fetchImpl(`${apiBase}/git/commits`, {

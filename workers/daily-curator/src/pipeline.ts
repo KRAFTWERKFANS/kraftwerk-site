@@ -58,6 +58,8 @@ export interface StoredPick {
   curatorNote: string;
   excerpt: string;
   satireScene?: string;
+  illustrationUrl?: string;
+  illustrationAlt?: string;
   readingMinutes?: number;
   manuallyApproved?: boolean;
 }

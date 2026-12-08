@@ -33,6 +33,7 @@ import {
 import { buildDynamicEditorialIntro } from '../../../src/lib/edition-intro.ts';
 import {
   buildDailyEditionJson,
+  buildFallbackHistoryRail,
   buildPureMuralPanels,
   discoverWikimediaCoverCandidate,
   generateDailyHistoryRail,
@@ -42,6 +43,16 @@ import {
   type DailyEditionData,
   type HistoryRailEdition,
 } from './edition.ts';
+import {
+  applyArtworkToEditionData,
+  DEFAULT_IMAGE_TIMEOUT_MS,
+  DEFAULT_WORKERS_AI_IMAGE_MODEL,
+  generateDailyMoebiusArtwork,
+  type ArtworkGenerationReport,
+  type DailyArtworkResult,
+  type MuralStateFile,
+  type WorkersAiLike,
+} from './artwork.ts';
 import {
   commitDailyPicksToGitHub,
   fetchExistingPicksFromGitHub,
@@ -88,9 +99,11 @@ export {
 };
 
 export const DEFAULT_MAX_SUBREQUESTS = 30;
+export const DEFAULT_MAX_PUBLISH_SUBREQUESTS = 44;
 export const CURATOR_TELEMETRY_KEY = 'curator:last-run';
 export const CURATOR_HISTORY_KEY = 'curator:history';
 export const CURATOR_ALERT_KEY = 'curator:last-alert';
+export const MURAL_STATE_KV_KEY = 'curator:mural-state';
 export const STAGING_KEY_PREFIX = 'curator:staging:';
 export const PUBLISHED_KEY_PREFIX = 'curator:published:';
 export const STAGING_TTL_SECONDS = 48 * 3600;
@@ -121,6 +134,7 @@ export interface KVNamespaceLike {
 }
 
 export interface Env {
+  AI?: WorkersAiLike;
   COMMUNITY_KV?: KVNamespaceLike;
   GITHUB_REPO?: string;
   GITHUB_BRANCH?: string;
@@ -130,6 +144,9 @@ export interface Env {
   LLM_API_KEY?: string;
   LLM_MODEL?: string;
   LLM_BASE_URL?: string;
+  WORKERS_AI_IMAGE_MODEL?: string;
+  ENABLE_DAILY_ARTWORK?: string;
+  ARTWORK_TIMEOUT_MS?: string;
   SCORE_THRESHOLD?: string;
   SHARD_COUNT?: string;
   MAX_PICKS_PER_DOMAIN?: string;
@@ -137,6 +154,7 @@ export interface Env {
   MAX_CANDIDATES_PER_CYCLE?: string;
   MAX_HTML_FETCHES?: string;
   MAX_SUBREQUESTS_PER_CYCLE?: string;
+  MAX_PUBLISH_SUBREQUESTS?: string;
   ENABLE_WIKIMEDIA_DISCOVERY?: string;
   CURATOR_TRIGGER_TOKEN?: string;
   PAGES_DEPLOY_HOOK_URL?: string;
@@ -190,6 +208,7 @@ export interface CuratorTelemetryRecord {
   error: string | null;
   llmErrors?: string[];
   githubStateLoaded?: boolean;
+  artwork?: ArtworkGenerationReport;
   alertSent?: boolean;
   alertAt?: string | null;
 }
@@ -387,6 +406,23 @@ async function readPublishedMarkerFromKv(
   }
 }
 
+async function readMuralStateFromKv(
+  kv: KVNamespaceLike | undefined
+): Promise<MuralStateFile | null> {
+  if (!kv) return null;
+  try {
+    const raw = await kv.get(MURAL_STATE_KV_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as MuralStateFile;
+    if (parsed && typeof parsed === 'object' && parsed.panels && typeof parsed.panels === 'object') {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function readDownvotedCalibrationSamples(
   kv: KVNamespaceLike | undefined
 ): Promise<DownvotedPickSample[]> {
@@ -538,10 +574,19 @@ export async function executeContinuousCuration(
   const minPerDomainFloor = Number(env.MIN_PICKS_PER_DOMAIN || String(DEFAULT_MIN_PICKS_PER_DOMAIN));
   const maxCandidatesToScore = Number(env.MAX_CANDIDATES_PER_CYCLE || '12');
   const maxHtmlFetches = Number(env.MAX_HTML_FETCHES || String(DEFAULT_MAX_HTML_FETCHES));
-  const maxSubrequests = Math.min(
-    45,
-    Math.max(10, Number(env.MAX_SUBREQUESTS_PER_CYCLE || String(DEFAULT_MAX_SUBREQUESTS)))
-  );
+  const artworkEnabledForRun =
+    mode === 'publish' &&
+    Boolean(env.AI) &&
+    env.ENABLE_DAILY_ARTWORK !== 'false';
+  const configuredSubrequestCap =
+    mode === 'publish'
+      ? env.MAX_PUBLISH_SUBREQUESTS
+        ? Number(env.MAX_PUBLISH_SUBREQUESTS)
+        : artworkEnabledForRun && !env.MAX_SUBREQUESTS_PER_CYCLE
+          ? DEFAULT_MAX_PUBLISH_SUBREQUESTS
+          : Number(env.MAX_SUBREQUESTS_PER_CYCLE || String(DEFAULT_MAX_SUBREQUESTS))
+      : Number(env.MAX_SUBREQUESTS_PER_CYCLE || String(DEFAULT_MAX_SUBREQUESTS));
+  const maxSubrequests = Math.min(45, Math.max(10, configuredSubrequestCap));
   const shardIndex =
     typeof opts?.overrideShardIndex === 'number' && Number.isFinite(opts.overrideShardIndex)
       ? ((Math.floor(opts.overrideShardIndex) % shardCount) + shardCount) % shardCount
@@ -834,8 +879,17 @@ export async function executeContinuousCuration(
 
     // Reserve strict subrequest headroom:
     // - stage mode: no GitHub commit needed (only optional 3-req vinyl on even shards), keep total <= 30
-    // - publish mode: reserve >= 11 subrequests for optional 1-call HistoryRail LLM + atomic GitHub commit (9-10) + deploy hook (1)
-    const reservedAfterDiscovery = mode === 'publish' ? 11 : isEvenShard ? 4 : 1;
+    // - publish mode (no AI): reserve >= 11 subrequests for HistoryRail LLM + atomic GitHub commit + deploy hook
+    // - publish mode (with Workers AI): reserve up to 20 subrequests so 11 binary PNG blobs + mural-state read
+    //   + HistoryRail LLM + atomic GitHub commit stay safely under Cloudflare's 50-subrequest limit
+    const reservedAfterDiscovery =
+      mode === 'publish'
+        ? artworkEnabledForRun
+          ? Math.min(20, Math.max(11, maxSubrequests - 18))
+          : 11
+        : isEvenShard
+          ? 4
+          : 1;
     const discoveryCap = Math.max(10, maxSubrequests - reservedAfterDiscovery);
     const discoveryBudget = Math.max(1, discoveryCap - tracker.getUsed());
     const discoveryFetch = createBudgetedFetch(tracker.fetch, discoveryBudget);
@@ -1185,28 +1239,30 @@ export async function executeContinuousCuration(
       throw new Error('Missing GITHUB_REPO or GITHUB_TOKEN worker secret.');
     }
 
-    // Build daily edition JSON (`src/data/picks/<editionDate>.json`) + `latest-index.json` atomically
+    // Build daily edition JSON (`src/data/picks/<editionDate>.json`) + daily Moebius artwork + `latest-index.json` atomically
     let dailyJsonContent: string | undefined;
     const extraFiles: ExtraCommitFile[] = [];
 
-    // Calculate exact commit subrequests needed so we NEVER exceed maxSubrequests (<= 30):
-    // ref(1) + commit(1) + blobs(N) + tree(1) + commit(1) + patchRef(1) + optional deployHook(1)
-    const plannedFileCount =
+    // Exact non-binary GitHub commit subrequests (UTF-8 extra files are inlined in `POST /git/trees`!):
+    // ref(1) + commitInfo(1) + optional prBranch(1) + primaryPicksBlob(0|1) + tree(1) + newCommit(1) + patchRef(1) + optional pr(1) + optional deployHook(1)
+    const isPrMode = env.CURATOR_MODE === 'pr';
+    const baseCommitReqs =
+      5 +
       (finalMerge.changed ? 1 : 0) +
-      (updatedEdition ? 1 : 0) +
-      1 + // latest-index.json
-      (vinylDiscovery.changed ? 1 : 0);
-    const commitNeededReqs = 5 + plannedFileCount + (env.PAGES_DEPLOY_HOOK_URL ? 1 : 0);
+      (isPrMode ? 2 : 0) +
+      (env.PAGES_DEPLOY_HOOK_URL ? 1 : 0);
 
+    const combinedTodayPicks = [...finalMerge.added].sort((a, b) => b.score - a.score);
+    const railPickPool =
+      combinedTodayPicks.length >= 8
+        ? combinedTodayPicks
+        : [...combinedTodayPicks, ...finalMerge.mergedPicks.slice(0, 12)];
+
+    let editionHistoryRail: HistoryRailEdition | undefined;
     if (finalMerge.changed) {
-      const combinedTodayPicks = [...finalMerge.added].sort((a, b) => b.score - a.score);
-      const railPickPool =
-        combinedTodayPicks.length >= 8
-          ? combinedTodayPicks
-          : [...combinedTodayPicks, ...finalMerge.mergedPicks.slice(0, 12)];
-
-      const allowRailLlm = tracker.getRemaining() >= commitNeededReqs + 1;
-      const editionHistoryRail: HistoryRailEdition = await generateDailyHistoryRail({
+      const allowRailLlm =
+        tracker.getRemaining() >= baseCommitReqs + (artworkEnabledForRun ? 2 : 1);
+      editionHistoryRail = await generateDailyHistoryRail({
         date: editionDate,
         issueNumber: nextEditionNumber,
         picks: railPickPool,
@@ -1214,10 +1270,107 @@ export async function executeContinuousCuration(
         fetchImpl: tracker.fetch,
         allowLlm: allowRailLlm,
       });
+    } else if (artworkEnabledForRun || coverNeedsRotation) {
+      editionHistoryRail = buildFallbackHistoryRail({
+        date: editionDate,
+        issueNumber: nextEditionNumber,
+        picks: railPickPool,
+      });
+    }
 
+    // Load persisted mural rotation state (`public/daily/mural-state.json` on GitHub or KV fallback)
+    let existingMuralState: MuralStateFile | null = await readMuralStateFromKv(env.COMMUNITY_KV);
+    if (
+      artworkEnabledForRun &&
+      env.GITHUB_REPO &&
+      env.GITHUB_TOKEN &&
+      tracker.getRemaining() >= baseCommitReqs + 2
+    ) {
+      const remoteMuralState = await fetchRepoJsonFile<MuralStateFile>({
+        repo: env.GITHUB_REPO,
+        branch: baseBranch,
+        path: 'public/daily/mural-state.json',
+        token: env.GITHUB_TOKEN,
+        fetchImpl: tracker.fetch,
+      });
+      if (remoteMuralState?.panels && typeof remoteMuralState.panels === 'object') {
+        existingMuralState = remoteMuralState;
+      }
+    }
+
+    // Generate daily Moebius-style artwork (1 Hero + 2 History Mural panels + up to 8 Featured Picks)
+    // Strictly bounded by remaining GitHub `/git/blobs` subrequest headroom and fault-tolerant against
+    // unbound AI, timeouts, or 429 quota exhaustion (never blocks daily publish!).
+    let artworkResult: DailyArtworkResult | undefined;
+    const shouldProduceDailyArtworkContract = Boolean(editionHistoryRail);
+    if (shouldProduceDailyArtworkContract && editionHistoryRail) {
+      const featuredPicksForArt = (
+        combinedTodayPicks.length > 0 ? combinedTodayPicks : finalMerge.mergedPicks
+      ).slice(0, 8);
+      const topPickForArt = featuredPicksForArt[0] ?? finalMerge.mergedPicks[0];
+      const maxBinaryBlobsByBudget = Math.max(0, tracker.getRemaining() - baseCommitReqs);
+      const artworkTimeoutMs = Number(env.ARTWORK_TIMEOUT_MS || String(DEFAULT_IMAGE_TIMEOUT_MS));
+
+      try {
+        artworkResult = await generateDailyMoebiusArtwork({
+          ai: env.AI,
+          enabled: env.ENABLE_DAILY_ARTWORK !== 'false',
+          model: env.WORKERS_AI_IMAGE_MODEL || DEFAULT_WORKERS_AI_IMAGE_MODEL,
+          issueDate: editionDate,
+          nowIso: new Date(nowMs).toISOString(),
+          topPick: topPickForArt,
+          featuredPicks: featuredPicksForArt,
+          historyRail: editionHistoryRail,
+          existingMuralState,
+          maxImages: Math.min(11, maxBinaryBlobsByBudget),
+          timeoutMs: Number.isFinite(artworkTimeoutMs) && artworkTimeoutMs > 0
+            ? artworkTimeoutMs
+            : DEFAULT_IMAGE_TIMEOUT_MS,
+        });
+      } catch (artErr) {
+        const msg = artErr instanceof Error ? artErr.message : String(artErr);
+        console.warn(
+          `[daily-curator][artwork] Unexpected artwork pipeline error for ${editionDate}; continuing publish without artwork: ${msg}`
+        );
+      }
+    }
+
+    let finalTodayPicks: StoredPick[] = combinedTodayPicks;
+    let finalHistoryRail: HistoryRailEdition | undefined = editionHistoryRail;
+    let topHeroImageUrl: string | undefined;
+
+    if (artworkResult && editionHistoryRail) {
+      const decorated = applyArtworkToEditionData({
+        historyRail: editionHistoryRail,
+        picks: combinedTodayPicks,
+        artwork: artworkResult,
+      });
+      topHeroImageUrl = decorated.heroImage;
+      finalHistoryRail = decorated.historyRail;
+      finalTodayPicks = decorated.picks;
+
+      // Binary PNGs (base64 -> `/git/blobs`) + static contract JSONs (inline UTF-8 tree entries -> 0 extra blob subrequests)
+      for (const asset of artworkResult.assets) {
+        extraFiles.push(asset);
+      }
+      extraFiles.push({
+        path: 'public/daily/mural-state.json',
+        content: JSON.stringify(artworkResult.muralState, null, 2) + '\n',
+        encoding: 'utf-8',
+        inlineTree: true,
+      });
+      extraFiles.push({
+        path: 'public/daily/latest.json',
+        content: JSON.stringify(artworkResult.latestJson, null, 2) + '\n',
+        encoding: 'utf-8',
+        inlineTree: true,
+      });
+    }
+
+    if (finalMerge.changed && finalHistoryRail) {
       const tierDistribution = { mainstream: 0, indie: 0 };
       const domainDistribution: Record<string, number> = {};
-      for (const p of combinedTodayPicks) {
+      for (const p of finalTodayPicks) {
         const t = p.tier === 'mainstream' ? 'mainstream' : 'indie';
         tierDistribution[t] += 1;
         domainDistribution[p.domain] = (domainDistribution[p.domain] || 0) + 1;
@@ -1233,16 +1386,17 @@ export async function executeContinuousCuration(
         date: editionDate,
         mode: 'daily',
         issueNumber: nextEditionNumber,
-        editionTitle: `${nextEditionNumber} · ${editionDate} 精选新刊（${combinedTodayPicks.length} 篇）`,
+        editionTitle: `${nextEditionNumber} · ${editionDate} 精选新刊（${finalTodayPicks.length} 篇）`,
         editorialNote: dailyEditorialNote,
         editorialIntro: buildDynamicEditorialIntro({
-          picks: combinedTodayPicks,
+          picks: finalTodayPicks,
           referenceDate: editionDate,
           totalSources: sources.length,
           threshold,
           editorialNote: dailyEditorialNote,
         }),
         generatedAt: new Date(nowMs).toISOString(),
+        ...(topHeroImageUrl ? { heroImage: topHeroImageUrl } : {}),
         scannedSources:
           (existingStagingPool?.totalScannedSources ?? 0) + discovery.scannedSources,
         evaluatedCandidates:
@@ -1251,12 +1405,12 @@ export async function executeContinuousCuration(
         shardCount,
         stagedMergedCount,
         liveAddedCount,
-        addedCount: combinedTodayPicks.length,
+        addedCount: finalTodayPicks.length,
         replacedCount: finalMerge.replaced.length,
         tierDistribution,
         domainDistribution,
-        historyRail: editionHistoryRail,
-        picks: combinedTodayPicks,
+        historyRail: finalHistoryRail,
+        picks: finalTodayPicks,
       };
       dailyJsonContent = JSON.stringify(dailyIssuePayload, null, 2) + '\n';
     }
@@ -1265,10 +1419,17 @@ export async function executeContinuousCuration(
       new Set(finalMerge.changed ? [editionDate, ...existingEditions] : existingEditions)
     ).sort((a, b) => b.localeCompare(a));
 
+    const enrichedMergedPicks: StoredPick[] = artworkResult
+      ? finalMerge.mergedPicks.map((p) => {
+          const art = artworkResult!.pickIllustrations[p.id];
+          return art ? { ...p, illustrationUrl: art.url, illustrationAlt: art.alt } : p;
+        })
+      : finalMerge.mergedPicks;
+
     const updatedHistoricalUrls = Array.from(
       new Set([
         ...Array.from(historicalUrls),
-        ...finalMerge.mergedPicks.map((p) => p.url),
+        ...enrichedMergedPicks.map((p) => p.url),
       ])
     );
 
@@ -1279,17 +1440,18 @@ export async function executeContinuousCuration(
       latestEditionNumber: finalMerge.changed ? nextEditionNumber : latestEditionNumberRecorded,
       updatedAt: new Date(nowMs).toISOString(),
       editions: updatedEditions,
-      totalPicks: finalMerge.mergedPicks.length,
+      totalPicks: enrichedMergedPicks.length,
       recentCoverIds: updatedEdition?.recentCoverIds ?? recentCoverIds,
       lastCoverKind: updatedEdition?.cover.kind ?? lastCoverKind,
       historicalUrls: updatedHistoricalUrls,
-      picks: finalMerge.mergedPicks,
+      picks: enrichedMergedPicks,
     };
 
     extraFiles.push({
       path: 'src/data/picks/latest-index.json',
       content: JSON.stringify(nextIndex, null, 2) + '\n',
       encoding: 'utf-8',
+      inlineTree: true,
     });
 
     if (vinylDiscovery.changed) {
@@ -1297,17 +1459,19 @@ export async function executeContinuousCuration(
         path: 'src/data/vinyl-albums.json',
         content: JSON.stringify(vinylDiscovery.catalogJson, null, 2) + '\n',
         encoding: 'utf-8',
+        inlineTree: true,
       });
     }
 
+    const totalCommitReqsNeeded = baseCommitReqs + (artworkResult?.assets.length ?? 0);
     const commit = await commitDailyPicksToGitHub({
       repo: env.GITHUB_REPO,
       baseBranch,
       token: env.GITHUB_TOKEN,
-      mode: env.CURATOR_MODE === 'pr' ? 'pr' : 'direct',
+      mode: isPrMode ? 'pr' : 'direct',
       date: editionDate,
       jsonContent: dailyJsonContent,
-      pickCount: finalMerge.mergedPicks.length,
+      pickCount: enrichedMergedPicks.length,
       addedCount: finalMerge.added.length,
       replacedCount: finalMerge.replaced.length,
       dailyEditionJsonContent: updatedEdition
@@ -1318,7 +1482,7 @@ export async function executeContinuousCuration(
         : undefined,
       extraFiles,
       pagesDeployHookUrl:
-        tracker.getRemaining() >= commitNeededReqs ? env.PAGES_DEPLOY_HOOK_URL : undefined,
+        tracker.getRemaining() >= totalCommitReqsNeeded ? env.PAGES_DEPLOY_HOOK_URL : undefined,
       fetchImpl: tracker.fetch,
     });
 
@@ -1329,7 +1493,7 @@ export async function executeContinuousCuration(
         ? 'vinyl-catalog-updated'
         : 'daily-cover-rotated';
 
-    // Persist published marker & clear consumed staging buffer in KV
+    // Persist published marker, mural state cache & clear consumed staging buffer in KV
     if (env.COMMUNITY_KV) {
       if (finalMerge.changed) {
         await env.COMMUNITY_KV.put(
@@ -1346,6 +1510,12 @@ export async function executeContinuousCuration(
           { expirationTtl: PUBLISHED_TTL_SECONDS }
         );
       }
+      if (artworkResult) {
+        await env.COMMUNITY_KV.put(
+          MURAL_STATE_KV_KEY,
+          JSON.stringify(artworkResult.muralState)
+        ).catch(() => {});
+      }
       await env.COMMUNITY_KV.delete(getStagingKvKey(editionDate)).catch(() => {});
     }
 
@@ -1358,6 +1528,7 @@ export async function executeContinuousCuration(
       publishedEditionDate: finalMerge.changed ? editionDate : null,
       publishedAt: finalMerge.changed ? publishedAt : null,
       subrequestsUsed: tracker.getUsed(),
+      ...(artworkResult ? { artwork: artworkResult.report } : {}),
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
 
@@ -1377,6 +1548,7 @@ export async function executeContinuousCuration(
       discovery: mergedDiscoveryReport,
       vinylDiscovery,
       dailyEdition: updatedEdition ?? (bundledDailyEdition as unknown as DailyEditionData),
+      ...(artworkResult ? { artwork: artworkResult.report } : {}),
       telemetry,
     };
   } catch (err) {
@@ -1661,6 +1833,12 @@ export default {
           max: Number(env.SCORE_THRESHOLD || String(STRICT_SCORE_THRESHOLD)),
         },
         kvBound: Boolean(env.COMMUNITY_KV),
+        aiBound: Boolean(env.AI),
+        dailyArtworkEnabled: env.ENABLE_DAILY_ARTWORK !== 'false',
+        workersAiImageModel: env.WORKERS_AI_IMAGE_MODEL || DEFAULT_WORKERS_AI_IMAGE_MODEL,
+        maxPublishSubrequests: Number(
+          env.MAX_PUBLISH_SUBREQUESTS || String(DEFAULT_MAX_PUBLISH_SUBREQUESTS)
+        ),
         pagesDeployHookConfigured: Boolean(env.PAGES_DEPLOY_HOOK_URL),
         lastRun,
       });
@@ -1717,6 +1895,7 @@ export default {
         vinylAddedCount: result.vinylDiscovery.added.length,
         vinylTotalAlbums: result.vinylDiscovery.totalAlbums,
         deployHookTriggered: 'commit' in result ? result.commit?.deployHookTriggered : false,
+        artwork: 'artwork' in result ? result.artwork : undefined,
         telemetry: result.telemetry,
       });
     }
