@@ -65,6 +65,7 @@ export interface AdaptPickRef {
 export interface R2OverridesConfig {
   skipByDate?: Record<string, string[]>;
   trimBorderByDate?: Record<string, string[]>;
+  cacheBustByDate?: Record<string, Record<string, string>>;
 }
 
 export interface AdaptManifestContext {
@@ -133,6 +134,49 @@ function getBasename(filePath: string): string {
   const clean = filePath.split('?')[0].split('#')[0].trim();
   const idx = Math.max(clean.lastIndexOf('/'), clean.lastIndexOf('\\'));
   return idx === -1 ? clean : clean.slice(idx + 1);
+}
+
+/**
+ * Safely append or overwrite a `?v=<version>` query parameter on an asset URL
+ * without duplicating `v=` or losing existing query parameters / hash fragments.
+ */
+export function applyCacheBustVersion(url: string, version?: string): string {
+  const trimmedUrl = typeof url === 'string' ? url.trim() : '';
+  const trimmedVer = typeof version === 'string' ? version.trim() : '';
+  if (!trimmedUrl || !trimmedVer) return trimmedUrl;
+
+  const hashIdx = trimmedUrl.indexOf('#');
+  const beforeHash = hashIdx === -1 ? trimmedUrl : trimmedUrl.slice(0, hashIdx);
+  const hashPart = hashIdx === -1 ? '' : trimmedUrl.slice(hashIdx);
+
+  const queryIdx = beforeHash.indexOf('?');
+  const pathPart = queryIdx === -1 ? beforeHash : beforeHash.slice(0, queryIdx);
+  const queryPart = queryIdx === -1 ? '' : beforeHash.slice(queryIdx + 1);
+
+  const encodedVer = encodeURIComponent(trimmedVer);
+  if (!queryPart) {
+    return `${pathPart}?v=${encodedVer}${hashPart}`;
+  }
+
+  const pairs = queryPart.split('&').filter(Boolean);
+  const nextPairs: string[] = [];
+  let replaced = false;
+  for (const pair of pairs) {
+    const eqIdx = pair.indexOf('=');
+    const key = eqIdx === -1 ? pair : pair.slice(0, eqIdx);
+    if (key === 'v') {
+      if (!replaced) {
+        nextPairs.push(`v=${encodedVer}`);
+        replaced = true;
+      }
+      continue;
+    }
+    nextPairs.push(pair);
+  }
+  if (!replaced) {
+    nextPairs.push(`v=${encodedVer}`);
+  }
+  return `${pathPart}?${nextPairs.join('&')}${hashPart}`;
 }
 
 /**
@@ -226,6 +270,7 @@ export function adaptR2Manifest(
 
   const skipSet = new Set<string>();
   const trimSet = new Set<string>();
+  const cacheBustMap = new Map<string, string>();
   if (!context.ignoreOverrides && context.overrides && issueDate) {
     const skips = context.overrides.skipByDate?.[issueDate];
     if (Array.isArray(skips)) {
@@ -240,6 +285,14 @@ export function adaptR2Manifest(
       for (const name of trims) {
         if (typeof name === 'string' && name.trim()) {
           trimSet.add(getBasename(name).toLowerCase());
+        }
+      }
+    }
+    const busts = context.overrides.cacheBustByDate?.[issueDate];
+    if (busts && typeof busts === 'object' && !Array.isArray(busts)) {
+      for (const [name, ver] of Object.entries(busts)) {
+        if (typeof name === 'string' && name.trim() && typeof ver === 'string' && ver.trim()) {
+          cacheBustMap.set(getBasename(name).toLowerCase(), ver.trim());
         }
       }
     }
@@ -259,15 +312,17 @@ export function adaptR2Manifest(
       const entry = item as Record<string, unknown>;
       const file = String(entry.file || entry.filename || '').trim();
       const rawUrl = entry.url ?? entry.src ?? entry.r2Url ?? entry.publicUrl;
-      const src = resolveManifestAssetUrl(rawUrl, file, issueDate, r2Base, isRemote);
-      if (!src) continue;
+      const rawSrc = resolveManifestAssetUrl(rawUrl, file, issueDate, r2Base, isRemote);
+      if (!rawSrc) continue;
 
       const kind = String(entry.kind || '').trim().toLowerCase();
-      const baseName = getBasename(file || src);
+      const baseName = getBasename(file || rawSrc);
       const baseNameLower = baseName.toLowerCase();
       if (skipSet.has(baseNameLower)) {
         continue;
       }
+      const cacheBustVer = cacheBustMap.get(baseNameLower);
+      const src = cacheBustVer ? applyCacheBustVersion(rawSrc, cacheBustVer) : rawSrc;
       const shouldTrimBorder = trimSet.has(baseNameLower);
       const explicitAlt = typeof entry.alt === 'string' && entry.alt.trim() ? entry.alt.trim() : undefined;
       const explicitCaption =
