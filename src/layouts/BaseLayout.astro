@@ -1579,6 +1579,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     return '';
   }
+  function applyCacheBust(url, ver) {
+    var u = typeof url === 'string' ? url.trim() : '';
+    var v = typeof ver === 'string' ? ver.trim() : '';
+    if (!u || !v) return u;
+    var hi = u.indexOf('#');
+    var bh = hi === -1 ? u : u.slice(0, hi);
+    var hp = hi === -1 ? '' : u.slice(hi);
+    var qi = bh.indexOf('?');
+    var pp = qi === -1 ? bh : bh.slice(0, qi);
+    var qp = qi === -1 ? '' : bh.slice(qi + 1);
+    var ev = encodeURIComponent(v);
+    if (!qp) return pp + '?v=' + ev + hp;
+    var parts = qp.split('&');
+    var out = [];
+    var rep = false;
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      var eq = parts[i].indexOf('=');
+      var k = eq === -1 ? parts[i] : parts[i].slice(0, eq);
+      if (k === 'v') {
+        if (!rep) { out.push('v=' + ev); rep = true; }
+        continue;
+      }
+      out.push(parts[i]);
+    }
+    if (!rep) out.push('v=' + ev);
+    return pp + '?' + out.join('&') + hp;
+  }
   function articleIndex(file, explicit) {
     if (typeof explicit === 'number' && explicit >= 1 && Math.floor(explicit) === explicit) return explicit;
     if (typeof explicit === 'string' && /^\d+$/.test(explicit.trim())) {
@@ -1621,8 +1649,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var isRemote = isImages || (ctx && ctx.source === 'r2');
     var skipSet = {};
     var trimSet = {};
+    var bustMap = {};
     var ov = ctx && ctx.overrides;
-    if (ov && date) {
+    if (!(ctx && ctx.ignoreOverrides) && ov && date) {
       var skips = ov.skipByDate && ov.skipByDate[date];
       if (Array.isArray(skips)) {
         for (var si = 0; si < skips.length; si++) {
@@ -1633,6 +1662,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (Array.isArray(trims)) {
         for (var ti = 0; ti < trims.length; ti++) {
           if (typeof trims[ti] === 'string' && trims[ti].trim()) trimSet[baseName(trims[ti]).toLowerCase()] = true;
+        }
+      }
+      var busts = ov.cacheBustByDate && ov.cacheBustByDate[date];
+      if (busts && typeof busts === 'object' && !Array.isArray(busts)) {
+        var bKeys = Object.keys(busts);
+        for (var bi = 0; bi < bKeys.length; bi++) {
+          var bk = bKeys[bi];
+          var bv = busts[bk];
+          if (typeof bk === 'string' && bk.trim() && typeof bv === 'string' && bv.trim()) {
+            bustMap[baseName(bk).toLowerCase()] = bv.trim();
+          }
         }
       }
     }
@@ -1646,11 +1686,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         var e = raw.images[i];
         if (!e || typeof e !== 'object') continue;
         var f = String(e.file || e.filename || '').trim();
-        var src = resolveUrl(e.url || e.src || e.r2Url || e.publicUrl, f, date, r2Base, isRemote);
-        if (!src) continue;
-        var bn = baseName(f || src);
+        var rawSrc = resolveUrl(e.url || e.src || e.r2Url || e.publicUrl, f, date, r2Base, isRemote);
+        if (!rawSrc) continue;
+        var bn = baseName(f || rawSrc);
         var bnl = bn.toLowerCase();
         if (skipSet[bnl]) continue;
+        var src = bustMap[bnl] ? applyCacheBust(rawSrc, bustMap[bnl]) : rawSrc;
         var kind = String(e.kind || '').trim().toLowerCase();
         if (kind === 'hero' || (!kind && /^hero(?:[._-]|$)/i.test(bn))) {
           hero = {

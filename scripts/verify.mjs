@@ -1258,7 +1258,7 @@ async function verify4kCovers() {
   const heroSrcValid = Boolean(
     heroSrcVal &&
     (/^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcVal) ||
-      /^https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)$/i.test(heroSrcVal) ||
+      /^https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?$/i.test(heroSrcVal) ||
       /^\/covers\/[^"]+\.webp$/i.test(heroSrcVal))
   );
   if (
