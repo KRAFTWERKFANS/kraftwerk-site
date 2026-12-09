@@ -2,73 +2,153 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { CuratedPick, DailyPickIssue, HistoryRailEra } from './picks';
+import {
+  adaptR2Manifest,
+  isAbsoluteHttpUrl,
+  normalizeR2PublicBase,
+  R2_DEFAULT_PUBLIC_BASE,
+  type AdaptManifestContext,
+  type AdaptPickRef,
+  type DailyHeroArt,
+  type DailyManifest,
+  type DailyMuralPanelArt,
+  type DailyPickArt,
+  type MuralState,
+  type R2OverridesConfig,
+} from './daily-manifest-adapter.ts';
 
-export interface DailyHeroArt {
-  src: string;
-  alt: string;
-  pickId?: string;
-  caption?: string;
-  width?: number;
-  height?: number;
-}
+export {
+  adaptR2Manifest,
+  isAbsoluteHttpUrl,
+  normalizeR2PublicBase,
+  R2_DEFAULT_PUBLIC_BASE,
+  type AdaptManifestContext,
+  type AdaptPickRef,
+  type DailyHeroArt,
+  type DailyManifest,
+  type DailyMuralPanelArt,
+  type DailyPickArt,
+  type MuralState,
+  type R2OverridesConfig,
+};
 
-export interface DailyPickArt {
-  src: string;
-  alt?: string;
-}
-
-export interface DailyMuralPanelArt {
-  src: string;
-  updatedAt?: string;
-  seed?: number;
-  caption?: string;
-  alt?: string;
-}
-
-export interface DailyManifest {
-  issueDate: string;
-  updatedAt?: string;
-  hero?: DailyHeroArt;
-  picks?: Record<string, DailyPickArt>;
-  mural?: {
-    rotatedPanel?: number;
-    nowPanel?: number;
-    panels?: Record<string, DailyMuralPanelArt>;
-  };
-}
-
-export interface MuralState {
-  updatedAt?: string;
-  issueDate?: string;
-  lastRotatedPanel?: number;
-  nextRotatePanel?: number;
-  nowPanel?: number;
-  panels?: Record<string, DailyMuralPanelArt>;
+export interface LoadDailyManifestOptions {
+  r2Base?: string;
+  disableR2?: boolean;
+  timeoutMs?: number;
+  picks?: AdaptPickRef[];
+  issue?: string;
+  allowLatestFallback?: boolean;
+  overrides?: R2OverridesConfig | null;
+  ignoreOverrides?: boolean;
+  publicDir?: string;
+  picksDir?: string;
+  fetchImpl?: typeof fetch;
 }
 
 export interface ResolvedPickIllustration {
   src: string;
   alt: string;
-  source: 'pick-field' | 'issue-manifest' | 'latest-manifest';
+  source: 'r2-manifest' | 'pick-field' | 'issue-manifest' | 'latest-manifest';
 }
 
 export interface ResolvedMuralPanelArt {
   src: string;
   alt?: string;
   isDailyMoebius: boolean;
+  trimBorder?: boolean;
+  source: 'r2-manifest' | 'panel-field' | 'mural-state' | 'issue-manifest' | 'latest-manifest';
 }
 
-const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
-const DAILY_DIR = path.join(PUBLIC_DIR, 'daily');
+const DEFAULT_PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const DEFAULT_PICKS_DIR = path.resolve(process.cwd(), 'src', 'data', 'picks');
+const DEFAULT_R2_TIMEOUT_MS = 5000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 const dailyFileHashCache = new Map<string, string>();
+const r2ManifestPromiseCache = new Map<string, Promise<unknown | null>>();
+const diskIssuePicksCache = new Map<string, AdaptPickRef[]>();
+
+/**
+ * Resolve R2 public base URL in precedence:
+ *   1. Explicit override argument
+ *   2. process.env.R2_PUBLIC_BASE
+ *   3. import.meta.env.R2_PUBLIC_BASE
+ *   4. Default https://images.kraftwerk.site
+ */
+export function getR2PublicBase(overrideBase?: string): string {
+  const envFromProcess =
+    typeof process !== 'undefined' && process.env ? process.env.R2_PUBLIC_BASE : undefined;
+  const envFromMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.R2_PUBLIC_BASE;
+  return normalizeR2PublicBase(overrideBase ?? envFromProcess ?? envFromMeta ?? R2_DEFAULT_PUBLIC_BASE);
+}
+
+export function isR2FetchDisabled(options?: Pick<LoadDailyManifestOptions, 'disableR2'>): boolean {
+  if (options?.disableR2 === true) return true;
+  if (options?.disableR2 === false) return false;
+  const envFlag =
+    (typeof process !== 'undefined' && process.env ? process.env.R2_DISABLE_FETCH : undefined) ??
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.R2_DISABLE_FETCH;
+  if (!envFlag) return false;
+  const normalized = String(envFlag).trim().toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
+}
+
+export function isR2OverridesIgnored(options?: Pick<LoadDailyManifestOptions, 'ignoreOverrides'>): boolean {
+  if (options?.ignoreOverrides === true) return true;
+  if (options?.ignoreOverrides === false) return false;
+  const envFlag =
+    (typeof process !== 'undefined' && process.env ? process.env.R2_IGNORE_OVERRIDES : undefined) ??
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.R2_IGNORE_OVERRIDES;
+  if (!envFlag) return false;
+  const normalized = String(envFlag).trim().toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
+}
+
+export function getR2Overrides(
+  options?: Pick<LoadDailyManifestOptions, 'publicDir' | 'overrides' | 'ignoreOverrides'>
+): R2OverridesConfig | null {
+  if (isR2OverridesIgnored(options)) return null;
+  if (options?.overrides !== undefined) return options.overrides;
+  return readJsonSafe<R2OverridesConfig>(path.join(getDailyDir(options), 'r2-overrides.json'));
+}
+
+function getR2TimeoutMs(overrideMs?: number): number {
+  if (typeof overrideMs === 'number' && Number.isFinite(overrideMs) && overrideMs > 0) {
+    return overrideMs;
+  }
+  const envVal =
+    typeof process !== 'undefined' && process.env ? process.env.R2_FETCH_TIMEOUT_MS : undefined;
+  const parsed = envVal ? Number.parseInt(envVal, 10) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_R2_TIMEOUT_MS;
+}
+
+export function clearDailyManifestCache(): void {
+  r2ManifestPromiseCache.clear();
+  dailyFileHashCache.clear();
+  diskIssuePicksCache.clear();
+}
+
+function getPublicDir(options?: Pick<LoadDailyManifestOptions, 'publicDir'>): string {
+  return options?.publicDir ? path.resolve(options.publicDir) : DEFAULT_PUBLIC_DIR;
+}
+
+function getDailyDir(options?: Pick<LoadDailyManifestOptions, 'publicDir'>): string {
+  return path.join(getPublicDir(options), 'daily');
+}
+
+function getPicksDir(options?: Pick<LoadDailyManifestOptions, 'picksDir'>): string {
+  return options?.picksDir ? path.resolve(options.picksDir) : DEFAULT_PICKS_DIR;
+}
 
 /**
  * Append a build-time 8-char SHA-256 content hash (`?v=<sha256_8>`) to local `/daily/...`
  * asset URLs based on the actual file bytes under `public/`.
- * Safe no-op for external URLs, non-`/daily/` paths, URLs that already have `?v=`, or missing files.
+ * Safe no-op for external URLs (`https://...`), non-`/daily/` paths, URLs that already have `?v=`, or missing files.
  */
-export function withDailyContentHash(src: string): string {
-  const trimmed = src.trim();
+export function withDailyContentHash(src: string, publicDir = DEFAULT_PUBLIC_DIR): string {
+  const trimmed = typeof src === 'string' ? src.trim() : '';
   if (!trimmed || /^https?:\/\//i.test(trimmed) || !trimmed.startsWith('/daily/')) {
     return trimmed;
   }
@@ -85,9 +165,10 @@ export function withDailyContentHash(src: string): string {
     return trimmed;
   }
 
+  const resolvedPublic = path.resolve(publicDir);
   const cleanRel = pathPart.replace(/^\/+/, '');
-  const fullPath = path.resolve(PUBLIC_DIR, cleanRel);
-  const relToPublic = path.relative(PUBLIC_DIR, fullPath);
+  const fullPath = path.resolve(resolvedPublic, cleanRel);
+  const relToPublic = path.relative(resolvedPublic, fullPath);
   if (relToPublic.startsWith('..') || path.isAbsolute(relToPublic)) {
     return trimmed;
   }
@@ -110,6 +191,44 @@ export function withDailyContentHash(src: string): string {
   return `${pathPart}?${nextQuery}${hashPart}`;
 }
 
+/**
+ * Normalize a daily artwork path or URL:
+ * - Absolute HTTP(S) URLs (e.g. R2 `https://images.kraftwerk.site/daily/<date>/...`) are preserved verbatim
+ *   without prepending `/daily/` or touching `fs.readFileSync`.
+ * - Local `/daily/...` paths keep `?v=<sha256_8>` content-hash cache busting.
+ * - Bare filenames resolve against `r2Base` (if provided) or local `/daily/<date>/...`.
+ */
+export function toDailyArt(
+  src: string,
+  options: { date?: string; r2Base?: string; publicDir?: string } = {}
+): string {
+  const trimmed = typeof src === 'string' ? src.trim() : '';
+  if (!trimmed) return '';
+  if (isAbsoluteHttpUrl(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/daily/')) {
+    return withDailyContentHash(trimmed, options.publicDir ?? DEFAULT_PUBLIC_DIR);
+  }
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  const clean = trimmed.replace(/^\/+/, '');
+  if (options.r2Base) {
+    const base = normalizeR2PublicBase(options.r2Base);
+    if (clean.startsWith('daily/')) return `${base}/${clean}`;
+    if (options.date) return `${base}/daily/${options.date}/${clean}`;
+    return `${base}/${clean}`;
+  }
+  if (clean.startsWith('daily/')) {
+    return withDailyContentHash(`/${clean}`, options.publicDir ?? DEFAULT_PUBLIC_DIR);
+  }
+  if (options.date) {
+    return withDailyContentHash(`/daily/${options.date}/${clean}`, options.publicDir ?? DEFAULT_PUBLIC_DIR);
+  }
+  return trimmed;
+}
+
 function readJsonSafe<T>(filePath: string): T | null {
   try {
     if (!fs.existsSync(filePath)) return null;
@@ -121,76 +240,467 @@ function readJsonSafe<T>(filePath: string): T | null {
   }
 }
 
-function isUsableAssetSrc(src: unknown): src is string {
+export function isUsableAssetSrc(src: unknown, publicDir = DEFAULT_PUBLIC_DIR): src is string {
   if (typeof src !== 'string') return false;
   const trimmed = src.trim();
   if (!trimmed) return false;
-  if (/^https?:\/\//i.test(trimmed)) return true;
+  if (isAbsoluteHttpUrl(trimmed)) return true;
   if (!trimmed.startsWith('/')) return false;
-  // Verify local /daily/* and /mural/* static files actually exist in public/ so broken paths fall back cleanly
-  if (trimmed.startsWith('/daily/') || trimmed.startsWith('/mural/')) {
+  if (trimmed.startsWith('/daily/') || trimmed.startsWith('/mural/') || trimmed.startsWith('/covers/')) {
     const cleanRel = trimmed.split('?')[0].split('#')[0].replace(/^\/+/, '');
-    const fullPath = path.join(PUBLIC_DIR, cleanRel);
-    return fs.existsSync(fullPath);
+    const fullPath = path.join(path.resolve(publicDir), cleanRel);
+    try {
+      return fs.existsSync(fullPath) && fs.statSync(fullPath).isFile();
+    } catch {
+      return false;
+    }
   }
   return true;
 }
 
-export function getDailyManifestForIssue(issueDate?: string): DailyManifest | null {
-  if (!issueDate || !/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) return null;
-  return readJsonSafe<DailyManifest>(path.join(DAILY_DIR, issueDate, 'manifest.json'));
-}
+/**
+ * Read an issue's canonical pick list directly from `src/data/picks/<date>.json`
+ * (sorted descending by score > 9.0, matching `src/lib/picks.ts`) without depending
+ * on Vite's `import.meta.glob` so this module works identically in Astro and pure Node tests.
+ */
+function readIssuePicksFromDisk(
+  issueDate?: string,
+  picksDir = DEFAULT_PICKS_DIR
+): AdaptPickRef[] {
+  if (!issueDate || !DATE_RE.test(issueDate)) return [];
+  const cacheKey = `${path.resolve(picksDir)}|${issueDate}`;
+  const cached = diskIssuePicksCache.get(cacheKey);
+  if (cached) return cached;
 
-export function getLatestDailyManifest(): DailyManifest | null {
-  return readJsonSafe<DailyManifest>(path.join(DAILY_DIR, 'latest.json'));
-}
+  const issueFile = path.join(path.resolve(picksDir), `${issueDate}.json`);
+  const parsed = readJsonSafe<{ picks?: Array<Partial<CuratedPick>> }>(issueFile);
+  if (!parsed || !Array.isArray(parsed.picks)) {
+    diskIssuePicksCache.set(cacheKey, []);
+    return [];
+  }
 
-export function getDailyMuralState(): MuralState | null {
-  return readJsonSafe<MuralState>(path.join(DAILY_DIR, 'mural-state.json'));
+  const refs = parsed.picks
+    .filter((p) => p && typeof p.id === 'string' && Number(p.score ?? 0) > 9.0)
+    .sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0))
+    .map((p) => ({
+      id: String(p.id),
+      slug: typeof p.slug === 'string' ? p.slug : undefined,
+      title: typeof p.title === 'string' ? p.title : undefined,
+      illustrationAlt: typeof p.illustrationAlt === 'string' ? p.illustrationAlt : undefined,
+    }));
+
+  diskIssuePicksCache.set(cacheKey, refs);
+  return refs;
 }
 
 /**
- * Hero resolution precedence:
- * 1. issue.heroImage?.src
- * 2. public/daily/<issueDate>/manifest.json -> hero.src
- * 3. (when isLatest) public/daily/latest.json -> hero.src
- * 4. null (caller falls back to hero-stills.json)
+ * Filter and content-hash a normalized manifest against the local filesystem (for local paths)
+ * while leaving remote R2 absolute URLs untouched.
  */
-export function resolveDailyHero(
-  issue: DailyPickIssue | undefined,
-  isLatest = true
-): DailyHeroArt | null {
-  if (issue?.heroImage && isUsableAssetSrc(issue.heroImage.src)) {
-    return {
-      src: withDailyContentHash(issue.heroImage.src),
-      alt: issue.heroImage.alt || `${issue.editionTitle} — 墨比斯全景横幅`,
-      pickId: issue.heroImage.pickId,
-      caption: issue.heroImage.caption,
+function finalizeManifestAssets(
+  manifest: DailyManifest | null,
+  publicDir = DEFAULT_PUBLIC_DIR
+): DailyManifest | null {
+  if (!manifest) return null;
+
+  let hero: DailyHeroArt | undefined;
+  if (manifest.hero && isUsableAssetSrc(manifest.hero.src, publicDir)) {
+    hero = {
+      ...manifest.hero,
+      src: toDailyArt(manifest.hero.src, { publicDir }),
     };
   }
 
-  const issueManifest = getDailyManifestForIssue(issue?.date);
-  if (issueManifest?.hero && isUsableAssetSrc(issueManifest.hero.src)) {
+  const picks: Record<string, DailyPickArt> = {};
+  if (manifest.picks) {
+    for (const [key, entry] of Object.entries(manifest.picks)) {
+      if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        picks[key] = {
+          ...entry,
+          src: toDailyArt(entry.src, { publicDir }),
+        };
+      }
+    }
+  }
+
+  const articleImages: Array<DailyPickArt | undefined> = [];
+  if (Array.isArray(manifest.articleImages)) {
+    manifest.articleImages.forEach((entry, idx) => {
+      if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        articleImages[idx] = {
+          ...entry,
+          src: toDailyArt(entry.src, { publicDir }),
+        };
+      }
+    });
+  }
+
+  const panels: Record<string, DailyMuralPanelArt> = {};
+  if (manifest.mural?.panels) {
+    for (const [key, entry] of Object.entries(manifest.mural.panels)) {
+      if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        panels[key] = {
+          ...entry,
+          src: toDailyArt(entry.src, { publicDir }),
+        };
+      }
+    }
+  }
+
+  const hasAny =
+    Boolean(hero) ||
+    Object.keys(picks).length > 0 ||
+    articleImages.some(Boolean) ||
+    Object.keys(panels).length > 0;
+  if (!hasAny) return null;
+
+  return {
+    ...manifest,
+    hero,
+    ...(Object.keys(picks).length > 0 ? { picks } : { picks: undefined }),
+    ...(articleImages.some(Boolean) ? { articleImages } : { articleImages: undefined }),
+    ...(Object.keys(panels).length > 0
+      ? {
+          mural: {
+            ...manifest.mural,
+            panels,
+          },
+        }
+      : { mural: undefined }),
+  };
+}
+
+export function getDailyManifestForIssue(
+  issueDate?: string,
+  options?: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir' | 'picks'>
+): DailyManifest | null {
+  if (!issueDate || !DATE_RE.test(issueDate)) return null;
+  const publicDir = getPublicDir(options);
+  const raw = readJsonSafe<unknown>(path.join(getDailyDir(options), issueDate, 'manifest.json'));
+  if (!raw) return null;
+  const picks = options?.picks ?? readIssuePicksFromDisk(issueDate, getPicksDir(options));
+  const adapted = adaptR2Manifest(raw, {
+    date: issueDate,
+    picks,
+    source: 'local',
+  });
+  return finalizeManifestAssets(adapted, publicDir);
+}
+
+export function getLatestDailyManifest(
+  options?: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir'>
+): DailyManifest | null {
+  const publicDir = getPublicDir(options);
+  const raw = readJsonSafe<unknown>(path.join(getDailyDir(options), 'latest.json'));
+  if (!raw) return null;
+  const rawObj = raw as Record<string, unknown>;
+  const targetDate = String(rawObj.issueDate || rawObj.date || '').trim();
+  const picks = DATE_RE.test(targetDate)
+    ? readIssuePicksFromDisk(targetDate, getPicksDir(options))
+    : undefined;
+  const adapted = adaptR2Manifest(raw, {
+    date: targetDate || undefined,
+    picks,
+    source: 'local',
+  });
+  return finalizeManifestAssets(adapted, publicDir);
+}
+
+export function getDailyMuralState(
+  options?: Pick<LoadDailyManifestOptions, 'publicDir'>
+): MuralState | null {
+  return readJsonSafe<MuralState>(path.join(getDailyDir(options), 'mural-state.json'));
+}
+
+/**
+ * Scan local `public/daily/<YYYY-MM-DD>/manifest.json` newest-first and return the first
+ * issue whose referenced local image files actually exist on disk.
+ */
+export function findNewestUsableLocalDailyManifest(
+  options?: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir'>
+): DailyManifest | null {
+  const dailyDir = getDailyDir(options);
+  try {
+    if (!fs.existsSync(dailyDir)) return null;
+    const dateDirs = fs
+      .readdirSync(dailyDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && DATE_RE.test(d.name))
+      .map((d) => d.name)
+      .sort((a, b) => b.localeCompare(a));
+
+    for (const dateDir of dateDirs) {
+      const manifest = getDailyManifestForIssue(dateDir, options);
+      if (manifest) return manifest;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function fetchRawR2Manifest(
+  date: string,
+  options: Pick<LoadDailyManifestOptions, 'r2Base' | 'disableR2' | 'timeoutMs' | 'fetchImpl'> = {}
+): Promise<unknown | null> {
+  if (!DATE_RE.test(date) || isR2FetchDisabled(options)) {
+    return null;
+  }
+
+  const r2Base = getR2PublicBase(options.r2Base);
+  const useCache = !options.fetchImpl;
+  const cacheKey = `${r2Base}|${date}`;
+  if (useCache) {
+    const cached = r2ManifestPromiseCache.get(cacheKey);
+    if (cached) return cached;
+  }
+
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchFn !== 'function') return null;
+
+  const timeoutMs = getR2TimeoutMs(options.timeoutMs);
+  const url = `${r2Base}/daily/${date}/manifest.json`;
+
+  const promise = (async (): Promise<unknown | null> => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetchFn(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
+        signal: controller?.signal,
+      });
+      if (!res || !res.ok) return null;
+      const text = await res.text();
+      if (!text || !text.trim()) return null;
+      return JSON.parse(text) as unknown;
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  })();
+
+  if (useCache) {
+    r2ManifestPromiseCache.set(cacheKey, promise);
+  }
+  return promise;
+}
+
+function getLocalFallbackMuralPanels(
+  options?: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir'>
+): Record<string, DailyMuralPanelArt> {
+  const publicDir = getPublicDir(options);
+  const result: Record<string, DailyMuralPanelArt> = {};
+
+  const muralState = getDailyMuralState(options);
+  if (muralState?.panels) {
+    for (const [key, entry] of Object.entries(muralState.panels)) {
+      if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        result[key] = { ...entry, src: toDailyArt(entry.src, { publicDir }) };
+      }
+    }
+  }
+
+  const latestLocal = getLatestDailyManifest(options) ?? findNewestUsableLocalDailyManifest(options);
+  if (latestLocal?.mural?.panels) {
+    for (const [key, entry] of Object.entries(latestLocal.mural.panels)) {
+      if (!result[key] && entry && isUsableAssetSrc(entry.src, publicDir)) {
+        result[key] = { ...entry, src: toDailyArt(entry.src, { publicDir }) };
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Load a daily artwork manifest with full fallback chain:
+ *   Level 1: Remote R2 `<R2_PUBLIC_BASE>/daily/<date>/manifest.json` (with 5s timeout & Promise cache)
+ *   Level 2: Local `public/daily/<date>/manifest.json`
+ *   Level 3 (when `allowLatestFallback` is true):
+ *     - Local `public/daily/latest.json` -> try R2 for its target date, else use its local files if on disk
+ *     - If its target date has no local files on disk, scan newest usable `public/daily/<YYYY-MM-DD>/manifest.json`
+ *   Level 4: null (caller applies static fallback: hero-stills.json, Moebius SVG vignettes, /data/mural-panel-XX.svg)
+ */
+export async function loadDailyManifest(
+  date?: string,
+  options: LoadDailyManifestOptions = {}
+): Promise<DailyManifest | null> {
+  const publicDir = getPublicDir(options);
+  const picksDir = getPicksDir(options);
+  const r2Base = getR2PublicBase(options.r2Base);
+  const fallbackMuralPanels = getLocalFallbackMuralPanels({ publicDir, picksDir });
+  const overrides = getR2Overrides(options);
+  const ignoreOverrides = isR2OverridesIgnored(options);
+
+  if (date && DATE_RE.test(date)) {
+    const issuePicks = options.picks ?? readIssuePicksFromDisk(date, picksDir);
+
+    // Level 1: Remote R2 manifest for target date
+    const rawR2 = await fetchRawR2Manifest(date, options);
+    if (rawR2) {
+      const adapted = adaptR2Manifest(rawR2, {
+        date,
+        issue: options.issue,
+        r2Base,
+        picks: issuePicks,
+        fallbackMuralPanels,
+        overrides,
+        ignoreOverrides,
+        source: 'r2',
+      });
+      const finalized = finalizeManifestAssets(adapted, publicDir);
+      if (finalized) return finalized;
+    }
+
+    // Level 2: Local public/daily/<date>/manifest.json
+    const localIssue = getDailyManifestForIssue(date, { publicDir, picksDir, picks: issuePicks });
+    if (localIssue) {
+      return localIssue;
+    }
+  }
+
+  // Level 3: Latest local pointer -> remote R2 or local files -> scan newest usable local dir
+  if (options.allowLatestFallback) {
+    const rawLatest = readJsonSafe<Record<string, unknown>>(path.join(getDailyDir(options), 'latest.json'));
+    const latestPointerDate = rawLatest ? String(rawLatest.issueDate || rawLatest.date || '').trim() : '';
+
+    if (latestPointerDate && DATE_RE.test(latestPointerDate) && latestPointerDate !== date) {
+      const pointerPicks = readIssuePicksFromDisk(latestPointerDate, picksDir);
+      const rawPointerR2 = await fetchRawR2Manifest(latestPointerDate, options);
+      if (rawPointerR2) {
+        const adapted = adaptR2Manifest(rawPointerR2, {
+          date: latestPointerDate,
+          r2Base,
+          picks: pointerPicks,
+          fallbackMuralPanels,
+          overrides,
+          ignoreOverrides,
+          source: 'r2',
+        });
+        const finalized = finalizeManifestAssets(adapted, publicDir);
+        if (finalized) return finalized;
+      }
+    }
+
+    const localLatest = getLatestDailyManifest({ publicDir, picksDir });
+    if (localLatest) return localLatest;
+
+    const scannedLocal = findNewestUsableLocalDailyManifest({ publicDir, picksDir });
+    if (scannedLocal) return scannedLocal;
+  }
+
+  return null;
+}
+
+/**
+ * Local-only Hero fallback URL (used as runtime `<img data-fallback-src>` safety net if R2 fails in browser).
+ */
+export function getLocalFallbackHeroSrc(
+  issueDate?: string,
+  options: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir'> = {}
+): string | null {
+  const localIssue = getDailyManifestForIssue(issueDate, options);
+  if (localIssue?.hero?.src) return localIssue.hero.src;
+  const localLatest = getLatestDailyManifest(options) ?? findNewestUsableLocalDailyManifest(options);
+  if (localLatest?.hero?.src) return localLatest.hero.src;
+  return null;
+}
+
+/**
+ * Local-only Mural panel fallback URL (used as runtime `<img data-fallback-src>` safety net).
+ */
+export function getLocalFallbackMuralPanelSrc(
+  panelIndex: number,
+  issueDate?: string,
+  options: Pick<LoadDailyManifestOptions, 'publicDir' | 'picksDir'> = {}
+): string {
+  const key = String(panelIndex + 1);
+  const publicDir = getPublicDir(options);
+  const localIssue = getDailyManifestForIssue(issueDate, options);
+  if (localIssue?.mural?.panels?.[key]?.src) {
+    return localIssue.mural.panels[key].src;
+  }
+  const muralState = getDailyMuralState(options);
+  if (muralState?.panels?.[key] && isUsableAssetSrc(muralState.panels[key].src, publicDir)) {
+    return toDailyArt(muralState.panels[key].src, { publicDir });
+  }
+  const localLatest = getLatestDailyManifest(options) ?? findNewestUsableLocalDailyManifest(options);
+  if (localLatest?.mural?.panels?.[key]?.src) {
+    return localLatest.mural.panels[key].src;
+  }
+  return `/data/mural-panel-${String(panelIndex + 1).padStart(2, '0')}.svg`;
+}
+
+/**
+ * Hero resolution precedence (4-level fallback):
+ * 1. R2 manifest for `issue.date` -> hero
+ * 2. Explicit `issue.heroImage` or local `public/daily/<issue.date>/manifest.json` -> hero
+ * 3. (when isLatest) `public/daily/latest.json` (or newest usable local `public/daily/<date>/manifest.json`)
+ * 4. null (caller falls back to `src/data/hero-stills.json` local `/covers/*.webp`)
+ */
+export async function resolveDailyHero(
+  issue: DailyPickIssue | undefined,
+  isLatest = true,
+  options: LoadDailyManifestOptions = {}
+): Promise<(DailyHeroArt & { source?: 'r2' | 'local' | 'issue-field' }) | null> {
+  const publicDir = getPublicDir(options);
+  const issueManifest = await loadDailyManifest(issue?.date, {
+    ...options,
+    issue: issue?.issueNumber,
+    picks: options.picks ?? issue?.picks,
+    allowLatestFallback: false,
+  });
+
+  if (issueManifest?.source === 'r2' && issueManifest.hero && isUsableAssetSrc(issueManifest.hero.src, publicDir)) {
     return {
-      src: withDailyContentHash(issueManifest.hero.src),
+      ...issueManifest.hero,
       alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
-      pickId: issueManifest.hero.pickId,
-      caption: issueManifest.hero.caption,
-      width: issueManifest.hero.width,
-      height: issueManifest.hero.height,
+      source: 'r2',
+    };
+  }
+
+  if (issue?.heroImage && isUsableAssetSrc(issue.heroImage.src, publicDir)) {
+    return {
+      src: toDailyArt(issue.heroImage.src, { publicDir }),
+      alt: issue.heroImage.alt || `${issue.editionTitle} — 墨比斯全景横幅`,
+      pickId: issue.heroImage.pickId,
+      caption: issue.heroImage.caption,
+      source: 'issue-field',
+    };
+  }
+
+  if (issueManifest?.hero && isUsableAssetSrc(issueManifest.hero.src, publicDir)) {
+    return {
+      ...issueManifest.hero,
+      alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+      source: issueManifest.source ?? 'local',
     };
   }
 
   if (isLatest) {
-    const latest = getLatestDailyManifest();
-    if (latest?.hero && isUsableAssetSrc(latest.hero.src)) {
+    const latestManifest = await loadDailyManifest(undefined, {
+      ...options,
+      allowLatestFallback: true,
+    });
+    if (latestManifest?.hero && isUsableAssetSrc(latestManifest.hero.src, publicDir)) {
       return {
-        src: withDailyContentHash(latest.hero.src),
-        alt: latest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
-        pickId: latest.hero.pickId,
-        caption: latest.hero.caption,
-        width: latest.hero.width,
-        height: latest.hero.height,
+        ...latestManifest.hero,
+        alt: latestManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+        source: latestManifest.source ?? 'local',
+      };
+    }
+
+    const localFallback =
+      getLatestDailyManifest({ publicDir, picksDir: options.picksDir }) ??
+      findNewestUsableLocalDailyManifest({ publicDir, picksDir: options.picksDir });
+    if (localFallback?.hero && isUsableAssetSrc(localFallback.hero.src, publicDir)) {
+      return {
+        ...localFallback.hero,
+        alt: localFallback.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+        source: 'local',
       };
     }
   }
@@ -200,13 +710,14 @@ export function resolveDailyHero(
 
 function lookupPickInManifest(
   manifest: DailyManifest | null,
-  pick: Pick<CuratedPick, 'id' | 'slug'>
+  pick: Pick<CuratedPick, 'id' | 'slug'>,
+  publicDir = DEFAULT_PUBLIC_DIR
 ): DailyPickArt | null {
   if (!manifest?.picks || typeof manifest.picks !== 'object') return null;
   const keys = [pick.id, pick.slug].filter((k): k is string => Boolean(k && k.trim()));
   for (const key of keys) {
     const entry = manifest.picks[key];
-    if (entry && isUsableAssetSrc(entry.src)) {
+    if (entry && isUsableAssetSrc(entry.src, publicDir)) {
       return entry;
     }
   }
@@ -215,50 +726,59 @@ function lookupPickInManifest(
 
 /**
  * Pick illustration resolution precedence:
- * 1. pick.illustrationUrl (or legacy pick.coverImage)
- * 2. public/daily/<issueDate>/manifest.json -> picks[pick.id || pick.slug]
- * 3. (when isLatest) public/daily/latest.json -> picks[pick.id || pick.slug]
- * 4. null (caller falls back to V8.2 bespoke pen-and-watercolor SVG)
+ * 1. R2 manifest for `issueDate` (matched by pick ID/slug or 1-based article slot in issue order)
+ * 2. Explicit `pick.illustrationUrl` / `pick.coverImage` or local `public/daily/<issueDate>/manifest.json`
+ * 3. (when isLatest) `public/daily/latest.json` (matched by pick ID/slug)
+ * 4. null (caller falls back to V8.2 bespoke Moebius SVG vignette — never blank)
  */
-export function resolvePickIllustration(
+export async function resolvePickIllustration(
   pick: Pick<CuratedPick, 'id' | 'slug' | 'title' | 'illustrationUrl' | 'illustrationAlt' | 'coverImage'>,
   issueDate?: string,
-  isLatest = false
-): ResolvedPickIllustration | null {
-  if (isUsableAssetSrc(pick.illustrationUrl)) {
+  isLatest = false,
+  options: LoadDailyManifestOptions = {}
+): Promise<ResolvedPickIllustration | null> {
+  const publicDir = getPublicDir(options);
+
+  if (isUsableAssetSrc(pick.illustrationUrl, publicDir)) {
     return {
-      src: withDailyContentHash(pick.illustrationUrl),
+      src: toDailyArt(pick.illustrationUrl, { publicDir }),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
   }
 
-  if (isUsableAssetSrc(pick.coverImage)) {
+  if (isUsableAssetSrc(pick.coverImage, publicDir)) {
     return {
-      src: withDailyContentHash(pick.coverImage),
+      src: toDailyArt(pick.coverImage, { publicDir }),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
   }
 
-  const issueManifest = getDailyManifestForIssue(issueDate);
-  const fromIssue = lookupPickInManifest(issueManifest, pick);
+  const issueManifest = await loadDailyManifest(issueDate, {
+    ...options,
+    allowLatestFallback: false,
+  });
+  const fromIssue = lookupPickInManifest(issueManifest, pick, publicDir);
   if (fromIssue) {
     return {
-      src: withDailyContentHash(fromIssue.src),
+      src: toDailyArt(fromIssue.src, { publicDir }),
       alt: fromIssue.alt || pick.illustrationAlt || pick.title,
-      source: 'issue-manifest',
+      source: issueManifest?.source === 'r2' ? 'r2-manifest' : 'issue-manifest',
     };
   }
 
   if (isLatest) {
-    const latest = getLatestDailyManifest();
-    const fromLatest = lookupPickInManifest(latest, pick);
+    const latest = await loadDailyManifest(undefined, {
+      ...options,
+      allowLatestFallback: true,
+    });
+    const fromLatest = lookupPickInManifest(latest, pick, publicDir);
     if (fromLatest) {
       return {
-        src: withDailyContentHash(fromLatest.src),
+        src: toDailyArt(fromLatest.src, { publicDir }),
         alt: fromLatest.alt || pick.illustrationAlt || pick.title,
-        source: 'latest-manifest',
+        source: latest?.source === 'r2' ? 'r2-manifest' : 'latest-manifest',
       };
     }
   }
@@ -267,53 +787,112 @@ export function resolvePickIllustration(
 }
 
 /**
- * Mural panel resolution precedence:
- * 1. panel.imageUrl (explicit per-panel override in issue JSON)
- * 2. public/daily/mural-state.json -> panels[String(panelIndex + 1)].src (when latest or matching issueDate)
- * 3. public/daily/<issueDate>/manifest.json -> mural.panels[String(panelIndex + 1)].src
- * 4. null (caller falls back to existing /mural/editions/<issueDate>-XX.svg)
+ * Mural panel resolution precedence (4-level fallback):
+ * 1. R2 manifest for `issueDate` -> `mural.panels[key]` (overrides carried-forward local paths!)
+ * 2. Local `public/daily/<issueDate>/manifest.json` -> `mural.panels[key]`
+ * 3. Carried-forward `panel.imageUrl` (non-legacy) -> `public/daily/mural-state.json` -> `latest.json` / newest local daily manifest
+ * 4. null (caller falls back to `/data/mural-panel-01.svg`..`/data/mural-panel-12.svg`)
  */
-export function resolveDailyMuralPanel(
+export async function resolveDailyMuralPanel(
   panel: Pick<HistoryRailEra, 'imageUrl' | 'alt'> | undefined,
   panelIndex: number,
   issueDate: string,
-  isLatest = false
-): ResolvedMuralPanelArt | null {
+  isLatest = false,
+  options: LoadDailyManifestOptions = {}
+): Promise<ResolvedMuralPanelArt | null> {
+  const publicDir = getPublicDir(options);
   const key = String(panelIndex + 1);
 
+  // Level 1 & 2: R2 or local manifest for this exact issueDate
+  const issueManifest = await loadDailyManifest(issueDate, {
+    ...options,
+    allowLatestFallback: false,
+  });
+  const fromIssueManifest = issueManifest?.mural?.panels?.[key];
   if (
-    panel &&
-    isUsableAssetSrc(panel.imageUrl) &&
-    !panel.imageUrl.startsWith('/mural/era-') &&
-    !panel.imageUrl.startsWith('/mural/editions/')
+    fromIssueManifest &&
+    isUsableAssetSrc(fromIssueManifest.src, publicDir) &&
+    (issueManifest?.source === 'r2' || fromIssueManifest.src.includes(`/daily/${issueDate}/`))
   ) {
+    const isRemote = isAbsoluteHttpUrl(fromIssueManifest.src);
     return {
-      src: withDailyContentHash(panel.imageUrl),
-      alt: panel.alt,
+      src: toDailyArt(fromIssueManifest.src, { publicDir }),
+      alt: fromIssueManifest.alt || fromIssueManifest.caption || panel?.alt,
       isDailyMoebius: true,
+      ...(fromIssueManifest.trimBorder ? { trimBorder: true } : {}),
+      source: isRemote ? 'r2-manifest' : 'issue-manifest',
     };
   }
 
-  const muralState = getDailyMuralState();
+  // Level 3a: explicit non-legacy panel.imageUrl (e.g. carried-forward /daily/2026-12-07/mural-panel-*.png)
+  if (
+    panel &&
+    isUsableAssetSrc(panel.imageUrl, publicDir) &&
+    !panel.imageUrl.startsWith('/mural/era-') &&
+    !panel.imageUrl.startsWith('/mural/editions/') &&
+    !panel.imageUrl.startsWith('/data/mural-panel-')
+  ) {
+    return {
+      src: toDailyArt(panel.imageUrl, { publicDir }),
+      alt: panel.alt,
+      isDailyMoebius: true,
+      source: 'panel-field',
+    };
+  }
+
+  // Level 3b: public/daily/mural-state.json (when latest or matching issueDate)
+  const muralState = getDailyMuralState({ publicDir });
   if (muralState?.panels && (isLatest || muralState.issueDate === issueDate)) {
     const entry = muralState.panels[key];
-    if (entry && isUsableAssetSrc(entry.src)) {
+    if (entry && isUsableAssetSrc(entry.src, publicDir)) {
       return {
-        src: withDailyContentHash(entry.src),
+        src: toDailyArt(entry.src, { publicDir }),
         alt: entry.alt || entry.caption || panel?.alt,
         isDailyMoebius: true,
+        source: 'mural-state',
       };
     }
   }
 
-  const issueManifest = getDailyManifestForIssue(issueDate);
-  const fromManifest = issueManifest?.mural?.panels?.[key];
-  if (fromManifest && isUsableAssetSrc(fromManifest.src)) {
+  // Level 3c: any remaining panel from issueManifest (e.g. merged fallback) or latest/newest local manifest
+  if (fromIssueManifest && isUsableAssetSrc(fromIssueManifest.src, publicDir)) {
     return {
-      src: withDailyContentHash(fromManifest.src),
-      alt: fromManifest.alt || fromManifest.caption || panel?.alt,
+      src: toDailyArt(fromIssueManifest.src, { publicDir }),
+      alt: fromIssueManifest.alt || fromIssueManifest.caption || panel?.alt,
       isDailyMoebius: true,
+      source: 'issue-manifest',
     };
+  }
+
+  if (isLatest) {
+    const latestManifest = await loadDailyManifest(undefined, {
+      ...options,
+      allowLatestFallback: true,
+    });
+    const fromLatest = latestManifest?.mural?.panels?.[key];
+    if (fromLatest && isUsableAssetSrc(fromLatest.src, publicDir)) {
+      return {
+        src: toDailyArt(fromLatest.src, { publicDir }),
+        alt: fromLatest.alt || fromLatest.caption || panel?.alt,
+        isDailyMoebius: true,
+        ...(fromLatest.trimBorder ? { trimBorder: true } : {}),
+        source: latestManifest?.source === 'r2' ? 'r2-manifest' : 'latest-manifest',
+      };
+    }
+
+    const scannedLocal = findNewestUsableLocalDailyManifest({
+      publicDir,
+      picksDir: options.picksDir,
+    });
+    const fromScanned = scannedLocal?.mural?.panels?.[key];
+    if (fromScanned && isUsableAssetSrc(fromScanned.src, publicDir)) {
+      return {
+        src: toDailyArt(fromScanned.src, { publicDir }),
+        alt: fromScanned.alt || fromScanned.caption || panel?.alt,
+        isDailyMoebius: true,
+        source: 'latest-manifest',
+      };
+    }
   }
 
   return null;

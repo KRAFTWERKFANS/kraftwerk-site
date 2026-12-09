@@ -10,14 +10,22 @@ import vinylCatalog from '../data/vinyl-albums.json';
 import { getActiveEditorialDate, getEditorialDaySerial } from '../lib/editorial-date';
 import { getAllPickIssues } from '../lib/picks';
 import { getResolvedHistoryRail } from '../lib/history-rail';
+import {
+  getLocalFallbackMuralPanelSrc,
+  getR2Overrides,
+  getR2PublicBase,
+  isAbsoluteHttpUrl,
+} from '../lib/daily-art';
 
 interface Props {
   issueDate?: string;
 }
 
 const { issueDate } = Astro.props;
-const rail = getResolvedHistoryRail(issueDate);
+const rail = await getResolvedHistoryRail(issueDate);
 const railSyncMode = issueDate ? 'pinned' : 'daily';
+const r2PublicBase = getR2PublicBase();
+const r2OverridesJson = JSON.stringify(getR2Overrides() || {});
 
 const editionDates = getAllPickIssues().map((i) => i.date);
 
@@ -55,6 +63,10 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
   data-rail-issue={rail.issueNumber}
   data-rail-pool-url="/data/history-rails.json"
   data-mural-state-url="/daily/mural-state.json"
+  data-daily-manifest-api="/api/daily-manifest"
+  data-r2-base={r2PublicBase}
+  data-r2-overrides-url="/daily/r2-overrides.json"
+  data-r2-overrides={r2OverridesJson}
 >
   <div class="kw-rail-widgets">
     {/* Right Section 1: SOUND (Vinyl Mood — RYM / AOTY Cult Album Recommendations) */}
@@ -213,7 +225,11 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
       rail.eras.map((era, idx) => {
         const panelNum = String(idx + 1).padStart(2, '0');
         const plateSrc = era.image || `/data/mural-panel-${panelNum}.svg`;
-        const isAiPng = Boolean(era.image);
+        const isRemoteR2 = Boolean(era.image && isAbsoluteHttpUrl(era.image));
+        const fallbackSrc = isRemoteR2
+          ? getLocalFallbackMuralPanelSrc(idx, rail.date)
+          : `/data/mural-panel-${panelNum}.svg`;
+        const muralSource = isRemoteR2 ? 'daily-r2' : era.image ? 'daily-png' : 'moebius-svg';
         return (
           <figure
             class:list={[
@@ -235,7 +251,9 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
                 height="896"
                 loading="lazy"
                 decoding="async"
-                data-mural-source={isAiPng ? 'daily-png' : 'moebius-svg'}
+                data-mural-source={muralSource}
+                data-fallback-src={fallbackSrc}
+                data-trim-border={era.trimBorder ? '1' : undefined}
               />
             </div>
             <figcaption class="kw-edifice-caption">

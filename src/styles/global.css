@@ -6724,6 +6724,12 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   transition: opacity 220ms ease;
 }
 
+.kw-edifice-img.is-moebius[data-trim-border='1'] {
+  object-fit: cover;
+  transform: scale(1.06);
+  transform-origin: center center;
+}
+
 .kw-edifice-era.is-active .kw-edifice-img.is-moebius,
 .kw-edifice-era:hover .kw-edifice-img.is-moebius,
 .kw-edifice-era.is-active .kw-edifice-svg.is-moebius,

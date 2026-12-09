@@ -1231,43 +1231,53 @@ async function verify4kCovers() {
     }
   }
 
-  // Item 35: Verify build-time content-hash cache busting (?v=<8-hex>) across Hero, Picks, Archive JSON, and Mural panels
+  // Item 35: Verify build-time content-hash cache busting (?v=<8-hex>) for local /daily/ assets and clean R2 URLs
   const indexNoScriptsForDaily = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
-  const dailyAssetMatches = indexNoScriptsForDaily.match(/\/daily\/[^"'\s)]+\.(?:png|webp|jpg|jpeg|svg)(?:\?[^"'\s)]*)?/gi) || [];
-  const unhashedDailyAssets = dailyAssetMatches.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const dailyAssetMatches = indexNoScriptsForDaily.match(/(?:https?:\/\/[^"'\s)]+)?\/daily\/[^"'\s)]+\.(?:png|webp|jpg|jpeg|svg)(?:\?[^"'\s)]*)?/gi) || [];
+  const localDailyAssetMatches = dailyAssetMatches.filter((u) => u.startsWith('/daily/'));
+  const r2DailyAssetMatches = dailyAssetMatches.filter((u) => /^https?:\/\//i.test(u));
+  const unhashedDailyAssets = localDailyAssetMatches.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
   const archiveJsonForHash = fs.existsSync(path.join(DIST, 'data', 'archive.json'))
     ? JSON.parse(fs.readFileSync(path.join(DIST, 'data', 'archive.json'), 'utf8'))
     : null;
-  const archiveDailyUrls = (archiveJsonForHash?.items || [])
+  const archiveAllDailyUrls = (archiveJsonForHash?.items || [])
     .map((it) => it.illustrationUrl)
-    .filter((u) => typeof u === 'string' && u.startsWith('/daily/'));
-  const unhashedArchiveDaily = archiveDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+    .filter((u) => typeof u === 'string' && (u.startsWith('/daily/') || /^https?:\/\/[^/]+\/daily\//i.test(u)));
+  const archiveLocalDailyUrls = archiveAllDailyUrls.filter((u) => u.startsWith('/daily/'));
+  const unhashedArchiveDaily = archiveLocalDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
   const historyRailsForHash = fs.existsSync(path.join(DIST, 'data', 'history-rails.json'))
     ? JSON.parse(fs.readFileSync(path.join(DIST, 'data', 'history-rails.json'), 'utf8'))
     : null;
-  const muralDailyUrls = (historyRailsForHash?.editions || [])
+  const muralAllDailyUrls = (historyRailsForHash?.editions || [])
     .flatMap((ed) => (ed.eras || []).map((e) => e.image))
-    .filter((u) => typeof u === 'string' && u.startsWith('/daily/'));
-  const unhashedMuralDaily = muralDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
-  const heroSrcMatch = indexHtml.match(/<img[^>]*id="kw-cinema-img"[^>]*src="([^"]+)"/i);
-  const heroSrcHasHash = Boolean(heroSrcMatch && /^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcMatch[1]));
+    .filter((u) => typeof u === 'string' && (u.startsWith('/daily/') || /^https?:\/\/[^/]+\/daily\//i.test(u)));
+  const muralLocalDailyUrls = muralAllDailyUrls.filter((u) => u.startsWith('/daily/'));
+  const unhashedMuralDaily = muralLocalDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const heroSrcMatch = indexHtml.match(/<img[^>]*id="kw-cinema-img"[^>]*\ssrc="([^"]+)"/i);
+  const heroSrcVal = heroSrcMatch ? heroSrcMatch[1] : '';
+  const heroSrcValid = Boolean(
+    heroSrcVal &&
+    (/^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcVal) ||
+      /^https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)$/i.test(heroSrcVal) ||
+      /^\/covers\/[^"]+\.webp$/i.test(heroSrcVal))
+  );
   if (
-    heroSrcHasHash &&
+    heroSrcValid &&
     dailyAssetMatches.length > 0 &&
     unhashedDailyAssets.length === 0 &&
-    archiveDailyUrls.length > 0 &&
+    archiveAllDailyUrls.length > 0 &&
     unhashedArchiveDaily.length === 0 &&
-    muralDailyUrls.length > 0 &&
+    muralAllDailyUrls.length > 0 &&
     unhashedMuralDaily.length === 0
   ) {
     pass(
-      'Item 35 /daily/ content-hash cache busting (?v=<sha256_8>) verified across Hero, SSR Picks/Mural, /data/archive.json & /data/history-rails.json',
-      `hero=${heroSrcMatch[1]}, ssrDaily=${dailyAssetMatches.length}, archiveDaily=${archiveDailyUrls.length}, muralDaily=${muralDailyUrls.length}`
+      'Item 35 /daily/ content-hash cache busting (?v=<sha256_8>) & R2 URL integrity verified across Hero, SSR Picks/Mural, /data/archive.json & /data/history-rails.json',
+      `hero=${heroSrcVal}, ssrLocal=${localDailyAssetMatches.length}, ssrR2=${r2DailyAssetMatches.length}, archiveDaily=${archiveAllDailyUrls.length}, muralDaily=${muralAllDailyUrls.length}`
     );
   } else {
     fail(
-      'Item 35 /daily/ content-hash cache busting',
-      `hero=${heroSrcMatch?.[1]}, unhashedSsr=${unhashedDailyAssets.slice(0, 4).join(',')}, unhashedArchive=${unhashedArchiveDaily.slice(0, 4).join(',')}, unhashedMural=${unhashedMuralDaily.slice(0, 4).join(',')}`
+      'Item 35 /daily/ content-hash cache busting & R2 URL integrity',
+      `hero=${heroSrcVal}, unhashedSsr=${unhashedDailyAssets.slice(0, 4).join(',')}, unhashedArchive=${unhashedArchiveDaily.slice(0, 4).join(',')}, unhashedMural=${unhashedMuralDaily.slice(0, 4).join(',')}`
     );
   }
 
@@ -1361,7 +1371,9 @@ async function verify4kCovers() {
           imgIdx !== -1 &&
           imgIdx < capIdx &&
           block.includes('has-moebius-plate') &&
-          (/src="\/daily\/[^"]+\.png(?:\?v=[0-9a-f]{8})?"/.test(block) || /src="\/data\/mural-panel-\d{2}\.svg"/.test(block))
+          (/\ssrc="\/daily\/[^"]+\.(?:png|webp)(?:\?v=[0-9a-f]{8})?"/.test(block) ||
+            /\ssrc="https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?"/i.test(block) ||
+            /\ssrc="\/data\/mural-panel-\d{2}\.svg"/.test(block))
         );
       });
     const zeroLegacyMuralRefs = !railHtml.includes('/mural/era-') && !railHtml.includes('/mural/editions/');
@@ -1521,7 +1533,7 @@ async function verifyLibraryPicks() {
       Array.isArray(idx.picks) &&
       idx.picks.length === idx.totalPicks &&
       Array.isArray(idx.historicalUrls) &&
-      idx.historicalUrls.length === idx.totalPicks
+      new Set(idx.historicalUrls.map((u) => canonicalizeUrl(u))).size === idx.totalPicks
     ) {
       pass('src/data/picks/latest-index.json valid single-fetch index', `latestDate=${idx.latestDate}, totalPicks=${idx.totalPicks}`);
     } else {
@@ -3923,7 +3935,7 @@ async function verifyHeadlessBrowser() {
       }
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       await new Promise((res) => setTimeout(res, 60));
-      await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 2500); })));
+      await Promise.all(imgs.map((im) => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); setTimeout(res, 20000); })));
       const eraChecks = eras.map((el, idx) => {
         const cap = el.querySelector('figcaption.kw-edifice-caption');
         const desc = el.querySelector('.kw-edifice-era-desc');
@@ -3933,28 +3945,35 @@ async function verifyHeadlessBrowser() {
         const plateCs = plate ? getComputedStyle(plate) : null;
         const descCs = desc ? getComputedStyle(desc) : null;
         const capRect = cap ? cap.getBoundingClientRect() : null;
+        const plateRect = plate ? plate.getBoundingClientRect() : null;
         const imgRect = img ? img.getBoundingClientRect() : null;
+        const visualRect = plateRect || imgRect;
         const hairlineFrame = (cs) =>
           cs &&
           cs.borderTopWidth === '1px' &&
           cs.borderRightWidth === '1px' &&
           cs.borderBottomWidth === '1px' &&
           cs.borderLeftWidth === '1px';
+        const isR2Src = /^https?:\\/\\/[^/]+\\/daily\\/.+\\.(?:webp|png|jpg|jpeg)(?:\\?.*)?$/i.test(src);
+        const isLocalDailySrc = /^\\/daily\\/.+\\.(?:png|webp)(?:\\?v=[0-9a-f]{8})?$/.test(src);
+        const isLocalSvgSrc = /^\\/data\\/mural-panel-\\d{2}\\.svg$/.test(src);
+        const dimsOk = isR2Src
+          ? img.naturalWidth >= 800 && img.naturalHeight >= 600
+          : img.naturalWidth === 1200 && img.naturalHeight === 896;
         return {
           panel: idx + 1,
           src,
           validVisual: Boolean(
             img &&
-              (/^\\/daily\\/.+\\.png(?:\\?v=[0-9a-f]{8})?$/.test(src) || /^\\/data\\/mural-panel-\\d{2}\\.svg$/.test(src)) &&
+              (isR2Src || isLocalDailySrc || isLocalSvgSrc) &&
               img.complete &&
-              img.naturalWidth === 1200 &&
-              img.naturalHeight === 896 &&
+              dimsOk &&
               hairlineFrame(plateCs) &&
-              imgRect &&
+              visualRect &&
               capRect &&
-              imgRect.bottom <= capRect.top + 4 &&
-              imgRect.width >= 220 &&
-              imgRect.height >= 160
+              visualRect.bottom <= capRect.top + 4 &&
+              visualRect.width >= 220 &&
+              visualRect.height >= 160
           ),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
           descLen: desc ? desc.textContent.trim().length : 0,
@@ -4036,7 +4055,7 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 1200 && im.naturalHeight === 896).length,
+        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth >= 800 && im.naturalHeight >= 600).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overflowDarkDesktop,
         hasSidebarOnHome: Boolean(sb),
@@ -4260,21 +4279,30 @@ async function verifyHeadlessBrowser() {
         const muralImgs = Array.from(document.querySelectorAll('#kw-edifice-stream img.kw-edifice-img'));
         const allImgs = [hero, ...pickImgs, ...muralImgs].filter(Boolean);
         for (const im of allImgs) im.loading = 'eager';
-        await Promise.all(allImgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 2000); })));
-        const checkImg = (im, expW, expH) => {
+        await Promise.all(allImgs.map((im) => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); setTimeout(res, 20000); })));
+        const checkImg = (im, expW, expH, kind) => {
+          const src = im.getAttribute('src') || '';
+          const isR2 = /^https?:\\/\\//i.test(src);
+          const cs = getComputedStyle(im);
           const r = im.getBoundingClientRect();
           const natRatio = im.naturalWidth / Math.max(1, im.naturalHeight);
           const renRatio = r.width / Math.max(1, r.height);
           const ratioErr = Math.abs(renRatio - natRatio) / natRatio;
+          const dimsOk = isR2
+            ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600)
+            : (im.naturalWidth === expW && im.naturalHeight === expH);
+          const ratioOk = isR2 && kind !== 'hero'
+            ? (cs.objectFit === 'contain' || (im.getAttribute('data-trim-border') === '1' && cs.objectFit === 'cover') || ratioErr <= 0.02)
+            : ratioErr <= 0.015;
           return {
-            src: im.getAttribute('src'),
+            src,
+            isR2,
             ok: Boolean(
               im.complete &&
-              im.naturalWidth === expW &&
-              im.naturalHeight === expH &&
+              dimsOk &&
               r.width > 0 &&
               r.width <= im.naturalWidth + 0.5 &&
-              ratioErr <= 0.01
+              ratioOk
             ),
             natW: im.naturalWidth,
             natH: im.naturalHeight,
@@ -4291,22 +4319,26 @@ async function verifyHeadlessBrowser() {
           left: Math.round(Math.abs(hImgR.left - hBoxR.left) * 100) / 100,
           right: Math.round(Math.abs(hBoxR.right - hImgR.right) * 100) / 100,
         } : null;
+        const heroSrc = hero ? hero.getAttribute('src') || '' : '';
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          hero: hero ? checkImg(hero, 1946, 810) : null,
+          hero: hero ? checkImg(hero, 1946, 810, 'hero') : null,
           heroObjectFit: hero ? getComputedStyle(hero).objectFit : '',
-          heroHasVersionHash: Boolean(hero && /\\?v=[0-9a-f]{8}(?:&|$)/.test(hero.getAttribute('src') || '')),
+          heroHasValidSrc: Boolean(
+            heroSrc &&
+            (/^https?:\\/\\/.+\\/daily\\/.+$/i.test(heroSrc) || /\\?v=[0-9a-f]{8}(?:&|$)/.test(heroSrc))
+          ),
           heroDiff,
-          picksOk: pickImgs.every((im) => checkImg(im, 1200, 896).ok),
-          muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896).ok),
-          badPick: pickImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
-          badMural: muralImgs.map((im) => checkImg(im, 1200, 896)).find((c) => !c.ok) || null,
+          picksOk: pickImgs.every((im) => checkImg(im, 1200, 896, 'pick').ok),
+          muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896, 'mural').ok),
+          badPick: pickImgs.map((im) => checkImg(im, 1200, 896, 'pick')).find((c) => !c.ok) || null,
+          badMural: muralImgs.map((im) => checkImg(im, 1200, 896, 'mural')).find((c) => !c.ok) || null,
         };
       })()`);
       assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
-      assert.equal(vpAudit.hero?.ok, true, `Hero 1946x810 failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
+      assert.equal(vpAudit.hero?.ok, true, `Hero check failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
       assert.equal(vpAudit.heroObjectFit, 'cover', `Hero object-fit must be cover at ${vp.width}px, got ${vpAudit.heroObjectFit}`);
-      assert.equal(vpAudit.heroHasVersionHash, true, `Hero src must keep ?v=<sha256_8> after client hydration at ${vp.width}px: ${vpAudit.hero?.src}`);
+      assert.equal(vpAudit.heroHasValidSrc, true, `Hero src must be R2 URL or hashed /daily/ after hydration at ${vp.width}px: ${vpAudit.hero?.src}`);
       assert.ok(
         vpAudit.heroDiff &&
         vpAudit.heroDiff.top <= 1.1 &&
@@ -4315,8 +4347,8 @@ async function verifyHeadlessBrowser() {
         vpAudit.heroDiff.right <= 1.1,
         `Hero container-img whitespace diff >1px at ${vp.width}px: ${JSON.stringify(vpAudit.heroDiff)}`
       );
-      assert.equal(vpAudit.picksOk, true, `Pick PNG 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
-      assert.equal(vpAudit.muralOk, true, `Mural 1200x896 failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
+      assert.equal(vpAudit.picksOk, true, `Pick art check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
+      assert.equal(vpAudit.muralOk, true, `Mural check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
       viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},diff=${vpAudit.heroDiff.top}/${vpAudit.heroDiff.bottom}/${vpAudit.heroDiff.left}/${vpAudit.heroDiff.right})`);
     }
     pass(

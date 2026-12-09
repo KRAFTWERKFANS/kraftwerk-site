@@ -10,7 +10,14 @@ import {
 import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
-import { resolveDailyHero, resolvePickIllustration } from '../lib/daily-art';
+import {
+  getLocalFallbackHeroSrc,
+  getR2Overrides,
+  getR2PublicBase,
+  isAbsoluteHttpUrl,
+  resolveDailyHero,
+  resolvePickIllustration,
+} from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
 import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
 import seedData from '../../data/seed-sources.json';
@@ -34,9 +41,15 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 );
 
 const latestIssue = getLatestPickIssue();
-const dailyHero = resolveDailyHero(latestIssue, true);
-const dailyHeroWidth = dailyHero?.width || 1946;
-const dailyHeroHeight = dailyHero?.height || 810;
+const dailyHero = await resolveDailyHero(latestIssue, true);
+const isR2Hero = Boolean(dailyHero?.src && isAbsoluteHttpUrl(dailyHero.src));
+const dailyHeroWidth = dailyHero?.width || (isR2Hero ? 2352 : 1946);
+const dailyHeroHeight = dailyHero?.height || (isR2Hero ? 1008 : 810);
+const heroFallbackSrc = isR2Hero
+  ? getLocalFallbackHeroSrc(latestIssue?.date) || heroStill.image1080
+  : heroStill.image1080;
+const r2PublicBase = getR2PublicBase();
+const r2OverridesJson = JSON.stringify(getR2Overrides() || {});
 const allPicks = getAllPicksFlat();
 const libraryScoreStats = computePickScoreStats(allPicks);
 const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
@@ -73,15 +86,21 @@ const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 const INITIAL_ARCHIVE_SSR = Math.max(0, 12 - homepagePosts.length);
 const initialArchivePicks = archivePicks.slice(0, INITIAL_ARCHIVE_SSR);
 const initialRemainingArchive = Math.max(0, archivePicks.length - initialArchivePicks.length);
-const initialSpriteIds = [
+const initialCardCandidates = [
   ...todayPicks.map((p) => ({ pick: p, issueDate: latestIssue?.date, isLatest: true })),
   ...initialArchivePicks.map((p) => ({
     pick: p,
     issueDate: p.issueDate,
     isLatest: Boolean(latestIssue && p.issueDate === latestIssue.date),
   })),
-]
-  .filter(({ pick, issueDate, isLatest }) => !resolvePickIllustration(pick, issueDate, isLatest))
+];
+const initialCardArts = await Promise.all(
+  initialCardCandidates.map(({ pick, issueDate, isLatest }) =>
+    resolvePickIllustration(pick, issueDate, isLatest)
+  )
+);
+const initialSpriteIds = initialCardCandidates
+  .filter((_, idx) => !initialCardArts[idx])
   .map(({ pick }) => resolveMoebiusVignette(pick).id);
 
 const allDomainPickCounts = new Map<string, number>();
@@ -132,7 +151,12 @@ function estimateMinutes(body: string | undefined): number {
       id="kw-cinema-hero"
       class="kw-cinema-hero"
       data-daily-hero={dailyHero ? '1' : '0'}
+      data-daily-source={dailyHero?.source || 'still'}
+      data-daily-manifest-api="/api/daily-manifest"
       data-daily-manifest-url="/daily/latest.json"
+      data-r2-base={r2PublicBase}
+      data-r2-overrides-url="/daily/r2-overrides.json"
+      data-r2-overrides={r2OverridesJson}
       data-hero-date={latestIssue?.date || activeEditorialDate}
       data-hero-pool-url="/data/hero-stills.json"
       aria-label={
@@ -153,6 +177,8 @@ function estimateMinutes(body: string | undefined): number {
             loading="eager"
             fetchpriority="high"
             decoding="async"
+            data-daily-hero-img="1"
+            data-fallback-src={heroFallbackSrc}
           />
         ) : (
           <img
@@ -167,6 +193,7 @@ function estimateMinutes(body: string | undefined): number {
             loading="eager"
             fetchpriority="high"
             decoding="async"
+            data-daily-hero-img="1"
           />
         )
       }

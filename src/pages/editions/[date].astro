@@ -65,7 +65,7 @@ const issueScoreTooltip = buildScoreTooltip({
         {issue.editorialIntro}
       </p>
 
-      <div class="lw-curated-box">
+      <div class="lw-curated-box" data-edition-date={issue.date} data-edition-pinned="1">
         <div class="lw-curated-banner">
           <span>
             <span class="lw-curated-tag">{issue.issueNumber} · {issue.date}</span>
@@ -77,9 +77,10 @@ const issueScoreTooltip = buildScoreTooltip({
         </div>
 
         {
-          issue.picks.map((pick) => (
+          issue.picks.map((pick, idx) => (
             <PickRow
               pick={pick}
+              index={idx}
               referenceDate={issue.date}
               issueDate={issue.date}
               isLatest={isLatest}

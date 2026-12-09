@@ -6,7 +6,7 @@ import { computePickScoreStats } from '../../lib/score-stats';
 
 export const prerender = true;
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async () => {
   const latestIssue = getLatestPickIssue();
   const allPicks = getAllPicksFlat();
   const libraryStats = computePickScoreStats(allPicks);
@@ -16,17 +16,9 @@ export const GET: APIRoute = () => {
 
   const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 
-  const payload = {
-    schemaVersion: '11.0',
-    generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
-    referenceDate,
-    totalLibrary: allPicks.length,
-    featuredCount: todayPicks.length,
-    totalArchive: archivePicks.length,
-    ssrCount: 12,
-    libraryStats,
-    items: allPicks.map((p) => {
-      const resolvedArt = resolvePickIllustration(
+  const items = await Promise.all(
+    allPicks.map(async (p) => {
+      const resolvedArt = await resolvePickIllustration(
         p,
         p.issueDate,
         Boolean(latestIssue && p.issueDate === latestIssue.date)
@@ -62,7 +54,19 @@ export const GET: APIRoute = () => {
         isClassic: isClassicReread(p.publishedAt, referenceDate),
         inTodayFeatured: todayUrlSet.has(p.url),
       };
-    }),
+    })
+  );
+
+  const payload = {
+    schemaVersion: '11.0',
+    generatedAt: latestIssue?.generatedAt || new Date().toISOString(),
+    referenceDate,
+    totalLibrary: allPicks.length,
+    featuredCount: todayPicks.length,
+    totalArchive: archivePicks.length,
+    ssrCount: 12,
+    libraryStats,
+    items,
   };
 
   return new Response(JSON.stringify(payload), {

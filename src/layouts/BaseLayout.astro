@@ -356,8 +356,26 @@ heroFigureEl.setAttribute('aria-label', '每日剧照 (' + activeEditorialIso + 
 document.addEventListener('error', function (ev) {
 var t = ev.target;
 if (!t || t.tagName !== 'IMG') return;
+var fbSrc = t.getAttribute('data-fallback-src');
+if (fbSrc && !t.getAttribute('data-fallback-applied') && t.getAttribute('src') !== fbSrc) {
+t.setAttribute('data-fallback-applied', '1');
+t.removeAttribute('srcset');
+t.removeAttribute('sizes');
+t.removeAttribute('data-trim-border');
+t.setAttribute('src', fbSrc);
+return;
+}
 if (t.classList.contains('kw-edifice-img')) {
 var fig = t.closest('figure.kw-edifice-era');
+var pNum = fig ? parseInt(fig.getAttribute('data-mural-panel') || '0', 10) : 0;
+if (pNum >= 1 && pNum <= 12) {
+var svgSrc = '/data/mural-panel-' + String(pNum).padStart(2, '0') + '.svg';
+if (t.getAttribute('src') !== svgSrc) {
+t.setAttribute('src', svgSrc);
+t.setAttribute('data-mural-source', 'moebius-svg');
+return;
+}
+}
 t.remove();
 if (fig) {
 fig.classList.remove('has-moebius-plate');
@@ -366,6 +384,18 @@ fig.classList.add('is-timeline-node');
 } else if (t.hasAttribute('data-daily-pick-img')) {
 var media = t.closest('.kw-card-media');
 var cardEl = t.closest('article');
+var fbVig = t.getAttribute('data-fallback-vignette');
+if (media && fbVig) {
+var renderVig = function () {
+media.innerHTML = '<svg class="kw-moebius-vignette-svg" viewBox="0 0 300 224" width="1200" height="896" data-moebius-vignette="' + fbVig + '"><use href="#' + fbVig + '" /></svg>';
+};
+if (!document.getElementById(fbVig) && typeof ensureMoebiusSpriteLoaded === 'function') {
+ensureMoebiusSpriteLoaded().then(renderVig).catch(renderVig);
+} else {
+renderVig();
+}
+return;
+}
 if (media) media.remove();
 if (cardEl) {
 cardEl.classList.remove('is-illustrated');
@@ -373,129 +403,6 @@ cardEl.classList.add('is-text-only');
 }
 }
 }, true);
-var withJsonBust = function (u) {
-return u + (u.indexOf('?') === -1 ? '?' : '&') + '_t=' + Math.floor(Date.now() / 60000);
-};
-var shouldReplaceAssetSrc = function (curSrc, nextSrc) {
-if (!nextSrc) return false;
-if (!curSrc) return true;
-if (curSrc === nextSrc) return false;
-var curBase = curSrc.split('?')[0].split('#')[0];
-var nextBase = nextSrc.split('?')[0].split('#')[0];
-if (curBase === nextBase && curSrc.indexOf('?v=') !== -1 && nextSrc.indexOf('?v=') === -1) {
-return false;
-}
-return true;
-};
-var syncMuralPanels = function (map) {
-if (!map || typeof map !== 'object') return;
-Object.keys(map).forEach(function (k) {
-var e = map[k];
-if (!e || !e.src) return;
-var fig = document.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"]');
-if (!fig) return;
-var plate = fig.querySelector('.kw-edifice-plate');
-if (!plate) {
-plate = document.createElement('div');
-plate.className = 'kw-edifice-plate';
-fig.insertBefore(plate, fig.firstChild);
-}
-var im = plate.querySelector('img.kw-edifice-img');
-if (!im) {
-var oldSvg = plate.querySelector('svg.kw-edifice-svg');
-if (oldSvg) oldSvg.remove();
-im = document.createElement('img');
-im.className = 'kw-edifice-img is-moebius';
-im.width = 1200;
-im.height = 896;
-im.loading = 'lazy';
-im.decoding = 'async';
-plate.appendChild(im);
-}
-if (shouldReplaceAssetSrc(im.getAttribute('src'), e.src)) {
-im.setAttribute('src', e.src);
-im.width = 1200;
-im.height = 896;
-if (e.alt || e.caption) im.setAttribute('alt', e.alt || e.caption);
-}
-im.classList.add('is-moebius');
-fig.classList.remove('is-timeline-node');
-fig.classList.add('has-moebius-plate');
-});
-};
-var railEl = document.getElementById('kw-mural-rail');
-var railSyncM = railEl ? railEl.getAttribute('data-rail-sync') : '';
-var railDateM = railEl ? (railEl.getAttribute('data-rail-date') || '').slice(0, 10) : '';
-if (heroFigureEl || document.querySelector('article[data-pick-id]')) {
-fetch(withJsonBust((heroFigureEl && heroFigureEl.getAttribute('data-daily-manifest-url')) || '/daily/latest.json'), { cache: 'no-cache' })
-.then(function (r) { return r.ok ? r.json() : null; })
-.then(function (m) {
-if (!m) return;
-if (m.hero && m.hero.src && heroFigureEl) {
-var hi = document.getElementById('kw-cinema-img');
-if (hi && shouldReplaceAssetSrc(hi.getAttribute('src'), m.hero.src)) {
-hi.removeAttribute('srcset');
-hi.removeAttribute('sizes');
-hi.setAttribute('src', m.hero.src);
-if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
-if (m.hero.width && m.hero.height) {
-hi.setAttribute('width', String(m.hero.width));
-hi.setAttribute('height', String(m.hero.height));
-}
-hi.style.removeProperty('aspect-ratio');
-hi.classList.add('is-moebius-hero');
-heroFigureEl.setAttribute('data-daily-hero', '1');
-}
-var ht = document.getElementById('kw-cinema-title');
-if (ht && m.hero.caption) ht.textContent = m.hero.caption;
-}
-if (m.picks) {
-document.querySelectorAll('article[data-pick-id]').forEach(function (card) {
-var art = m.picks[card.getAttribute('data-pick-id') || ''] || m.picks[card.getAttribute('data-pick-slug') || ''];
-if (!art || !art.src) return;
-var med = card.querySelector('.kw-card-media');
-if (!med) {
-med = document.createElement('div');
-med.className = card.classList.contains('lw-pick-item') ? 'kw-card-media lw-pick-media' : 'kw-card-media';
-med.setAttribute('aria-hidden', 'true');
-card.insertBefore(med, card.firstChild);
-}
-var cur = med.querySelector('img[data-daily-pick-img]');
-if (cur) {
-if (shouldReplaceAssetSrc(cur.getAttribute('src'), art.src)) { cur.setAttribute('src', art.src); if (art.alt) cur.setAttribute('alt', art.alt); }
-} else {
-var img = document.createElement('img');
-img.className = 'kw-card-moebius-img';
-img.src = art.src;
-img.alt = art.alt || (card.querySelector('.kw-card-title, .lw-row-title')?.textContent || '').trim();
-img.width = 1200;
-img.height = 896;
-img.loading = 'lazy';
-img.decoding = 'async';
-img.setAttribute('data-daily-pick-img', '1');
-med.innerHTML = '';
-med.appendChild(img);
-}
-card.classList.remove('is-text-only');
-if (card.classList.contains('lw-pick-item')) card.classList.add('is-illustrated');
-});
-}
-if (m.mural && m.mural.panels && railEl && (railSyncM === 'daily' || m.issueDate === railDateM)) {
-syncMuralPanels(m.mural.panels);
-}
-})
-.catch(function () {});
-}
-if (railEl) {
-fetch(withJsonBust(railEl.getAttribute('data-mural-state-url') || '/daily/mural-state.json'), { cache: 'no-cache' })
-.then(function (r) { return r.ok ? r.json() : null; })
-.then(function (st) {
-if (st && st.panels && (railSyncM === 'daily' || !st.issueDate || st.issueDate === railDateM)) {
-syncMuralPanels(st.panels);
-}
-})
-.catch(function () {});
-}
 var bindPreviewTrigger = function () {};
 var KW_DOMAINS = {
 'art-music': { i: '01', z: '艺术音乐', e: 'Art & Music', b: '#F7ECE6', a: '#A85D44' },
@@ -1639,5 +1546,413 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 )}
+<script is:inline>
+(function () {
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var DEFAULT_R2_BASE = 'https://images.kraftwerk.site';
+  function normBase(raw) {
+    var s = typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+    return s || DEFAULT_R2_BASE;
+  }
+  function baseName(p) {
+    var c = String(p || '').split('?')[0].split('#')[0].trim();
+    var i = Math.max(c.lastIndexOf('/'), c.lastIndexOf('\\'));
+    return i === -1 ? c : c.slice(i + 1);
+  }
+  function resolveUrl(rawUrl, file, date, r2Base, isRemote) {
+    var u = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    var f = typeof file === 'string' ? file.trim() : '';
+    var b = normBase(r2Base);
+    var d = typeof date === 'string' ? date.trim() : '';
+    if (u) {
+      if (/^https?:\/\//i.test(u)) return u;
+      if (u.indexOf('//') === 0) return 'https:' + u;
+      if (u.charAt(0) === '/') return isRemote ? b + u : u;
+      if (u.indexOf('daily/') === 0) return isRemote ? b + '/' + u : '/' + u;
+      return d ? (isRemote ? b + '/daily/' + d + '/' + u : '/daily/' + d + '/' + u) : (isRemote ? b + '/' + u : '/' + u);
+    }
+    if (f) {
+      var cf = f.replace(/^\/+/, '');
+      if (/^https?:\/\//i.test(cf)) return cf;
+      if (cf.indexOf('daily/') === 0) return isRemote ? b + '/' + cf : '/' + cf;
+      return d ? (isRemote ? b + '/daily/' + d + '/' + cf : '/daily/' + d + '/' + cf) : (isRemote ? b + '/' + cf : '/' + cf);
+    }
+    return '';
+  }
+  function articleIndex(file, explicit) {
+    if (typeof explicit === 'number' && explicit >= 1 && Math.floor(explicit) === explicit) return explicit;
+    if (typeof explicit === 'string' && /^\d+$/.test(explicit.trim())) {
+      var p = parseInt(explicit.trim(), 10);
+      if (p >= 1) return p;
+    }
+    var bn = baseName(file);
+    if (!bn || /^(?:hero|(?:mural[-_]?)?panel)/i.test(bn)) return null;
+    var m = bn.match(/^(?:(?:pick|article)[-_]?)?0*(\d+)(?:[._-]|$)/i);
+    if (!m) return null;
+    var n = parseInt(m[1], 10);
+    return n >= 1 ? n : null;
+  }
+  function panelNum(file, explicit, role) {
+    if (typeof role === 'string' && role.trim().toLowerCase() === 'now') return 12;
+    if (typeof explicit === 'number' && explicit >= 1 && explicit <= 12 && Math.floor(explicit) === explicit) return explicit;
+    if (typeof explicit === 'string') {
+      var t = explicit.trim();
+      if (/^(?:(?:mural[-_]?)?panel[-_]?)?now$/i.test(t)) return 12;
+      var km = t.match(/^(?:(?:mural[-_]?)?panel[-_]?)?0*(\d+)(?:[-_].*)?$/i);
+      if (km) {
+        var kn = parseInt(km[1], 10);
+        if (kn >= 1 && kn <= 12) return kn;
+      }
+    }
+    var bn = baseName(file);
+    if (!bn) return null;
+    if (/(?:^|[-_])now(?:\.|[-_]|$)/i.test(bn)) return 12;
+    var m = bn.match(/(?:mural[-_]?)?panel[-_]?0*(\d+)(?:[._-]|$)/i);
+    if (!m) return null;
+    var n = parseInt(m[1], 10);
+    return n >= 1 && n <= 12 ? n : null;
+  }
+  function adaptManifest(raw, ctx) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var date = String(raw.date || raw.issueDate || (ctx && ctx.date) || '').trim();
+    var issue = String(raw.issue || raw.issueNumber || '').trim();
+    var r2Base = normBase(ctx && ctx.r2Base);
+    var isImages = Array.isArray(raw.images);
+    var isRemote = isImages || (ctx && ctx.source === 'r2');
+    var skipSet = {};
+    var trimSet = {};
+    var ov = ctx && ctx.overrides;
+    if (ov && date) {
+      var skips = ov.skipByDate && ov.skipByDate[date];
+      if (Array.isArray(skips)) {
+        for (var si = 0; si < skips.length; si++) {
+          if (typeof skips[si] === 'string' && skips[si].trim()) skipSet[baseName(skips[si]).toLowerCase()] = true;
+        }
+      }
+      var trims = ov.trimBorderByDate && ov.trimBorderByDate[date];
+      if (Array.isArray(trims)) {
+        for (var ti = 0; ti < trims.length; ti++) {
+          if (typeof trims[ti] === 'string' && trims[ti].trim()) trimSet[baseName(trims[ti]).toLowerCase()] = true;
+        }
+      }
+    }
+    if (isImages) {
+      var hero = null;
+      var picks = {};
+      var articleImages = [];
+      var panels = {};
+      var seq = 1;
+      for (var i = 0; i < raw.images.length; i++) {
+        var e = raw.images[i];
+        if (!e || typeof e !== 'object') continue;
+        var f = String(e.file || e.filename || '').trim();
+        var src = resolveUrl(e.url || e.src || e.r2Url || e.publicUrl, f, date, r2Base, isRemote);
+        if (!src) continue;
+        var bn = baseName(f || src);
+        var bnl = bn.toLowerCase();
+        if (skipSet[bnl]) continue;
+        var kind = String(e.kind || '').trim().toLowerCase();
+        if (kind === 'hero' || (!kind && /^hero(?:[._-]|$)/i.test(bn))) {
+          hero = {
+            src: src,
+            alt: (typeof e.alt === 'string' && e.alt.trim()) || ((issue ? issue + ' · ' : '') + (date || '今日精选') + ' — 墨比斯清线全景横幅'),
+            caption: (typeof e.caption === 'string' && e.caption.trim()) || (issue ? issue + ' · ' + (date || 'DAILY') + ' — 墨比斯清线每日全景横幅' : ''),
+            width: typeof e.width === 'number' && e.width > 0 ? e.width : 0,
+            height: typeof e.height === 'number' && e.height > 0 ? e.height : 0
+          };
+          continue;
+        }
+        if (kind === 'panel' || kind === 'mural' || (!kind && /^(?:mural[-_]?)?panel[-_]/i.test(bn))) {
+          var pn = panelNum(bn, e.panel != null ? e.panel : (e.panelNumber != null ? e.panelNumber : e.index), e.panelRole);
+          if (pn !== null) {
+            panels[String(pn)] = {
+              src: src,
+              alt: typeof e.alt === 'string' ? e.alt.trim() : '',
+              caption: typeof e.caption === 'string' ? e.caption.trim() : '',
+              trimBorder: Boolean(trimSet[bnl])
+            };
+          }
+          continue;
+        }
+        var ai = articleIndex(bn, e.index != null ? e.index : e.pickIndex);
+        if (kind === 'article' || kind === 'pick' || ai !== null) {
+          var slot = ai !== null ? ai : seq;
+          seq = Math.max(seq, slot) + 1;
+          var art = { src: src, alt: typeof e.alt === 'string' ? e.alt.trim() : '' };
+          if (slot >= 1) articleImages[slot - 1] = art;
+          var pk = String(e.pickId || e.articleId || e.id || '').trim();
+          if (pk) picks[pk] = art;
+        }
+      }
+      var hasAny = Boolean(hero) || Object.keys(picks).length > 0 || articleImages.some(Boolean) || Object.keys(panels).length > 0;
+      if (!hasAny) return null;
+      return { issueDate: date, source: 'r2', hero: hero, picks: picks, articleImages: articleImages, panels: panels };
+    }
+    var lHero = raw.hero && raw.hero.src ? raw.hero : null;
+    var lPicks = raw.picks && typeof raw.picks === 'object' ? raw.picks : {};
+    var lPanels = raw.mural && raw.mural.panels && typeof raw.mural.panels === 'object' ? raw.mural.panels : {};
+    if (!lHero && !Object.keys(lPicks).length && !Object.keys(lPanels).length) return null;
+    return { issueDate: date, source: 'local', hero: lHero, picks: lPicks, articleImages: [], panels: lPanels };
+  }
+  function shouldReplace(cur, next) {
+    if (!next) return false;
+    if (!cur) return true;
+    if (cur === next) return false;
+    var cb = cur.split('?')[0].split('#')[0];
+    var nb = next.split('?')[0].split('#')[0];
+    if (cb === nb && cur.indexOf('?v=') !== -1 && next.indexOf('?v=') === -1) return false;
+    return true;
+  }
+  function fetchJson(url, ms) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 5000) : null;
+    return fetch(url, { method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r && r.ok ? r.text() : ''; })
+      .then(function (t) { return t && t.trim() ? JSON.parse(t) : null; })
+      .catch(function () { return null; })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+  function preload(url) {
+    return new Promise(function (resolve) {
+      if (!url) return resolve({ ok: false, width: 0, height: 0 });
+      var im = new Image();
+      var done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        resolve({ ok: Boolean(ok && im.naturalWidth > 0 && im.naturalHeight > 0), width: im.naturalWidth || 0, height: im.naturalHeight || 0 });
+      }
+      var t = setTimeout(function () { finish(false); }, 10000);
+      im.decoding = 'async';
+      im.onload = function () { finish(true); };
+      im.onerror = function () { finish(false); };
+      im.src = url;
+      if (im.complete && im.naturalWidth > 0) finish(true);
+    });
+  }
+  function updatePreview(card, src) {
+    var raw = card.getAttribute('data-hover-preview');
+    if (!raw) return;
+    try {
+      var obj = JSON.parse(raw);
+      obj.c = src;
+      delete obj.v;
+      card.setAttribute('data-hover-preview', JSON.stringify(obj));
+    } catch (e) {}
+  }
+  function swapHero(heroFig, m) {
+    if (!m.hero || !m.hero.src) return Promise.resolve();
+    var hi = heroFig.querySelector('img[data-daily-hero-img]') || document.getElementById('kw-cinema-img');
+    if (!hi || !shouldReplace(hi.getAttribute('src'), m.hero.src)) return Promise.resolve();
+    return preload(m.hero.src).then(function (res) {
+      if (!res.ok) return;
+      if (!hi.getAttribute('data-fallback-src') && hi.getAttribute('src')) {
+        hi.setAttribute('data-fallback-src', hi.getAttribute('src') || '');
+      }
+      hi.removeAttribute('srcset');
+      hi.removeAttribute('sizes');
+      hi.setAttribute('src', m.hero.src);
+      if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
+      var w = m.hero.width || res.width;
+      var h = m.hero.height || res.height;
+      if (w > 0 && h > 0) { hi.setAttribute('width', String(w)); hi.setAttribute('height', String(h)); }
+      hi.style.removeProperty('aspect-ratio');
+      hi.classList.add('is-moebius-hero');
+      heroFig.setAttribute('data-daily-hero', '1');
+      if (m.source) heroFig.setAttribute('data-daily-source', m.source);
+      if (m.issueDate) heroFig.setAttribute('data-hero-date', m.issueDate);
+      var ht = document.getElementById('kw-cinema-title');
+      if (ht && m.hero.caption) ht.textContent = m.hero.caption;
+      var hd = document.getElementById('kw-cinema-date');
+      if (hd && m.issueDate) { hd.textContent = m.issueDate; hd.setAttribute('datetime', m.issueDate); }
+    });
+  }
+  function swapCard(card, art) {
+    if (!art || !art.src) return Promise.resolve();
+    var cur = card.querySelector('.kw-card-media img[data-daily-pick-img]');
+    if (cur && !shouldReplace(cur.getAttribute('src'), art.src)) return Promise.resolve();
+    return preload(art.src).then(function (res) {
+      if (!res.ok) return;
+      var med = card.querySelector('.kw-card-media');
+      if (!med) {
+        med = document.createElement('div');
+        med.className = card.classList.contains('lw-pick-item') ? 'kw-card-media lw-pick-media' : 'kw-card-media';
+        med.setAttribute('aria-hidden', 'true');
+        card.insertBefore(med, card.firstChild);
+      }
+      var ex = med.querySelector('img[data-daily-pick-img]');
+      if (ex) {
+        ex.setAttribute('src', art.src);
+        if (art.alt) ex.setAttribute('alt', art.alt);
+      } else {
+        var svg = med.querySelector('svg[data-moebius-vignette]');
+        var fbv = svg ? svg.getAttribute('data-moebius-vignette') || '' : '';
+        var im = document.createElement('img');
+        im.className = 'kw-card-moebius-img';
+        im.src = art.src;
+        var titleNode = card.querySelector('.kw-card-title, .lw-row-title');
+        im.alt = art.alt || (titleNode ? titleNode.textContent.trim() : '');
+        im.width = 1200;
+        im.height = 896;
+        im.loading = 'lazy';
+        im.decoding = 'async';
+        im.setAttribute('data-daily-pick-img', '1');
+        if (fbv) im.setAttribute('data-fallback-vignette', fbv);
+        med.innerHTML = '';
+        med.appendChild(im);
+      }
+      card.classList.remove('is-text-only');
+      if (card.classList.contains('lw-pick-item')) card.classList.add('is-illustrated');
+      updatePreview(card, art.src);
+    });
+  }
+  function swapMural(railEl, panels) {
+    return Promise.all(Object.keys(panels).map(function (k) {
+      var e = panels[k];
+      if (!e || !e.src) return Promise.resolve();
+      var fig = railEl.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"]');
+      if (!fig) return Promise.resolve();
+      var cur = fig.querySelector('img.kw-edifice-img');
+      if (cur && !shouldReplace(cur.getAttribute('src'), e.src)) {
+        if (e.trimBorder) cur.setAttribute('data-trim-border', '1');
+        return Promise.resolve();
+      }
+      return preload(e.src).then(function (res) {
+        if (!res.ok) return;
+        var plate = fig.querySelector('.kw-edifice-plate');
+        if (!plate) {
+          plate = document.createElement('div');
+          plate.className = 'kw-edifice-plate';
+          fig.insertBefore(plate, fig.firstChild);
+        }
+        var im = plate.querySelector('img.kw-edifice-img');
+        if (!im) {
+          var oldSvg = plate.querySelector('svg.kw-edifice-svg');
+          if (oldSvg) oldSvg.remove();
+          im = document.createElement('img');
+          im.className = 'kw-edifice-img is-moebius';
+          im.width = 1200;
+          im.height = 896;
+          im.loading = 'lazy';
+          im.decoding = 'async';
+          plate.appendChild(im);
+        }
+        if (!im.getAttribute('data-fallback-src') && im.getAttribute('src')) {
+          im.setAttribute('data-fallback-src', im.getAttribute('src') || '');
+        }
+        im.setAttribute('src', e.src);
+        if (e.alt || e.caption) im.setAttribute('alt', e.alt || e.caption);
+        im.setAttribute('data-mural-source', /^https?:\/\//i.test(e.src) ? 'daily-r2' : 'daily-png');
+        if (e.trimBorder) im.setAttribute('data-trim-border', '1');
+        else im.removeAttribute('data-trim-border');
+        im.classList.add('is-moebius');
+        fig.classList.remove('is-timeline-node');
+        fig.classList.add('has-moebius-plate');
+      });
+    }));
+  }
+  function runDailyArtSync() {
+    var heroFig = document.getElementById('kw-cinema-hero');
+    var railEl = document.getElementById('kw-mural-rail');
+    var pinnedBox = document.querySelector('[data-edition-pinned="1"]');
+    var todaySec = document.getElementById('today-edition');
+    var hasCards = Boolean(document.querySelector('article[data-pick-id]'));
+    if (!heroFig && !railEl && !hasCards) return;
+    var railSync = railEl ? railEl.getAttribute('data-rail-sync') || '' : '';
+    var isPinned = Boolean(pinnedBox) || railSync === 'pinned';
+    var rawDate = (pinnedBox && pinnedBox.getAttribute('data-edition-date')) ||
+      (todaySec && todaySec.getAttribute('data-edition-date')) ||
+      (heroFig && heroFig.getAttribute('data-hero-date')) ||
+      (railEl && railEl.getAttribute('data-rail-date')) || '';
+    var pageDate = DATE_RE.test(rawDate.slice(0, 10)) ? rawDate.slice(0, 10) : '';
+    var apiEndpoint = (heroFig && heroFig.getAttribute('data-daily-manifest-api')) ||
+      (railEl && railEl.getAttribute('data-daily-manifest-api')) || '/api/daily-manifest';
+    var r2Base = normBase((heroFig && heroFig.getAttribute('data-r2-base')) || (railEl && railEl.getAttribute('data-r2-base')));
+    var ovUrl = (heroFig && heroFig.getAttribute('data-r2-overrides-url')) ||
+      (railEl && railEl.getAttribute('data-r2-overrides-url')) || '/daily/r2-overrides.json';
+    var inlineOv = (heroFig && heroFig.getAttribute('data-r2-overrides')) ||
+      (railEl && railEl.getAttribute('data-r2-overrides')) || '';
+    var overrides = null;
+    if (inlineOv) { try { overrides = JSON.parse(inlineOv); } catch (e) {} }
+    var editorialDate = new Date(Date.now() - 12 * 3600000).toISOString().slice(0, 10);
+    var dates = [];
+    if (isPinned) {
+      if (pageDate) dates.push(pageDate);
+    } else if (pageDate) {
+      if (editorialDate > pageDate) dates.push(editorialDate);
+      dates.push(pageDate);
+    } else {
+      dates.push(editorialDate);
+    }
+    if (!dates.length) return;
+    var ovPromise = ovUrl ? fetchJson(ovUrl, 3000).then(function (fresh) {
+      if (fresh && typeof fresh === 'object' && !Array.isArray(fresh)) overrides = fresh;
+    }) : Promise.resolve();
+    ovPromise.then(function () {
+      var idx = 0;
+      function tryNextDate() {
+        if (idx >= dates.length) return Promise.resolve(null);
+        var d = dates[idx++];
+        var sep = apiEndpoint.indexOf('?') === -1 ? '?' : '&';
+        return fetchJson(apiEndpoint + sep + 'date=' + encodeURIComponent(d), 5000).then(function (raw) {
+          var adapted = raw ? adaptManifest(raw, { date: d, r2Base: r2Base, overrides: overrides, source: 'r2' }) : null;
+          if (adapted) return adapted;
+          return fetchJson(r2Base + '/daily/' + encodeURIComponent(d) + '/manifest.json', 5000).then(function (raw2) {
+            return raw2 ? adaptManifest(raw2, { date: d, r2Base: r2Base, overrides: overrides, source: 'r2' }) : null;
+          });
+        }).then(function (m) {
+          return m || tryNextDate();
+        });
+      }
+      return tryNextDate();
+    }).then(function (m) {
+      if (!m) return;
+      var tasks = [];
+      if (heroFig && m.hero) tasks.push(swapHero(heroFig, m));
+      if (hasCards) {
+        var handled = new Set();
+        if (m.picks) {
+          document.querySelectorAll('article[data-pick-id]').forEach(function (card) {
+            var pid = card.getAttribute('data-pick-id') || '';
+            var pslug = card.getAttribute('data-pick-slug') || '';
+            var art = (pid && m.picks[pid]) || (pslug && m.picks[pslug]);
+            if (art && art.src) { handled.add(card); tasks.push(swapCard(card, art)); }
+          });
+        }
+        if (m.articleImages && m.articleImages.some(Boolean)) {
+          var containers = [];
+          if (!isPinned && todaySec) {
+            var td = (todaySec.getAttribute('data-edition-date') || '').slice(0, 10);
+            if (!td || !m.issueDate || m.issueDate >= td) containers.push(todaySec);
+          }
+          if (m.issueDate) {
+            document.querySelectorAll('[data-edition-date="' + m.issueDate + '"]').forEach(function (el) {
+              if (containers.indexOf(el) === -1) containers.push(el);
+            });
+          }
+          containers.forEach(function (box) {
+            box.querySelectorAll('article[data-pick-index]').forEach(function (card) {
+              if (handled.has(card)) return;
+              var pi = parseInt(card.getAttribute('data-pick-index') || '', 10);
+              if (pi >= 1 && m.articleImages[pi - 1] && m.articleImages[pi - 1].src) {
+                handled.add(card);
+                tasks.push(swapCard(card, m.articleImages[pi - 1]));
+              }
+            });
+          });
+        }
+      }
+      var railDate = railEl ? (railEl.getAttribute('data-rail-date') || '').slice(0, 10) : '';
+      if (railEl && m.panels && (railSync === 'daily' || m.issueDate === railDate)) {
+        tasks.push(swapMural(railEl, m.panels));
+      }
+      return Promise.all(tasks);
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runDailyArtSync);
+  else runDailyArtSync();
+})();
+</script>
   </body>
 </html>

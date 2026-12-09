@@ -18,6 +18,7 @@
     "test:downvote": "node scripts/test-downvote.mjs",
     "test:guestbook": "node scripts/test-guestbook.mjs",
     "test:r2": "node scripts/test-download-from-r2.mjs",
+    "test:daily-art": "node scripts/test-daily-art-r2.mjs",
     "test:daily-manifest": "node scripts/test-daily-manifest.mjs",
     "calibrate": "node scripts/calibrate-scorer.mjs",
     "curate:dry": "node workers/daily-curator/src/cli.ts --dry-run"
