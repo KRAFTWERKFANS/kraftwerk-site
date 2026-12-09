@@ -1,17 +1,19 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-08",
-  "latestCoverDate": "2026-12-08",
-  "latestEditionNumber": "NO. 004",
-  "updatedAt": "2026-12-08T14:03:07.239Z",
+  "latestDate": "2026-12-09",
+  "latestCoverDate": "2026-12-09",
+  "latestEditionNumber": "NO. 005",
+  "updatedAt": "2026-12-09T12:00:43.080Z",
   "editions": [
+    "2026-12-09",
     "2026-12-08",
     "2026-12-07",
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 20,
+  "totalPicks": 25,
   "recentCoverIds": [
+    "woodstock-1969",
     "aphex-twin",
     "paris-texas",
     "berlin-wall-1989",
@@ -19,7 +21,7 @@
     "in-the-mood-for-love",
     "solvay-conference-1927"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -40,7 +42,16 @@
     "https://www.edge.org/john-tooby-1952-2023",
     "https://www.experimental-history.com/p/claude-dont-touch-my-lump",
     "https://www.themarginalian.org/2026/12/06/telephone-james-gleick",
-    "https://www.thepsmiths.com/p/review-by-sword-and-fire-by-sean"
+    "https://www.thepsmiths.com/p/review-by-sword-and-fire-by-sean",
+    "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox/",
+    "https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/",
+    "https://www.ageofinvention.xyz/p/age-of-invention-salt-syndicate-part",
+    "https://acoup.blog/2026/11/27/michael-taylor-on-combined-arms-operations-a-transhistorical-primer",
+    "https://www.asimov.press/p/cystic-fibrosis",
+    "https://plato.stanford.edu/entries/schutz/",
+    "https://www.quantamagazine.org/novel-experiments-expand-the-hunt-for-ultralight-dark-matter-20261125/",
+    "https://www.programmablemutter.com/p/confiscating-property-is-back",
+    "https://scottaaronson.blog/?p=10454"
   ],
   "picks": [
     {
@@ -266,6 +277,36 @@
       "score": 9.52
     },
     {
+      "id": "2026-12-09-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Salt Syndicate, Part I",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-salt-syndicate-part",
+      "publishedAt": "2026-09-28",
+      "domain": "history",
+      "score": 9.47,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.7,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.6
+      },
+      "quotes": {
+        "originality": "What follows is the story of possibly one of the most important inventions of the sixteenth century that hardly anybody has ever heard of.",
+        "evidence": "Until, a few months ago, one of those stumbles yielded a major breakthrough, extirpating a few red herrings and leading me to embark on a months-long, desperate search of archives all over Europe—in Britain, Belgium, the Netherlands, Germany, Italy, Denmark, and Sweden, sometimes in person, sometimes thanks to the dili",
+        "precision": "For every loose end that I pulled on, three or four of the stitches I had already written up would come loose, leaving me with just an unsatisfying tangle, more plot-hole than substance.",
+        "interdisciplinary": "I described how the lack of salt in the Baltic had given rise to the Hanseatic League, and how the Dutch had then supplanted them in that trade, such that salt became the principal economic pillar of the Dutch Republic’s Golden Age.",
+        "longevity": "Patient readers may also, however, remember that this was not supposed to be the end of that series—that there was to be another chapter, on how the Dutch dominance of salt came to be replaced by British coal."
+      },
+      "curatorNote": "著名经济史学者 Anton Howes 的重磅研究成果。文章以跨欧洲七国档案馆的深厚一手文献为支撑，揭示了16世纪一项被现代历史学界遗忘的关键技术突破如何颠覆盐业贸易，进而引发从荷兰海洋霸权到英国煤炭工业革命的结构性转折。论证极其严密，考据跨越技术史、商业清算与地缘经济学，展现了顶尖经济史研究的穿透力与长久引用价值，是不可多得的典藏级佳作。",
+      "excerpt": "What follows is the story of possibly one of the most important inventions of the sixteenth century that hardly anybody has ever heard of.",
+      "satireScene": "robot:megaphone:spotlight",
+      "readingMinutes": 41
+    },
+    {
       "id": "2026-12-07-03-propublica-org",
       "title": "“We’ve Gone Backward”: How Pete Hegseth Is Unraveling Efforts to Prevent Military Sexual Assault",
       "author": "Raquel Rutledge, Patricia Callahan & Doris Burke",
@@ -342,6 +383,36 @@
       "score": 9.41
     },
     {
+      "id": "2026-12-09-c1-acoup-blog",
+      "title": "Michael Taylor on Combined Arms Operations, a Transhistorical Primer",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/11/27/michael-taylor-on-combined-arms-operations-a-transhistorical-primer",
+      "publishedAt": "2026-11-27",
+      "domain": "history",
+      "score": 9.39,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.4,
+        "interdisciplinary": 8.7,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Combined arms is one of those concepts that gets name-checked a lot in treatments of historical armies, but is far more rarely defined and discussed in detail, yet the devil is in the details – the actual mechanics that make an army more than the sum of its parts.",
+        "evidence": "For most of pre-modernity, combined arms operations involved coordinating between cavalry, heavy infantry and light infantry.",
+        "precision": "In modern military parlance, Combined Arms refers to operations within services, while activities that involve assets from across the services (i.e. Army, Navy, Air Force, Marines and now, heavens help us, the Space Force) are referred to as Joint Operations .",
+        "interdisciplinary": "These in turn are supported by combat support (engineers, ordinance, etc.) and combat service support units (logistics, medical asssets, civil affairs etc.).",
+        "longevity": "This week Michael Taylor, Associate Professor of History at SUNY Albany returns with a real treat: a transhistorical primer on combined arms warfare – why it matters, why it is hard and how it is done – stretching from the very early Iron Age to the present."
+      },
+      "curatorNote": "军事史学家迈克尔·泰勒在 Bret Devereaux 的平台撰写了这篇跨越铁器时代至现代的“诸兵种合成作战”跨历史导论。文章摆脱了宏观的军事口号，深入拆解了重步兵、轻步兵、骑兵乃至现代联合作战在战术与后勤层面的微观协同机制。证据极其扎实，推理链条极为严密，是军事历史与组织力学领域的经典长文，决定无条件自动收录。",
+      "excerpt": "Combined arms is one of those concepts that gets name-checked a lot in treatments of historical armies, but is far more rarely defined and discussed in detail, yet the devil is in the details.",
+      "satireScene": "historian:blueprint:spotlight",
+      "readingMinutes": 26
+    },
+    {
       "id": "2026-12-06-10-bfi-org-uk",
       "title": "Michael Caine obituary: Britain’s unflappable movie star",
       "author": "Nick James",
@@ -363,6 +434,36 @@
       "readingMinutes": 11,
       "satireScene": "director:mirror:spotlight",
       "score": 9.38
+    },
+    {
+      "id": "2026-12-09-c1-asimov-press",
+      "title": "Trying to Cure My Cystic Fibrosis",
+      "author": "Asimov Press",
+      "sourceName": "Asimov Press",
+      "sourceDomain": "asimov.press",
+      "tier": "mainstream",
+      "url": "https://www.asimov.press/p/cystic-fibrosis",
+      "publishedAt": "2026-11-03",
+      "domain": "science",
+      "score": 9.38,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Its viscosity is tuned by water content, itself controlled via osmosis by the amount of salt secreted into the mucus.",
+        "evidence": "The reason was not understood until 1989, when researchers identified the cystic fibrosis transmembrane conductance regulator ( CFTR ) gene as the cause of cystic fibrosis (CF).",
+        "precision": "More damaging is the lack of CFTR in pancreatic ducts, the little tubes that carry enzymes from the pancreas into the intestines to help digest food.",
+        "interdisciplinary": "An old European folk saying goes: “Woe to the child who tastes salty from a kiss on the brow, for he is cursed and soon will die.",
+        "longevity": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells."
+      },
+      "curatorNote": "作者以自身患有囊性纤维化（CF）的第一人称视角，极其严密地拆解了CFTR基因突变导致阴离子通道失灵的分子生物学机制。文章将欧洲民谚、个人临床体感与清晰的生理学因果链（汗液盐分、胰管堵塞、粘液纤毛清除机制失效）完美融为一体，行文极度精准凝练，具有极高的科学传播价值与长久耐读度。",
+      "excerpt": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells.",
+      "satireScene": "scientist:telescope:lightning",
+      "readingMinutes": 20
     },
     {
       "id": "2026-12-07-09-plato-stanford-edu",
@@ -409,6 +510,66 @@
       "satireScene": "scientist:telescope:orbit",
       "sourceDomain": "quantamagazine.org",
       "score": 9.32
+    },
+    {
+      "id": "2026-12-09-c2-programmablemutter-com",
+      "title": "Confiscating property is back",
+      "author": "Henry Farrell",
+      "sourceName": "Programmable Mutter",
+      "sourceDomain": "programmablemutter.com",
+      "tier": "indie",
+      "url": "https://www.programmablemutter.com/p/confiscating-property-is-back",
+      "publishedAt": "2026-12-02",
+      "domain": "politics",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The Age of Confiscation rearranged my understanding of modern economic history.",
+        "evidence": "In their article, “ Constitutions and Commitments ,” North and Weingast argue that Britain’s Glorious Revolution marked a fundamental historical turning point.",
+        "precision": "The more likely it is that the sovereign will alter property rights for his or her own benefit, the lower the expected returns from investment and the lower in turn the incentive to invest.",
+        "interdisciplinary": "From that, everything else flowed.",
+        "longevity": "More generally, countries that have shown themselves to be committed to property rights, and have eschewed expropriation over the longer term, have enjoyed greater stability and better economic growth."
+      },
+      "curatorNote": "亨利·法雷尔深度评述了尼古拉斯·马尔德的新作《充公时代》。文章从诺斯与韦恩加斯特经典的“绑定君主之手”理论切入，系统解构了现代国家建设中产权保护、主权信用与资产充公之间的制度演化悖论。行文极具学术严肃度与批判视角，成功 bridging 政治学、经济史与公法理论，展现出极强的理论原创性与长久引用价值，决定自动收录。",
+      "excerpt": "In North and Weingast’s account, the institution of a parliament - which limited the power of the government to confiscate property - made property rights more secure, and allowed people to lend money to the sovereign.",
+      "satireScene": "bureaucrat:scales:clouds",
+      "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-09-c1-scottaaronson-blog",
+      "title": "BQP lives another day!",
+      "author": "Scott",
+      "sourceName": "Shtetl-Optimized",
+      "sourceDomain": "scottaaronson.blog",
+      "tier": "indie",
+      "url": "https://scottaaronson.blog/?p=10454",
+      "publishedAt": "2026-12-05",
+      "domain": "science",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.5,
+        "interdisciplinary": 9.1,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "P=BQP would mean that every BQP problem was also a P problem—so in particular, Factoring and other cryptographically relevant problems could be solved in classical polynomial time.",
+        "evidence": "Shor’s epochal discovery of 1994 was that factoring and discrete logarithms (technically, when rephrased as decision problems) are in BQP.",
+        "precision": "For those tuning in from home, BQP means Bounded-Error Quantum Polynomial-Time: roughly speaking, the class of decision problems solvable efficiently by a quantum computer.",
+        "interdisciplinary": "Apparently, Shkreli’s announcement singlehandedly caused the valuations of quantum computing companies to go down by about a billion dollars (note that Shkreli is a short-seller of quantum computing companies).",
+        "longevity": "A major reason, for me, was a strange little detail: namely, P=BPP and BPP=BQP would both be epochal discoveries, where BPP is probabilistic polynomial time."
+      },
+      "curatorNote": "理论计算机科学与量子计算领域的顶级科普澄清。当代量子计算权威 Scott Aaronson 亲自出面，针对资本市场传出的“P=BQP”谣言进行理论级辟谣。文章不仅清晰普及了 BQP、P、BPP 等计算复杂性类别的核心界限，更敏锐揭示了金融空头利用复杂性理论术语操纵量子计算市场估值的荒谬现象。既有硬核理论推导，又有对市场心理与理论边界的深刻洞察。",
+      "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
+      "satireScene": "scientist:scales:lightning",
+      "readingMinutes": 4
     },
     {
       "id": "2026-12-08-c2-edge-org",

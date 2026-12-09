@@ -1,0 +1,445 @@
+{
+  "date": "2026-12-09",
+  "mode": "daily",
+  "issueNumber": "NO. 005",
+  "editionTitle": "NO. 005 · 2026-12-09 精选新刊（5 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 4 篇 + 终轮新增 1 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 5 篇（新篇 3 篇 · 经典重读 2 篇，深度媒体 1 篇 / 独立博客 4 篇，覆盖 3 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 4 篇 + 终轮新增 1 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-09T12:00:43.080Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 108,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 4,
+  "liveAddedCount": 1,
+  "addedCount": 5,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 4
+  },
+  "domainDistribution": {
+    "history": 2,
+    "science": 2,
+    "politics": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 005",
+    "date": "2026-12-09",
+    "themeTitle": "人类制度、疾病根除与认知边界的长时段回溯",
+    "subtitle": "NO. 005 垂直历史卷轴：从古代古典实验室至现代公共卫生与意识断裂",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "3200 BC",
+        "title": "古典前现代实验",
+        "description": "古典世界作为人类前现代制度的长时段比较实验室，其文本与结构构成了现代文明演化的底层契约坐标系。",
+        "scene": "scholar:arch-library:curtain",
+        "alt": "钢笔水彩插画：一位严肃学者在巨型古典图书馆前拉开绒布窗帘，数只纸飞机从书卷中列队飞出。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1215",
+        "title": "产权契约与主权",
+        "description": "通过绑定君主之手的制度约束，现代国家建设在产权保护、主权信用与资产充公的博弈中确立了基础框架。",
+        "scene": "judge-cat:scales:rain-umbrella",
+        "alt": "钢笔水彩插画：一只戴着法官假发的猫端坐在青铜天平两端，头顶正撑着一柄漏雨的油纸伞。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1854",
+        "title": "建筑焦虑与国族",
+        "description": "近代城市在拜占庭传统与新古典主义国族想象之间展开激烈的纸面争吵，折射出深刻的空间政治焦虑。",
+        "scene": "historian:pedestal:spotlight",
+        "alt": "钢笔水彩插画：历史学家站在一座微型大理石柱台前，一束明亮的聚光灯正无声照亮飘浮的云朵。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1930",
+        "title": "资本配置与浮存",
+        "description": "保险浮存金机制与长期资本配置纪律的深度融合，催生了超越短期市场波动的去中心化商业治理机器。",
+        "scene": "banker:trolley:clockwork",
+        "alt": "钢笔水彩插画：一位老牌银行家推着装满齿轮的小木车，车轮正在发条的催动下向星空缓缓行驶。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1965",
+        "title": "环形免疫战术",
+        "description": "在冷战夹缝与有限预算中，人类依靠分叉针与环形接种策略，在公共卫生史上开辟出精密的歼灭战。",
+        "scene": "captain:clipper:orbit",
+        "alt": "钢笔水彩插画：远洋船长手持帆船模型立于地球轨道模型前，四周漂浮着无数发光的彩色肥皂泡。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1980",
+        "title": "抗生素防线困境",
+        "description": "最后防线药物必须少用与按量计费的商业模式之间产生结构性死结，导致产业系统性撤出耐药菌研发。",
+        "scene": "physicist:prism:floating-hand",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射光线，一只透明的浮动手掌正从虚空中轻轻接住光斑。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1995",
+        "title": "军中申诉与防护",
+        "description": "内部备忘录与独立申诉机制的建立，试图在庞大而刚性的国防体制内构筑起防御性的人权防线。",
+        "scene": "bureaucrat:typewriter:stairs",
+        "alt": "钢笔水彩插画：严谨的文官在复古打字机前敲击文件，打出的纸张顺着垂直向上的阶梯逐级铺开。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "2005",
+        "title": "天花根除终局",
+        "description": "全球耗资不到二十亿美元便彻底根除自然感染，证明了战术革新与跨国协作在重大危机中的决定性力量。",
+        "scene": "alchemist:teapot:birds",
+        "alt": "钢笔水彩插画：炼金术士正从青铜茶壶中倒出沸腾的星光，几只衔着橄榄枝的飞鸟正盘旋在桌面上。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "2015",
+        "title": "极简觉察与断裂",
+        "description": "当自我感彻底瓦解而纯粹觉察依然存在，心智哲学的神经现象学探索引向了自我叙事的惊悚断裂边界。",
+        "scene": "goose:trolley:curtain",
+        "alt": "钢笔水彩插画：哲学家面对一面破裂的镜子凝视，镜中映出的却是一座错综复杂的微型纸沙盘迷宫。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2022",
+        "title": "柏拉图形态空间",
+        "description": "生物体与智能系统的行为根源重新引发跨学科争论：局部物理因果之外是否存在某种独立的数学结构？",
+        "scene": "rover:satellite:paper-planes",
+        "alt": "钢笔水彩插画：孤单的火星车头顶微型卫星天线，正仰头观测一群由计算公式折成的纸飞机划过天际。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "古典学的当代复兴",
+        "description": "拒绝将经典窄化为意识形态符号，学界重新唤醒古代文本作为人类长时段社会演化对照组的批判潜能。",
+        "scene": "philosopher:globe:orbit",
+        "alt": "钢笔水彩插画：现代读者坐在倒流的巨型沙漏旁阅读厚重卷帙，通往未知的螺旋阶梯隐没在迷雾中。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "诺言与断层瞬间",
+        "description": "在制度、生物学与意识的交叉路口，历史卷轴并未终结，而是继续向着不可预测的复杂未来延伸展开。",
+        "scene": "musician:gramophone:stars",
+        "alt": "钢笔水彩插画：音乐家在静止的老式留声机前聆听，喇叭口喷涌出无数颗闪烁的冷色调微型恒星。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "3200 BC",
+        "title": "古典前现代实验",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古典世界作为人类前现代制度的长时段比较实验室，其文本与结构构成了现代文明演化的底层契约坐标系。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严肃学者在巨型古典图书馆前拉开绒布窗帘，数只纸飞机从书卷中列队飞出。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1215",
+        "title": "产权契约与主权",
+        "caption": "1215 · 产权契约与主权",
+        "description": "通过绑定君主之手的制度约束，现代国家建设在产权保护、主权信用与资产充公的博弈中确立了基础框架。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：一只戴着法官假发的猫端坐在青铜天平两端，头顶正撑着一柄漏雨的油纸伞。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1854",
+        "title": "建筑焦虑与国族",
+        "caption": "1854 · 建筑焦虑与国族",
+        "description": "近代城市在拜占庭传统与新古典主义国族想象之间展开激烈的纸面争吵，折射出深刻的空间政治焦虑。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：历史学家站在一座微型大理石柱台前，一束明亮的聚光灯正无声照亮飘浮的云朵。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1930",
+        "title": "资本配置与浮存",
+        "caption": "1930 · 资本配置与浮存",
+        "description": "保险浮存金机制与长期资本配置纪律的深度融合，催生了超越短期市场波动的去中心化商业治理机器。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位老牌银行家推着装满齿轮的小木车，车轮正在发条的催动下向星空缓缓行驶。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1965",
+        "title": "环形免疫战术",
+        "caption": "1965 · 环形免疫战术",
+        "description": "在冷战夹缝与有限预算中，人类依靠分叉针与环形接种策略，在公共卫生史上开辟出精密的歼灭战。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：远洋船长手持帆船模型立于地球轨道模型前，四周漂浮着无数发光的彩色肥皂泡。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1980",
+        "title": "抗生素防线困境",
+        "caption": "1980 · 抗生素防线困境",
+        "description": "最后防线药物必须少用与按量计费的商业模式之间产生结构性死结，导致产业系统性撤出耐药菌研发。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射光线，一只透明的浮动手掌正从虚空中轻轻接住光斑。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1995",
+        "title": "军中申诉与防护",
+        "caption": "1995 · 军中申诉与防护",
+        "description": "内部备忘录与独立申诉机制的建立，试图在庞大而刚性的国防体制内构筑起防御性的人权防线。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：严谨的文官在复古打字机前敲击文件，打出的纸张顺着垂直向上的阶梯逐级铺开。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2005",
+        "title": "天花根除终局",
+        "caption": "2005 · 天花根除终局",
+        "description": "全球耗资不到二十亿美元便彻底根除自然感染，证明了战术革新与跨国协作在重大危机中的决定性力量。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：炼金术士正从青铜茶壶中倒出沸腾的星光，几只衔着橄榄枝的飞鸟正盘旋在桌面上。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2015",
+        "title": "极简觉察与断裂",
+        "caption": "2015 · 极简觉察与断裂",
+        "description": "当自我感彻底瓦解而纯粹觉察依然存在，心智哲学的神经现象学探索引向了自我叙事的惊悚断裂边界。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：哲学家面对一面破裂的镜子凝视，镜中映出的却是一座错综复杂的微型纸沙盘迷宫。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2022",
+        "title": "柏拉图形态空间",
+        "caption": "2022 · 柏拉图形态空间",
+        "description": "生物体与智能系统的行为根源重新引发跨学科争论：局部物理因果之外是否存在某种独立的数学结构？",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：孤单的火星车头顶微型卫星天线，正仰头观测一群由计算公式折成的纸飞机划过天际。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "古典学的当代复兴",
+        "caption": "2024 · 古典学的当代复兴",
+        "description": "拒绝将经典窄化为意识形态符号，学界重新唤醒古代文本作为人类长时段社会演化对照组的批判潜能。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：现代读者坐在倒流的巨型沙漏旁阅读厚重卷帙，通往未知的螺旋阶梯隐没在迷雾中。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-09T12:00:43.080Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "诺言与断层瞬间",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "在制度、生物学与意识的交叉路口，历史卷轴并未终结，而是继续向着不可预测的复杂未来延伸展开。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：音乐家在静止的老式留声机前聆听，喇叭口喷涌出无数颗闪烁的冷色调微型恒星。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-09-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Salt Syndicate, Part I",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-salt-syndicate-part",
+      "publishedAt": "2026-09-28",
+      "domain": "history",
+      "score": 9.47,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.7,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.6
+      },
+      "quotes": {
+        "originality": "What follows is the story of possibly one of the most important inventions of the sixteenth century that hardly anybody has ever heard of.",
+        "evidence": "Until, a few months ago, one of those stumbles yielded a major breakthrough, extirpating a few red herrings and leading me to embark on a months-long, desperate search of archives all over Europe—in Britain, Belgium, the Netherlands, Germany, Italy, Denmark, and Sweden, sometimes in person, sometimes thanks to the dili",
+        "precision": "For every loose end that I pulled on, three or four of the stitches I had already written up would come loose, leaving me with just an unsatisfying tangle, more plot-hole than substance.",
+        "interdisciplinary": "I described how the lack of salt in the Baltic had given rise to the Hanseatic League, and how the Dutch had then supplanted them in that trade, such that salt became the principal economic pillar of the Dutch Republic’s Golden Age.",
+        "longevity": "Patient readers may also, however, remember that this was not supposed to be the end of that series—that there was to be another chapter, on how the Dutch dominance of salt came to be replaced by British coal."
+      },
+      "curatorNote": "著名经济史学者 Anton Howes 的重磅研究成果。文章以跨欧洲七国档案馆的深厚一手文献为支撑，揭示了16世纪一项被现代历史学界遗忘的关键技术突破如何颠覆盐业贸易，进而引发从荷兰海洋霸权到英国煤炭工业革命的结构性转折。论证极其严密，考据跨越技术史、商业清算与地缘经济学，展现了顶尖经济史研究的穿透力与长久引用价值，是不可多得的典藏级佳作。",
+      "excerpt": "What follows is the story of possibly one of the most important inventions of the sixteenth century that hardly anybody has ever heard of.",
+      "satireScene": "robot:megaphone:spotlight",
+      "readingMinutes": 41
+    },
+    {
+      "id": "2026-12-09-c1-acoup-blog",
+      "title": "Michael Taylor on Combined Arms Operations, a Transhistorical Primer",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/11/27/michael-taylor-on-combined-arms-operations-a-transhistorical-primer",
+      "publishedAt": "2026-11-27",
+      "domain": "history",
+      "score": 9.39,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.4,
+        "interdisciplinary": 8.7,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Combined arms is one of those concepts that gets name-checked a lot in treatments of historical armies, but is far more rarely defined and discussed in detail, yet the devil is in the details – the actual mechanics that make an army more than the sum of its parts.",
+        "evidence": "For most of pre-modernity, combined arms operations involved coordinating between cavalry, heavy infantry and light infantry.",
+        "precision": "In modern military parlance, Combined Arms refers to operations within services, while activities that involve assets from across the services (i.e. Army, Navy, Air Force, Marines and now, heavens help us, the Space Force) are referred to as Joint Operations .",
+        "interdisciplinary": "These in turn are supported by combat support (engineers, ordinance, etc.) and combat service support units (logistics, medical asssets, civil affairs etc.).",
+        "longevity": "This week Michael Taylor, Associate Professor of History at SUNY Albany returns with a real treat: a transhistorical primer on combined arms warfare – why it matters, why it is hard and how it is done – stretching from the very early Iron Age to the present."
+      },
+      "curatorNote": "军事史学家迈克尔·泰勒在 Bret Devereaux 的平台撰写了这篇跨越铁器时代至现代的“诸兵种合成作战”跨历史导论。文章摆脱了宏观的军事口号，深入拆解了重步兵、轻步兵、骑兵乃至现代联合作战在战术与后勤层面的微观协同机制。证据极其扎实，推理链条极为严密，是军事历史与组织力学领域的经典长文，决定无条件自动收录。",
+      "excerpt": "Combined arms is one of those concepts that gets name-checked a lot in treatments of historical armies, but is far more rarely defined and discussed in detail, yet the devil is in the details.",
+      "satireScene": "historian:blueprint:spotlight",
+      "readingMinutes": 26
+    },
+    {
+      "id": "2026-12-09-c1-asimov-press",
+      "title": "Trying to Cure My Cystic Fibrosis",
+      "author": "Asimov Press",
+      "sourceName": "Asimov Press",
+      "sourceDomain": "asimov.press",
+      "tier": "mainstream",
+      "url": "https://www.asimov.press/p/cystic-fibrosis",
+      "publishedAt": "2026-11-03",
+      "domain": "science",
+      "score": 9.38,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Its viscosity is tuned by water content, itself controlled via osmosis by the amount of salt secreted into the mucus.",
+        "evidence": "The reason was not understood until 1989, when researchers identified the cystic fibrosis transmembrane conductance regulator ( CFTR ) gene as the cause of cystic fibrosis (CF).",
+        "precision": "More damaging is the lack of CFTR in pancreatic ducts, the little tubes that carry enzymes from the pancreas into the intestines to help digest food.",
+        "interdisciplinary": "An old European folk saying goes: “Woe to the child who tastes salty from a kiss on the brow, for he is cursed and soon will die.",
+        "longevity": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells."
+      },
+      "curatorNote": "作者以自身患有囊性纤维化（CF）的第一人称视角，极其严密地拆解了CFTR基因突变导致阴离子通道失灵的分子生物学机制。文章将欧洲民谚、个人临床体感与清晰的生理学因果链（汗液盐分、胰管堵塞、粘液纤毛清除机制失效）完美融为一体，行文极度精准凝练，具有极高的科学传播价值与长久耐读度。",
+      "excerpt": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells.",
+      "satireScene": "scientist:telescope:lightning",
+      "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-09-c2-programmablemutter-com",
+      "title": "Confiscating property is back",
+      "author": "Henry Farrell",
+      "sourceName": "Programmable Mutter",
+      "sourceDomain": "programmablemutter.com",
+      "tier": "indie",
+      "url": "https://www.programmablemutter.com/p/confiscating-property-is-back",
+      "publishedAt": "2026-12-02",
+      "domain": "politics",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The Age of Confiscation rearranged my understanding of modern economic history.",
+        "evidence": "In their article, “ Constitutions and Commitments ,” North and Weingast argue that Britain’s Glorious Revolution marked a fundamental historical turning point.",
+        "precision": "The more likely it is that the sovereign will alter property rights for his or her own benefit, the lower the expected returns from investment and the lower in turn the incentive to invest.",
+        "interdisciplinary": "From that, everything else flowed.",
+        "longevity": "More generally, countries that have shown themselves to be committed to property rights, and have eschewed expropriation over the longer term, have enjoyed greater stability and better economic growth."
+      },
+      "curatorNote": "亨利·法雷尔深度评述了尼古拉斯·马尔德的新作《充公时代》。文章从诺斯与韦恩加斯特经典的“绑定君主之手”理论切入，系统解构了现代国家建设中产权保护、主权信用与资产充公之间的制度演化悖论。行文极具学术严肃度与批判视角，成功 bridging 政治学、经济史与公法理论，展现出极强的理论原创性与长久引用价值，决定自动收录。",
+      "excerpt": "In North and Weingast’s account, the institution of a parliament - which limited the power of the government to confiscate property - made property rights more secure, and allowed people to lend money to the sovereign.",
+      "satireScene": "bureaucrat:scales:clouds",
+      "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-09-c1-scottaaronson-blog",
+      "title": "BQP lives another day!",
+      "author": "Scott",
+      "sourceName": "Shtetl-Optimized",
+      "sourceDomain": "scottaaronson.blog",
+      "tier": "indie",
+      "url": "https://scottaaronson.blog/?p=10454",
+      "publishedAt": "2026-12-05",
+      "domain": "science",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.5,
+        "interdisciplinary": 9.1,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "P=BQP would mean that every BQP problem was also a P problem—so in particular, Factoring and other cryptographically relevant problems could be solved in classical polynomial time.",
+        "evidence": "Shor’s epochal discovery of 1994 was that factoring and discrete logarithms (technically, when rephrased as decision problems) are in BQP.",
+        "precision": "For those tuning in from home, BQP means Bounded-Error Quantum Polynomial-Time: roughly speaking, the class of decision problems solvable efficiently by a quantum computer.",
+        "interdisciplinary": "Apparently, Shkreli’s announcement singlehandedly caused the valuations of quantum computing companies to go down by about a billion dollars (note that Shkreli is a short-seller of quantum computing companies).",
+        "longevity": "A major reason, for me, was a strange little detail: namely, P=BPP and BPP=BQP would both be epochal discoveries, where BPP is probabilistic polynomial time."
+      },
+      "curatorNote": "理论计算机科学与量子计算领域的顶级科普澄清。当代量子计算权威 Scott Aaronson 亲自出面，针对资本市场传出的“P=BQP”谣言进行理论级辟谣。文章不仅清晰普及了 BQP、P、BPP 等计算复杂性类别的核心界限，更敏锐揭示了金融空头利用复杂性理论术语操纵量子计算市场估值的荒谬现象。既有硬核理论推导，又有对市场心理与理论边界的深刻洞察。",
+      "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
+      "satireScene": "scientist:scales:lightning",
+      "readingMinutes": 4
+    }
+  ]
+}
