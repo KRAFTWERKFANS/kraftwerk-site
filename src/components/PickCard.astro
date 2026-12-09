@@ -35,7 +35,7 @@ const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
 const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
 const isClassic = isClassicReread(pick.publishedAt, referenceDate);
 const freshnessLabel = isClassic ? '经典重读' : '新';
-const resolvedArt = resolvePickIllustration(pick, issueDate || referenceDate, isLatest);
+const resolvedArt = await resolvePickIllustration(pick, issueDate || referenceDate, isLatest);
 const artUrl = resolvedArt?.src || pick.coverImage;
 const vignette = resolveMoebiusVignette(pick);
 const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
@@ -61,6 +61,8 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
   tabindex="0"
   data-pick-id={pick.id}
   data-pick-slug={pick.slug || undefined}
+  data-pick-index={!feedItem && index != null ? String(index + 1) : undefined}
+  data-pick-issue-date={issueDate || referenceDate || undefined}
   data-pick-domain={pick.domain}
   data-base-score={pick.score.toFixed(2)}
   data-pick-score={pick.score.toFixed(2)}
@@ -83,6 +85,7 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
           loading="lazy"
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
+          data-fallback-vignette={vignette.id}
         />
       ) : (
         <svg

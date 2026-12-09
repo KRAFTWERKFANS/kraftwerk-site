@@ -1,0 +1,16 @@
+{
+  "skipByDate": {
+    "2026-12-09": [
+      "hero.webp",
+      "01.webp",
+      "02.webp",
+      "03.webp",
+      "04.webp"
+    ]
+  },
+  "trimBorderByDate": {
+    "2026-12-09": [
+      "panel-NOW.webp"
+    ]
+  }
+}
