@@ -21,6 +21,7 @@ import { resolveDailyMuralPanel } from './daily-art';
 
 export interface ResolvedHistoryRailEra extends HistoryRailEra {
   image?: string;
+  originImage?: string;
   isDailyMoebius: boolean;
   trimBorder?: boolean;
 }
@@ -230,11 +231,14 @@ export async function resolveHistoryRailForIssue(
     const issueDate = hr.date || issue.date;
     const eras = await Promise.all(
       rawPanels.map(async (era, idx) => {
-        const dailyPanel = await resolveDailyMuralPanel(era, idx, issueDate, isLatest);
+        const dailyPanel = await resolveDailyMuralPanel(era, idx, issueDate, isLatest, {
+          latestIssueDate: latestDate,
+        });
         return {
           ...era,
           id: era.id || `era-${pad2(idx + 1)}`,
           image: dailyPanel?.src,
+          ...(dailyPanel?.originSrc ? { originImage: dailyPanel.originSrc } : {}),
           alt: dailyPanel?.alt || era.alt,
           isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
           ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),
@@ -256,10 +260,13 @@ export async function resolveHistoryRailForIssue(
   if (date === '2026-12-05') {
     const eras = await Promise.all(
       FOUNDING_NO001_ERAS.map(async (e, idx) => {
-        const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest);
+        const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest, {
+          latestIssueDate: latestDate,
+        });
         return {
           ...e,
           image: dailyPanel?.src,
+          ...(dailyPanel?.originSrc ? { originImage: dailyPanel.originSrc } : {}),
           alt: dailyPanel?.alt || e.alt,
           isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
           ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),
@@ -279,10 +286,13 @@ export async function resolveHistoryRailForIssue(
   const pool = ROTATING_FALLBACK_SCROLLS[hashDate(date) % ROTATING_FALLBACK_SCROLLS.length];
   const eras = await Promise.all(
     pool.eras.map(async (e, idx) => {
-      const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest);
+      const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest, {
+        latestIssueDate: latestDate,
+      });
       return {
         ...e,
         image: dailyPanel?.src,
+        ...(dailyPanel?.originSrc ? { originImage: dailyPanel.originSrc } : {}),
         alt: dailyPanel?.alt || e.alt,
         isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
         ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),

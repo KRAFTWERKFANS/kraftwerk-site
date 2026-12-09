@@ -29,6 +29,8 @@ const {
 } = Astro.props;
 
 const isLeadPick = index === 0 && !feedItem;
+const isEagerImg = !feedItem && index != null && index < 3;
+const imgFetchPriority = !feedItem && index === 0 ? 'high' : undefined;
 
 const domain = getDomainMeta(pick.domain);
 const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
@@ -82,9 +84,12 @@ const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
           alt={artAlt}
           width="1200"
           height="896"
-          loading="lazy"
+          loading={isEagerImg ? 'eager' : 'lazy'}
+          fetchpriority={imgFetchPriority}
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
+          data-r2-origin-src={resolvedArt?.originSrc || undefined}
+          data-fallback-src={resolvedArt?.originSrc && resolvedArt.originSrc !== artUrl ? resolvedArt.originSrc : undefined}
           data-fallback-vignette={vignette.id}
         />
       ) : (

@@ -42,12 +42,15 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 
 const latestIssue = getLatestPickIssue();
 const dailyHero = await resolveDailyHero(latestIssue, true);
-const isR2Hero = Boolean(dailyHero?.src && isAbsoluteHttpUrl(dailyHero.src));
+const isR2Hero = Boolean(dailyHero?.originSrc || (dailyHero?.src && isAbsoluteHttpUrl(dailyHero.src)));
 const dailyHeroWidth = dailyHero?.width || (isR2Hero ? 2352 : 1946);
 const dailyHeroHeight = dailyHero?.height || (isR2Hero ? 1008 : 810);
-const heroFallbackSrc = isR2Hero
-  ? getLocalFallbackHeroSrc(latestIssue?.date) || heroStill.image1080
-  : heroStill.image1080;
+const heroFallbackSrc =
+  dailyHero?.originSrc && dailyHero.originSrc !== dailyHero.src
+    ? dailyHero.originSrc
+    : isR2Hero
+      ? getLocalFallbackHeroSrc(latestIssue?.date) || heroStill.image1080
+      : heroStill.image1080;
 const r2PublicBase = getR2PublicBase();
 const r2OverridesJson = JSON.stringify(getR2Overrides() || {});
 const allPicks = getAllPicksFlat();
@@ -178,6 +181,7 @@ function estimateMinutes(body: string | undefined): number {
             fetchpriority="high"
             decoding="async"
             data-daily-hero-img="1"
+            data-r2-origin-src={dailyHero.originSrc || undefined}
             data-fallback-src={heroFallbackSrc}
           />
         ) : (

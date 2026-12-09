@@ -10,6 +10,7 @@ export const R2_DEFAULT_PUBLIC_BASE = 'https://images.kraftwerk.site';
 
 export interface DailyHeroArt {
   src: string;
+  originSrc?: string;
   alt: string;
   pickId?: string;
   caption?: string;
@@ -19,11 +20,13 @@ export interface DailyHeroArt {
 
 export interface DailyPickArt {
   src: string;
+  originSrc?: string;
   alt?: string;
 }
 
 export interface DailyMuralPanelArt {
   src: string;
+  originSrc?: string;
   updatedAt?: string;
   seed?: number;
   caption?: string;

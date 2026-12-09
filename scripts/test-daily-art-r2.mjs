@@ -48,6 +48,8 @@ import {
   fetchManifestWithCorsDefense,
   shouldReplaceAssetSrc,
 } from '../src/lib/daily-art-client.ts';
+import { optimizeR2Images } from './optimize-r2-images.mjs';
+import sharp from 'sharp';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -539,6 +541,271 @@ await test('7. Browser client candidate dates & CORS-defense fetch chain work as
     fetchImpl: bothFailFetch,
   });
   assert.equal(mFail, null);
+});
+
+await test('8. _r2opt same-origin mirror lookup, originSrc preservation, anti-downgrade client guard & new-image hot-swap', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-r2opt-test-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const optDir = path.join(pubDir, '_r2opt', '2026-12-09');
+    fs.mkdirSync(optDir, { recursive: true });
+    fs.writeFileSync(path.join(optDir, 'hero-11223344.webp'), Buffer.from('fake-opt-hero'));
+    fs.writeFileSync(path.join(optDir, '01-aabbccdd.webp'), Buffer.from('fake-opt-01'));
+    fs.writeFileSync(path.join(optDir, 'panel-NOW-deadbeef.webp'), Buffer.from('fake-opt-now'));
+    // Intentionally omit 02-missing.webp from disk to verify broken manifest entry gracefully falls back to R2 URL
+
+    const heroOrigin = 'https://images.kraftwerk.site/daily/2026-12-09/hero.webp?v=20261209-1453';
+    const pick01Origin = 'https://images.kraftwerk.site/daily/2026-12-09/01.webp?v=20261209-1453';
+    const pick02Origin = 'https://images.kraftwerk.site/daily/2026-12-09/02.webp?v=20261209-1322';
+    const panelNowOrigin = 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp';
+
+    fs.writeFileSync(
+      path.join(pubDir, '_r2opt', 'manifest.json'),
+      JSON.stringify({
+        version: 1,
+        entries: {
+          [heroOrigin]: {
+            src: '/_r2opt/2026-12-09/hero-11223344.webp',
+            kind: 'hero',
+            width: 1600,
+            height: 686,
+            bytes: 98000,
+            originalBytes: 510000,
+          },
+          [pick01Origin]: {
+            src: '/_r2opt/2026-12-09/01-aabbccdd.webp',
+            kind: 'article',
+            width: 760,
+            height: 507,
+            bytes: 52000,
+            originalBytes: 620000,
+          },
+          [pick02Origin]: {
+            src: '/_r2opt/2026-12-09/02-00000000.webp',
+            kind: 'article',
+            width: 760,
+            height: 507,
+            bytes: 49000,
+            originalBytes: 590000,
+          },
+          [panelNowOrigin]: {
+            src: '/_r2opt/2026-12-09/panel-NOW-deadbeef.webp',
+            kind: 'panel',
+            width: 760,
+            height: 507,
+            bytes: 47000,
+            originalBytes: 540000,
+          },
+        },
+      })
+    );
+
+    const mockFetchR2 = async (url) => {
+      if (String(url).includes('/daily/2026-12-09/manifest.json')) {
+        return new Response(JSON.stringify(LIVE_NO005_RAW), { status: 200 });
+      }
+      if (String(url).includes('/daily/2026-12-05/manifest.json')) {
+        return new Response(
+          JSON.stringify({
+            date: '2026-12-05',
+            issue: 'NO. 001',
+            images: [
+              { file: 'hero.webp', kind: 'hero', url: 'https://images.kraftwerk.site/daily/2026-12-05/hero.webp' },
+              { file: '01.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-05/01.webp' },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    clearDailyManifestCache();
+    const heroOpt = await resolveDailyHero(NO005_ISSUE, true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetchR2,
+      overrides: REPO_OVERRIDES,
+    });
+    assert.equal(heroOpt?.src, '/_r2opt/2026-12-09/hero-11223344.webp');
+    assert.equal(heroOpt?.originSrc, heroOrigin);
+    assert.equal(heroOpt?.width, 1600);
+    assert.equal(heroOpt?.height, 686);
+
+    const pick01Opt = await resolvePickIllustration(NO005_PICKS[0], '2026-12-09', true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetchR2,
+      overrides: REPO_OVERRIDES,
+    });
+    assert.equal(pick01Opt?.src, '/_r2opt/2026-12-09/01-aabbccdd.webp');
+    assert.equal(pick01Opt?.originSrc, pick01Origin);
+
+    // Missing _r2opt file on disk gracefully falls back to canonical R2 URL
+    const pick02Fallback = await resolvePickIllustration(NO005_PICKS[1], '2026-12-09', true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetchR2,
+      overrides: REPO_OVERRIDES,
+    });
+    assert.equal(pick02Fallback?.src, pick02Origin);
+    assert.equal(pick02Fallback?.originSrc, pick02Origin);
+
+    // Past edition (2026-12-05) without own panel-* inherits latest (2026-12-09) R2 panel + _r2opt + trimBorder
+    const inheritedPanel12 = await resolveDailyMuralPanel(undefined, 11, '2026-12-05', false, {
+      publicDir: pubDir,
+      latestIssueDate: '2026-12-09',
+      fetchImpl: mockFetchR2,
+      overrides: REPO_OVERRIDES,
+    });
+    assert.equal(inheritedPanel12?.src, '/_r2opt/2026-12-09/panel-NOW-deadbeef.webp');
+    assert.equal(inheritedPanel12?.originSrc, panelNowOrigin);
+    assert.equal(inheritedPanel12?.trimBorder, true);
+    assert.equal(inheritedPanel12?.source, 'r2-manifest');
+
+    // Client anti-downgrade guard: same canonical R2 URL skips overwriting fast _r2opt WebP
+    assert.equal(
+      shouldReplaceAssetSrc('/_r2opt/2026-12-09/01-aabbccdd.webp', pick01Origin, pick01Origin),
+      false,
+      'must skip replacing same-origin _r2opt image when data-r2-origin-src === targetR2Url'
+    );
+    assert.equal(
+      shouldReplaceAssetSrc(
+        '/_r2opt/2026-12-09/01-aabbccdd.webp',
+        'https://images.kraftwerk.site/daily/2026-12-09/01.webp',
+        pick01Origin
+      ),
+      false,
+      'must not downgrade versioned _r2opt image to unversioned R2 URL'
+    );
+    // New ?v= or new date from Muse still triggers instant hot-swap
+    assert.equal(
+      shouldReplaceAssetSrc(
+        '/_r2opt/2026-12-09/01-aabbccdd.webp',
+        'https://images.kraftwerk.site/daily/2026-12-09/01.webp?v=20261209-2100',
+        pick01Origin
+      ),
+      true,
+      'newer ?v= URL must trigger hot-swap over stale _r2opt image'
+    );
+    assert.equal(
+      shouldReplaceAssetSrc(
+        '/_r2opt/2026-12-09/hero-11223344.webp',
+        'https://images.kraftwerk.site/daily/2026-12-10/hero.webp',
+        heroOrigin
+      ),
+      true,
+      'new edition date URL must trigger hot-swap over previous day _r2opt image'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    clearDailyManifestCache();
+  }
+});
+
+await test('9. optimizeR2Images resizes hero (1600w) & article/panel (760w), reuses ETag cache, and degrades gracefully offline (Mode C)', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-r2opt-build-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const picksDir = path.join(tmpDir, 'picks');
+    const cacheDir = path.join(tmpDir, 'cache');
+    fs.mkdirSync(path.join(pubDir, 'daily'), { recursive: true });
+    fs.mkdirSync(picksDir, { recursive: true });
+    fs.writeFileSync(path.join(picksDir, '2026-12-09.json'), JSON.stringify({ date: '2026-12-09', picks: [] }));
+    fs.writeFileSync(path.join(pubDir, 'daily', 'r2-overrides.json'), JSON.stringify(REPO_OVERRIDES));
+
+    const bigHero = await sharp({
+      create: { width: 2352, height: 1008, channels: 3, background: { r: 240, g: 230, b: 210 } },
+    })
+      .webp({ quality: 95 })
+      .toBuffer();
+    const bigCard = await sharp({
+      create: { width: 1920, height: 1280, channels: 3, background: { r: 200, g: 220, b: 235 } },
+    })
+      .webp({ quality: 95 })
+      .toBuffer();
+
+    let imageDownloads = 0;
+    const mockFetch = async (url, init = {}) => {
+      const u = String(url);
+      if (u.endsWith('/daily/2026-12-09/manifest.json')) {
+        return new Response(
+          JSON.stringify({
+            date: '2026-12-09',
+            issue: 'NO. 005',
+            images: [
+              { file: 'hero.webp', kind: 'hero', url: 'https://r2.test/daily/2026-12-09/hero.webp' },
+              { file: '01.webp', kind: 'article', url: 'https://r2.test/daily/2026-12-09/01.webp' },
+              { file: 'panel-NOW.webp', kind: 'panel', url: 'https://r2.test/daily/2026-12-09/panel-NOW.webp' },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      const inm = init?.headers?.['If-None-Match'];
+      if (inm === '"etag-hero"' || inm === '"etag-card"') {
+        return new Response(null, { status: 304 });
+      }
+      imageDownloads += 1;
+      if (u.includes('hero.webp')) {
+        return new Response(bigHero, { status: 200, headers: { etag: '"etag-hero"' } });
+      }
+      return new Response(bigCard, { status: 200, headers: { etag: '"etag-card"' } });
+    };
+
+    const run1 = await optimizeR2Images({
+      rootDir: tmpDir,
+      publicDir: pubDir,
+      picksDir,
+      cacheDir,
+      r2Base: 'https://r2.test',
+      fetchImpl: mockFetch,
+      silent: true,
+    });
+    assert.equal(run1.stats.optimizedCount, 3);
+    assert.equal(run1.stats.cacheHits, 0);
+    assert.equal(imageDownloads, 3);
+    const heroEntry = run1.entries['https://r2.test/daily/2026-12-09/hero.webp?v=20261209-1453'];
+    const cardEntry = run1.entries['https://r2.test/daily/2026-12-09/01.webp?v=20261209-1453'];
+    const panelEntry = run1.entries['https://r2.test/daily/2026-12-09/panel-NOW.webp'];
+    assert.ok(heroEntry && heroEntry.width === 1600 && heroEntry.height === 686, 'hero must resize to 1600x686');
+    assert.ok(cardEntry && cardEntry.width === 760 && cardEntry.height === 507, 'article card must resize to 760x507');
+    assert.ok(panelEntry && panelEntry.width === 760 && panelEntry.height === 507, 'mural panel must resize to 760x507');
+    assert.ok(fs.existsSync(path.join(pubDir, heroEntry.src.slice(1))));
+
+    // Second run with ETag 304 must hit local cache with zero new full downloads
+    const run2 = await optimizeR2Images({
+      rootDir: tmpDir,
+      publicDir: pubDir,
+      picksDir,
+      cacheDir,
+      r2Base: 'https://r2.test',
+      fetchImpl: mockFetch,
+      silent: true,
+    });
+    assert.equal(run2.stats.optimizedCount, 3);
+    assert.equal(run2.stats.cacheHits, 3);
+    assert.equal(imageDownloads, 3);
+
+    // Offline Mode C (fetch throws ECONNREFUSED) must degrade cleanly with empty entries and remove stale WebPs
+    const runOffline = await optimizeR2Images({
+      rootDir: tmpDir,
+      publicDir: pubDir,
+      picksDir,
+      cacheDir,
+      r2Base: 'http://127.0.0.1:1',
+      fetchImpl: async () => {
+        throw new Error('connect ECONNREFUSED 127.0.0.1:1');
+      },
+      silent: true,
+    });
+    assert.equal(runOffline.stats.optimizedCount, 0);
+    assert.deepEqual(runOffline.entries, {});
+    assert.equal(
+      fs.existsSync(path.join(pubDir, heroEntry.src.slice(1))),
+      false,
+      'offline Mode C must purge stale _r2opt WebP files'
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 console.log(`\nALL ${passed} DAILY ART R2 UNIT TESTS PASSED.`);

@@ -58,8 +58,20 @@ export function computeCandidateDates(options: {
   return Array.from(new Set(out));
 }
 
-export function shouldReplaceAssetSrc(curSrc: string | null | undefined, nextSrc: string | null | undefined): boolean {
+export function shouldReplaceAssetSrc(
+  curSrc: string | null | undefined,
+  nextSrc: string | null | undefined,
+  curOriginSrc?: string | null | undefined
+): boolean {
   if (!nextSrc) return false;
+  if (curOriginSrc) {
+    if (curOriginSrc === nextSrc) return false;
+    const origBase = curOriginSrc.split('?')[0].split('#')[0];
+    const nextBase = nextSrc.split('?')[0].split('#')[0];
+    if (origBase === nextBase && curOriginSrc.includes('?v=') && !nextSrc.includes('?v=')) {
+      return false;
+    }
+  }
   if (!curSrc) return true;
   if (curSrc === nextSrc) return false;
   const curBase = curSrc.split('?')[0].split('#')[0];
@@ -207,7 +219,7 @@ async function swapHeroImage(
   if (!heroImg) return;
 
   const nextSrc = manifest.hero.src;
-  if (!shouldReplaceAssetSrc(heroImg.getAttribute('src'), nextSrc)) {
+  if (!shouldReplaceAssetSrc(heroImg.getAttribute('src'), nextSrc, heroImg.getAttribute('data-r2-origin-src'))) {
     return;
   }
 
@@ -220,6 +232,9 @@ async function swapHeroImage(
   heroImg.removeAttribute('srcset');
   heroImg.removeAttribute('sizes');
   heroImg.setAttribute('src', nextSrc);
+  if (/^https?:\/\//i.test(nextSrc)) {
+    heroImg.setAttribute('data-r2-origin-src', nextSrc);
+  }
   if (manifest.hero.alt) heroImg.setAttribute('alt', manifest.hero.alt);
   const nextW = manifest.hero.width || loaded.width;
   const nextH = manifest.hero.height || loaded.height;
@@ -247,7 +262,7 @@ async function swapHeroImage(
 async function swapPickCardImage(card: Element, art: DailyPickArt): Promise<void> {
   if (!art?.src) return;
   const curImg = card.querySelector('.kw-card-media img[data-daily-pick-img]') as HTMLImageElement | null;
-  if (curImg && !shouldReplaceAssetSrc(curImg.getAttribute('src'), art.src)) {
+  if (curImg && !shouldReplaceAssetSrc(curImg.getAttribute('src'), art.src, curImg.getAttribute('data-r2-origin-src'))) {
     return;
   }
 
@@ -267,6 +282,9 @@ async function swapPickCardImage(card: Element, art: DailyPickArt): Promise<void
   const existingImg = media.querySelector('img[data-daily-pick-img]') as HTMLImageElement | null;
   if (existingImg) {
     existingImg.setAttribute('src', art.src);
+    if (/^https?:\/\//i.test(art.src)) {
+      existingImg.setAttribute('data-r2-origin-src', art.src);
+    }
     if (art.alt) existingImg.setAttribute('alt', art.alt);
   } else {
     const existingSvg = media.querySelector('svg[data-moebius-vignette]');
@@ -282,6 +300,9 @@ async function swapPickCardImage(card: Element, art: DailyPickArt): Promise<void
     img.loading = 'lazy';
     img.decoding = 'async';
     img.setAttribute('data-daily-pick-img', '1');
+    if (/^https?:\/\//i.test(art.src)) {
+      img.setAttribute('data-r2-origin-src', art.src);
+    }
     if (fallbackVignette) {
       img.setAttribute('data-fallback-vignette', fallbackVignette);
     }
@@ -363,7 +384,8 @@ async function swapMuralPanels(
       if (!fig) return;
 
       const curImg = fig.querySelector('img.kw-edifice-img') as HTMLImageElement | null;
-      if (curImg && !shouldReplaceAssetSrc(curImg.getAttribute('src'), entry.src)) {
+      if (curImg && !shouldReplaceAssetSrc(curImg.getAttribute('src'), entry.src, curImg.getAttribute('data-r2-origin-src'))) {
+        if (entry.trimBorder) curImg.setAttribute('data-trim-border', '1');
         return;
       }
 
@@ -394,6 +416,9 @@ async function swapMuralPanels(
         im.setAttribute('data-fallback-src', im.getAttribute('src') || '');
       }
       im.setAttribute('src', entry.src);
+      if (/^https?:\/\//i.test(entry.src)) {
+        im.setAttribute('data-r2-origin-src', entry.src);
+      }
       im.width = 1200;
       im.height = 896;
       if (entry.alt || entry.caption) {

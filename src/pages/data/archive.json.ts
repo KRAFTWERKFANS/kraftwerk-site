@@ -48,6 +48,7 @@ export const GET: APIRoute = async () => {
         readingMinutes: p.readingMinutes,
         coverImage: p.coverImage ? withDailyContentHash(p.coverImage) : p.coverImage,
         illustrationUrl: resolvedArt?.src,
+        ...(resolvedArt?.originSrc ? { illustrationOriginUrl: resolvedArt.originSrc } : {}),
         illustrationAlt: resolvedArt?.alt,
         vignetteId: vignette.id,
         vignetteAlt: vignette.alt,

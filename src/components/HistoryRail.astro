@@ -225,10 +225,13 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
       rail.eras.map((era, idx) => {
         const panelNum = String(idx + 1).padStart(2, '0');
         const plateSrc = era.image || `/data/mural-panel-${panelNum}.svg`;
-        const isRemoteR2 = Boolean(era.image && isAbsoluteHttpUrl(era.image));
-        const fallbackSrc = isRemoteR2
-          ? getLocalFallbackMuralPanelSrc(idx, rail.date)
-          : `/data/mural-panel-${panelNum}.svg`;
+        const isRemoteR2 = Boolean(era.originImage || (era.image && isAbsoluteHttpUrl(era.image)));
+        const fallbackSrc =
+          era.originImage && era.originImage !== plateSrc
+            ? era.originImage
+            : isRemoteR2
+              ? getLocalFallbackMuralPanelSrc(idx, rail.date)
+              : `/data/mural-panel-${panelNum}.svg`;
         const muralSource = isRemoteR2 ? 'daily-r2' : era.image ? 'daily-png' : 'moebius-svg';
         return (
           <figure
@@ -249,9 +252,10 @@ const defaultAlbum = VINYL_ALBUMS[defaultAlbumIdx];
                 alt={era.alt}
                 width="1200"
                 height="896"
-                loading="lazy"
+                loading={idx < 2 ? 'eager' : 'lazy'}
                 decoding="async"
                 data-mural-source={muralSource}
+                data-r2-origin-src={era.originImage || undefined}
                 data-fallback-src={fallbackSrc}
                 data-trim-border={era.trimBorder ? '1' : undefined}
               />

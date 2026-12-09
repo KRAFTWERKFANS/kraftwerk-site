@@ -541,9 +541,11 @@ var vigId = item.vignetteId || 'mb-v-tech-01';
 var vigAlt = item.vignetteAlt || item.title;
 if (artUrl) previewPayload.c = artUrl;
 else previewPayload.v = vigId;
+var artOriginAttr = item.illustrationOriginUrl ? ' data-r2-origin-src="' + escHtml(item.illustrationOriginUrl) + '"' : '';
+var artFbAttr = (item.illustrationOriginUrl && item.illustrationOriginUrl !== artUrl) ? ' data-fallback-src="' + escHtml(item.illustrationOriginUrl) + '"' : '';
 var mediaBlock = artUrl
 ? '<div class="kw-card-media" aria-hidden="true">' +
-'<img class="' + (item.illustrationUrl ? 'kw-card-moebius-img' : 'kw-card-cover-img') + '" src="' + escHtml(artUrl) + '" alt="' + escHtml(item.illustrationAlt || item.title) + '" width="1200" height="896" loading="lazy" decoding="async"' + (item.illustrationUrl ? ' data-daily-pick-img="1"' : '') + '>' +
+'<img class="' + (item.illustrationUrl ? 'kw-card-moebius-img' : 'kw-card-cover-img') + '" src="' + escHtml(artUrl) + '" alt="' + escHtml(item.illustrationAlt || item.title) + '" width="1200" height="896" loading="lazy" decoding="async"' + (item.illustrationUrl ? ' data-daily-pick-img="1"' : '') + artOriginAttr + artFbAttr + ' data-fallback-vignette="' + escHtml(vigId) + '">' +
 '</div>'
 : '<div class="kw-card-media" aria-hidden="true">' +
 '<svg class="kw-moebius-vignette-svg" viewBox="0 0 300 224" width="1200" height="896" role="img" aria-label="' + escHtml(vigAlt) + '" data-moebius-vignette="' + escHtml(vigId) + '"><use href="#' + escHtml(vigId) + '"></use></svg>' +
@@ -1735,8 +1737,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!lHero && !Object.keys(lPicks).length && !Object.keys(lPanels).length) return null;
     return { issueDate: date, source: 'local', hero: lHero, picks: lPicks, articleImages: [], panels: lPanels };
   }
-  function shouldReplace(cur, next) {
+  function shouldReplace(cur, next, curOrigin) {
     if (!next) return false;
+    if (curOrigin) {
+      if (curOrigin === next) return false;
+      var ob = curOrigin.split('?')[0].split('#')[0];
+      var nb0 = next.split('?')[0].split('#')[0];
+      if (ob === nb0 && curOrigin.indexOf('?v=') !== -1 && next.indexOf('?v=') === -1) return false;
+    }
     if (!cur) return true;
     if (cur === next) return false;
     var cb = cur.split('?')[0].split('#')[0];
@@ -1785,7 +1793,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function swapHero(heroFig, m) {
     if (!m.hero || !m.hero.src) return Promise.resolve();
     var hi = heroFig.querySelector('img[data-daily-hero-img]') || document.getElementById('kw-cinema-img');
-    if (!hi || !shouldReplace(hi.getAttribute('src'), m.hero.src)) return Promise.resolve();
+    if (!hi || !shouldReplace(hi.getAttribute('src'), m.hero.src, hi.getAttribute('data-r2-origin-src'))) return Promise.resolve();
     return preload(m.hero.src).then(function (res) {
       if (!res.ok) return;
       if (!hi.getAttribute('data-fallback-src') && hi.getAttribute('src')) {
@@ -1794,6 +1802,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       hi.removeAttribute('srcset');
       hi.removeAttribute('sizes');
       hi.setAttribute('src', m.hero.src);
+      if (/^https?:\/\//i.test(m.hero.src)) hi.setAttribute('data-r2-origin-src', m.hero.src);
       if (m.hero.alt) hi.setAttribute('alt', m.hero.alt);
       var w = m.hero.width || res.width;
       var h = m.hero.height || res.height;
@@ -1812,7 +1821,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function swapCard(card, art) {
     if (!art || !art.src) return Promise.resolve();
     var cur = card.querySelector('.kw-card-media img[data-daily-pick-img]');
-    if (cur && !shouldReplace(cur.getAttribute('src'), art.src)) return Promise.resolve();
+    if (cur && !shouldReplace(cur.getAttribute('src'), art.src, cur.getAttribute('data-r2-origin-src'))) return Promise.resolve();
     return preload(art.src).then(function (res) {
       if (!res.ok) return;
       var med = card.querySelector('.kw-card-media');
@@ -1825,6 +1834,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var ex = med.querySelector('img[data-daily-pick-img]');
       if (ex) {
         ex.setAttribute('src', art.src);
+        if (/^https?:\/\//i.test(art.src)) ex.setAttribute('data-r2-origin-src', art.src);
         if (art.alt) ex.setAttribute('alt', art.alt);
       } else {
         var svg = med.querySelector('svg[data-moebius-vignette]');
@@ -1839,6 +1849,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         im.loading = 'lazy';
         im.decoding = 'async';
         im.setAttribute('data-daily-pick-img', '1');
+        if (/^https?:\/\//i.test(art.src)) im.setAttribute('data-r2-origin-src', art.src);
         if (fbv) im.setAttribute('data-fallback-vignette', fbv);
         med.innerHTML = '';
         med.appendChild(im);
@@ -1855,7 +1866,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var fig = railEl.querySelector('#kw-edifice-stream figure[data-mural-panel="' + k + '"]');
       if (!fig) return Promise.resolve();
       var cur = fig.querySelector('img.kw-edifice-img');
-      if (cur && !shouldReplace(cur.getAttribute('src'), e.src)) {
+      if (cur && !shouldReplace(cur.getAttribute('src'), e.src, cur.getAttribute('data-r2-origin-src'))) {
         if (e.trimBorder) cur.setAttribute('data-trim-border', '1');
         return Promise.resolve();
       }
@@ -1883,6 +1894,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           im.setAttribute('data-fallback-src', im.getAttribute('src') || '');
         }
         im.setAttribute('src', e.src);
+        if (/^https?:\/\//i.test(e.src)) im.setAttribute('data-r2-origin-src', e.src);
         if (e.alt || e.caption) im.setAttribute('alt', e.alt || e.caption);
         im.setAttribute('data-mural-source', /^https?:\/\//i.test(e.src) ? 'daily-r2' : 'daily-png');
         if (e.trimBorder) im.setAttribute('data-trim-border', '1');
