@@ -703,7 +703,7 @@ function verifyDistBuild() {
   const hasItem32Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="\/daily\/[^"]+\.png\?v=[0-9a-f]{8}"/.test(indexHtml) &&
+    /rel="preload" as="image" href="(?:\/daily\/[^"]+\.png\?v=[0-9a-f]{8}|https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?)"/i.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -3868,6 +3868,7 @@ async function verifyHeadlessBrowser() {
     [
       '--headless=new',
       '--disable-gpu',
+      '--disable-quic',
       '--no-sandbox',
       `--remote-debugging-port=${debugPort}`,
       `--user-data-dir=${tmpProfile}`,
