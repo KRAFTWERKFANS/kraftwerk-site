@@ -759,9 +759,10 @@ export async function executeContinuousCuration(
     const bundledPicks = (bundledLatestIndex.picks || []) as StoredPick[];
     let existingPicks: StoredPick[] = bundledPicks;
     let historicalUrls = new Set<string>(
-      Array.isArray(bundledLatestIndex.historicalUrls)
+      (Array.isArray(bundledLatestIndex.historicalUrls)
         ? bundledLatestIndex.historicalUrls
         : bundledPicks.map((p) => p.url)
+      ).map((u) => canonicalizeUrl(u))
     );
     let existingEditions: string[] = Array.isArray(bundledLatestIndex.editions)
       ? [...bundledLatestIndex.editions]
@@ -1549,8 +1550,8 @@ export async function executeContinuousCuration(
 
     const updatedHistoricalUrls = Array.from(
       new Set([
-        ...Array.from(historicalUrls),
-        ...enrichedMergedPicks.map((p) => p.url),
+        ...Array.from(historicalUrls).map((u) => canonicalizeUrl(u)),
+        ...enrichedMergedPicks.map((p) => canonicalizeUrl(p.url)),
       ])
     );
 

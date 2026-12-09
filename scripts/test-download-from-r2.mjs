@@ -628,7 +628,179 @@ print(json.dumps({"url": url, "source": src}))
     }
 
     // -----------------------------------------------------------------------
-    // (10) `.env.example` & `DEPLOY.md` contract check
+    // (10) Live R2 flat `images` schema: { date, issue, images: [{ file, kind, url }] }
+    //      kind in (hero / article / panel), shuffled input -> strict hero -> article -> panel order
+    // -----------------------------------------------------------------------
+    {
+      const tmp = createTmp('live-r2-images');
+      const outDir = path.join(tmp, 'out-2026-12-09');
+      const outDirBadMagic = path.join(tmp, 'out-2026-12-09-bad-magic');
+      const outDirBadKind = path.join(tmp, 'out-2026-12-09-bad-kind');
+
+      await withMockServer(
+        {
+          '/daily/2026-12-09/hero.webp': { contentType: 'image/webp', body: VALID_WEBP },
+          '/daily/2026-12-09/01.webp': { contentType: 'image/webp', body: VALID_WEBP },
+          '/daily/2026-12-09/02.webp': { contentType: 'image/png', body: VALID_PNG },
+          '/daily/2026-12-09/03.webp': { contentType: 'image/jpeg', body: VALID_JPEG },
+          '/daily/2026-12-09/panel-NOW.webp': { contentType: 'image/webp', body: VALID_WEBP },
+          '/daily/2026-12-09/panel-01.webp': { contentType: 'image/png', body: VALID_PNG },
+        },
+        async ({ baseUrl }) => {
+          // Intentionally shuffle panel / article / hero entries in manifest to prove strict hero -> article -> panel ordering
+          const liveManifest = {
+            date: '2026-12-09',
+            issue: 'NO. 005',
+            images: [
+              { file: 'panel-NOW.webp', kind: 'panel', url: `${baseUrl}/daily/2026-12-09/panel-NOW.webp` },
+              { file: '01.webp', kind: 'article', url: `${baseUrl}/daily/2026-12-09/01.webp` },
+              { file: 'hero.webp', kind: 'hero', url: `${baseUrl}/daily/2026-12-09/hero.webp` },
+              { file: '02.webp', kind: 'article', url: `${baseUrl}/daily/2026-12-09/02.webp` },
+              { file: 'panel-01.webp', kind: 'panel', url: `${baseUrl}/daily/2026-12-09/panel-01.webp` },
+              // Relative `file`-only entry (without explicit `url`) must also resolve cleanly
+              { file: '03.webp', kind: 'article' },
+            ],
+          };
+
+          await withMockServer(
+            {
+              '/daily/2026-12-09/manifest.json': { contentType: 'application/json', body: liveManifest },
+              '/daily/2026-12-09/hero.webp': { contentType: 'image/webp', body: VALID_WEBP },
+              '/daily/2026-12-09/01.webp': { contentType: 'image/webp', body: VALID_WEBP },
+              '/daily/2026-12-09/02.webp': { contentType: 'image/png', body: VALID_PNG },
+              '/daily/2026-12-09/03.webp': { contentType: 'image/jpeg', body: VALID_JPEG },
+              '/daily/2026-12-09/panel-NOW.webp': { contentType: 'image/webp', body: VALID_WEBP },
+              '/daily/2026-12-09/panel-01.webp': { contentType: 'image/png', body: VALID_PNG },
+              '/daily/2026-12-19/manifest.json': {
+                contentType: 'application/json',
+                body: {
+                  date: '2026-12-19',
+                  issue: 'NO. 006',
+                  images: [
+                    { file: 'hero.webp', kind: 'hero', url: '/daily/2026-12-09/hero.webp' },
+                    { file: 'panel-01.webp', kind: 'panel', url: '/daily/2026-12-19/panel-01.webp' },
+                  ],
+                },
+              },
+              '/daily/2026-12-19/panel-01.webp': { contentType: 'image/webp', body: HTML_ERROR_PAGE },
+              '/daily/2026-12-20/manifest.json': {
+                contentType: 'application/json',
+                body: {
+                  date: '2026-12-20',
+                  issue: 'NO. 007',
+                  images: [{ file: 'weird.webp', kind: 'unknown-kind', url: '/daily/2026-12-09/hero.webp' }],
+                },
+              },
+            },
+            async ({ baseUrl: mBase, requests: mRequests }) => {
+              // Rewrite absolute URLs in manifest to mBase so all traffic hits mRequests in exact arrival order
+              liveManifest.images[0].url = `${mBase}/daily/2026-12-09/panel-NOW.webp`;
+              liveManifest.images[1].url = `${mBase}/daily/2026-12-09/01.webp`;
+              liveManifest.images[2].url = `${mBase}/daily/2026-12-09/hero.webp`;
+              liveManifest.images[3].url = `${mBase}/daily/2026-12-09/02.webp`;
+              liveManifest.images[4].url = `${mBase}/daily/2026-12-09/panel-01.webp`;
+
+              const res = await runDownloader(
+                ['--date', '2026-12-09', '--base-url', mBase, '--out-dir', outDir, '--json', '--retries', '0'],
+                { cwd: tmp, removeEnv: ['R2_PUBLIC_BASE'] }
+              );
+              assert.equal(res.status, 0, `Expected exit 0, got ${res.status}: ${res.stderr} ${res.stdout}`);
+
+              // Strict hero -> article -> panel HTTP fetch order despite shuffled manifest
+              assert.deepEqual(mRequests, [
+                '/daily/2026-12-09/manifest.json',
+                '/daily/2026-12-09/hero.webp',
+                '/daily/2026-12-09/01.webp',
+                '/daily/2026-12-09/02.webp',
+                '/daily/2026-12-09/03.webp',
+                '/daily/2026-12-09/panel-NOW.webp',
+                '/daily/2026-12-09/panel-01.webp',
+              ]);
+
+              const report = JSON.parse(res.stdout);
+              assert.equal(report.ok, true);
+              assert.deepEqual(report.counts, { hero: 1, picks: 3, mural: 2, total: 6 });
+              assert.deepEqual(report.order, [
+                'hero:hero',
+                'pick:pick-01',
+                'pick:pick-02',
+                'pick:pick-03',
+                'mural:12',
+                'mural:1',
+              ]);
+              assert.deepEqual(
+                report.files.map((f) => ({ file: f.file, kind: f.kind })),
+                [
+                  { file: 'hero.webp', kind: 'hero' },
+                  { file: '01.webp', kind: 'article' },
+                  { file: '02.webp', kind: 'article' },
+                  { file: '03.webp', kind: 'article' },
+                  { file: 'panel-NOW.webp', kind: 'panel' },
+                  { file: 'panel-01.webp', kind: 'panel' },
+                ]
+              );
+
+              // Byte-exact disk verification
+              assert.deepEqual(fs.readFileSync(path.join(outDir, 'hero.webp')), VALID_WEBP);
+              assert.deepEqual(fs.readFileSync(path.join(outDir, '01.webp')), VALID_WEBP);
+              assert.deepEqual(fs.readFileSync(path.join(outDir, '02.webp')), VALID_PNG);
+              assert.deepEqual(fs.readFileSync(path.join(outDir, '03.webp')), VALID_JPEG);
+              assert.deepEqual(fs.readFileSync(path.join(outDir, 'panel-NOW.webp')), VALID_WEBP);
+              assert.deepEqual(fs.readFileSync(path.join(outDir, 'panel-01.webp')), VALID_PNG);
+
+              const saved = JSON.parse(fs.readFileSync(path.join(outDir, 'manifest.json'), 'utf8'));
+              assert.equal(saved.date, '2026-12-09');
+              assert.equal(saved.issue, 'NO. 005');
+              assert.equal(saved.hero.filename, 'hero.webp');
+              assert.equal(saved.hero.format, 'webp');
+              assert.equal(saved.picks['pick-01'].filename, '01.webp');
+              assert.equal(saved.picks['pick-02'].filename, '02.webp');
+              assert.equal(saved.picks['pick-03'].filename, '03.webp');
+              assert.equal(saved.mural.panels['12'].filename, 'panel-NOW.webp');
+              assert.equal(saved.mural.panels['12'].panel, 12);
+              assert.equal(saved.mural.panels['1'].filename, 'panel-01.webp');
+              assert.equal(saved.mural.panels['1'].panel, 1);
+              assert.deepEqual(
+                saved.images.map((img) => ({ file: img.file, kind: img.kind })),
+                [
+                  { file: 'hero.webp', kind: 'hero' },
+                  { file: '01.webp', kind: 'article' },
+                  { file: '02.webp', kind: 'article' },
+                  { file: '03.webp', kind: 'article' },
+                  { file: 'panel-NOW.webp', kind: 'panel' },
+                  { file: 'panel-01.webp', kind: 'panel' },
+                ]
+              );
+
+              // Magic-byte rejection on panel entry inside `{ date, issue, images }`
+              const badMagicRes = await runDownloader(
+                ['--date', '2026-12-19', '--base-url', mBase, '--out-dir', outDirBadMagic, '--json', '--retries', '0'],
+                { cwd: tmp, removeEnv: ['R2_PUBLIC_BASE'] }
+              );
+              assert.equal(badMagicRes.status, 1);
+              const badMagicPayload = JSON.parse(badMagicRes.stdout);
+              assert.equal(badMagicPayload.errorCode, 'INVALID_IMAGE_MAGIC');
+              assert.equal(fs.existsSync(path.join(outDirBadMagic, 'panel-01.webp')), false);
+              assert.equal(fs.existsSync(path.join(outDirBadMagic, 'manifest.json')), false);
+
+              // Unsupported `kind` rejected with INVALID_MANIFEST
+              const badKindRes = await runDownloader(
+                ['--date', '2026-12-20', '--base-url', mBase, '--out-dir', outDirBadKind, '--json', '--retries', '0'],
+                { cwd: tmp, removeEnv: ['R2_PUBLIC_BASE'] }
+              );
+              assert.equal(badKindRes.status, 1);
+              const badKindPayload = JSON.parse(badKindRes.stdout);
+              assert.equal(badKindPayload.errorCode, 'INVALID_MANIFEST');
+              assert.equal(fs.existsSync(outDirBadKind), false);
+            }
+          );
+        }
+      );
+      ok('Live R2 schema { date, issue, images: [{ file, kind, url }] }: strict hero -> article -> panel order, panel-NOW/panel-01 keys, magic-byte & invalid-kind guards verified');
+    }
+
+    // -----------------------------------------------------------------------
+    // (11) `.env.example` & `DEPLOY.md` contract check
     // -----------------------------------------------------------------------
     {
       const envExample = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');

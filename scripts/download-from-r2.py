@@ -4,9 +4,12 @@ download-from-r2.py — Pure Python 3 standard library downloader for kraftwerk.
 
 Fetches `<R2_PUBLIC_BASE>/daily/<date>/manifest.json` and sequentially downloads verified
 original images in strict order:
-  1. hero
-  2. article illustrations (`picks` / `articles`, dict or array)
-  3. history mural panels (`mural.panels` / `panels`, dict or array)
+  1. hero (`kind: "hero"` or top-level `hero`)
+  2. article illustrations (`kind: "article"`/`"pick"`, or `picks` / `articles` dict/array)
+  3. history mural panels (`kind: "panel"`/`"mural"`, or `mural.panels` / `panels` dict/array)
+
+Supports both the live R2 flat schema `{ date, issue, images: [{ file, kind, url }] }`
+and structured `{ hero, picks/articles, mural.panels/panels }` manifests.
 
 Outputs verified images and a normalized `manifest.json` to `--out-dir` (default: `assets/daily/<date>`).
 
@@ -45,9 +48,14 @@ EXIT_MANIFEST_NOT_READY = 2
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 URL_DATE_RE = re.compile(r"(?:^|/)(\d{4}-\d{2}-\d{2})(?:/|$)")
-MURAL_KEY_NUM_RE = re.compile(r"^(?:(?:mural|panel)[-_]?)?0*(\d+)(?:[-_].*)?$", re.IGNORECASE)
+MURAL_KEY_NUM_RE = re.compile(r"^(?:(?:mural[-_]?panel|mural|panel)[-_]?)?0*(\d+)(?:[-_].*)?$", re.IGNORECASE)
+MURAL_NOW_RE = re.compile(r"^(?:(?:mural[-_]?panel|mural|panel)[-_]?)?now$", re.IGNORECASE)
 WINDOWS_BAD_CHARS_RE = re.compile(r'[<>:"|?*\x00-\x1f]')
 IMAGE_EXTENSIONS = (".png", ".webp", ".jpg", ".jpeg")
+HERO_KINDS = frozenset({"hero"})
+ARTICLE_KINDS = frozenset({"article", "articles", "pick", "picks"})
+PANEL_KINDS = frozenset({"panel", "panels", "mural", "mural-panel", "mural_panel"})
+GROUP_TO_KIND = {"hero": "hero", "pick": "article", "mural": "panel"}
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -464,6 +472,14 @@ def _derive_pick_key(item: Any, index: int) -> str:
                 return val.strip()
             if isinstance(val, int) and not isinstance(val, bool):
                 return str(val)
+        for field in ("file", "filename"):
+            val = item.get(field)
+            if isinstance(val, str) and val.strip():
+                stem = Path(val.strip()).stem.strip()
+                if stem.isdigit():
+                    return f"pick-{int(stem):02d}"
+                if stem:
+                    return _slugify_key(stem)
     return f"pick-{index:02d}"
 
 
@@ -476,6 +492,8 @@ def _normalize_mural_key(raw_key: Any, fallback_index: int) -> str:
             return str(fallback_index)
         if trimmed.isdigit():
             return str(int(trimmed))
+        if MURAL_NOW_RE.match(trimmed):
+            return "12"
         m = MURAL_KEY_NUM_RE.match(trimmed)
         if m:
             return str(int(m.group(1)))
@@ -489,6 +507,12 @@ def _derive_mural_key(item: Any, index: int) -> str:
             val = item.get(field)
             if val is not None and not isinstance(val, bool) and str(val).strip():
                 return _normalize_mural_key(val, index)
+        for field in ("file", "filename"):
+            val = item.get(field)
+            if isinstance(val, str) and val.strip():
+                stem = Path(val.strip()).stem.strip()
+                if stem:
+                    return _normalize_mural_key(stem, index)
     return str(index)
 
 
@@ -650,30 +674,68 @@ def extract_download_plan(
     elif raw_panels is not None:
         raise DownloadError("INVALID_MANIFEST", "Manifest 'mural.panels'/'panels' must be an object or array.")
 
-    # Legacy fallback: flat `images: [...]` array partitioned strictly into hero -> pick -> mural
-    if not hero_items and not pick_items and not mural_items and isinstance(manifest.get("images"), list):
+    # Live R2 & v2 flat `images: [{ file, kind, url }]` array, partitioned strictly into
+    # hero -> article (pick) -> panel (mural).
+    if not hero_items and not pick_items and not mural_items and "images" in manifest:
+        raw_images = manifest.get("images")
+        if not isinstance(raw_images, list):
+            raise DownloadError("INVALID_MANIFEST", "Manifest 'images' must be an array.")
         pick_idx = 0
         mural_idx = 0
-        for idx, entry in enumerate(manifest["images"], start=1):
-            if not isinstance(entry, dict):
+        for idx, entry in enumerate(raw_images, start=1):
+            if entry is None:
                 continue
+            if not isinstance(entry, dict):
+                raise DownloadError(
+                    "INVALID_MANIFEST",
+                    f"Manifest images[{idx - 1}] must be an object.",
+                )
             ref = _extract_remote_ref(entry)
             if not ref:
                 raise DownloadError(
                     "INVALID_MANIFEST",
-                    f"Manifest images[{idx - 1}] is missing a valid URL/src/filename.",
+                    f"Manifest images[{idx - 1}] is missing a valid url/src/file.",
                 )
             kind = str(entry.get("kind") or "").strip().lower()
             resolved_url = resolve_asset_url(ref, base_url=base_url, manifest_url=manifest_url)
-            if kind == "hero" or str(entry.get("key") or "").lower() == "hero":
-                hero_items.append({"group": "hero", "key": "hero", "raw": entry, "url": resolved_url})
-            elif kind == "mural":
+
+            if kind in HERO_KINDS:
+                group = "hero"
+            elif kind in ARTICLE_KINDS:
+                group = "pick"
+            elif kind in PANEL_KINDS:
+                group = "mural"
+            elif not kind:
+                hint = str(entry.get("key") or entry.get("file") or entry.get("filename") or "").strip().lower()
+                hint_stem = Path(hint).stem if hint else ""
+                if hint_stem == "hero" or hint == "hero":
+                    group = "hero"
+                elif hint_stem.startswith(("panel", "mural")) or hint.startswith(("panel", "mural")):
+                    group = "mural"
+                else:
+                    group = "pick"
+            else:
+                raise DownloadError(
+                    "INVALID_MANIFEST",
+                    f"Unsupported image kind '{kind}' in manifest images[{idx - 1}]; expected hero, article, or panel.",
+                )
+
+            if group == "hero":
+                hero_key = "hero" if not hero_items else f"hero-{len(hero_items) + 1:02d}"
+                hero_items.append({"group": "hero", "key": hero_key, "raw": entry, "url": resolved_url})
+            elif group == "mural":
                 mural_idx += 1
                 key = _derive_mural_key(entry, mural_idx)
+                if key in used_mural_keys:
+                    key = f"{key}-{mural_idx:02d}"
+                used_mural_keys.add(key)
                 mural_items.append({"group": "mural", "key": key, "raw": entry, "url": resolved_url})
             else:
                 pick_idx += 1
                 key = _derive_pick_key(entry, pick_idx)
+                if key in used_pick_keys:
+                    key = f"{key}-{pick_idx:02d}"
+                used_pick_keys.add(key)
                 pick_items.append({"group": "pick", "key": key, "raw": entry, "url": resolved_url})
 
     plan = hero_items + pick_items + mural_items
@@ -841,7 +903,8 @@ def run_download(
         )
 
         if group == "hero":
-            hero_normalized = {**passthrough, **common_entry}
+            if hero_normalized is None:
+                hero_normalized = {**passthrough, **common_entry}
         elif group == "pick":
             picks_normalized[item_key] = {**passthrough, "id": item_key, **common_entry}
         else:
@@ -854,7 +917,9 @@ def run_download(
             {
                 "order": index,
                 "group": group,
+                "kind": GROUP_TO_KIND[group],
                 "key": item_key,
+                "file": filename,
                 "filename": filename,
                 "localPath": local_rel,
                 "sourceUrl": asset_url,
@@ -882,12 +947,27 @@ def run_download(
         "manifestUrl": manifest_url,
         "downloadedAt": downloaded_at,
     }
+    if raw_manifest.get("issue") is not None:
+        normalized_manifest["issue"] = raw_manifest["issue"]
     if raw_manifest.get("updatedAt"):
         normalized_manifest["updatedAt"] = raw_manifest["updatedAt"]
     if hero_normalized is not None:
         normalized_manifest["hero"] = hero_normalized
     normalized_manifest["picks"] = picks_normalized
     normalized_manifest["mural"] = mural_obj
+    normalized_manifest["images"] = [
+        {
+            "file": rec["filename"],
+            "kind": rec["kind"],
+            "url": rec["sourceUrl"],
+            "src": f"/daily/{date_str}/{rec['filename']}",
+            "localPath": rec["localPath"],
+            "format": rec["format"],
+            "bytes": rec["bytes"],
+            "sha256": rec["sha256"],
+        }
+        for rec in downloaded_records
+    ]
     normalized_manifest["downloadOrder"] = downloaded_records
 
     manifest_out_path = out_dir_resolved / "manifest.json"

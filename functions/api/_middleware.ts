@@ -7,6 +7,7 @@ export interface ApiGateEnv {
 /**
  * Protects all /api/* endpoints in Cloudflare Pages production.
  * Publicly allowed ONLY:
+ *  - GET /api/daily-manifest (public same-origin R2 daily manifest proxy; preserves public cache header on 200)
  *  - POST / DELETE /api/auth (studio login/logout)
  *  - POST /api/feedback (public visitor feedback)
  *  - POST /api/pick-feedback (legacy pick quality feedback)
@@ -35,6 +36,7 @@ export async function handleApiGate(
   const method = request.method.toUpperCase();
 
   const isPublicAllowed =
+    (path === '/api/daily-manifest' && method === 'GET') ||
     (path === '/api/auth' && (method === 'POST' || method === 'DELETE')) ||
     (path === '/api/feedback' && method === 'POST') ||
     (path === '/api/pick-feedback' && method === 'POST') ||
@@ -62,7 +64,11 @@ export async function handleApiGate(
 
   const upstream = await next();
   const headers = new Headers(upstream.headers);
-  headers.set('Cache-Control', 'no-store');
+  const preservePublicCache =
+    path === '/api/daily-manifest' && method === 'GET' && headers.has('Cache-Control');
+  if (!preservePublicCache) {
+    headers.set('Cache-Control', 'no-store');
+  }
   headers.set('X-Robots-Tag', 'noindex, nofollow');
   return new Response(upstream.body, {
     status: upstream.status,
