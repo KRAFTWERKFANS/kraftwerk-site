@@ -6,9 +6,9 @@
  * Covers:
  *  1. `adaptR2Manifest()` — Mode A (full 8 images: hero, 01..05, panel-01, panel-NOW)
  *     including missing `url` fallback, short issue (<5 picks) bounds safety, and legacy format compat.
- *  2. `adaptR2Manifest()` — Mode B (`r2-overrides.json`: skips hero + 01 + 04, releases 02/03/05/panel-01/panel-NOW,
- *     applies `cacheBustByDate` (`?v=20261209-1322`) to 02.webp & 03.webp only, keeps 02/03/05 pinned strictly to
- *     their exact picks without index shift, and sets `trimBorder: true` ONLY on panel-NOW).
+ *  2. `adaptR2Manifest()` — Mode B (`r2-overrides.json`: releases all 8 NO. 005 images with zero skips,
+ *     applies `cacheBustByDate` (`?v=20261209-1453` on hero/01/04, `?v=20261209-1322` on 02/03, none on 05),
+ *     keeps 01..05 pinned strictly to their exact picks, and sets `trimBorder: true` ONLY on panel-NOW).
  *  3. `toDailyArt()` — keeps R2 `https://...` URLs verbatim (never prepends `/daily/` or calls `fs.readFileSync`),
  *     preserves `?v=<sha256_8>` on local `/daily/...` files.
  *  4. Full 4-level fallback chain (`loadDailyManifest`, `resolveDailyHero`, `resolvePickIllustration`,
@@ -110,7 +110,7 @@ await test('1. adaptR2Manifest Mode A (ignoreOverrides) maps all 8 NO. 005 R2 im
   assert.equal(Boolean(adapted.mural?.panels?.['12']?.trimBorder), false);
 });
 
-await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) skips 3 images, busts cache on 02/03, pins 02/03/05 & trims panel-NOW only', () => {
+await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) releases all 8 NO.005 images, busts cache on hero/01/02/03/04 & trims panel-NOW only', () => {
   const adapted = adaptR2Manifest(LIVE_NO005_RAW, {
     date: '2026-12-09',
     picks: NO005_PICKS,
@@ -118,8 +118,16 @@ await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) skips 3 images, b
     source: 'r2',
   });
   assert.ok(adapted, 'adapted manifest should not be null');
-  assert.equal(adapted.hero, undefined, 'hero.webp must be skipped by r2-overrides.json');
-  assert.equal(adapted.picks?.[NO005_PICKS[0].id], undefined, '01.webp must be skipped');
+  assert.equal(
+    adapted.hero?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/hero.webp?v=20261209-1453',
+    'hero.webp must be released with ?v=20261209-1453'
+  );
+  assert.equal(
+    adapted.picks?.['2026-12-09-c1-ageofinvention-xyz']?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/01.webp?v=20261209-1453',
+    '01.webp must map strictly to 1st pick 2026-12-09-c1-ageofinvention-xyz with ?v=20261209-1453'
+  );
   assert.equal(
     adapted.picks?.['2026-12-09-c1-acoup-blog']?.src,
     'https://images.kraftwerk.site/daily/2026-12-09/02.webp?v=20261209-1322',
@@ -130,13 +138,20 @@ await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) skips 3 images, b
     'https://images.kraftwerk.site/daily/2026-12-09/03.webp?v=20261209-1322',
     '03.webp must map strictly to 3rd pick 2026-12-09-c1-asimov-press with ?v=20261209-1322'
   );
-  assert.equal(adapted.picks?.[NO005_PICKS[3].id], undefined, '04.webp must be skipped');
+  assert.equal(
+    adapted.picks?.['2026-12-09-c2-programmablemutter-com']?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/04.webp?v=20261209-1453',
+    '04.webp must map strictly to 4th pick 2026-12-09-c2-programmablemutter-com with ?v=20261209-1453'
+  );
   assert.equal(
     adapted.picks?.['2026-12-09-c1-scottaaronson-blog']?.src,
     'https://images.kraftwerk.site/daily/2026-12-09/05.webp',
     '05.webp must map strictly to 5th pick 2026-12-09-c1-scottaaronson-blog without unsolicited ?v='
   );
-  assert.equal(adapted.articleImages?.[0], undefined);
+  assert.equal(
+    adapted.articleImages?.[0]?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/01.webp?v=20261209-1453'
+  );
   assert.equal(
     adapted.articleImages?.[1]?.src,
     'https://images.kraftwerk.site/daily/2026-12-09/02.webp?v=20261209-1322'
@@ -145,7 +160,10 @@ await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) skips 3 images, b
     adapted.articleImages?.[2]?.src,
     'https://images.kraftwerk.site/daily/2026-12-09/03.webp?v=20261209-1322'
   );
-  assert.equal(adapted.articleImages?.[3], undefined);
+  assert.equal(
+    adapted.articleImages?.[3]?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/04.webp?v=20261209-1453'
+  );
   assert.equal(adapted.articleImages?.[4]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/05.webp');
   assert.equal(adapted.mural?.panels?.['1']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-01.webp');
   assert.equal(Boolean(adapted.mural?.panels?.['1']?.trimBorder), false, 'panel-01 must NOT be border-trimmed');
@@ -291,15 +309,14 @@ await test('4. toDailyArt preserves R2 https URLs verbatim and hashes local /dai
 await test('5. R2_PUBLIC_BASE env & repo r2-overrides.json loader work cleanly', () => {
   assert.equal(getR2PublicBase('https://images.kraftwerk.site///'), 'https://images.kraftwerk.site');
   const loadedOverrides = getR2Overrides();
-  assert.deepEqual(loadedOverrides?.skipByDate?.['2026-12-09'], [
-    'hero.webp',
-    '01.webp',
-    '04.webp',
-  ]);
+  assert.deepEqual(loadedOverrides?.skipByDate?.['2026-12-09'] ?? [], []);
   assert.deepEqual(loadedOverrides?.trimBorderByDate?.['2026-12-09'], ['panel-NOW.webp']);
   assert.deepEqual(loadedOverrides?.cacheBustByDate?.['2026-12-09'], {
+    'hero.webp': '20261209-1453',
+    '01.webp': '20261209-1453',
     '02.webp': '20261209-1322',
     '03.webp': '20261209-1322',
+    '04.webp': '20261209-1453',
   });
 });
 
@@ -364,11 +381,11 @@ await test('6. 4-Level Fallback Chain: Level 1 (R2 200) -> Level 2 (local date) 
     assert.equal(panel12L1?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp');
     assert.equal(panel12L1?.trimBorder, true);
 
-    // Level 1 -> Level 3 (Mode B: hero.webp skipped on 2026-12-09 -> scans down to usable local 2026-12-07!)
+    // Level 1 -> Level 3 (synthetic skipByDate: hero.webp skipped on 2026-12-09 -> scans down to usable local 2026-12-07!)
     const heroModeB = await resolveDailyHero(NO005_ISSUE, true, {
       publicDir: pubDir,
       fetchImpl: mockFetchOk,
-      overrides: REPO_OVERRIDES,
+      overrides: { skipByDate: { '2026-12-09': ['hero.webp'] } },
     });
     assert.match(heroModeB?.src || '', /^\/daily\/2026-12-07\/hero\.png\?v=[0-9a-f]{8}$/);
 
@@ -464,8 +481,16 @@ await test('7. Browser client candidate dates & CORS-defense fetch chain work as
   });
   assert.equal(calledUrls1.length, 1, 'When same-origin proxy succeeds, direct R2 must not be called');
   assert.equal(calledUrls1[0], '/api/daily-manifest?date=2026-12-09');
-  assert.equal(mProxy?.hero, undefined, 'Client proxy path must honor r2-overrides.json skipByDate');
-  assert.equal(mProxy?.articleImages?.[0], undefined, '01.webp skipped in client proxy path');
+  assert.equal(
+    mProxy?.hero?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/hero.webp?v=20261209-1453',
+    'Client proxy path must release hero.webp with cacheBustByDate'
+  );
+  assert.equal(
+    mProxy?.articleImages?.[0]?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/01.webp?v=20261209-1453',
+    'Client proxy path must release 01.webp with cacheBustByDate'
+  );
   assert.equal(
     mProxy?.articleImages?.[1]?.src,
     'https://images.kraftwerk.site/daily/2026-12-09/02.webp?v=20261209-1322',
@@ -476,7 +501,11 @@ await test('7. Browser client candidate dates & CORS-defense fetch chain work as
     'https://images.kraftwerk.site/daily/2026-12-09/03.webp?v=20261209-1322',
     'Client proxy path must apply cacheBustByDate to 03.webp'
   );
-  assert.equal(mProxy?.articleImages?.[3], undefined, '04.webp skipped in client proxy path');
+  assert.equal(
+    mProxy?.articleImages?.[3]?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/04.webp?v=20261209-1453',
+    'Client proxy path must release 04.webp with cacheBustByDate'
+  );
   assert.equal(mProxy?.articleImages?.[4]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/05.webp');
   assert.equal(mProxy?.mural?.panels?.['12']?.trimBorder, true);
 
