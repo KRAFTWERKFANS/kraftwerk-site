@@ -1,0 +1,405 @@
+#!/usr/bin/env node
+/**
+ * Unit & integration test suite for R2 daily artwork integration (`src/lib/daily-art.ts`,
+ * `src/lib/daily-manifest-adapter.ts`, `src/lib/daily-art-client.ts`, and `public/daily/r2-overrides.json`).
+ *
+ * Covers:
+ *  1. `adaptR2Manifest()` — Mode A (full 8 images: hero, 01..05, panel-01, panel-NOW)
+ *     including missing `url` fallback, short issue (<5 picks) bounds safety, and legacy format compat.
+ *  2. `adaptR2Manifest()` — Mode B (`r2-overrides.json`: skips hero + 01..04, allows 05/panel-01/panel-NOW,
+ *     keeps 05.webp pinned strictly to 5th pick `2026-12-09-c1-scottaaronson-blog`, sets `trimBorder: true` ONLY on panel-NOW).
+ *  3. `toDailyArt()` — keeps R2 `https://...` URLs verbatim (never prepends `/daily/` or calls `fs.readFileSync`),
+ *     preserves `?v=<sha256_8>` on local `/daily/...` files.
+ *  4. Full 4-level fallback chain (`loadDailyManifest`, `resolveDailyHero`, `resolvePickIllustration`,
+ *     `resolveDailyMuralPanel`):
+ *     - Level 1: R2 HTTP 200 wins over carried-forward local `panel.imageUrl` and `latest.json`
+ *     - Level 2: R2 404/timeout -> local `public/daily/<date>/manifest.json`
+ *     - Level 3: R2 404 + no local `<date>` -> `public/daily/latest.json` -> scans newest valid local `<date>/manifest.json`
+ *       even when `latest.json` points to a date with no local files on disk
+ *     - Level 4: R2 404 + empty `public/daily/` -> returns null cleanly so static fallback takes over
+ *  5. Browser auto-swap helpers (`computeCandidateDates`, `fetchManifestWithCorsDefense`):
+ *     - Pinned archived edition page never swaps to today
+ *     - Homepage checks newer Beijing 20:00 date then SSR date, never downgrades
+ *     - CORS defense tries `/api/daily-manifest?date=...` first, skips direct R2 if proxy succeeds,
+ *       falls back to direct R2 on 404, and returns null silently when both fail.
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  adaptR2Manifest,
+  clearDailyManifestCache,
+  getR2Overrides,
+  getR2PublicBase,
+  loadDailyManifest,
+  resolveDailyHero,
+  resolveDailyMuralPanel,
+  resolvePickIllustration,
+  toDailyArt,
+} from '../src/lib/daily-art.ts';
+import {
+  computeCandidateDates,
+  fetchManifestWithCorsDefense,
+} from '../src/lib/daily-art-client.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+let passed = 0;
+async function test(name, fn) {
+  await fn();
+  passed += 1;
+  console.log(`  [PASS] ${name}`);
+}
+
+const LIVE_NO005_RAW = {
+  date: '2026-12-09',
+  issue: 'NO. 005',
+  images: [
+    { file: 'hero.webp', kind: 'hero', url: 'https://images.kraftwerk.site/daily/2026-12-09/hero.webp' },
+    { file: '01.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-09/01.webp' },
+    { file: '02.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-09/02.webp' },
+    { file: '03.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-09/03.webp' },
+    { file: '04.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-09/04.webp' },
+    { file: '05.webp', kind: 'article', url: 'https://images.kraftwerk.site/daily/2026-12-09/05.webp' },
+    { file: 'panel-NOW.webp', kind: 'panel', url: 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp' },
+    { file: 'panel-01.webp', kind: 'panel', url: 'https://images.kraftwerk.site/daily/2026-12-09/panel-01.webp' },
+  ],
+};
+
+const NO005_ISSUE = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-09.json'), 'utf8')
+);
+const NO005_PICKS = [...NO005_ISSUE.picks].sort((a, b) => b.score - a.score);
+
+const REPO_OVERRIDES = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'public', 'daily', 'r2-overrides.json'), 'utf8')
+);
+
+console.log('=== Daily Art R2 Integration & 4-Level Fallback Unit Tests ===');
+
+await test('1. adaptR2Manifest Mode A (ignoreOverrides) maps all 8 NO. 005 R2 images accurately', () => {
+  const adapted = adaptR2Manifest(LIVE_NO005_RAW, {
+    date: '2026-12-09',
+    picks: NO005_PICKS,
+    overrides: REPO_OVERRIDES,
+    ignoreOverrides: true,
+    source: 'r2',
+  });
+  assert.ok(adapted, 'adapted manifest should not be null');
+  assert.equal(adapted.issueDate, '2026-12-09');
+  assert.equal(adapted.issue, 'NO. 005');
+  assert.equal(adapted.hero?.src, 'https://images.kraftwerk.site/daily/2026-12-09/hero.webp');
+  assert.equal(adapted.articleImages?.length, 5);
+  assert.equal(adapted.picks?.[NO005_PICKS[0].id]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/01.webp');
+  assert.equal(adapted.picks?.[NO005_PICKS[1].id]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/02.webp');
+  assert.equal(adapted.picks?.[NO005_PICKS[2].id]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/03.webp');
+  assert.equal(adapted.picks?.[NO005_PICKS[3].id]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/04.webp');
+  assert.equal(adapted.picks?.['2026-12-09-c1-scottaaronson-blog']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/05.webp');
+  assert.equal(adapted.mural?.panels?.['1']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-01.webp');
+  assert.equal(adapted.mural?.panels?.['12']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp');
+  assert.equal(adapted.mural?.nowPanel, 12);
+  assert.equal(adapted.mural?.rotatedPanel, 1);
+  assert.equal(Boolean(adapted.mural?.panels?.['12']?.trimBorder), false);
+});
+
+await test('2. adaptR2Manifest Mode B (repo r2-overrides.json) skips 5 images, pins 05.webp to 5th pick & trims panel-NOW only', () => {
+  const adapted = adaptR2Manifest(LIVE_NO005_RAW, {
+    date: '2026-12-09',
+    picks: NO005_PICKS,
+    overrides: REPO_OVERRIDES,
+    source: 'r2',
+  });
+  assert.ok(adapted, 'adapted manifest should not be null');
+  assert.equal(adapted.hero, undefined, 'hero.webp must be skipped by r2-overrides.json');
+  assert.equal(adapted.picks?.[NO005_PICKS[0].id], undefined, '01.webp must be skipped');
+  assert.equal(adapted.picks?.[NO005_PICKS[1].id], undefined, '02.webp must be skipped');
+  assert.equal(adapted.picks?.[NO005_PICKS[2].id], undefined, '03.webp must be skipped');
+  assert.equal(adapted.picks?.[NO005_PICKS[3].id], undefined, '04.webp must be skipped');
+  assert.equal(
+    adapted.picks?.['2026-12-09-c1-scottaaronson-blog']?.src,
+    'https://images.kraftwerk.site/daily/2026-12-09/05.webp',
+    '05.webp must map strictly to 5th pick 2026-12-09-c1-scottaaronson-blog without index shift'
+  );
+  assert.equal(adapted.articleImages?.[0], undefined);
+  assert.equal(adapted.articleImages?.[3], undefined);
+  assert.equal(adapted.articleImages?.[4]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/05.webp');
+  assert.equal(adapted.mural?.panels?.['1']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-01.webp');
+  assert.equal(Boolean(adapted.mural?.panels?.['1']?.trimBorder), false, 'panel-01 must NOT be border-trimmed');
+  assert.equal(adapted.mural?.panels?.['12']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp');
+  assert.equal(adapted.mural?.panels?.['12']?.trimBorder, true, 'panel-NOW must have trimBorder: true');
+});
+
+await test('3. adaptR2Manifest handles missing url field, <5 picks without out-of-bounds, and legacy 2026-12-07 format', () => {
+  const noUrlRaw = {
+    date: '2026-12-10',
+    issue: 'NO. 006',
+    images: [
+      { file: 'hero.webp', kind: 'hero' },
+      { file: '01.webp', kind: 'article' },
+      { file: '02.webp', kind: 'article' },
+      { file: '05.webp', kind: 'article' },
+      { file: 'panel-NOW.webp', kind: 'panel' },
+      { file: 'panel-02.webp', kind: 'panel' },
+    ],
+  };
+  const shortPicks = [
+    { id: 'pick-a', title: 'Article A' },
+    { id: 'pick-b', title: 'Article B' },
+  ];
+  const adapted = adaptR2Manifest(noUrlRaw, {
+    r2Base: 'https://cdn.example.com/',
+    picks: shortPicks,
+    fallbackMuralPanels: {
+      '1': { src: '/daily/2026-12-07/mural-panel-01.png' },
+      '2': { src: '/daily/2026-12-07/mural-panel-02.png' },
+    },
+    source: 'r2',
+  });
+  assert.equal(adapted?.hero?.src, 'https://cdn.example.com/daily/2026-12-10/hero.webp');
+  assert.equal(adapted?.picks?.['pick-a']?.src, 'https://cdn.example.com/daily/2026-12-10/01.webp');
+  assert.equal(adapted?.picks?.['pick-b']?.src, 'https://cdn.example.com/daily/2026-12-10/02.webp');
+  assert.equal(Object.keys(adapted?.picks || {}).length, 2, 'extra article images beyond issue picks length must not crash or create undefined keys');
+  assert.equal(adapted?.mural?.panels?.['2']?.src, 'https://cdn.example.com/daily/2026-12-10/panel-02.webp');
+  assert.equal(adapted?.mural?.panels?.['1']?.src, '/daily/2026-12-07/mural-panel-01.png', 'untouched panels keep fallback');
+  assert.equal(adapted?.mural?.panels?.['12']?.src, 'https://cdn.example.com/daily/2026-12-10/panel-NOW.webp');
+
+  const legacyRaw = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'public', 'daily', '2026-12-07', 'manifest.json'), 'utf8')
+  );
+  const legacyAdapted = adaptR2Manifest(legacyRaw, { date: '2026-12-07', source: 'local' });
+  assert.equal(legacyAdapted?.issueDate, '2026-12-07');
+  assert.equal(legacyAdapted?.hero?.src, '/daily/2026-12-07/hero.png');
+  assert.equal(
+    legacyAdapted?.picks?.['2026-12-07-01-henrikkarlsson-xyz']?.src,
+    '/daily/2026-12-07/pick-01-bliss-beyond-boredom.png'
+  );
+  assert.equal(legacyAdapted?.mural?.panels?.['1']?.src, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(legacyAdapted?.mural?.panels?.['12']?.src, '/daily/2026-12-07/mural-panel-12-now.png');
+});
+
+await test('4. toDailyArt preserves R2 https URLs verbatim and hashes local /daily/ files', () => {
+  const remote = toDailyArt('https://images.kraftwerk.site/daily/2026-12-09/hero.webp');
+  assert.equal(remote, 'https://images.kraftwerk.site/daily/2026-12-09/hero.webp');
+  assert.ok(!remote.includes('?v='), 'remote URL must never get local sha256 ?v= hash');
+  assert.ok(!remote.startsWith('/daily/'), 'remote URL must never get /daily/ prepended');
+
+  const localHashed = toDailyArt('/daily/2026-12-07/hero.png');
+  assert.match(localHashed, /^\/daily\/2026-12-07\/hero\.png\?v=[0-9a-f]{8}$/);
+});
+
+await test('5. R2_PUBLIC_BASE env & repo r2-overrides.json loader work cleanly', () => {
+  assert.equal(getR2PublicBase('https://images.kraftwerk.site///'), 'https://images.kraftwerk.site');
+  const loadedOverrides = getR2Overrides();
+  assert.deepEqual(loadedOverrides?.skipByDate?.['2026-12-09'], [
+    'hero.webp',
+    '01.webp',
+    '02.webp',
+    '03.webp',
+    '04.webp',
+  ]);
+  assert.deepEqual(loadedOverrides?.trimBorderByDate?.['2026-12-09'], ['panel-NOW.webp']);
+});
+
+await test('6. 4-Level Fallback Chain: Level 1 (R2 200) -> Level 2 (local date) -> Level 3 (latest + scan) -> Level 4 (null)', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-daily-art-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const daily07 = path.join(pubDir, 'daily', '2026-12-07');
+    fs.mkdirSync(daily07, { recursive: true });
+    fs.writeFileSync(path.join(daily07, 'hero.png'), Buffer.from('fake-png-hero-07'));
+    fs.writeFileSync(path.join(daily07, 'pick-01.png'), Buffer.from('fake-png-pick-01'));
+    fs.writeFileSync(path.join(daily07, 'mural-01.png'), Buffer.from('fake-png-mural-01'));
+    fs.writeFileSync(path.join(daily07, 'mural-12.png'), Buffer.from('fake-png-mural-12'));
+
+    const manifest07 = {
+      issueDate: '2026-12-07',
+      hero: { src: '/daily/2026-12-07/hero.png', alt: 'Local 07 Hero' },
+      picks: { 'p-07-1': { src: '/daily/2026-12-07/pick-01.png', alt: 'Local 07 Pick' } },
+      mural: {
+        rotatedPanel: 1,
+        nowPanel: 12,
+        panels: {
+          '1': { src: '/daily/2026-12-07/mural-01.png', alt: 'Local Panel 1' },
+          '12': { src: '/daily/2026-12-07/mural-12.png', alt: 'Local Panel 12' },
+        },
+      },
+    };
+    fs.writeFileSync(path.join(daily07, 'manifest.json'), JSON.stringify(manifest07));
+    // Intentionally point latest.json to 2026-12-09 (which has NO local PNG files!) to test Level 3 dir scan!
+    fs.writeFileSync(
+      path.join(pubDir, 'daily', 'latest.json'),
+      JSON.stringify({
+        issueDate: '2026-12-09',
+        hero: { src: '/daily/2026-12-09/missing-hero.png', alt: 'Missing' },
+      })
+    );
+
+    const mockFetchOk = async (url) => {
+      if (String(url).includes('/daily/2026-12-09/manifest.json')) {
+        return new Response(JSON.stringify(LIVE_NO005_RAW), { status: 200 });
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+    const mockFetch404 = async () => new Response('Not Found', { status: 404 });
+
+    // Level 1 (Mode A: full R2 overrides carried-forward panel.imageUrl)
+    clearDailyManifestCache();
+    const heroL1 = await resolveDailyHero(NO005_ISSUE, true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetchOk,
+      ignoreOverrides: true,
+    });
+    assert.equal(heroL1?.src, 'https://images.kraftwerk.site/daily/2026-12-09/hero.webp');
+
+    const panel12L1 = await resolveDailyMuralPanel(
+      { imageUrl: '/daily/2026-12-07/mural-12.png', alt: 'Stale carried forward' },
+      11,
+      '2026-12-09',
+      true,
+      { publicDir: pubDir, fetchImpl: mockFetchOk, overrides: REPO_OVERRIDES }
+    );
+    assert.equal(panel12L1?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp');
+    assert.equal(panel12L1?.trimBorder, true);
+
+    // Level 1 -> Level 3 (Mode B: hero.webp skipped on 2026-12-09 -> scans down to usable local 2026-12-07!)
+    const heroModeB = await resolveDailyHero(NO005_ISSUE, true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetchOk,
+      overrides: REPO_OVERRIDES,
+    });
+    assert.match(heroModeB?.src || '', /^\/daily\/2026-12-07\/hero\.png\?v=[0-9a-f]{8}$/);
+
+    // Level 2 (R2 404 for 2026-12-07 -> falls back to local public/daily/2026-12-07/manifest.json)
+    const m07 = await loadDailyManifest('2026-12-07', {
+      publicDir: pubDir,
+      fetchImpl: mockFetch404,
+    });
+    assert.match(m07?.hero?.src || '', /^\/daily\/2026-12-07\/hero\.png\?v=[0-9a-f]{8}$/);
+    const p07 = await resolvePickIllustration(
+      { id: 'p-07-1', title: 'Local Pick' },
+      '2026-12-07',
+      false,
+      { publicDir: pubDir, fetchImpl: mockFetch404 }
+    );
+    assert.match(p07?.src || '', /^\/daily\/2026-12-07\/pick-01\.png\?v=[0-9a-f]{8}$/);
+
+    // Level 3 (R2 404 for 2026-12-09 + latest.json points to missing files -> scans newest valid local dir 2026-12-07)
+    const heroL3 = await resolveDailyHero(NO005_ISSUE, true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetch404,
+    });
+    assert.match(heroL3?.src || '', /^\/daily\/2026-12-07\/hero\.png\?v=[0-9a-f]{8}$/);
+
+    const panel12L3 = await resolveDailyMuralPanel(undefined, 11, '2026-12-09', true, {
+      publicDir: pubDir,
+      fetchImpl: mockFetch404,
+    });
+    assert.match(panel12L3?.src || '', /^\/daily\/2026-12-07\/mural-12\.png\?v=[0-9a-f]{8}$/);
+    assert.equal(Boolean(panel12L3?.trimBorder), false);
+
+    // Level 4 (R2 404 + empty public/daily/ -> returns null cleanly so static hero-stills / SVG fallbacks take over)
+    const emptyPub = path.join(tmpDir, 'empty-public');
+    fs.mkdirSync(emptyPub, { recursive: true });
+    const heroL4 = await resolveDailyHero(NO005_ISSUE, true, {
+      publicDir: emptyPub,
+      fetchImpl: mockFetch404,
+    });
+    assert.equal(heroL4, null, 'Level 4 hero must return null so caller falls back to hero-stills.json');
+    const panelL4 = await resolveDailyMuralPanel(undefined, 11, '2026-12-09', true, {
+      publicDir: emptyPub,
+      fetchImpl: mockFetch404,
+    });
+    assert.equal(panelL4, null, 'Level 4 mural must return null so caller falls back to /data/mural-panel-12.svg');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+await test('7. Browser client candidate dates & CORS-defense fetch chain work as specified', async () => {
+  // Pinned archived edition page only ever requests its own date
+  assert.deepEqual(
+    computeCandidateDates({
+      pageDate: '2026-12-07',
+      isPinned: true,
+      nowMs: Date.parse('2026-12-10T13:00:00Z'),
+    }),
+    ['2026-12-07']
+  );
+
+  // Homepage after 20:00 Beijing next day checks new date first, then falls back to SSR date
+  assert.deepEqual(
+    computeCandidateDates({
+      pageDate: '2026-12-09',
+      isPinned: false,
+      nowMs: Date.parse('2026-12-10T13:00:00Z'), // 21:00 CST on 2026-12-10
+    }),
+    ['2026-12-10', '2026-12-09']
+  );
+
+  // Homepage before 20:00 Beijing never downgrades a newer SSR edition
+  assert.deepEqual(
+    computeCandidateDates({
+      pageDate: '2026-12-09',
+      isPinned: false,
+      nowMs: Date.parse('2026-12-09T06:00:00Z'), // 14:00 CST -> editorial date 2026-12-08 < pageDate 2026-12-09
+    }),
+    ['2026-12-09']
+  );
+
+  // CORS defense: proxy succeeds -> direct R2 is NOT even called, overrides respected
+  const calledUrls1 = [];
+  const proxyOkFetch = async (url) => {
+    calledUrls1.push(String(url));
+    if (String(url).startsWith('/api/daily-manifest?date=2026-12-09')) {
+      return new Response(JSON.stringify(LIVE_NO005_RAW), { status: 200 });
+    }
+    return new Response('nope', { status: 500 });
+  };
+  const mProxy = await fetchManifestWithCorsDefense('2026-12-09', {
+    overrides: REPO_OVERRIDES,
+    fetchImpl: proxyOkFetch,
+  });
+  assert.equal(calledUrls1.length, 1, 'When same-origin proxy succeeds, direct R2 must not be called');
+  assert.equal(calledUrls1[0], '/api/daily-manifest?date=2026-12-09');
+  assert.equal(mProxy?.hero, undefined, 'Client proxy path must honor r2-overrides.json skipByDate');
+  assert.equal(mProxy?.articleImages?.[4]?.src, 'https://images.kraftwerk.site/daily/2026-12-09/05.webp');
+  assert.equal(mProxy?.mural?.panels?.['12']?.trimBorder, true);
+
+  // CORS defense: proxy 404 -> falls back to direct R2
+  const calledUrls2 = [];
+  const proxy404R2OkFetch = async (url) => {
+    calledUrls2.push(String(url));
+    if (String(url).startsWith('/api/daily-manifest')) {
+      return new Response('Not Found', { status: 404 });
+    }
+    if (String(url) === 'https://images.kraftwerk.site/daily/2026-12-09/manifest.json') {
+      return new Response(JSON.stringify(LIVE_NO005_RAW), { status: 200 });
+    }
+    return new Response('Not Found', { status: 404 });
+  };
+  const mDirect = await fetchManifestWithCorsDefense('2026-12-09', {
+    overrides: REPO_OVERRIDES,
+    fetchImpl: proxy404R2OkFetch,
+  });
+  assert.deepEqual(calledUrls2, [
+    '/api/daily-manifest?date=2026-12-09',
+    'https://images.kraftwerk.site/daily/2026-12-09/manifest.json',
+  ]);
+  assert.equal(mDirect?.mural?.panels?.['1']?.src, 'https://images.kraftwerk.site/daily/2026-12-09/panel-01.webp');
+
+  // CORS defense: both fail (CORS TypeError + 404) -> returns null silently, never throws
+  const bothFailFetch = async () => {
+    throw new TypeError('Failed to fetch (CORS blocked)');
+  };
+  const mFail = await fetchManifestWithCorsDefense('2026-12-09', {
+    fetchImpl: bothFailFetch,
+  });
+  assert.equal(mFail, null);
+});
+
+console.log(`\nALL ${passed} DAILY ART R2 UNIT TESTS PASSED.`);

@@ -22,6 +22,7 @@ import { resolveDailyMuralPanel } from './daily-art';
 export interface ResolvedHistoryRailEra extends HistoryRailEra {
   image?: string;
   isDailyMoebius: boolean;
+  trimBorder?: boolean;
 }
 
 export interface ResolvedHistoryRail extends HistoryRailEdition {
@@ -210,10 +211,10 @@ function hashDate(date: string): number {
   return h >>> 0;
 }
 
-export function resolveHistoryRailForIssue(
+export async function resolveHistoryRailForIssue(
   issue?: DailyPickIssue,
   options: { isLatest?: boolean } = {}
-): ResolvedHistoryRail {
+): Promise<ResolvedHistoryRail> {
   const latestDate = getLatestPickIssue()?.date;
   const isLatest = options.isLatest ?? Boolean(issue && latestDate && issue.date === latestDate);
 
@@ -227,66 +228,78 @@ export function resolveHistoryRailForIssue(
   if (issue?.historyRail && rawPanels) {
     const hr = issue.historyRail;
     const issueDate = hr.date || issue.date;
-    return {
-      issueNumber: hr.issueNumber || issue.issueNumber,
-      date: issueDate,
-      themeTitle: hr.themeTitle,
-      subtitle: hr.subtitle,
-      generatedBy: hr.generatedBy,
-      eras: rawPanels.map((era, idx) => {
-        const dailyPanel = resolveDailyMuralPanel(era, idx, issueDate, isLatest);
+    const eras = await Promise.all(
+      rawPanels.map(async (era, idx) => {
+        const dailyPanel = await resolveDailyMuralPanel(era, idx, issueDate, isLatest);
         return {
           ...era,
           id: era.id || `era-${pad2(idx + 1)}`,
           image: dailyPanel?.src,
           alt: dailyPanel?.alt || era.alt,
           isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
+          ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),
         };
-      }),
+      })
+    );
+    return {
+      issueNumber: hr.issueNumber || issue.issueNumber,
+      date: issueDate,
+      themeTitle: hr.themeTitle,
+      subtitle: hr.subtitle,
+      generatedBy: hr.generatedBy,
+      eras,
     };
   }
 
   const date = issue?.date || '2026-12-05';
   const issueNumber = issue?.issueNumber || 'NO. 001';
   if (date === '2026-12-05') {
+    const eras = await Promise.all(
+      FOUNDING_NO001_ERAS.map(async (e, idx) => {
+        const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest);
+        return {
+          ...e,
+          image: dailyPanel?.src,
+          alt: dailyPanel?.alt || e.alt,
+          isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
+          ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),
+        };
+      })
+    );
     return {
       issueNumber,
       date,
       themeTitle: '人类思想进程：从取火到独立纸页',
       subtitle: '创刊卷 · 十二座跨越四万年的文明坐标',
       generatedBy: 'founding-classic',
-      eras: FOUNDING_NO001_ERAS.map((e, idx) => {
-        const dailyPanel = resolveDailyMuralPanel(e, idx, date, isLatest);
-        return {
-          ...e,
-          image: dailyPanel?.src,
-          alt: dailyPanel?.alt || e.alt,
-          isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
-        };
-      }),
+      eras,
     };
   }
 
   const pool = ROTATING_FALLBACK_SCROLLS[hashDate(date) % ROTATING_FALLBACK_SCROLLS.length];
+  const eras = await Promise.all(
+    pool.eras.map(async (e, idx) => {
+      const dailyPanel = await resolveDailyMuralPanel(e, idx, date, isLatest);
+      return {
+        ...e,
+        image: dailyPanel?.src,
+        alt: dailyPanel?.alt || e.alt,
+        isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
+        ...(dailyPanel?.trimBorder ? { trimBorder: true } : {}),
+      };
+    })
+  );
   return {
     issueNumber,
     date,
     themeTitle: pool.themeTitle,
     subtitle: pool.subtitle,
     generatedBy: `fallback:${pool.poolId}`,
-    eras: pool.eras.map((e, idx) => {
-      const dailyPanel = resolveDailyMuralPanel(e, idx, date, isLatest);
-      return {
-        ...e,
-        image: dailyPanel?.src,
-        alt: dailyPanel?.alt || e.alt,
-        isDailyMoebius: Boolean(dailyPanel?.isDailyMoebius),
-      };
-    }),
+    eras,
   };
 }
 
-export function getResolvedHistoryRail(issueDate?: string): ResolvedHistoryRail {
+export async function getResolvedHistoryRail(issueDate?: string): Promise<ResolvedHistoryRail> {
   const latest = getLatestPickIssue();
   const issue = issueDate ? getPickIssueByDate(issueDate) : latest;
   const resolvedIssue = issue ?? latest;
@@ -294,13 +307,13 @@ export function getResolvedHistoryRail(issueDate?: string): ResolvedHistoryRail 
   return resolveHistoryRailForIssue(resolvedIssue, { isLatest });
 }
 
-export function getAllResolvedHistoryRails(): ResolvedHistoryRail[] {
+export async function getAllResolvedHistoryRails(): Promise<ResolvedHistoryRail[]> {
   const issues = getAllPickIssues();
-  return issues.map((issue, idx) => resolveHistoryRailForIssue(issue, { isLatest: idx === 0 }));
+  return Promise.all(issues.map((issue, idx) => resolveHistoryRailForIssue(issue, { isLatest: idx === 0 })));
 }
 
-export function buildHistoryRailsClientManifest() {
-  const editions = getAllResolvedHistoryRails();
+export async function buildHistoryRailsClientManifest() {
+  const editions = await getAllResolvedHistoryRails();
   const pool = ROTATING_FALLBACK_SCROLLS.map((p) => ({
     poolId: p.poolId,
     themeTitle: p.themeTitle,
