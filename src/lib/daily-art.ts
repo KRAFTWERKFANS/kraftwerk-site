@@ -38,6 +38,7 @@ export interface LoadDailyManifestOptions {
   timeoutMs?: number;
   picks?: AdaptPickRef[];
   issue?: string;
+  latestIssueDate?: string;
   allowLatestFallback?: boolean;
   overrides?: R2OverridesConfig | null;
   ignoreOverrides?: boolean;
@@ -46,14 +47,35 @@ export interface LoadDailyManifestOptions {
   fetchImpl?: typeof fetch;
 }
 
+export interface R2OptimizedEntry {
+  src: string;
+  date?: string;
+  kind?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  originalBytes?: number;
+  originalWidth?: number;
+  originalHeight?: number;
+}
+
+export interface R2OptimizedManifest {
+  version?: number;
+  generatedAt?: string;
+  r2Base?: string;
+  entries?: Record<string, R2OptimizedEntry>;
+}
+
 export interface ResolvedPickIllustration {
   src: string;
+  originSrc?: string;
   alt: string;
   source: 'r2-manifest' | 'pick-field' | 'issue-manifest' | 'latest-manifest';
 }
 
 export interface ResolvedMuralPanelArt {
   src: string;
+  originSrc?: string;
   alt?: string;
   isDailyMoebius: boolean;
   trimBorder?: boolean;
@@ -68,6 +90,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const dailyFileHashCache = new Map<string, string>();
 const r2ManifestPromiseCache = new Map<string, Promise<unknown | null>>();
 const diskIssuePicksCache = new Map<string, AdaptPickRef[]>();
+const r2OptManifestCache = new Map<string, R2OptimizedManifest | null>();
+const latestIssueDateCache = new Map<string, string | null>();
 
 /**
  * Resolve R2 public base URL in precedence:
@@ -128,6 +152,8 @@ export function clearDailyManifestCache(): void {
   r2ManifestPromiseCache.clear();
   dailyFileHashCache.clear();
   diskIssuePicksCache.clear();
+  r2OptManifestCache.clear();
+  latestIssueDateCache.clear();
 }
 
 function getPublicDir(options?: Pick<LoadDailyManifestOptions, 'publicDir'>): string {
@@ -246,7 +272,12 @@ export function isUsableAssetSrc(src: unknown, publicDir = DEFAULT_PUBLIC_DIR): 
   if (!trimmed) return false;
   if (isAbsoluteHttpUrl(trimmed)) return true;
   if (!trimmed.startsWith('/')) return false;
-  if (trimmed.startsWith('/daily/') || trimmed.startsWith('/mural/') || trimmed.startsWith('/covers/')) {
+  if (
+    trimmed.startsWith('/_r2opt/') ||
+    trimmed.startsWith('/daily/') ||
+    trimmed.startsWith('/mural/') ||
+    trimmed.startsWith('/covers/')
+  ) {
     const cleanRel = trimmed.split('?')[0].split('#')[0].replace(/^\/+/, '');
     const fullPath = path.join(path.resolve(publicDir), cleanRel);
     try {
@@ -256,6 +287,80 @@ export function isUsableAssetSrc(src: unknown, publicDir = DEFAULT_PUBLIC_DIR): 
     }
   }
   return true;
+}
+
+export function getR2OptimizedManifest(publicDir = DEFAULT_PUBLIC_DIR): R2OptimizedManifest | null {
+  const resolved = path.resolve(publicDir);
+  if (r2OptManifestCache.has(resolved)) {
+    return r2OptManifestCache.get(resolved) ?? null;
+  }
+  const parsed = readJsonSafe<R2OptimizedManifest>(path.join(resolved, '_r2opt', 'manifest.json'));
+  r2OptManifestCache.set(resolved, parsed);
+  return parsed;
+}
+
+export function lookupR2OptimizedAsset(
+  canonicalUrl: string,
+  publicDir = DEFAULT_PUBLIC_DIR
+): R2OptimizedEntry | null {
+  if (!isAbsoluteHttpUrl(canonicalUrl)) return null;
+  const manifest = getR2OptimizedManifest(publicDir);
+  const entry = manifest?.entries?.[canonicalUrl];
+  if (!entry || typeof entry.src !== 'string' || !entry.src.startsWith('/_r2opt/')) {
+    return null;
+  }
+  if (!isUsableAssetSrc(entry.src, publicDir)) {
+    return null;
+  }
+  return entry;
+}
+
+function resolveOptimizedR2Asset(
+  rawSrc: string,
+  publicDir = DEFAULT_PUBLIC_DIR
+): { src: string; originSrc?: string; width?: number; height?: number } {
+  if (isAbsoluteHttpUrl(rawSrc)) {
+    const opt = lookupR2OptimizedAsset(rawSrc, publicDir);
+    if (opt) {
+      return {
+        src: opt.src,
+        originSrc: rawSrc,
+        ...(typeof opt.width === 'number' && opt.width > 0 ? { width: opt.width } : {}),
+        ...(typeof opt.height === 'number' && opt.height > 0 ? { height: opt.height } : {}),
+      };
+    }
+    return {
+      src: rawSrc,
+      originSrc: rawSrc,
+    };
+  }
+  return {
+    src: toDailyArt(rawSrc, { publicDir }),
+  };
+}
+
+function findLatestIssueDateOnDisk(picksDir = DEFAULT_PICKS_DIR): string | null {
+  const resolved = path.resolve(picksDir);
+  if (latestIssueDateCache.has(resolved)) {
+    return latestIssueDateCache.get(resolved) ?? null;
+  }
+  try {
+    if (!fs.existsSync(resolved)) {
+      latestIssueDateCache.set(resolved, null);
+      return null;
+    }
+    const dates = fs
+      .readdirSync(resolved, { withFileTypes: true })
+      .filter((d) => d.isFile() && d.name.endsWith('.json') && DATE_RE.test(d.name.slice(0, -5)))
+      .map((d) => d.name.slice(0, -5))
+      .sort((a, b) => b.localeCompare(a));
+    const latest = dates[0] ?? null;
+    latestIssueDateCache.set(resolved, latest);
+    return latest;
+  } catch {
+    latestIssueDateCache.set(resolved, null);
+    return null;
+  }
 }
 
 /**
@@ -305,9 +410,13 @@ function finalizeManifestAssets(
 
   let hero: DailyHeroArt | undefined;
   if (manifest.hero && isUsableAssetSrc(manifest.hero.src, publicDir)) {
+    const resolved = resolveOptimizedR2Asset(manifest.hero.src, publicDir);
     hero = {
       ...manifest.hero,
-      src: toDailyArt(manifest.hero.src, { publicDir }),
+      src: resolved.src,
+      ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
+      ...(resolved.width ? { width: resolved.width } : {}),
+      ...(resolved.height ? { height: resolved.height } : {}),
     };
   }
 
@@ -315,9 +424,11 @@ function finalizeManifestAssets(
   if (manifest.picks) {
     for (const [key, entry] of Object.entries(manifest.picks)) {
       if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        const resolved = resolveOptimizedR2Asset(entry.src, publicDir);
         picks[key] = {
           ...entry,
-          src: toDailyArt(entry.src, { publicDir }),
+          src: resolved.src,
+          ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
         };
       }
     }
@@ -327,9 +438,11 @@ function finalizeManifestAssets(
   if (Array.isArray(manifest.articleImages)) {
     manifest.articleImages.forEach((entry, idx) => {
       if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        const resolved = resolveOptimizedR2Asset(entry.src, publicDir);
         articleImages[idx] = {
           ...entry,
-          src: toDailyArt(entry.src, { publicDir }),
+          src: resolved.src,
+          ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
         };
       }
     });
@@ -339,9 +452,11 @@ function finalizeManifestAssets(
   if (manifest.mural?.panels) {
     for (const [key, entry] of Object.entries(manifest.mural.panels)) {
       if (entry && isUsableAssetSrc(entry.src, publicDir)) {
+        const resolved = resolveOptimizedR2Asset(entry.src, publicDir);
         panels[key] = {
           ...entry,
-          src: toDailyArt(entry.src, { publicDir }),
+          src: resolved.src,
+          ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
         };
       }
     }
@@ -740,16 +855,20 @@ export async function resolvePickIllustration(
   const publicDir = getPublicDir(options);
 
   if (isUsableAssetSrc(pick.illustrationUrl, publicDir)) {
+    const resolved = resolveOptimizedR2Asset(pick.illustrationUrl, publicDir);
     return {
-      src: toDailyArt(pick.illustrationUrl, { publicDir }),
+      src: resolved.src,
+      ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
   }
 
   if (isUsableAssetSrc(pick.coverImage, publicDir)) {
+    const resolved = resolveOptimizedR2Asset(pick.coverImage, publicDir);
     return {
-      src: toDailyArt(pick.coverImage, { publicDir }),
+      src: resolved.src,
+      ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
       alt: pick.illustrationAlt || pick.title,
       source: 'pick-field',
     };
@@ -763,6 +882,7 @@ export async function resolvePickIllustration(
   if (fromIssue) {
     return {
       src: toDailyArt(fromIssue.src, { publicDir }),
+      ...(fromIssue.originSrc ? { originSrc: fromIssue.originSrc } : {}),
       alt: fromIssue.alt || pick.illustrationAlt || pick.title,
       source: issueManifest?.source === 'r2' ? 'r2-manifest' : 'issue-manifest',
     };
@@ -777,6 +897,7 @@ export async function resolvePickIllustration(
     if (fromLatest) {
       return {
         src: toDailyArt(fromLatest.src, { publicDir }),
+        ...(fromLatest.originSrc ? { originSrc: fromLatest.originSrc } : {}),
         alt: fromLatest.alt || pick.illustrationAlt || pick.title,
         source: latest?.source === 'r2' ? 'r2-manifest' : 'latest-manifest',
       };
@@ -803,24 +924,66 @@ export async function resolveDailyMuralPanel(
   const publicDir = getPublicDir(options);
   const key = String(panelIndex + 1);
 
-  // Level 1 & 2: R2 or local manifest for this exact issueDate
+  // Level 1: Own R2 panel for this exact issueDate (overrides carried-forward local paths)
   const issueManifest = await loadDailyManifest(issueDate, {
     ...options,
     allowLatestFallback: false,
   });
   const fromIssueManifest = issueManifest?.mural?.panels?.[key];
+  const isOwnR2Panel = Boolean(
+    fromIssueManifest &&
+      issueManifest?.source === 'r2' &&
+      isAbsoluteHttpUrl(fromIssueManifest.originSrc || fromIssueManifest.src) &&
+      isUsableAssetSrc(fromIssueManifest.src, publicDir)
+  );
+  if (isOwnR2Panel && fromIssueManifest) {
+    return {
+      src: toDailyArt(fromIssueManifest.src, { publicDir }),
+      ...(fromIssueManifest.originSrc ? { originSrc: fromIssueManifest.originSrc } : {}),
+      alt: fromIssueManifest.alt || fromIssueManifest.caption || panel?.alt,
+      isDailyMoebius: true,
+      ...(fromIssueManifest.trimBorder ? { trimBorder: true } : {}),
+      source: 'r2-manifest',
+    };
+  }
+
+  // Level 1b: Archived issue without its own R2 panel-* inherits latest issue's R2 12-panel scroll
+  const effectiveLatestDate = options.latestIssueDate ?? findLatestIssueDateOnDisk(getPicksDir(options));
+  if (effectiveLatestDate && DATE_RE.test(effectiveLatestDate) && effectiveLatestDate !== issueDate) {
+    const latestR2Manifest = await loadDailyManifest(effectiveLatestDate, {
+      ...options,
+      allowLatestFallback: false,
+    });
+    const fromLatestR2 = latestR2Manifest?.mural?.panels?.[key];
+    if (
+      latestR2Manifest?.source === 'r2' &&
+      fromLatestR2 &&
+      isAbsoluteHttpUrl(fromLatestR2.originSrc || fromLatestR2.src) &&
+      isUsableAssetSrc(fromLatestR2.src, publicDir)
+    ) {
+      return {
+        src: toDailyArt(fromLatestR2.src, { publicDir }),
+        ...(fromLatestR2.originSrc ? { originSrc: fromLatestR2.originSrc } : {}),
+        alt: fromLatestR2.alt || fromLatestR2.caption || panel?.alt,
+        isDailyMoebius: true,
+        ...(fromLatestR2.trimBorder ? { trimBorder: true } : {}),
+        source: 'r2-manifest',
+      };
+    }
+  }
+
+  // Level 2: Local manifest for this exact issueDate
   if (
     fromIssueManifest &&
     isUsableAssetSrc(fromIssueManifest.src, publicDir) &&
-    (issueManifest?.source === 'r2' || fromIssueManifest.src.includes(`/daily/${issueDate}/`))
+    fromIssueManifest.src.includes(`/daily/${issueDate}/`)
   ) {
-    const isRemote = isAbsoluteHttpUrl(fromIssueManifest.src);
     return {
       src: toDailyArt(fromIssueManifest.src, { publicDir }),
       alt: fromIssueManifest.alt || fromIssueManifest.caption || panel?.alt,
       isDailyMoebius: true,
       ...(fromIssueManifest.trimBorder ? { trimBorder: true } : {}),
-      source: isRemote ? 'r2-manifest' : 'issue-manifest',
+      source: 'issue-manifest',
     };
   }
 
@@ -873,6 +1036,7 @@ export async function resolveDailyMuralPanel(
     if (fromLatest && isUsableAssetSrc(fromLatest.src, publicDir)) {
       return {
         src: toDailyArt(fromLatest.src, { publicDir }),
+        ...(fromLatest.originSrc ? { originSrc: fromLatest.originSrc } : {}),
         alt: fromLatest.alt || fromLatest.caption || panel?.alt,
         isDailyMoebius: true,
         ...(fromLatest.trimBorder ? { trimBorder: true } : {}),

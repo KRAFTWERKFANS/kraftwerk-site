@@ -6,7 +6,8 @@
   "description": "kraftwerk.site — 瑞士网格个人博客与每日全网独立博客 >9.0 精选雷达",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/optimize-r2-images.mjs && astro build",
+    "optimize:r2": "node scripts/optimize-r2-images.mjs",
     "preview": "astro preview",
     "check": "astro check && tsc --noEmit",
     "verify": "node scripts/verify.mjs",

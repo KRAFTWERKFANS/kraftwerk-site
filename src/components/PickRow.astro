@@ -34,6 +34,8 @@ const resolvedArt = await resolvePickIllustration(pick, issueDate || referenceDa
 const artUrl = resolvedArt?.src || pick.coverImage;
 const vignette = resolveMoebiusVignette(pick);
 const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
+const isEagerImg = index != null && index < 3;
+const imgFetchPriority = index === 0 ? 'high' : undefined;
 
 const previewJson = JSON.stringify({
   k: 'p',
@@ -90,9 +92,12 @@ const searchBlob = [
           alt={artAlt}
           width="1200"
           height="896"
-          loading="lazy"
+          loading={isEagerImg ? 'eager' : 'lazy'}
+          fetchpriority={imgFetchPriority}
           decoding="async"
           data-daily-pick-img={resolvedArt ? '1' : undefined}
+          data-r2-origin-src={resolvedArt?.originSrc || undefined}
+          data-fallback-src={resolvedArt?.originSrc && resolvedArt.originSrc !== artUrl ? resolvedArt.originSrc : undefined}
           data-fallback-vignette={vignette.id}
         />
       ) : (

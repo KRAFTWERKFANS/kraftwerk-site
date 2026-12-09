@@ -703,7 +703,7 @@ function verifyDistBuild() {
   const hasItem32Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
-    /rel="preload" as="image" href="(?:\/daily\/[^"]+\.png\?v=[0-9a-f]{8}|https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?)"/i.test(indexHtml) &&
+    /rel="preload" as="image" href="(?:\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^"]+-[0-9a-f]{8}\.webp|\/daily\/[^"]+\.png\?v=[0-9a-f]{8}|https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?)"/i.test(indexHtml) &&
     indexHtml.includes('data-hero-pool-url="/data/hero-stills.json"') &&
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
@@ -941,6 +941,7 @@ function verifyDistBuild() {
     const hText = fs.readFileSync(headersPath, 'utf8');
     const headersOk =
       hText.includes('/_astro/*') &&
+      hText.includes('/_r2opt/*') &&
       hText.includes('/covers/*') &&
       hText.includes('/mural/*') &&
       hText.includes('/vinyl/*') &&
@@ -1231,9 +1232,10 @@ async function verify4kCovers() {
     }
   }
 
-  // Item 35: Verify build-time content-hash cache busting (?v=<8-hex>) for local /daily/ assets and clean R2 URLs
+  // Item 35: Verify build-time content-hash cache busting (?v=<8-hex>) for local /daily/ assets, /_r2opt/ mirrored WebPs, and clean R2 URLs
   const indexNoScriptsForDaily = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
   const dailyAssetMatches = indexNoScriptsForDaily.match(/(?:https?:\/\/[^"'\s)]+)?\/daily\/[^"'\s)]+\.(?:png|webp|jpg|jpeg|svg)(?:\?[^"'\s)]*)?/gi) || [];
+  const r2OptAssetMatches = indexNoScriptsForDaily.match(/\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^"'\s)]+-[0-9a-f]{8}\.webp/gi) || [];
   const localDailyAssetMatches = dailyAssetMatches.filter((u) => u.startsWith('/daily/'));
   const r2DailyAssetMatches = dailyAssetMatches.filter((u) => /^https?:\/\//i.test(u));
   const unhashedDailyAssets = localDailyAssetMatches.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
@@ -1242,7 +1244,13 @@ async function verify4kCovers() {
     : null;
   const archiveAllDailyUrls = (archiveJsonForHash?.items || [])
     .map((it) => it.illustrationUrl)
-    .filter((u) => typeof u === 'string' && (u.startsWith('/daily/') || /^https?:\/\/[^/]+\/daily\//i.test(u)));
+    .filter(
+      (u) =>
+        typeof u === 'string' &&
+        (u.startsWith('/daily/') ||
+          /^\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^/?#]+-[0-9a-f]{8}\.webp$/i.test(u) ||
+          /^https?:\/\/[^/]+\/daily\//i.test(u))
+    );
   const archiveLocalDailyUrls = archiveAllDailyUrls.filter((u) => u.startsWith('/daily/'));
   const unhashedArchiveDaily = archiveLocalDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
   const historyRailsForHash = fs.existsSync(path.join(DIST, 'data', 'history-rails.json'))
@@ -1250,34 +1258,50 @@ async function verify4kCovers() {
     : null;
   const muralAllDailyUrls = (historyRailsForHash?.editions || [])
     .flatMap((ed) => (ed.eras || []).map((e) => e.image))
-    .filter((u) => typeof u === 'string' && (u.startsWith('/daily/') || /^https?:\/\/[^/]+\/daily\//i.test(u)));
+    .filter(
+      (u) =>
+        typeof u === 'string' &&
+        (u.startsWith('/daily/') ||
+          /^\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^/?#]+-[0-9a-f]{8}\.webp$/i.test(u) ||
+          /^https?:\/\/[^/]+\/daily\//i.test(u))
+    );
   const muralLocalDailyUrls = muralAllDailyUrls.filter((u) => u.startsWith('/daily/'));
   const unhashedMuralDaily = muralLocalDailyUrls.filter((u) => !/\?v=[0-9a-f]{8}(?:&|$)/.test(u));
+  const allR2OptRefs = Array.from(
+    new Set([
+      ...r2OptAssetMatches,
+      ...archiveAllDailyUrls.filter((u) => u.startsWith('/_r2opt/')),
+      ...muralAllDailyUrls.filter((u) => u.startsWith('/_r2opt/')),
+    ])
+  );
+  const missingR2OptFiles = allR2OptRefs.filter((u) => !fs.existsSync(path.join(DIST, u.replace(/^\/+/, ''))));
   const heroSrcMatch = indexHtml.match(/<img[^>]*id="kw-cinema-img"[^>]*\ssrc="([^"]+)"/i);
   const heroSrcVal = heroSrcMatch ? heroSrcMatch[1] : '';
   const heroSrcValid = Boolean(
     heroSrcVal &&
-    (/^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcVal) ||
+    (/^\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^"]+-[0-9a-f]{8}\.webp$/i.test(heroSrcVal) ||
+      /^\/daily\/[^"]+\?v=[0-9a-f]{8}$/.test(heroSrcVal) ||
       /^https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?$/i.test(heroSrcVal) ||
       /^\/covers\/[^"]+\.webp$/i.test(heroSrcVal))
   );
   if (
     heroSrcValid &&
-    dailyAssetMatches.length > 0 &&
+    (dailyAssetMatches.length > 0 || r2OptAssetMatches.length > 0) &&
     unhashedDailyAssets.length === 0 &&
+    missingR2OptFiles.length === 0 &&
     archiveAllDailyUrls.length > 0 &&
     unhashedArchiveDaily.length === 0 &&
     muralAllDailyUrls.length > 0 &&
     unhashedMuralDaily.length === 0
   ) {
     pass(
-      'Item 35 /daily/ content-hash cache busting (?v=<sha256_8>) & R2 URL integrity verified across Hero, SSR Picks/Mural, /data/archive.json & /data/history-rails.json',
-      `hero=${heroSrcVal}, ssrLocal=${localDailyAssetMatches.length}, ssrR2=${r2DailyAssetMatches.length}, archiveDaily=${archiveAllDailyUrls.length}, muralDaily=${muralAllDailyUrls.length}`
+      'Item 35 /daily/ content-hash cache busting (?v=<sha256_8>), /_r2opt/ mirrored WebPs & R2 URL integrity verified across Hero, SSR Picks/Mural, /data/archive.json & /data/history-rails.json',
+      `hero=${heroSrcVal}, ssrR2Opt=${r2OptAssetMatches.length}, ssrLocal=${localDailyAssetMatches.length}, ssrR2=${r2DailyAssetMatches.length}, archiveDaily=${archiveAllDailyUrls.length}, muralDaily=${muralAllDailyUrls.length}`
     );
   } else {
     fail(
       'Item 35 /daily/ content-hash cache busting & R2 URL integrity',
-      `hero=${heroSrcVal}, unhashedSsr=${unhashedDailyAssets.slice(0, 4).join(',')}, unhashedArchive=${unhashedArchiveDaily.slice(0, 4).join(',')}, unhashedMural=${unhashedMuralDaily.slice(0, 4).join(',')}`
+      `hero=${heroSrcVal}, missingR2Opt=${missingR2OptFiles.slice(0, 4).join(',')}, unhashedSsr=${unhashedDailyAssets.slice(0, 4).join(',')}, unhashedArchive=${unhashedArchiveDaily.slice(0, 4).join(',')}, unhashedMural=${unhashedMuralDaily.slice(0, 4).join(',')}`
     );
   }
 
@@ -1371,7 +1395,8 @@ async function verify4kCovers() {
           imgIdx !== -1 &&
           imgIdx < capIdx &&
           block.includes('has-moebius-plate') &&
-          (/\ssrc="\/daily\/[^"]+\.(?:png|webp)(?:\?v=[0-9a-f]{8})?"/.test(block) ||
+          (/\ssrc="\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^"]+-[0-9a-f]{8}\.webp"/i.test(block) ||
+            /\ssrc="\/daily\/[^"]+\.(?:png|webp)(?:\?v=[0-9a-f]{8})?"/.test(block) ||
             /\ssrc="https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?"/i.test(block) ||
             /\ssrc="\/data\/mural-panel-\d{2}\.svg"/.test(block))
         );
@@ -3955,18 +3980,22 @@ async function verifyHeadlessBrowser() {
           cs.borderRightWidth === '1px' &&
           cs.borderBottomWidth === '1px' &&
           cs.borderLeftWidth === '1px';
+        const isR2OptSrc = /^\\/_r2opt\\/\\d{4}-\\d{2}-\\d{2}\\/[^/?#]+-[0-9a-f]{8}\\.webp$/i.test(src);
         const isR2Src = /^https?:\\/\\/[^/]+\\/daily\\/.+\\.(?:webp|png|jpg|jpeg)(?:\\?.*)?$/i.test(src);
         const isLocalDailySrc = /^\\/daily\\/.+\\.(?:png|webp)(?:\\?v=[0-9a-f]{8})?$/.test(src);
         const isLocalSvgSrc = /^\\/data\\/mural-panel-\\d{2}\\.svg$/.test(src);
-        const dimsOk = isR2Src
-          ? img.naturalWidth >= 800 && img.naturalHeight >= 600
-          : img.naturalWidth === 1200 && img.naturalHeight === 896;
+        const dimsOk = isR2OptSrc
+          ? img.naturalWidth >= 600 && img.naturalHeight >= 400
+          : isR2Src
+            ? img.naturalWidth >= 800 && img.naturalHeight >= 600
+            : img.naturalWidth === 1200 && img.naturalHeight === 896;
         return {
           panel: idx + 1,
           src,
           validVisual: Boolean(
             img &&
-              (isR2Src || isLocalDailySrc || isLocalSvgSrc) &&
+              (isR2OptSrc || isR2Src || isLocalDailySrc || isLocalSvgSrc) &&
+              (!isR2OptSrc || /^https?:\\/\\//i.test(img.getAttribute('data-r2-origin-src') || '')) &&
               img.complete &&
               dimsOk &&
               hairlineFrame(plateCs) &&
@@ -4056,7 +4085,11 @@ async function verifyHeadlessBrowser() {
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
         muralImgCount: imgs.length,
-        muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth >= 800 && im.naturalHeight >= 600).length,
+        muralImgsLoaded: imgs.filter((im) => {
+          const s = im.getAttribute('src') || '';
+          const isOpt = /^\\/_r2opt\\//.test(s);
+          return im.complete && (isOpt ? im.naturalWidth >= 600 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600);
+        }).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overflowDarkDesktop,
         hasSidebarOnHome: Boolean(sb),
@@ -4283,24 +4316,29 @@ async function verifyHeadlessBrowser() {
         await Promise.all(allImgs.map((im) => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); setTimeout(res, 20000); })));
         const checkImg = (im, expW, expH, kind) => {
           const src = im.getAttribute('src') || '';
+          const isR2Opt = /^\\/_r2opt\\/\\d{4}-\\d{2}-\\d{2}\\/[^/?#]+-[0-9a-f]{8}\\.webp$/i.test(src);
           const isR2 = /^https?:\\/\\//i.test(src);
+          const isR2Origin = isR2 || isR2Opt;
           const cs = getComputedStyle(im);
           const r = im.getBoundingClientRect();
           const natRatio = im.naturalWidth / Math.max(1, im.naturalHeight);
           const renRatio = r.width / Math.max(1, r.height);
           const ratioErr = Math.abs(renRatio - natRatio) / natRatio;
-          const dimsOk = isR2
-            ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600)
-            : (im.naturalWidth === expW && im.naturalHeight === expH);
-          const ratioOk = isR2 && kind !== 'hero'
+          const dimsOk = isR2Opt
+            ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 600 && im.naturalHeight >= 400)
+            : isR2
+              ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600)
+              : (im.naturalWidth === expW && im.naturalHeight === expH);
+          const ratioOk = isR2Origin && kind !== 'hero'
             ? (cs.objectFit === 'contain' || (im.getAttribute('data-trim-border') === '1' && cs.objectFit === 'cover') || ratioErr <= 0.02)
             : ratioErr <= 0.015;
           return {
             src,
-            isR2,
+            isR2: isR2Origin,
             ok: Boolean(
               im.complete &&
               dimsOk &&
+              (!isR2Opt || /^https?:\\/\\//i.test(im.getAttribute('data-r2-origin-src') || '')) &&
               r.width > 0 &&
               r.width <= im.naturalWidth + 0.5 &&
               ratioOk
@@ -4327,7 +4365,9 @@ async function verifyHeadlessBrowser() {
           heroObjectFit: hero ? getComputedStyle(hero).objectFit : '',
           heroHasValidSrc: Boolean(
             heroSrc &&
-            (/^https?:\\/\\/.+\\/daily\\/.+$/i.test(heroSrc) || /\\?v=[0-9a-f]{8}(?:&|$)/.test(heroSrc))
+            (/^\\/_r2opt\\/\\d{4}-\\d{2}-\\d{2}\\/[^/?#]+-[0-9a-f]{8}\\.webp$/i.test(heroSrc) ||
+              /^https?:\\/\\/.+\\/daily\\/.+$/i.test(heroSrc) ||
+              /\\?v=[0-9a-f]{8}(?:&|$)/.test(heroSrc))
           ),
           heroDiff,
           picksOk: pickImgs.every((im) => checkImg(im, 1200, 896, 'pick').ok),
