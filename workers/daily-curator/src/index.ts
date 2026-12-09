@@ -49,6 +49,7 @@ import {
   DEFAULT_IMAGE_TIMEOUT_MS,
   DEFAULT_WORKERS_AI_IMAGE_MODEL,
   generateDailyMoebiusArtwork,
+  syncHistoryRailWithMuralState,
   type ArtworkGenerationReport,
   type DailyArtworkResult,
   type MuralStateFile,
@@ -150,6 +151,8 @@ export interface Env {
   LLM_MODEL?: string;
   LLM_BASE_URL?: string;
   WORKERS_AI_IMAGE_MODEL?: string;
+  ENABLE_WORKERS_AI_ARTWORK?: string;
+  /** Legacy opt-in alias for ENABLE_WORKERS_AI_ARTWORK (both default to false). */
   ENABLE_DAILY_ARTWORK?: string;
   ARTWORK_TIMEOUT_MS?: string;
   SCORE_THRESHOLD?: string;
@@ -549,6 +552,36 @@ function formatEditionNumber(existingEditions: readonly string[], date: string):
   return `NO. ${num}`;
 }
 
+function parseBooleanFlag(value: string | undefined): boolean | undefined {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'on') {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0' || normalized === 'no' || normalized === 'off') {
+    return false;
+  }
+  return undefined;
+}
+
+/**
+ * Workers AI daily artwork generation is strictly OPT-IN (disabled by default) so automated
+ * 20:00 BJT publishes and 20:15 watchdog runs never overwrite curated Moebius assets in
+ * `public/daily/latest.json`, `public/daily/mural-state.json`, `public/daily/<date>/*.png`,
+ * or KV `curator:mural-state`.
+ */
+export function isWorkersAiArtworkEnabled(
+  env: Pick<Env, 'ENABLE_WORKERS_AI_ARTWORK' | 'ENABLE_DAILY_ARTWORK'>,
+  override?: boolean
+): boolean {
+  if (typeof override === 'boolean') return override;
+  const primary = parseBooleanFlag(env.ENABLE_WORKERS_AI_ARTWORK);
+  if (typeof primary === 'boolean') return primary;
+  const legacy = parseBooleanFlag(env.ENABLE_DAILY_ARTWORK);
+  if (typeof legacy === 'boolean') return legacy;
+  return false;
+}
+
 export async function executeContinuousCuration(
   env: Env,
   opts?: {
@@ -561,6 +594,8 @@ export async function executeContinuousCuration(
     fetchImpl?: typeof fetch;
     forceCoverRotation?: boolean;
     forcePublish?: boolean;
+    /** Explicit per-run override (e.g. manual `POST /run?mode=publish&artwork=1`). */
+    enableArtwork?: boolean;
   }
 ) {
   const dryRun = Boolean(opts?.dryRun);
@@ -591,10 +626,9 @@ export async function executeContinuousCuration(
   const minPerDomainFloor = Number(env.MIN_PICKS_PER_DOMAIN || String(DEFAULT_MIN_PICKS_PER_DOMAIN));
   const maxCandidatesToScore = Number(env.MAX_CANDIDATES_PER_CYCLE || '12');
   const maxHtmlFetches = Number(env.MAX_HTML_FETCHES || String(DEFAULT_MAX_HTML_FETCHES));
-  const artworkEnabledForRun =
-    mode === 'publish' &&
-    Boolean(env.AI) &&
-    env.ENABLE_DAILY_ARTWORK !== 'false';
+  const artworkRequestedForRun =
+    mode === 'publish' && isWorkersAiArtworkEnabled(env, opts?.enableArtwork);
+  const artworkEnabledForRun = artworkRequestedForRun && Boolean(env.AI);
   const configuredSubrequestCap =
     mode === 'publish'
       ? env.MAX_PUBLISH_SUBREQUESTS
@@ -1314,13 +1348,16 @@ export async function executeContinuousCuration(
       });
     }
 
-    // Load persisted mural rotation state (`public/daily/mural-state.json` on GitHub or KV fallback)
+    // Load persisted mural state (`public/daily/mural-state.json` on GitHub or KV fallback) read-only.
+    // Even when Workers AI artwork is disabled, we read existing `mural-state.json` so the newly
+    // published edition's `historyRail` carries forward existing `/daily/...` Moebius panel paths
+    // without modifying `mural-state.json`, `latest.json`, PNGs, or KV `curator:mural-state`.
     let existingMuralState: MuralStateFile | null = await readMuralStateFromKv(env.COMMUNITY_KV);
     if (
-      artworkEnabledForRun &&
+      (artworkEnabledForRun || finalMerge.changed) &&
       env.GITHUB_REPO &&
       env.GITHUB_TOKEN &&
-      tracker.getRemaining() >= baseCommitReqs + 2
+      tracker.getRemaining() >= baseCommitReqs + 1
     ) {
       const remoteMuralState = await fetchRepoJsonFile<MuralStateFile>({
         repo: env.GITHUB_REPO,
@@ -1334,12 +1371,16 @@ export async function executeContinuousCuration(
       }
     }
 
-    // Generate daily Moebius-style artwork ONLY when a new daily edition is being published
-    // (`finalMerge.changed`). On cover-only runs (0 new picks), never waste Workers AI neurons
-    // re-illustrating stale picks or risk clobbering `public/daily/latest.json` / `mural-state.json`.
+    // Generate daily Moebius-style artwork ONLY when explicitly enabled (`ENABLE_WORKERS_AI_ARTWORK=true`
+    // or manual `?artwork=1`) AND a new daily edition is being published (`finalMerge.changed`).
+    // Default daily 20:00 BJT publish & 20:15 watchdog skip Workers AI entirely and never touch
+    // `public/daily/latest.json`, `public/daily/mural-state.json`, `public/daily/<date>/*.png`, or KV.
     let artworkResult: DailyArtworkResult | undefined;
-    const shouldProduceDailyArtworkContract = Boolean(finalMerge.changed && editionHistoryRail);
-    if (shouldProduceDailyArtworkContract && editionHistoryRail) {
+    let artworkReport: ArtworkGenerationReport | undefined;
+    const shouldRunWorkersAiArtwork = Boolean(
+      artworkRequestedForRun && finalMerge.changed && editionHistoryRail
+    );
+    if (shouldRunWorkersAiArtwork && editionHistoryRail) {
       const maxPickIllustrations = Math.min(maxDailyPicks, DEFAULT_FEATURED_PICKS_COUNT);
       const featuredPicksForArt =
         combinedTodayPicks.length > 0
@@ -1352,7 +1393,7 @@ export async function executeContinuousCuration(
       try {
         artworkResult = await generateDailyMoebiusArtwork({
           ai: env.AI,
-          enabled: env.ENABLE_DAILY_ARTWORK !== 'false',
+          enabled: true,
           model: env.WORKERS_AI_IMAGE_MODEL || DEFAULT_WORKERS_AI_IMAGE_MODEL,
           issueDate: editionDate,
           nowIso: new Date(nowMs).toISOString(),
@@ -1367,12 +1408,34 @@ export async function executeContinuousCuration(
             ? artworkTimeoutMs
             : DEFAULT_IMAGE_TIMEOUT_MS,
         });
+        artworkReport = artworkResult.report;
       } catch (artErr) {
         const msg = artErr instanceof Error ? artErr.message : String(artErr);
         console.warn(
           `[daily-curator][artwork] Unexpected artwork pipeline error for ${editionDate}; continuing publish without artwork: ${msg}`
         );
       }
+    } else if (finalMerge.changed && editionHistoryRail) {
+      artworkReport = {
+        enabled: false,
+        model: env.WORKERS_AI_IMAGE_MODEL || DEFAULT_WORKERS_AI_IMAGE_MODEL,
+        reason: 'disabled-by-config',
+        heroGenerated: false,
+        picksRequested: 0,
+        picksGenerated: 0,
+        muralTargetPanel: 0,
+        muralRotatedUpdated: false,
+        muralNowUpdated: false,
+        muralBackfillRequested: 0,
+        muralBackfillGenerated: 0,
+        muralBackfilledPanels: [],
+        generatedCount: 0,
+        failedCount: 0,
+        skippedCount: 0,
+        quotaExhausted: false,
+        errors: [],
+        durationMs: 0,
+      };
     }
 
     let finalTodayPicks: StoredPick[] = combinedTodayPicks;
@@ -1416,6 +1479,13 @@ export async function executeContinuousCuration(
           inlineTree: true,
         });
       }
+    } else if (finalMerge.changed && editionHistoryRail) {
+      finalHistoryRail = syncHistoryRailWithMuralState({
+        historyRail: editionHistoryRail,
+        existingMuralState,
+        issueDate: editionDate,
+        nowIso: new Date(nowMs).toISOString(),
+      });
     }
 
     if (finalMerge.changed && finalHistoryRail) {
@@ -1579,7 +1649,7 @@ export async function executeContinuousCuration(
       publishedEditionDate: finalMerge.changed ? editionDate : null,
       publishedAt: finalMerge.changed ? publishedAt : null,
       subrequestsUsed: tracker.getUsed(),
-      ...(artworkResult ? { artwork: artworkResult.report } : {}),
+      ...(artworkReport ? { artwork: artworkReport } : {}),
     };
     await writeTelemetryToKv(env.COMMUNITY_KV, telemetry);
 
@@ -1599,7 +1669,7 @@ export async function executeContinuousCuration(
       discovery: mergedDiscoveryReport,
       vinylDiscovery,
       dailyEdition: updatedEdition ?? (bundledDailyEdition as unknown as DailyEditionData),
-      ...(artworkResult ? { artwork: artworkResult.report } : {}),
+      ...(artworkReport ? { artwork: artworkReport } : {}),
       telemetry,
     };
   } catch (err) {
@@ -1909,7 +1979,8 @@ export default {
         },
         kvBound: Boolean(env.COMMUNITY_KV),
         aiBound: Boolean(env.AI),
-        dailyArtworkEnabled: env.ENABLE_DAILY_ARTWORK !== 'false',
+        workersAiArtworkEnabled: isWorkersAiArtworkEnabled(env),
+        dailyArtworkEnabled: isWorkersAiArtworkEnabled(env),
         workersAiImageModel: env.WORKERS_AI_IMAGE_MODEL || DEFAULT_WORKERS_AI_IMAGE_MODEL,
         maxPublishSubrequests: Number(
           env.MAX_PUBLISH_SUBREQUESTS || String(DEFAULT_MAX_PUBLISH_SUBREQUESTS)
@@ -1946,6 +2017,8 @@ export default {
       const overrideEditionDate = dateParam !== null ? dateParam.trim() : undefined;
       const forcePublish = url.searchParams.get('force') === '1';
       const forceCoverRotation = url.searchParams.get('forceCover') === '1';
+      const artworkParam = url.searchParams.get('artwork');
+      const enableArtwork = parseBooleanFlag(artworkParam ?? undefined);
       const result = await executeContinuousCuration(env, {
         dryRun,
         mode,
@@ -1954,6 +2027,7 @@ export default {
         trigger: dryRun ? 'dry-run' : 'manual',
         forcePublish,
         forceCoverRotation,
+        ...(typeof enableArtwork === 'boolean' ? { enableArtwork } : {}),
       });
       return Response.json({
         ok: result.ok,
