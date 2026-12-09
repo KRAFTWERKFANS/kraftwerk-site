@@ -152,3 +152,45 @@ curl.exe -X POST "https://kraftwerk-daily-curator.<your-subdomain>.workers.dev/r
 3. **W3C HTML & Feed 校验**：校验首页 HTML、`/rss.xml`、`/picks/rss.xml` 与 `/feed.json`。
 4. **SSL Labs 评级**：访问 `https://www.ssllabs.com/ssltest/analyze.html?d=kraftwerk.site`，确认 **A / A+**。
 5. **Worker Cron 巡检**：每日北京时间 20:00（UTC 12:00）发刊与 20:15（UTC 12:15）兜底巡检后查看 Cloudflare Worker Logs、`/health` 与 `/studio` 实时遥测面板。
+
+---
+
+## 七、Cloudflare R2 每日原图拉取流程（`scripts/download-from-r2.py`）
+
+当每日画图任务将高分辨率原图及清单发布至公开 R2 桶（默认自定义域名 `https://images.kraftwerk.site`）后，可使用仓库自带的纯 Python 3 标准库脚本 `scripts/download-from-r2.py`（零第三方 `pip` 依赖，兼容 Windows / macOS / Linux）安全拉取至本地 `assets/daily/<YYYY-MM-DD>/`：
+
+1. **基础 URL 解析优先级**（无需配置任何私钥，仅使用公开读域名）：
+   - 命令行参数 `--base-url <url>`
+   - 环境变量 `R2_PUBLIC_BASE`
+   - 本地 `.env` 中的 `R2_PUBLIC_BASE`（模板见 `.env.example`：`R2_PUBLIC_BASE=https://images.kraftwerk.site`）
+   - 默认值：`https://images.kraftwerk.site`
+
+2. **常用执行命令**：
+
+```powershell
+# 拉取指定日期的 R2 清单与原图（默认写入 assets/daily/2026-12-09/）
+python scripts/download-from-r2.py --date 2026-12-09
+
+# 输出结构化 JSON 报告，便于自动化流水线解析
+python scripts/download-from-r2.py --date 2026-12-09 --json
+
+# 显式指定基础域名、清单 URL 或输出目录
+python scripts/download-from-r2.py --date 2026-12-09 `
+  --base-url https://images.kraftwerk.site `
+  --out-dir assets/daily/2026-12-09
+python scripts/download-from-r2.py --manifest-url https://images.kraftwerk.site/daily/2026-12-09/manifest.json --json
+```
+
+3. **顺序下载、格式兼容与安全校验保证**：
+   - **严格下载顺序**：先拉取 `<R2_PUBLIC_BASE>/daily/<date>/manifest.json`，再按 **Hero 横幅 → 文章配图（兼容 `picks` / `articles` 字典或数组）→ 历史长卷（兼容 `mural.panels` / `panels` 字典或数组）** 严格顺序逐一下载，并在全部校验通过后原子写出规范化 `assets/daily/<date>/manifest.json`。
+   - **魔数校验防污染**：每张图落盘前均在内存中严格校验非空及文件魔数（PNG `89 50 4E 47 0D 0A 1A 0A`、WebP `RIFF....WEBP`、JPEG `FF D8 FF`），直接拦截 Cloudflare/网关返回的 HTTP 200 HTML 错误页，绝不将 HTML 或空文件写入磁盘。
+   - **明确退出码契约**：
+     - `0`：全部原图校验通过并写入目标目录及规范化 `manifest.json`。
+     - `2`：远端 `manifest.json` 返回 **HTTP 404**，明确提示「等待清单就绪」，不创建目录、不写入任何伪造占位文件。
+     - `1`：参数非法、网络/HTTP 错误、清单非合法 JSON 或魔数/空文件校验失败。
+
+4. **本地单元测试验证**：
+
+```powershell
+npm run test:r2
+```
