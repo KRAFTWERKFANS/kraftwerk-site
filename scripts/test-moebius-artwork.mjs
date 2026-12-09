@@ -42,15 +42,19 @@ import {
   findUnillustratedMuralPanels,
   generateDailyMoebiusArtwork,
   hasDailyMuralArtwork,
+  isLegacyMuralFallbackSrc,
   isQuotaOrRateLimitError,
   planMuralRotation,
   slugifyPickId,
+  syncHistoryRailWithMuralState,
 } from '../workers/daily-curator/src/artwork.ts';
 import { buildFallbackHistoryRail } from '../workers/daily-curator/src/edition.ts';
-import {
+import workerEntry, {
   executePublishCuration,
   executeStageCuration,
+  executeWatchdogCheck,
   getStagingKvKey,
+  isWorkersAiArtworkEnabled,
   MURAL_STATE_KV_KEY,
 } from '../workers/daily-curator/src/index.ts';
 
@@ -221,7 +225,48 @@ async function runTests() {
     wranglerToml.includes(`WORKERS_AI_IMAGE_MODEL = "${DEFAULT_WORKERS_AI_IMAGE_MODEL}"`),
     `wrangler.toml must configure default ${DEFAULT_WORKERS_AI_IMAGE_MODEL} model`
   );
-  ok(`wrangler.toml binds Workers AI (\`[ai] binding = "AI"\`) with default ${DEFAULT_WORKERS_AI_IMAGE_MODEL}`);
+  assert.match(
+    wranglerToml,
+    /ENABLE_WORKERS_AI_ARTWORK\s*=\s*"false"/,
+    'wrangler.toml must disable automatic daily Workers AI artwork by default (ENABLE_WORKERS_AI_ARTWORK = "false")'
+  );
+  assert.ok(
+    !/ENABLE_DAILY_ARTWORK\s*=\s*"true"/.test(wranglerToml),
+    'wrangler.toml must not leave legacy ENABLE_DAILY_ARTWORK = "true" enabled'
+  );
+  // Verify opt-in switch helper precedence
+  assert.equal(isWorkersAiArtworkEnabled({}), false, 'Omitted artwork flag must default to false');
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_WORKERS_AI_ARTWORK: 'false' }),
+    false,
+    'ENABLE_WORKERS_AI_ARTWORK=false must disable artwork'
+  );
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_WORKERS_AI_ARTWORK: 'false' }, true),
+    true,
+    'Explicit ?artwork=1 override must enable artwork even when env is false'
+  );
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_WORKERS_AI_ARTWORK: 'true' }),
+    true,
+    'ENABLE_WORKERS_AI_ARTWORK=true must enable artwork'
+  );
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_WORKERS_AI_ARTWORK: 'true' }, false),
+    false,
+    'Explicit ?artwork=0 override must disable artwork even when env is true'
+  );
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_DAILY_ARTWORK: 'true' }),
+    true,
+    'Legacy ENABLE_DAILY_ARTWORK=true still works as opt-in'
+  );
+  assert.equal(
+    isWorkersAiArtworkEnabled({ ENABLE_WORKERS_AI_ARTWORK: 'false', ENABLE_DAILY_ARTWORK: 'true' }),
+    false,
+    'Primary ENABLE_WORKERS_AI_ARTWORK=false takes precedence over legacy flag'
+  );
+  ok(`wrangler.toml defaults ENABLE_WORKERS_AI_ARTWORK="false" & opt-in switch precedence verified`);
 
   // -------------------------------------------------------------------------
   // (2) Prompt builders (Hero, Top-8 Picks, Mural Panels)
@@ -457,9 +502,58 @@ async function runTests() {
   assert.equal(unboundRes.latestJson.hero.src, '');
   assert.equal(Object.keys(unboundRes.latestJson.picks).length, 0);
   assert.equal(unboundRes.historyRailPanels.length, 12);
-  assert.equal(unboundRes.historyRailPanels[0].imageUrl, '/mural/era-01.webp');
+  assert.equal(unboundRes.historyRailPanels[0].imageUrl, '/data/mural-panel-01.svg');
   assert.equal(unboundRes.muralState.nextRotatePanel, 1, 'Unbound AI must not advance mural rotation');
   assert.ok(unboundLog.warns.length >= 1, 'Unbound AI must log a warning');
+
+  // Verify syncHistoryRailWithMuralState preserves existing /daily/... paths without hardcoding legacy /mural/era-XX.webp
+  const syncedRail = syncHistoryRailWithMuralState({
+    historyRail: fallbackRail,
+    existingMuralState: {
+      updatedAt: '2026-12-08',
+      issueDate: '2026-12-07',
+      lastRotatedPanel: 1,
+      lastRotatedDate: '2026-12-07',
+      nextRotatePanel: 2,
+      nowPanel: 12,
+      panels: {
+        '1': {
+          src: '/daily/2026-12-07/mural-panel-01.png',
+          updatedAt: '2026-12-08',
+          seed: 20260001,
+          caption: '3000 BC · 青金石与光学之蓝',
+        },
+        '2': {
+          src: '/mural/era-02.webp',
+          updatedAt: '2026-12-05',
+          seed: 20260002,
+          caption: 'Legacy fallback entry',
+        },
+        '12': {
+          src: '/daily/2026-12-07/mural-panel-12-now.png',
+          updatedAt: '2026-12-08',
+          seed: 20261208,
+          caption: 'NOW · 无聊彼岸、公域与图书馆',
+        },
+      },
+    },
+    issueDate: '2026-12-09',
+    nowIso: '2026-12-09T12:00:00.000Z',
+  });
+  assert.equal(isLegacyMuralFallbackSrc('/mural/era-02.webp'), true);
+  assert.equal(isLegacyMuralFallbackSrc('/data/mural-panel-02.svg'), true);
+  assert.equal(isLegacyMuralFallbackSrc('/daily/2026-12-07/mural-panel-01.png'), false);
+  assert.equal(syncedRail.eras[0].image, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(syncedRail.eras[0].imageUrl, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(syncedRail.eras[11].image, '/daily/2026-12-07/mural-panel-12-now.png');
+  assert.equal(syncedRail.eras[11].imageUrl, '/daily/2026-12-07/mural-panel-12-now.png');
+  for (let i = 1; i <= 10; i += 1) {
+    assert.equal(syncedRail.eras[i].image, undefined, `Unillustrated era-${i + 1} must not hardcode legacy image`);
+    assert.equal(syncedRail.eras[i].imageUrl, undefined, `Unillustrated era-${i + 1} must not hardcode legacy imageUrl`);
+    assert.equal(syncedRail.panels[i].imageUrl, `/data/mural-panel-${String(i + 1).padStart(2, '0')}.svg`);
+  }
+  assert.equal(syncedRail.panels[0].imageUrl, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(syncedRail.panels[11].imageUrl, '/daily/2026-12-07/mural-panel-12-now.png');
 
   // 4b) Single-image timeout degrades gracefully & continues remaining images
   let timeoutCallNum = 0;
@@ -491,7 +585,7 @@ async function runTests() {
   assert.equal(timeoutRes.report.heroGenerated, true);
   assert.equal(timeoutRes.report.muralNowUpdated, false, 'Timed-out Panel 12 must not be marked updated');
   assert.equal(timeoutRes.report.muralRotatedUpdated, true, 'Panel 1 must still succeed after Panel 12 timeout');
-  assert.equal(timeoutRes.muralState.panels['12'].src, '/mural/era-12.webp', 'Timed-out Panel 12 must keep valid fallback src');
+  assert.equal(timeoutRes.muralState.panels['12'].src, '/data/mural-panel-12.svg', 'Timed-out Panel 12 must keep valid fallback src');
   assert.equal(timeoutRes.muralState.panels['1'].src, `/daily/${issueDate}/mural-panel-01.png`);
 
   // 4c) HTTP 429 quota exhaustion short-circuits remaining AI calls immediately
@@ -734,7 +828,422 @@ async function runTests() {
   assert.equal(stageRes.ok, true);
   assert.equal(stageAiCalls, 0, 'Daytime stage runs must NEVER invoke Workers AI');
 
-  // 5b) Verify 20:00 CST PUBLISH mode generates 11 Moebius PNGs & writes full static data contract in ONE atomic GitHub commit
+  // 5a-default) Verify DEFAULT 20:00 CST PUBLISH (ENABLE_WORKERS_AI_ARTWORK="false" or omitted, even with AI bound)
+  // NEVER invokes Workers AI, NEVER touches public/daily/latest.json, public/daily/mural-state.json, PNGs, or KV curator:mural-state,
+  // and preserves existing /daily/... mural-state paths on historyRail without hardcoding legacy /mural/era-XX.webp!
+  const defaultKvMap = new Map();
+  let defaultMuralKvPuts = 0;
+  const sentinelKvMural = JSON.stringify({ sentinel: 'preserve-me', panels: {} });
+  defaultKvMap.set(MURAL_STATE_KV_KEY, sentinelKvMural);
+  defaultKvMap.set(
+    getStagingKvKey(issueDate),
+    JSON.stringify({
+      editionDate: issueDate,
+      updatedAt: '2026-12-08T10:00:00.000Z',
+      shardsScanned: [0, 1, 2, 3, 4],
+      totalScannedSources: 70,
+      totalEvaluatedCandidates: 36,
+      candidates: staged8,
+    })
+  );
+  const defaultMockKv = {
+    async get(k) {
+      return defaultKvMap.has(k) ? defaultKvMap.get(k) : null;
+    },
+    async put(k, v) {
+      if (k === MURAL_STATE_KV_KEY) defaultMuralKvPuts += 1;
+      defaultKvMap.set(k, v);
+    },
+    async delete(k) {
+      defaultKvMap.delete(k);
+    },
+    async list({ prefix = '' } = {}) {
+      return {
+        keys: Array.from(defaultKvMap.keys())
+          .filter((k) => k.startsWith(prefix))
+          .map((name) => ({ name })),
+      };
+    },
+  };
+  const liveStyleMuralState = {
+    updatedAt: '2026-12-08',
+    issueDate: '2026-12-07',
+    lastRotatedPanel: 1,
+    lastRotatedDate: '2026-12-07',
+    nextRotatePanel: 2,
+    nowPanel: 12,
+    panels: {
+      '1': {
+        src: '/daily/2026-12-07/mural-panel-01.png',
+        updatedAt: '2026-12-08',
+        seed: 20260001,
+        caption: '3000 BC · 青金石与光学之蓝',
+      },
+      '12': {
+        src: '/daily/2026-12-07/mural-panel-12-now.png',
+        updatedAt: '2026-12-08',
+        seed: 20261208,
+        caption: 'NOW · 无聊彼岸、公域与图书馆',
+      },
+    },
+  };
+  const liveStyleMuralB64 = Buffer.from(JSON.stringify(liveStyleMuralState), 'utf8').toString('base64');
+  let defaultAiCalls = 0;
+  const defaultBlobs = [];
+  let defaultTreeEntries = [];
+  const defaultPublishRes = await executePublishCuration(
+    {
+      AI: {
+        async run() {
+          defaultAiCalls += 1;
+          return { image: MOCK_PNG_BASE64 };
+        },
+      },
+      COMMUNITY_KV: defaultMockKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_test_token',
+      CURATOR_MODE: 'direct',
+      LLM_PROVIDER: 'heuristic',
+      WORKERS_AI_IMAGE_MODEL: DEFAULT_WORKERS_AI_IMAGE_MODEL,
+      ENABLE_WORKERS_AI_ARTWORK: 'false',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '1',
+      MAX_PUBLISH_SUBREQUESTS: '44',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 6,
+      nowMs: Date.parse('2026-12-08T12:00:00Z'), // 20:00 CST
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/contents/public/daily/mural-state.json')) {
+            return new Response(JSON.stringify({ content: liveStyleMuralB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main') && method === 'GET') {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-def' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-def') && method === 'GET') {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-def' } }), { status: 200 });
+          }
+          if (u.includes('/git/blobs') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            const sha = `blob-def-${defaultBlobs.length + 1}`;
+            defaultBlobs.push({ sha, encoding: payload.encoding, content: payload.content });
+            return new Response(JSON.stringify({ sha }), { status: 201 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            defaultTreeEntries = payload.tree || [];
+            return new Response(JSON.stringify({ sha: 'new-tree-def' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            return new Response(
+              JSON.stringify({ sha: 'new-commit-def', html_url: 'https://github.com/test/commit/def' }),
+              { status: 201 }
+            );
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-def' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+      },
+    }
+  );
+  assert.equal(defaultPublishRes.ok, true);
+  assert.equal(defaultPublishRes.committed, true);
+  assert.equal(defaultPublishRes.reason, 'daily-edition-published');
+  assert.equal(defaultAiCalls, 0, 'Default 20:00 publish must NEVER invoke Workers AI');
+  assert.equal(defaultPublishRes.artwork?.enabled, false);
+  assert.equal(defaultPublishRes.artwork?.reason, 'disabled-by-config');
+  assert.equal(defaultPublishRes.artwork?.generatedCount, 0);
+  assert.equal(defaultMuralKvPuts, 0, 'Default 20:00 publish must NEVER overwrite KV curator:mural-state');
+  assert.equal(defaultKvMap.get(MURAL_STATE_KV_KEY), sentinelKvMural, 'KV curator:mural-state must remain intact');
+  const defaultPaths = new Set(defaultTreeEntries.map((e) => e.path));
+  assert.ok(defaultPaths.has('src/data/picks/2026-12-08.json'), 'Default publish must commit daily picks JSON');
+  assert.ok(defaultPaths.has('src/data/picks/latest-index.json'), 'Default publish must commit latest-index.json');
+  assert.ok(!defaultPaths.has('public/daily/latest.json'), 'Default publish must NOT touch public/daily/latest.json');
+  assert.ok(!defaultPaths.has('public/daily/mural-state.json'), 'Default publish must NOT touch public/daily/mural-state.json');
+  assert.ok(
+    !Array.from(defaultPaths).some((p) => p.startsWith('public/daily/')),
+    `Default publish must NOT commit any public/daily/* files, got: ${Array.from(defaultPaths).join(', ')}`
+  );
+  const defaultPicksTreeEntry = defaultTreeEntries.find((e) => e.path === 'src/data/picks/2026-12-08.json');
+  const defaultPicksBlob = defaultBlobs.find((b) => b.sha === defaultPicksTreeEntry?.sha);
+  assert.ok(defaultPicksBlob, 'Default publish picks JSON blob must exist');
+  const defaultPublishedIssue = JSON.parse(defaultPicksBlob.content);
+  assert.equal(defaultPublishedIssue.picks.length, 5, 'Default publish must emit 5 daily picks');
+  assert.equal(defaultPublishedIssue.heroImage, undefined, 'Default publish must not emit new heroImage');
+  assert.equal(defaultPublishedIssue.historyRail.eras.length, 12);
+  assert.equal(defaultPublishedIssue.historyRail.panels.length, 12);
+  assert.equal(defaultPublishedIssue.historyRail.eras[0].image, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(defaultPublishedIssue.historyRail.eras[0].imageUrl, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(defaultPublishedIssue.historyRail.eras[11].image, '/daily/2026-12-07/mural-panel-12-now.png');
+  assert.equal(defaultPublishedIssue.historyRail.eras[11].imageUrl, '/daily/2026-12-07/mural-panel-12-now.png');
+  assert.equal(defaultPublishedIssue.historyRail.panels[0].imageUrl, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(defaultPublishedIssue.historyRail.panels[11].imageUrl, '/daily/2026-12-07/mural-panel-12-now.png');
+  for (let idx = 1; idx <= 10; idx += 1) {
+    assert.equal(
+      defaultPublishedIssue.historyRail.eras[idx].image,
+      undefined,
+      `Era ${idx + 1} without mural-state artwork must not hardcode legacy path`
+    );
+    assert.equal(
+      defaultPublishedIssue.historyRail.eras[idx].imageUrl,
+      undefined,
+      `Era ${idx + 1} without mural-state artwork must not hardcode legacy imageUrl`
+    );
+    assert.equal(
+      defaultPublishedIssue.historyRail.panels[idx].imageUrl,
+      `/data/mural-panel-${String(idx + 1).padStart(2, '0')}.svg`
+    );
+  }
+  // Verify GET /health reports workersAiArtworkEnabled: false by default
+  const healthResp = await workerEntry.fetch(new Request('https://curator.local/health'), {
+    ENABLE_WORKERS_AI_ARTWORK: 'false',
+    AI: { async run() { return { image: MOCK_PNG_BASE64 }; } },
+  });
+  const healthJson = await healthResp.json();
+  assert.equal(healthJson.workersAiArtworkEnabled, false);
+  assert.equal(healthJson.dailyArtworkEnabled, false);
+
+  // Verify HTTP POST /run?mode=publish (default OFF) vs POST /run?mode=publish&artwork=1 (explicit ON)
+  const origGlobalFetch = globalThis.fetch;
+  try {
+    let httpDefaultAiCalls = 0;
+    let httpArtwork1AiCalls = 0;
+    const makeHttpRunFetch = (muralB64) => async (url, init) => {
+      const u = String(url);
+      const method = (init?.method || 'GET').toUpperCase();
+      if (u.includes('api.github.com')) {
+        if (u.includes('/contents/src/data/picks/latest-index.json')) {
+          return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+        }
+        if (u.includes('/contents/public/daily/mural-state.json')) {
+          return new Response(JSON.stringify({ content: muralB64, encoding: 'base64' }), { status: 200 });
+        }
+        if (u.includes('/git/ref/heads/main') && method === 'GET') {
+          return new Response(JSON.stringify({ object: { sha: 'base-sha-http' } }), { status: 200 });
+        }
+        if (u.includes('/git/commits/base-sha-http') && method === 'GET') {
+          return new Response(JSON.stringify({ tree: { sha: 'base-tree-http' } }), { status: 200 });
+        }
+        if (u.includes('/git/blobs') && method === 'POST') {
+          return new Response(JSON.stringify({ sha: 'blob-http-1' }), { status: 201 });
+        }
+        if (u.includes('/git/trees') && method === 'POST') {
+          return new Response(JSON.stringify({ sha: 'new-tree-http' }), { status: 201 });
+        }
+        if (u.includes('/git/commits') && method === 'POST') {
+          return new Response(JSON.stringify({ sha: 'new-commit-http', html_url: 'https://github.com/test/commit/http' }), { status: 201 });
+        }
+        if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+          return new Response(JSON.stringify({ object: { sha: 'new-commit-http' } }), { status: 200 });
+        }
+        return new Response('{}', { status: 404 });
+      }
+      return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+    };
+
+    const httpKvMap = new Map();
+    const httpKv = {
+      async get(k) { return httpKvMap.has(k) ? httpKvMap.get(k) : null; },
+      async put(k, v) { httpKvMap.set(k, v); },
+      async delete(k) { httpKvMap.delete(k); },
+      async list({ prefix = '' } = {}) {
+        return { keys: Array.from(httpKvMap.keys()).filter((k) => k.startsWith(prefix)).map((name) => ({ name })) };
+      },
+    };
+    httpKvMap.set(
+      getStagingKvKey('2026-12-14'),
+      JSON.stringify({
+        editionDate: '2026-12-14',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+        shardsScanned: [0, 1],
+        totalScannedSources: 30,
+        totalEvaluatedCandidates: 12,
+        candidates: [makePick(0, { id: '2026-12-14-http-default', url: 'https://http-def.example.org/1', sourceDomain: 'http-def.example.org' })],
+      })
+    );
+    globalThis.fetch = makeHttpRunFetch(liveStyleMuralB64);
+    const httpDefResp = await workerEntry.fetch(
+      new Request('https://curator.local/run?mode=publish&date=2026-12-14&shard=1&force=1', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer test-secret' },
+      }),
+      {
+        AI: { async run() { httpDefaultAiCalls += 1; return { image: MOCK_PNG_BASE64 }; } },
+        COMMUNITY_KV: httpKv,
+        GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+        GITHUB_BRANCH: 'main',
+        GITHUB_TOKEN: 'ghp_test_token',
+        CURATOR_TRIGGER_TOKEN: 'test-secret',
+        CURATOR_MODE: 'direct',
+        LLM_PROVIDER: 'heuristic',
+        ENABLE_WORKERS_AI_ARTWORK: 'false',
+        SHARD_COUNT: '12',
+        MAX_HTML_FETCHES: '0',
+        MAX_PUBLISH_SUBREQUESTS: '44',
+        SCORE_THRESHOLD: '9.2',
+      }
+    );
+    const httpDefJson = await httpDefResp.json();
+    assert.equal(httpDefResp.status, 200);
+    assert.equal(httpDefJson.committed, true);
+    assert.equal(httpDefaultAiCalls, 0, 'POST /run?mode=publish without ?artwork=1 must NOT invoke Workers AI');
+    assert.equal(httpDefJson.artwork?.enabled, false);
+
+    httpKvMap.set(
+      getStagingKvKey('2026-12-15'),
+      JSON.stringify({
+        editionDate: '2026-12-15',
+        updatedAt: '2026-12-15T10:00:00.000Z',
+        shardsScanned: [0, 1],
+        totalScannedSources: 30,
+        totalEvaluatedCandidates: 12,
+        candidates: [makePick(1, { id: '2026-12-15-http-art', url: 'https://http-art.example.org/1', sourceDomain: 'http-art.example.org' })],
+      })
+    );
+    const httpArtResp = await workerEntry.fetch(
+      new Request('https://curator.local/run?mode=publish&date=2026-12-15&shard=1&force=1&artwork=1', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer test-secret' },
+      }),
+      {
+        AI: { async run() { httpArtwork1AiCalls += 1; return { image: MOCK_PNG_BASE64 }; } },
+        COMMUNITY_KV: httpKv,
+        GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+        GITHUB_BRANCH: 'main',
+        GITHUB_TOKEN: 'ghp_test_token',
+        CURATOR_TRIGGER_TOKEN: 'test-secret',
+        CURATOR_MODE: 'direct',
+        LLM_PROVIDER: 'heuristic',
+        ENABLE_WORKERS_AI_ARTWORK: 'false',
+        SHARD_COUNT: '12',
+        MAX_HTML_FETCHES: '0',
+        MAX_PUBLISH_SUBREQUESTS: '44',
+        SCORE_THRESHOLD: '9.2',
+      }
+    );
+    const httpArtJson = await httpArtResp.json();
+    assert.equal(httpArtResp.status, 200);
+    assert.equal(httpArtJson.committed, true);
+    assert.ok(httpArtwork1AiCalls > 0, 'POST /run?mode=publish&artwork=1 must invoke Workers AI even when env is false');
+    assert.equal(httpArtJson.artwork?.enabled, true);
+  } finally {
+    globalThis.fetch = origGlobalFetch;
+  }
+
+  // Verify 20:15 Watchdog fallback publish also disables Workers AI by default & never touches public/daily/* or KV mural-state
+  const wdKvMap = new Map();
+  let wdMuralKvPuts = 0;
+  wdKvMap.set(MURAL_STATE_KV_KEY, sentinelKvMural);
+  wdKvMap.set(
+    getStagingKvKey('2026-12-12'),
+    JSON.stringify({
+      editionDate: '2026-12-12',
+      updatedAt: '2026-12-12T10:00:00.000Z',
+      shardsScanned: [0, 1, 2],
+      totalScannedSources: 40,
+      totalEvaluatedCandidates: 18,
+      candidates: staged8.slice(0, 5).map((p, i) => ({
+        ...p,
+        id: `2026-12-12-wd-${i + 1}`,
+        url: `https://watchdog-default-${i + 1}.example.org/essay-${i + 1}`,
+        sourceDomain: `watchdog-default-${i + 1}.example.org`,
+      })),
+    })
+  );
+  const wdKv = {
+    async get(k) { return wdKvMap.has(k) ? wdKvMap.get(k) : null; },
+    async put(k, v) {
+      if (k === MURAL_STATE_KV_KEY) wdMuralKvPuts += 1;
+      wdKvMap.set(k, v);
+    },
+    async delete(k) { wdKvMap.delete(k); },
+    async list({ prefix = '' } = {}) {
+      return { keys: Array.from(wdKvMap.keys()).filter((k) => k.startsWith(prefix)).map((name) => ({ name })) };
+    },
+  };
+  let wdAiCalls = 0;
+  let wdTreeEntries = [];
+  const wdRecord = await executeWatchdogCheck(
+    {
+      AI: {
+        async run() {
+          wdAiCalls += 1;
+          return { image: MOCK_PNG_BASE64 };
+        },
+      },
+      COMMUNITY_KV: wdKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_test_token',
+      CURATOR_MODE: 'direct',
+      LLM_PROVIDER: 'heuristic',
+      ENABLE_WORKERS_AI_ARTWORK: 'false',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '0',
+      MAX_PUBLISH_SUBREQUESTS: '44',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      nowMs: Date.parse('2026-12-12T12:15:00Z'), // 20:15 CST
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: latestIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/contents/public/daily/mural-state.json')) {
+            return new Response(JSON.stringify({ content: liveStyleMuralB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main') && method === 'GET') {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-wd' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-wd') && method === 'GET') {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-wd' } }), { status: 200 });
+          }
+          if (u.includes('/git/blobs') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'blob-wd-1' }), { status: 201 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            wdTreeEntries = payload.tree || [];
+            return new Response(JSON.stringify({ sha: 'new-tree-wd' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'new-commit-wd', html_url: 'https://github.com/test/commit/wd' }), { status: 201 });
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-wd' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+      },
+    }
+  );
+  assert.equal(wdRecord.ok, true);
+  assert.equal(wdRecord.committed, true);
+  assert.equal(wdRecord.reason, 'daily-edition-published');
+  assert.equal(wdAiCalls, 0, '20:15 Watchdog fallback publish must NEVER invoke Workers AI by default');
+  assert.equal(wdMuralKvPuts, 0, '20:15 Watchdog fallback publish must NEVER overwrite KV curator:mural-state');
+  const wdPaths = new Set(wdTreeEntries.map((e) => e.path));
+  assert.ok(wdPaths.has('src/data/picks/2026-12-12.json'));
+  assert.ok(wdPaths.has('src/data/picks/latest-index.json'));
+  assert.ok(!Array.from(wdPaths).some((p) => p.startsWith('public/daily/')), 'Watchdog must NOT touch public/daily/*');
+  ok('Default 20:00 CST publish & 20:15 watchdog disable Workers AI, preserve public/daily/* & KV mural-state, and carry forward existing mural-state paths');
+
+  // 5b) Verify explicit opt-in 20:00 CST PUBLISH (ENABLE_WORKERS_AI_ARTWORK="true") generates Moebius PNGs & writes full static data contract in ONE atomic GitHub commit
   const aiCalls = [];
   const committedBlobs = [];
   let committedTreeEntries = [];
@@ -758,7 +1267,7 @@ async function runTests() {
       CURATOR_MODE: 'direct',
       LLM_PROVIDER: 'heuristic',
       WORKERS_AI_IMAGE_MODEL: DEFAULT_WORKERS_AI_IMAGE_MODEL,
-      ENABLE_DAILY_ARTWORK: 'true',
+      ENABLE_WORKERS_AI_ARTWORK: 'true',
       SHARD_COUNT: '12',
       MAX_HTML_FETCHES: '1',
       MAX_PUBLISH_SUBREQUESTS: '44',
@@ -998,7 +1507,7 @@ async function runTests() {
       CURATOR_MODE: 'direct',
       LLM_PROVIDER: 'heuristic',
       WORKERS_AI_IMAGE_MODEL: DEFAULT_WORKERS_AI_IMAGE_MODEL,
-      ENABLE_DAILY_ARTWORK: 'true',
+      ENABLE_WORKERS_AI_ARTWORK: 'false',
       SHARD_COUNT: '12',
       MAX_HTML_FETCHES: '1',
       MAX_PUBLISH_SUBREQUESTS: '44',
@@ -1007,6 +1516,7 @@ async function runTests() {
     {
       overrideShardIndex: 3,
       nowMs: Date.parse('2026-12-10T12:00:00Z'),
+      enableArtwork: true, // Simulates explicit manual `POST /run?mode=publish&artwork=1` override!
       fetchImpl: async (url, init) => {
         const u = String(url);
         const method = (init?.method || 'GET').toUpperCase();
@@ -1093,6 +1603,7 @@ async function runTests() {
       GITHUB_TOKEN: 'ghp_test_token',
       CURATOR_MODE: 'direct',
       LLM_PROVIDER: 'heuristic',
+      ENABLE_WORKERS_AI_ARTWORK: 'true',
       SHARD_COUNT: '12',
       MAX_HTML_FETCHES: '0',
       MAX_PUBLISH_SUBREQUESTS: '44',
@@ -1169,6 +1680,7 @@ async function runTests() {
       GITHUB_TOKEN: 'ghp_test_token',
       CURATOR_MODE: 'direct',
       LLM_PROVIDER: 'heuristic',
+      ENABLE_WORKERS_AI_ARTWORK: 'true',
       SHARD_COUNT: '12',
       MAX_HTML_FETCHES: '0',
       MAX_PUBLISH_SUBREQUESTS: '44',

@@ -585,10 +585,27 @@ export function planMuralRotation(
 
 /**
  * Returns true if a mural panel already carries a generated daily Moebius artwork
- * under `/daily/` (rather than missing or pointing to a static `/mural/era-XX.webp` fallback).
+ * under `/daily/` (rather than missing or pointing to a static `/mural/era-XX.webp`
+ * or `/data/mural-panel-XX.svg` fallback).
  */
 export function hasDailyMuralArtwork(entry: MuralPanelStateEntry | undefined): boolean {
   return Boolean(entry && typeof entry.src === 'string' && entry.src.trim().startsWith('/daily/'));
+}
+
+/**
+ * Returns true if a panel image URL is missing or points to a legacy/placeholder fallback
+ * (`/mural/era-XX.webp`, `/mural/editions/...`, `/data/mural-panel-XX.svg`) rather than
+ * a real Moebius artwork path (e.g. `/daily/...`).
+ */
+export function isLegacyMuralFallbackSrc(src: string | undefined): boolean {
+  if (typeof src !== 'string') return true;
+  const trimmed = src.trim();
+  return (
+    !trimmed ||
+    trimmed.startsWith('/mural/era-') ||
+    trimmed.startsWith('/mural/editions/') ||
+    trimmed.startsWith('/data/mural-panel-')
+  );
 }
 
 /**
@@ -640,7 +657,7 @@ export function finalizeMuralState(opts: {
     const defaultCaption = era
       ? `${panelNum === NOW_PANEL_NUMBER ? 'NOW' : era.year} · ${era.title}`
       : `${founding.year} · ${founding.title}`;
-    const defaultSrc = `/mural/era-${pad2(panelNum)}.webp`;
+    const defaultSrc = `/data/mural-panel-${pad2(panelNum)}.svg`;
     const defaultSeed =
       panelNum === NOW_PANEL_NUMBER
         ? opts.plan.nowSeed
@@ -668,9 +685,9 @@ export function finalizeMuralState(opts: {
         seed: extraUpdate.seed,
         caption: extraUpdate.caption,
       };
-    } else if (prev && typeof prev.src === 'string' && prev.src.trim().length > 0) {
+    } else if (prev && typeof prev.src === 'string' && !isLegacyMuralFallbackSrc(prev.src)) {
       panels[key] = {
-        src: prev.src,
+        src: prev.src.trim(),
         updatedAt: prev.updatedAt || opts.updatedAt,
         seed: typeof prev.seed === 'number' && Number.isFinite(prev.seed) ? prev.seed : defaultSeed,
         caption: prev.caption || defaultCaption,
@@ -731,7 +748,11 @@ export function buildHistoryRailPanels(
     const founding = FOUNDING_ERA_CAPTIONS[idx];
     const year = panelNum === NOW_PANEL_NUMBER ? 'NOW' : era?.year || founding.year;
     const title = era?.title || founding.title;
-    const imageUrl = stateEntry?.src || `/mural/era-${pad2(panelNum)}.webp`;
+    const fallbackSrc = `/data/mural-panel-${pad2(panelNum)}.svg`;
+    const imageUrl =
+      stateEntry && !isLegacyMuralFallbackSrc(stateEntry.src)
+        ? stateEntry.src.trim()
+        : fallbackSrc;
 
     panels.push({
       panel: panelNum,
@@ -753,6 +774,64 @@ export function buildHistoryRailPanels(
   return panels;
 }
 
+function enrichHistoryRailErasFromPanels(
+  eras: readonly HistoryRailEra[],
+  panels: readonly HistoryRailPanel[]
+): HistoryRailEra[] {
+  return eras.map((era, idx) => {
+    const panel = panels[idx];
+    const resolvedUrl =
+      panel && !isLegacyMuralFallbackSrc(panel.imageUrl)
+        ? panel.imageUrl.trim()
+        : !isLegacyMuralFallbackSrc(era.imageUrl)
+          ? era.imageUrl!.trim()
+          : !isLegacyMuralFallbackSrc(era.image)
+            ? era.image!.trim()
+            : undefined;
+    if (!resolvedUrl) {
+      const { image: _img, imageUrl: _imgUrl, ...rest } = era;
+      return rest;
+    }
+    return {
+      ...era,
+      image: resolvedUrl,
+      imageUrl: resolvedUrl,
+    };
+  });
+}
+
+/**
+ * Synchronizes a newly generated 12-era `historyRail` against an existing read-only
+ * `public/daily/mural-state.json` snapshot without running Workers AI or mutating state:
+ *  - Preserves existing `/daily/...` Moebius panel paths on both `eras[i]` and `panels[i]`.
+ *  - Leaves unillustrated `eras[i]` without hardcoded image fields so future `mural-state.json`
+ *    updates (e.g. from muse+kiki) take effect automatically without being shadowed by stale paths.
+ */
+export function syncHistoryRailWithMuralState(opts: {
+  historyRail: HistoryRailEdition;
+  existingMuralState?: MuralStateFile | null;
+  issueDate: string;
+  nowIso?: string;
+}): HistoryRailEdition {
+  const updatedAt = opts.nowIso || new Date().toISOString();
+  const eras = opts.historyRail.eras || [];
+  const plan = planMuralRotation(opts.existingMuralState, opts.issueDate);
+  const snapshot = finalizeMuralState({
+    existingState: opts.existingMuralState,
+    plan,
+    eras,
+    updatedAt,
+    rotatedUpdate: null,
+    nowUpdate: null,
+  });
+  const panels = buildHistoryRailPanels(eras, snapshot);
+  return {
+    ...opts.historyRail,
+    eras: enrichHistoryRailErasFromPanels(eras, panels),
+    panels,
+  };
+}
+
 /**
  * Decorates a daily issue payload's `historyRail` and `picks` with generated artwork URLs
  * without mutating the input objects.
@@ -766,14 +845,10 @@ export function applyArtworkToEditionData(opts: {
   historyRail: HistoryRailEdition;
   picks: StoredPick[];
 } {
-  const enrichedEras: HistoryRailEra[] = opts.historyRail.eras.map((era, idx) => {
-    const panel = opts.artwork.historyRailPanels[idx];
-    const resolvedUrl = panel?.imageUrl || era.image;
-    return {
-      ...era,
-      ...(resolvedUrl ? { image: resolvedUrl, imageUrl: resolvedUrl } : {}),
-    };
-  });
+  const enrichedEras = enrichHistoryRailErasFromPanels(
+    opts.historyRail.eras,
+    opts.artwork.historyRailPanels
+  );
 
   const enrichedHistoryRail: HistoryRailEdition = {
     ...opts.historyRail,

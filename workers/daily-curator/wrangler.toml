@@ -29,7 +29,10 @@ LLM_PROVIDER = "gemini"
 LLM_MODEL = "gemini-3.5-flash-lite"
 LLM_BASE_URL = "https://api.openai.com/v1"
 WORKERS_AI_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
-ENABLE_DAILY_ARTWORK = "true"
+# Disabled by default so daily 20:00 BJT publish & 20:15 watchdog only publish picks + historyRail copy
+# without overwriting public/daily/latest.json, public/daily/mural-state.json, PNGs, or KV curator:mural-state.
+# Set to "true" or trigger manual `POST /run?mode=publish&artwork=1` to run Workers AI image generation.
+ENABLE_WORKERS_AI_ARTWORK = "false"
 SCORE_THRESHOLD = "9.2"
 SHARD_COUNT = "12"
 MAX_DAILY_PICKS = "5"

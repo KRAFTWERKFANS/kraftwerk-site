@@ -39,10 +39,12 @@ import { generateDailyHistoryRail } from '../workers/daily-curator/src/edition.t
 import {
   CURATOR_ALERT_KEY,
   DAILY_MAX_PICKS,
+  executePublishCuration,
   executeStageCuration,
   executeWatchdogCheck,
   getStagingKvKey,
   mergeStagingCandidates,
+  MURAL_STATE_KV_KEY,
 } from '../workers/daily-curator/src/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -872,7 +874,218 @@ async function runTests() {
   );
   assert.equal(backfillStage.editionDate, '2026-12-08', 'overrideEditionDate must pin stage target to 2026-12-08 even after 20:00 CST');
   assert.ok(outageKvMap.has(getStagingKvKey('2026-12-08')), 'Backfill stage must write to curator:staging:2026-12-08');
-  ok('(2026-12-08 regression) Gemini 404 auto-fallback, thought filtering, watchdog anti-double-cover/alert & backfill date override verified');
+
+  // 5e. Default 20:00 publish disables Workers AI artwork, preserves public/daily/* & KV mural-state,
+  // and keeps existing mural-state.json paths on historyRail without hardcoding legacy /mural/era-XX.webp
+  const noArtKvMap = new Map();
+  let noArtMuralKvWrites = 0;
+  noArtKvMap.set(MURAL_STATE_KV_KEY, '{"sentinel":"unchanged"}');
+  noArtKvMap.set(
+    getStagingKvKey('2026-12-13'),
+    JSON.stringify({
+      editionDate: '2026-12-13',
+      updatedAt: '2026-12-13T10:00:00.000Z',
+      shardsScanned: [0, 1, 2],
+      totalScannedSources: 40,
+      totalEvaluatedCandidates: 20,
+      candidates: [
+        {
+          id: '2026-12-13-p1-noart',
+          title: 'Phenomenology of Quiet Attention and Inner Time Consciousness',
+          author: 'Author 1',
+          sourceName: 'Journal 1',
+          sourceDomain: 'noart-journal-1.example.org',
+          tier: 'indie',
+          url: 'https://noart-journal-1.example.org/2026/attention-phenomenology',
+          publishedAt: '2026-12-13',
+          domain: 'consciousness',
+          score: 9.65,
+          breakdown: { originality: 9.5, evidence: 9.6, precision: 9.5, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: '从内时间意识现象学视角辨析静默觉察的认知边界。',
+          excerpt: 'Phenomenological analysis of inner temporal horizons and meditative attention.',
+          satireScene: 'philosopher:hourglass:clouds',
+          readingMinutes: 14,
+        },
+        {
+          id: '2026-12-13-p2-noart',
+          title: 'Hanseatic Salt Ledgers and Baltic Maritime Credit Networks',
+          author: 'Author 2',
+          sourceName: 'Journal 2',
+          sourceDomain: 'noart-journal-2.example.org',
+          tier: 'mainstream',
+          url: 'https://noart-journal-2.example.org/2026/hanseatic-salt-ledgers',
+          publishedAt: '2026-12-13',
+          domain: 'history',
+          score: 9.6,
+          breakdown: { originality: 9.5, evidence: 9.6, precision: 9.5, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: '依据吕贝克商贸账册重绘中世纪波罗的海食盐信用网络。',
+          excerpt: 'Archival reconstruction of medieval Baltic shipping credit and guild contracts.',
+          satireScene: 'captain:clipper:birds',
+          readingMinutes: 18,
+        },
+        {
+          id: '2026-12-13-p3-noart',
+          title: 'Cryogenic Superconducting Cavities for Axion Dark Matter Searches',
+          author: 'Author 3',
+          sourceName: 'Journal 3',
+          sourceDomain: 'noart-journal-3.example.org',
+          tier: 'indie',
+          url: 'https://noart-journal-3.example.org/2026/cryogenic-axion-cavities',
+          publishedAt: '2026-12-13',
+          domain: 'science',
+          score: 9.55,
+          breakdown: { originality: 9.5, evidence: 9.6, precision: 9.5, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: '解析极低温超导谐振腔在轴子暗物质精密探测中的实验突破。',
+          excerpt: 'Quantum-limited microwave cavity resonators probing ultralight axion fields.',
+          satireScene: 'physicist:telescope:orbit',
+          readingMinutes: 16,
+        },
+        {
+          id: '2026-12-13-p4-noart',
+          title: 'Swiss Cantonal Referenda and Municipal Infrastructure Audits',
+          author: 'Author 4',
+          sourceName: 'Journal 4',
+          sourceDomain: 'noart-journal-4.example.org',
+          tier: 'mainstream',
+          url: 'https://noart-journal-4.example.org/2026/swiss-cantonal-audits',
+          publishedAt: '2026-12-13',
+          domain: 'politics',
+          score: 9.5,
+          breakdown: { originality: 9.5, evidence: 9.6, precision: 9.5, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: '考察瑞士州级公投预算审计如何约束公共工程成本膨胀。',
+          excerpt: 'Comparative fiscal study of municipal direct ballots and public works oversight.',
+          satireScene: 'bureaucrat:scales:curtain',
+          readingMinutes: 15,
+        },
+        {
+          id: '2026-12-13-p5-noart',
+          title: 'Silicon Nitride Photonic Switches in Cryogenic Data Links',
+          author: 'Author 5',
+          sourceName: 'Journal 5',
+          sourceDomain: 'noart-journal-5.example.org',
+          tier: 'indie',
+          url: 'https://noart-journal-5.example.org/2026/photonic-cryogenic-switches',
+          publishedAt: '2026-12-13',
+          domain: 'tech',
+          score: 9.45,
+          breakdown: { originality: 9.5, evidence: 9.6, precision: 9.5, interdisciplinary: 9.2, longevity: 9.4 },
+          curatorNote: '评测氮化硅片上光子互连在超导低温机柜中的低功耗表现。',
+          excerpt: 'Integrated optical waveguides enabling picosecond cryogenic interconnect switching.',
+          satireScene: 'robot:gramophone:bubbles',
+          readingMinutes: 13,
+        },
+      ],
+    })
+  );
+  const noArtKv = {
+    async get(k) { return noArtKvMap.has(k) ? noArtKvMap.get(k) : null; },
+    async put(k, v) {
+      if (k === MURAL_STATE_KV_KEY) noArtMuralKvWrites += 1;
+      noArtKvMap.set(k, v);
+    },
+    async delete(k) { noArtKvMap.delete(k); },
+    async list({ prefix = '' } = {}) {
+      return { keys: Array.from(noArtKvMap.keys()).filter((k) => k.startsWith(prefix)).map((name) => ({ name })) };
+    },
+  };
+  const existingMuralB64 = Buffer.from(
+    JSON.stringify({
+      updatedAt: '2026-12-08',
+      issueDate: '2026-12-07',
+      lastRotatedPanel: 1,
+      nextRotatePanel: 2,
+      nowPanel: 12,
+      panels: {
+        '1': { src: '/daily/2026-12-07/mural-panel-01.png', updatedAt: '2026-12-08', seed: 20260001, caption: '3000 BC · 青金石与光学之蓝' },
+        '12': { src: '/daily/2026-12-07/mural-panel-12-now.png', updatedAt: '2026-12-08', seed: 20261208, caption: 'NOW · 无聊彼岸、公域与图书馆' },
+      },
+    }),
+    'utf8'
+  ).toString('base64');
+  let noArtAiInvocations = 0;
+  let noArtTreeEntries = [];
+  const noArtBlobs = [];
+  const noArtPublish = await executePublishCuration(
+    {
+      AI: {
+        async run() {
+          noArtAiInvocations += 1;
+          return { image: '' };
+        },
+      },
+      COMMUNITY_KV: noArtKv,
+      GITHUB_REPO: 'KRAFTWERKFANS/kraftwerk-site',
+      GITHUB_BRANCH: 'main',
+      GITHUB_TOKEN: 'ghp_mock_token',
+      CURATOR_MODE: 'direct',
+      LLM_PROVIDER: 'heuristic',
+      SHARD_COUNT: '12',
+      MAX_HTML_FETCHES: '0',
+      MAX_PUBLISH_SUBREQUESTS: '44',
+      SCORE_THRESHOLD: '9.2',
+    },
+    {
+      overrideShardIndex: 4,
+      nowMs: Date.parse('2026-12-13T12:00:00Z'), // 20:00 CST
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        const method = (init?.method || 'GET').toUpperCase();
+        if (u.includes('api.github.com')) {
+          if (u.includes('/contents/src/data/picks/latest-index.json')) {
+            return new Response(JSON.stringify({ content: coverRotatedIdxB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/contents/public/daily/mural-state.json')) {
+            return new Response(JSON.stringify({ content: existingMuralB64, encoding: 'base64' }), { status: 200 });
+          }
+          if (u.includes('/git/ref/heads/main') && method === 'GET') {
+            return new Response(JSON.stringify({ object: { sha: 'base-sha-noart' } }), { status: 200 });
+          }
+          if (u.includes('/git/commits/base-sha-noart') && method === 'GET') {
+            return new Response(JSON.stringify({ tree: { sha: 'base-tree-noart' } }), { status: 200 });
+          }
+          if (u.includes('/git/blobs') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            const sha = `blob-noart-${noArtBlobs.length + 1}`;
+            noArtBlobs.push({ sha, content: payload.content });
+            return new Response(JSON.stringify({ sha }), { status: 201 });
+          }
+          if (u.includes('/git/trees') && method === 'POST') {
+            const payload = JSON.parse(String(init?.body || '{}'));
+            noArtTreeEntries = payload.tree || [];
+            return new Response(JSON.stringify({ sha: 'new-tree-noart' }), { status: 201 });
+          }
+          if (u.includes('/git/commits') && method === 'POST') {
+            return new Response(JSON.stringify({ sha: 'new-commit-noart', html_url: 'https://github.com/test/commit/noart' }), { status: 201 });
+          }
+          if (u.includes('/git/refs/heads/main') && method === 'PATCH') {
+            return new Response(JSON.stringify({ object: { sha: 'new-commit-noart' } }), { status: 200 });
+          }
+          return new Response('{}', { status: 404 });
+        }
+        return new Response('<rss version="2.0"><channel></channel></rss>', { status: 200 });
+      },
+    }
+  );
+  assert.equal(noArtPublish.ok, true);
+  assert.equal(noArtPublish.committed, true);
+  assert.equal(noArtPublish.reason, 'daily-edition-published');
+  assert.equal(noArtAiInvocations, 0, 'Omitted ENABLE_WORKERS_AI_ARTWORK must default to OFF and never call Workers AI');
+  assert.equal(noArtMuralKvWrites, 0, 'Default publish must never write KV curator:mural-state');
+  const noArtPaths = new Set(noArtTreeEntries.map((e) => e.path));
+  assert.ok(noArtPaths.has('src/data/picks/2026-12-13.json'));
+  assert.ok(noArtPaths.has('src/data/picks/latest-index.json'));
+  assert.ok(!noArtPaths.has('public/daily/latest.json'));
+  assert.ok(!noArtPaths.has('public/daily/mural-state.json'));
+  assert.ok(!Array.from(noArtPaths).some((p) => p.startsWith('public/daily/')));
+  const noArtIssueEntry = noArtTreeEntries.find((e) => e.path === 'src/data/picks/2026-12-13.json');
+  const noArtIssueJson = JSON.parse(noArtBlobs.find((b) => b.sha === noArtIssueEntry?.sha).content);
+  assert.equal(noArtIssueJson.picks.length, 5);
+  assert.equal(noArtIssueJson.historyRail.eras[0].imageUrl, '/daily/2026-12-07/mural-panel-01.png');
+  assert.equal(noArtIssueJson.historyRail.eras[11].imageUrl, '/daily/2026-12-07/mural-panel-12-now.png');
+  assert.equal(noArtIssueJson.historyRail.eras[1].imageUrl, undefined);
+  assert.equal(noArtIssueJson.historyRail.panels[1].imageUrl, '/data/mural-panel-02.svg');
+
+  ok('(2026-12-08 regression) Gemini 404 auto-fallback, thought filtering, watchdog anti-double-cover/alert, backfill date override & default-off Workers AI artwork verified');
 
   console.log(`\nAll ${passed} curation pipeline & data fix tests passed!`);
 }
