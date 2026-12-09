@@ -456,19 +456,21 @@ function verifyDistBuild() {
     fail('Bilingual BrandMark spans', 'Missing .brand-zh/.brand-sep/.brand-en or og:site_name');
   }
 
-  // Item 31 Requirement 2: Homepage restores classical 3-column layout with collapsible left INDEX sidebar & #sidebar-toggle
-  const homeHasRestoredSidebar =
+  // Item 36 Requirement: Homepage removes top-left #sidebar-toggle button & collapse persistence while preserving always-visible left INDEX sidebar
+  const homeHasPinnedSidebar =
     indexHtml.includes('<aside id="lw-sidebar"') &&
-    indexHtml.includes('id="sidebar-toggle"') &&
-    indexHtml.includes('kw_sidebar_collapsed') &&
-    indexHtml.includes("root.classList.add('sidebar-collapsed')") &&
+    indexHtml.includes('is-sidebar-pinned') &&
+    !indexHtml.includes('id="sidebar-toggle"') &&
+    !indexHtml.includes('id="drawer-backdrop"') &&
+    !indexHtml.includes('kw_sidebar_collapsed') &&
+    !indexHtml.includes("root.classList.add('sidebar-collapsed')") &&
     !indexHtml.includes('is-editorial-two-col') &&
     indexHtml.includes('href="/writing/"') &&
     indexHtml.includes('href="/editions/"');
-  if (homeHasRestoredSidebar) {
-    pass('Item 31 Homepage restored 3-column layout verified (left INDEX #lw-sidebar, #sidebar-toggle & zero-FOUC script present)');
+  if (homeHasPinnedSidebar) {
+    pass('Item 36 Homepage 3-column layout verified (no #sidebar-toggle / backdrop / collapse script; left INDEX #lw-sidebar pinned)');
   } else {
-    fail('Item 31 Homepage restored sidebar', 'Homepage missing #lw-sidebar, #sidebar-toggle, zero-FOUC script, or still has is-editorial-two-col');
+    fail('Item 36 Homepage pinned sidebar', 'Homepage must omit #sidebar-toggle, #drawer-backdrop, kw_sidebar_collapsed script while keeping #lw-sidebar and is-sidebar-pinned');
   }
 
   const libraryHtml = fs.readFileSync(path.join(DIST, 'library', 'index.html'), 'utf8');
@@ -3965,7 +3967,11 @@ async function verifyHeadlessBrowser() {
       const railText = rail ? rail.innerText : '';
       const sb = document.getElementById('lw-sidebar');
       const sbToggle = document.getElementById('sidebar-toggle');
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      const wordmark = document.querySelector('.lw-header .lw-wordmark');
       const sbRect = sb ? sb.getBoundingClientRect() : null;
+      const sbCs = sb ? getComputedStyle(sb) : null;
+      const wordmarkRect = wordmark ? wordmark.getBoundingClientRect() : null;
       const benderImg = sb ? sb.querySelector('img.kw-bender-avatar') : null;
       const main = document.getElementById('main-content');
       const feed = document.querySelector('.lw-feed-column');
@@ -3986,22 +3992,21 @@ async function verifyHeadlessBrowser() {
         rightDiff: Math.round(Math.abs(heroRect.right - heroImgRect.right) * 100) / 100,
         gridLeftDiff: sbRect ? Math.round(Math.abs(heroRect.left - sbRect.left) * 100) / 100 : -1,
         gridRightDiff: railRect ? Math.round(Math.abs(heroRect.right - railRect.right) * 100) / 100 : -1,
+        wordmarkLeftDiff: wordmarkRect ? Math.round(Math.abs(wordmarkRect.left - heroRect.left) * 100) / 100 : -1,
         heroToBannerGap: bannerRect ? Math.round((bannerRect.top - heroRect.bottom) * 10) / 10 : -1,
         bannerToFirstCardGap: bannerRect && firstCardRect ? Math.round((firstCardRect.top - bannerRect.bottom) * 10) / 10 : -1,
         firstCardTop: firstCardRect ? Math.round(firstCardRect.top) : 9999,
         firstTitleBottom: firstTitleRect ? Math.round(firstTitleRect.bottom) : 9999,
       } : null;
-      const mainBeforeCollapse = main ? Math.round(main.getBoundingClientRect().width) : -1;
-      const sbBeforeCollapse = sbRect ? Math.round(sbRect.width) : -1;
-      if (sbToggle) sbToggle.click();
-      await new Promise((r) => setTimeout(r, 280));
-      const sbAfterCollapse = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
-      const mainAfterCollapse = main ? Math.round(main.getBoundingClientRect().width) : -1;
-      const collapsedClassSet = document.documentElement.classList.contains('sidebar-collapsed');
-      const overflowCollapsed = document.documentElement.scrollWidth - window.innerWidth;
-      if (sbToggle) sbToggle.click();
-      await new Promise((r) => setTimeout(r, 280));
-      const sbAfterExpand = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
+      const mainWidth = main ? Math.round(main.getBoundingClientRect().width) : -1;
+      const sbWidthInitial = sbRect ? Math.round(sbRect.width) : -1;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 80));
+      const collapsedAfterBracket = document.documentElement.classList.contains('sidebar-collapsed');
+      const sbWidthAfterBracket = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
+      document.documentElement.setAttribute('data-theme', 'dark');
+      const overflowDarkDesktop = document.documentElement.scrollWidth - window.innerWidth;
+      document.documentElement.removeAttribute('data-theme');
       return {
         title: document.title,
         zhFont: zhCs ? zhCs.fontFamily : '',
@@ -4033,7 +4038,11 @@ async function verifyHeadlessBrowser() {
         muralImgCount: imgs.length,
         muralImgsLoaded: imgs.filter((im) => im.complete && im.naturalWidth === 1200 && im.naturalHeight === 896).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        hasSidebarOnHome: Boolean(sb && sbToggle),
+        overflowDarkDesktop,
+        hasSidebarOnHome: Boolean(sb),
+        hasSidebarToggleOnHome: Boolean(sbToggle),
+        hasDrawerBackdropOnHome: Boolean(drawerBackdrop),
+        sidebarVisible: Boolean(sbCs && sbCs.visibility !== 'hidden' && sbCs.display !== 'none' && Number(sbCs.opacity) > 0.9 && !sb.hasAttribute('inert')),
         sidebarHasIndexAndBender: Boolean(
           sb &&
           sb.innerText.includes('INDEX') &&
@@ -4044,13 +4053,10 @@ async function verifyHeadlessBrowser() {
           benderImg.complete &&
           benderImg.naturalWidth > 0
         ),
-        sbBeforeCollapse,
-        sbAfterCollapse,
-        sbAfterExpand,
-        collapsedClassSet,
-        overflowCollapsed,
-        mainWidth: mainBeforeCollapse,
-        mainAfterCollapse,
+        sbWidthInitial,
+        sbWidthAfterBracket,
+        collapsedAfterBracket,
+        mainWidth,
         feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
         heroFit,
       };
@@ -4061,14 +4067,46 @@ async function verifyHeadlessBrowser() {
     assert.notEqual(expanded.bodyOverflowInitial, 'hidden', 'Homepage body must not be scroll-locked on initial load');
     assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
     assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
-    assert.equal(expanded.hasSidebarOnHome, true, 'Homepage must render restored left #lw-sidebar and #sidebar-toggle');
+    assert.equal(expanded.hasSidebarOnHome, true, 'Homepage must render left #lw-sidebar');
+    assert.equal(expanded.hasSidebarToggleOnHome, false, 'Homepage must NOT render #sidebar-toggle button');
+    assert.equal(expanded.hasDrawerBackdropOnHome, false, 'Homepage must NOT render unused #drawer-backdrop');
+    assert.equal(expanded.sidebarVisible, true, 'Homepage desktop left #lw-sidebar must be visible and non-inert');
     assert.equal(expanded.sidebarHasIndexAndBender, true, 'Homepage left sidebar must contain INDEX, 9 domains, 个人写作, 往期归档, and Bender avatar');
-    assert.ok(expanded.sbBeforeCollapse >= 190, `Desktop left sidebar width expected >=190px, got ${expanded.sbBeforeCollapse}px`);
-    assert.equal(expanded.collapsedClassSet, true, 'Clicking #sidebar-toggle must set html.sidebar-collapsed');
-    assert.equal(expanded.sbAfterCollapse, 0, `Collapsed sidebar width expected 0px, got ${expanded.sbAfterCollapse}px`);
-    assert.ok(expanded.mainAfterCollapse > expanded.mainWidth + 120, `Collapsing sidebar must expand center column (${expanded.mainWidth}px -> ${expanded.mainAfterCollapse}px)`);
-    assert.ok(expanded.sbAfterExpand >= 190, `Re-expanding sidebar expected >=190px, got ${expanded.sbAfterExpand}px`);
-    assert.ok(expanded.overflowCollapsed <= 0, `Overflow after collapsing sidebar: ${expanded.overflowCollapsed}px`);
+    assert.ok(expanded.sbWidthInitial >= 190 && expanded.sbWidthInitial <= 240, `Desktop left sidebar width expected ~218px (190-240px), got ${expanded.sbWidthInitial}px`);
+    assert.equal(expanded.collapsedAfterBracket, false, 'Pressing [ on homepage must NOT set html.sidebar-collapsed');
+    assert.ok(expanded.sbWidthAfterBracket >= 190, `Pressing [ on homepage must keep left sidebar visible, got ${expanded.sbWidthAfterBracket}px`);
+    assert.ok(expanded.overflowDarkDesktop <= 0, `Desktop dark mode horizontal overflow: ${expanded.overflowDarkDesktop}px`);
+    assert.ok(expanded.heroFit && expanded.heroFit.wordmarkLeftDiff <= 2, `Homepage wordmark should align flush-left with Hero/INDEX grid (diff=${expanded.heroFit?.wordmarkLeftDiff}px)`);
+
+    // Item 36 regression guard: even if localStorage has stale kw_sidebar_collapsed = '1', homepage desktop INDEX sidebar stays visible (~218px)
+    await cdp.evaluate(`(() => { try { localStorage.setItem('kw_sidebar_collapsed', '1'); } catch (e) {} })()`);
+    await cdp.send('Page.reload', { ignoreCache: true });
+    await new Promise((r) => setTimeout(r, 700));
+    const staleCollapsedCheck = await cdp.evaluate(`(() => {
+      const sb = document.getElementById('lw-sidebar');
+      const sbToggle = document.getElementById('sidebar-toggle');
+      const sbRect = sb ? sb.getBoundingClientRect() : null;
+      const sbCs = sb ? getComputedStyle(sb) : null;
+      const res = {
+        storedValue: localStorage.getItem('kw_sidebar_collapsed'),
+        hasSidebarToggle: Boolean(sbToggle),
+        hasCollapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
+        sidebarWidth: sbRect ? Math.round(sbRect.width) : -1,
+        sidebarVisible: Boolean(sb && sbCs && sbCs.visibility !== 'hidden' && sbCs.display !== 'none' && Number(sbCs.opacity) > 0.9 && !sb.hasAttribute('inert')),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+      try { localStorage.removeItem('kw_sidebar_collapsed'); } catch (e) {}
+      return res;
+    })()`);
+    assert.equal(staleCollapsedCheck.storedValue, '1', 'Test setup must seed localStorage kw_sidebar_collapsed = "1"');
+    assert.equal(staleCollapsedCheck.hasSidebarToggle, false, 'Reloaded homepage must not render #sidebar-toggle');
+    assert.equal(staleCollapsedCheck.hasCollapsedClass, false, 'Stale kw_sidebar_collapsed="1" must NOT add html.sidebar-collapsed on homepage');
+    assert.equal(staleCollapsedCheck.sidebarVisible, true, 'Stale kw_sidebar_collapsed="1" must NOT hide desktop left INDEX sidebar on homepage');
+    assert.ok(
+      staleCollapsedCheck.sidebarWidth >= 190 && staleCollapsedCheck.sidebarWidth <= 240,
+      `Desktop left INDEX sidebar width with stale kw_sidebar_collapsed="1" expected ~218px, got ${staleCollapsedCheck.sidebarWidth}px`
+    );
+    assert.ok(staleCollapsedCheck.overflowX <= 0, `Reloaded homepage horizontal overflow: ${staleCollapsedCheck.overflowX}px`);
     assert.ok(
       expanded.heroFit &&
       expanded.heroFit.topDiff <= 1.1 &&
@@ -5024,7 +5062,7 @@ async function verifyHeadlessBrowser() {
       `searchH=${iphoneRes.searchHeight}px, cards=${iphoneRes.homeDailyImgCount}+${iphoneRes.homeMoebiusVigCount}`
     );
 
-    // Mobile 375x812 check: strictly 0 horizontal overflow (Light & Dark), compact header search box, homepage drawer open/Esc close verified
+    // Mobile 375x812 check: strictly 0 horizontal overflow (Light & Dark), compact header search box, no homepage #sidebar-toggle / backdrop, smooth mobile nav intact
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -5041,19 +5079,36 @@ async function verifyHeadlessBrowser() {
       document.documentElement.removeAttribute('data-theme');
       const searchRect = document.querySelector('header .kw-search-box')?.getBoundingClientRect();
       const btn = document.getElementById('sidebar-toggle');
+      const backdrop = document.getElementById('drawer-backdrop');
       const hasSidebarToggle = Boolean(btn);
-      if (btn) btn.click();
-      const openAfterClick = document.documentElement.classList.contains('drawer-open');
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      const openAfterEsc = document.documentElement.classList.contains('drawer-open');
-      return { overflowLight, overflowDark, searchHeight: searchRect ? Math.round(searchRect.height) : -1, hasSidebarToggle, openAfterClick, openAfterEsc };
+      const hasDrawerBackdrop = Boolean(backdrop);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
+      const openAfterBracket = document.documentElement.classList.contains('drawer-open');
+      const hasGlassDomainPills = document.querySelectorAll('[data-glass-seg] [data-feed-tab]').length >= 10;
+      const hasIssueArchiveLink = Boolean(document.querySelector('.kw-issue-banner a[href="/editions/"]'));
+      const hasIssueWritingLink = Boolean(document.querySelector('.kw-issue-banner a[href="/writing/"]'));
+      const hasHeaderSearch = Boolean(document.getElementById('kw-site-search'));
+      return {
+        overflowLight,
+        overflowDark,
+        searchHeight: searchRect ? Math.round(searchRect.height) : -1,
+        hasSidebarToggle,
+        hasDrawerBackdrop,
+        openAfterBracket,
+        hasGlassDomainPills,
+        hasIssueArchiveLink,
+        hasIssueWritingLink,
+        hasHeaderSearch,
+      };
     })()`);
     assert.ok(mobileRes.overflowLight <= 0, `Mobile 375px Light homepage horizontal overflow: ${mobileRes.overflowLight}px`);
     assert.ok(mobileRes.overflowDark <= 0, `Mobile 375px Dark homepage horizontal overflow: ${mobileRes.overflowDark}px`);
     assert.ok(mobileRes.searchHeight >= 34 && mobileRes.searchHeight <= 56, `Mobile 375px header search box height must be 34-56px, got ${mobileRes.searchHeight}px`);
-    assert.equal(mobileRes.hasSidebarToggle, true, 'Mobile homepage must render #sidebar-toggle for restored INDEX drawer');
-    assert.equal(mobileRes.openAfterClick, true, 'Clicking #sidebar-toggle on mobile homepage must open drawer');
-    assert.equal(mobileRes.openAfterEsc, false, 'Pressing Escape on mobile homepage must close drawer');
+    assert.equal(mobileRes.hasSidebarToggle, false, 'Mobile homepage must NOT render #sidebar-toggle');
+    assert.equal(mobileRes.hasDrawerBackdrop, false, 'Mobile homepage must NOT render #drawer-backdrop');
+    assert.equal(mobileRes.openAfterBracket, false, 'Pressing [ on mobile homepage must NOT open drawer');
+    assert.equal(mobileRes.hasGlassDomainPills, true, 'Mobile homepage must keep iOS glass domain pills for navigation');
+    assert.equal(mobileRes.hasIssueArchiveLink && mobileRes.hasIssueWritingLink && mobileRes.hasHeaderSearch, true, 'Mobile homepage must keep header search and issue banner 往期归档 / 个人写作 links');
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
     await new Promise((r) => setTimeout(r, 500));
@@ -5068,7 +5123,7 @@ async function verifyHeadlessBrowser() {
     assert.ok(subMobileRes.overflow0 <= 0, `Mobile 375px /library/ horizontal overflow: ${subMobileRes.overflow0}px`);
     assert.equal(subMobileRes.openAfterClick, true);
     assert.equal(subMobileRes.openAfterEsc, false);
-    pass('Headless Chrome mobile (375x812) Light/Dark 0 overflow + header search + drawer open/Esc close verified', `searchH=${mobileRes.searchHeight}px`);
+    pass('Headless Chrome mobile (375x812) Light/Dark 0 overflow + no home #sidebar-toggle + mobile nav & subpage drawer verified', `searchH=${mobileRes.searchHeight}px`);
 
     // Verify GET /api/picks/downvote -> 404 -> GET /api/picks/downvotes hydration + zero runtime errors (dynamically targeting first card on /)
     const firstHomePick = snap.featuredPicks[0] || snap.allPicks[0];

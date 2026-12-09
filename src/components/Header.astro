@@ -5,11 +5,12 @@ import { SOCIAL_LINKS } from '../lib/social-links';
 
 interface Props {
   layoutMode?: 'editorial' | 'sidebar' | 'reading' | 'bare';
+  showSidebarToggle?: boolean;
 }
 
-const { layoutMode = 'sidebar' } = Astro.props;
+const { layoutMode = 'sidebar', showSidebarToggle = true } = Astro.props;
 const isReadingMode = layoutMode === 'reading';
-const hasSidebarToggle = layoutMode === 'sidebar' || layoutMode === 'reading';
+const hasSidebarToggle = showSidebarToggle && (layoutMode === 'sidebar' || layoutMode === 'reading');
 const currentPath = Astro.url.pathname;
 const isFeedbackPage = currentPath === '/feedback' || currentPath === '/feedback/';
 const hasWechat = Boolean(SOCIAL_LINKS.wechat.id || SOCIAL_LINKS.wechat.qrImage);
