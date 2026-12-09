@@ -14,6 +14,7 @@ interface Props {
   description?: string;
   canonicalPath?: string;
   layoutMode?: 'editorial' | 'sidebar' | 'reading' | 'bare';
+  collapsibleSidebar?: boolean;
   showHistoryRail?: boolean;
   historyRailDate?: string;
   noindex?: boolean;
@@ -25,11 +26,15 @@ const {
   description = SITE.description,
   canonicalPath = Astro.url.pathname,
   layoutMode = 'sidebar',
+  collapsibleSidebar = true,
   showHistoryRail = false,
   historyRailDate,
   noindex = false,
   moebiusSpriteIds,
 } = Astro.props;
+
+const canToggleSidebar = collapsibleSidebar && (layoutMode === 'sidebar' || layoutMode === 'reading');
+const isSidebarPinned = layoutMode === 'sidebar' && !canToggleSidebar;
 
 const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 const moebiusSpriteHtml = moebiusSpriteIds
@@ -59,9 +64,17 @@ const moebiusSpriteHtml = moebiusSpriteIds
       )
     }
     <slot name="head" />
-    <script is:inline define:vars={{ layoutMode }}>
-(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}if(layoutMode==='sidebar'){try{if(localStorage.getItem('kw_sidebar_collapsed')==='1')root.classList.add('sidebar-collapsed');}catch(e){}}})();
-    </script>
+    {
+      canToggleSidebar && layoutMode === 'sidebar' ? (
+        <script is:inline>
+(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}try{if(localStorage.getItem('kw_sidebar_collapsed')==='1')root.classList.add('sidebar-collapsed');}catch(e){}})();
+        </script>
+      ) : (
+        <script is:inline>
+(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}})();
+        </script>
+      )
+    }
   </head>
   <body>
     {moebiusSpriteHtml && <Fragment set:html={moebiusSpriteHtml} />}
@@ -69,7 +82,7 @@ const moebiusSpriteHtml = moebiusSpriteIds
       <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
     </div>
     {layoutMode !== 'bare' && (
-      <Header layoutMode={layoutMode} />
+      <Header layoutMode={layoutMode} showSidebarToggle={canToggleSidebar} />
     )}
 
     {
@@ -90,8 +103,8 @@ const moebiusSpriteHtml = moebiusSpriteIds
       layoutMode === 'sidebar' && (
         <>
           <slot name="top-banner" />
-          <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail }]}>
-            <Sidebar />
+          <div class:list={['lw-workspace', { 'has-history-rail': showHistoryRail, 'is-sidebar-pinned': isSidebarPinned }]}>
+            <Sidebar showBackdrop={canToggleSidebar} />
             <main id="main-content" class="lw-main">
               <slot />
             </main>
@@ -106,7 +119,7 @@ const moebiusSpriteHtml = moebiusSpriteIds
         <>
           <div style="display: contents;">
             <div class="lw-reading-drawer-host">
-              <Sidebar />
+              <Sidebar showBackdrop={canToggleSidebar} />
             </div>
           </div>
           <main id="main-content" style="flex: 1 0 auto;">
@@ -127,11 +140,93 @@ const moebiusSpriteHtml = moebiusSpriteIds
     {layoutMode !== 'bare' && <GuestbookWall />}
     {layoutMode !== 'bare' && <Footer />}
     <div id="kw-hover-preview" class="kw-hover-preview" role="tooltip" aria-hidden="true"></div>
-    <script is:inline define:vars={{ layoutMode }}>
+    {
+      canToggleSidebar && (
+        <script is:inline define:vars={{ layoutMode }}>
+(function () {
+var root = document.documentElement;
+var sidebarKey = 'kw_sidebar_collapsed';
+document.addEventListener('DOMContentLoaded', function () {
+var sidebarBtn = document.getElementById('sidebar-toggle');
+var sidebarEl = document.getElementById('lw-sidebar');
+var backdrop = document.getElementById('drawer-backdrop');
+function isDesktopSidebarMode() {
+return layoutMode === 'sidebar' && window.innerWidth >= 1080;
+}
+function syncSidebarUi() {
+if (!sidebarBtn) return;
+if (isDesktopSidebarMode()) {
+root.classList.remove('drawer-open');
+var collapsed = root.classList.contains('sidebar-collapsed');
+sidebarBtn.setAttribute('aria-expanded', String(!collapsed));
+sidebarBtn.setAttribute('aria-label', collapsed ? '展开板块栏' : '隐藏板块栏');
+sidebarBtn.setAttribute('title', collapsed ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)');
+sidebarBtn.classList.toggle('is-collapsed', collapsed);
+if (sidebarEl) {
+if (collapsed) sidebarEl.setAttribute('inert', '');
+else sidebarEl.removeAttribute('inert');
+}
+} else {
+var open = root.classList.contains('drawer-open');
+sidebarBtn.setAttribute('aria-expanded', String(open));
+sidebarBtn.setAttribute('aria-label', open ? '收起板块栏' : '展开板块栏');
+sidebarBtn.setAttribute('title', open ? '收起板块栏 (Esc)' : '展开板块栏 (快捷键 [)');
+sidebarBtn.classList.toggle('is-collapsed', !open);
+if (sidebarEl) sidebarEl.removeAttribute('inert');
+}
+}
+function toggleSidebar() {
+if (isDesktopSidebarMode()) {
+var nextCollapsed = !root.classList.contains('sidebar-collapsed');
+root.classList.toggle('sidebar-collapsed', nextCollapsed);
+try { localStorage.setItem(sidebarKey, nextCollapsed ? '1' : '0'); } catch (e) {}
+syncSidebarUi();
+} else {
+root.classList.toggle('drawer-open');
+syncSidebarUi();
+}
+}
+function closeDrawer() {
+if (!root.classList.contains('drawer-open')) return;
+root.classList.remove('drawer-open');
+syncSidebarUi();
+}
+syncSidebarUi();
+window.requestAnimationFrame(function () {
+root.classList.add('sidebar-ready');
+});
+if (sidebarBtn) {
+sidebarBtn.addEventListener('click', toggleSidebar);
+}
+if (backdrop) {
+backdrop.addEventListener('click', closeDrawer);
+}
+window.addEventListener('resize', syncSidebarUi, { passive: true });
+document.addEventListener('keydown', function (ev) {
+if (ev.key === 'Escape' && root.classList.contains('drawer-open')) {
+ev.preventDefault();
+closeDrawer();
+return;
+}
+if (ev.key === '[' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+var active = document.activeElement;
+var tag = active && active.tagName ? active.tagName.toLowerCase() : '';
+if (tag === 'input' || tag === 'textarea' || tag === 'select' || (active && active.isContentEditable)) {
+return;
+}
+ev.preventDefault();
+toggleSidebar();
+}
+});
+});
+})();
+        </script>
+      )
+    }
+    <script is:inline>
 (function () {
 var root = document.documentElement;
 var themeKey = 'kw-theme';
-var sidebarKey = 'kw_sidebar_collapsed';
 function applyTheme(t) {
 if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
 else root.removeAttribute('data-theme');
@@ -206,77 +301,6 @@ document.addEventListener('keydown', function (ev) {
 if (ev.key === 'Escape') closeAllSocialPopovers();
 });
 }
-var sidebarBtn = document.getElementById('sidebar-toggle');
-var sidebarEl = document.getElementById('lw-sidebar');
-var backdrop = document.getElementById('drawer-backdrop');
-function isDesktopSidebarMode() {
-return layoutMode === 'sidebar' && window.innerWidth >= 1080;
-}
-function syncSidebarUi() {
-if (!sidebarBtn) return;
-if (isDesktopSidebarMode()) {
-root.classList.remove('drawer-open');
-var collapsed = root.classList.contains('sidebar-collapsed');
-sidebarBtn.setAttribute('aria-expanded', String(!collapsed));
-sidebarBtn.setAttribute('aria-label', collapsed ? '展开板块栏' : '隐藏板块栏');
-sidebarBtn.setAttribute('title', collapsed ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)');
-sidebarBtn.classList.toggle('is-collapsed', collapsed);
-if (sidebarEl) {
-if (collapsed) sidebarEl.setAttribute('inert', '');
-else sidebarEl.removeAttribute('inert');
-}
-} else {
-var open = root.classList.contains('drawer-open');
-sidebarBtn.setAttribute('aria-expanded', String(open));
-sidebarBtn.setAttribute('aria-label', open ? '收起板块栏' : '展开板块栏');
-sidebarBtn.setAttribute('title', open ? '收起板块栏 (Esc)' : '展开板块栏 (快捷键 [)');
-sidebarBtn.classList.toggle('is-collapsed', !open);
-if (sidebarEl) sidebarEl.removeAttribute('inert');
-}
-}
-function toggleSidebar() {
-if (isDesktopSidebarMode()) {
-var nextCollapsed = !root.classList.contains('sidebar-collapsed');
-root.classList.toggle('sidebar-collapsed', nextCollapsed);
-try { localStorage.setItem(sidebarKey, nextCollapsed ? '1' : '0'); } catch (e) {}
-syncSidebarUi();
-} else {
-root.classList.toggle('drawer-open');
-syncSidebarUi();
-}
-}
-function closeDrawer() {
-if (!root.classList.contains('drawer-open')) return;
-root.classList.remove('drawer-open');
-syncSidebarUi();
-}
-syncSidebarUi();
-window.requestAnimationFrame(function () {
-root.classList.add('sidebar-ready');
-});
-if (sidebarBtn) {
-sidebarBtn.addEventListener('click', toggleSidebar);
-}
-if (backdrop) {
-backdrop.addEventListener('click', closeDrawer);
-}
-window.addEventListener('resize', syncSidebarUi, { passive: true });
-document.addEventListener('keydown', function (ev) {
-if (ev.key === 'Escape' && root.classList.contains('drawer-open')) {
-ev.preventDefault();
-closeDrawer();
-return;
-}
-if (ev.key === '[' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
-var active = document.activeElement;
-var tag = active && active.tagName ? active.tagName.toLowerCase() : '';
-if (tag === 'input' || tag === 'textarea' || tag === 'select' || (active && active.isContentEditable)) {
-return;
-}
-ev.preventDefault();
-toggleSidebar();
-}
-});
 var activeEditorialIso = new Date(Date.now() - 12 * 3600000).toISOString().slice(0, 10);
 var activeEditorialDaySerial = Math.floor(Date.parse(activeEditorialIso + 'T00:00:00Z') / 86400000);
 var todaySectionEl = document.getElementById('today-edition');

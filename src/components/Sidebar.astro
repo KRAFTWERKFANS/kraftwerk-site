@@ -5,6 +5,12 @@ import { getAllPicksFlat } from '../lib/picks';
 import { SITE } from '../lib/site';
 import seedData from '../../data/seed-sources.json';
 
+interface Props {
+  showBackdrop?: boolean;
+}
+
+const { showBackdrop = true } = Astro.props;
+
 const currentPath = Astro.url.pathname;
 const normCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
 const allPosts = await getCollection('writing', ({ data }) => !data.draft);
@@ -135,4 +141,4 @@ function isDomainCurrent(domainId: string): boolean {
     </div>
   </section>
 </aside>
-<div id="drawer-backdrop" class="lw-backdrop" aria-hidden="true"></div>
+{showBackdrop && <div id="drawer-backdrop" class="lw-backdrop" aria-hidden="true"></div>}

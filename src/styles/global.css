@@ -411,6 +411,10 @@ img {
     background: rgba(0, 0, 0, 0.32);
     z-index: 50;
   }
+
+  .lw-workspace.is-sidebar-pinned .lw-sidebar {
+    display: none;
+  }
 }
 
 .lw-main {
@@ -438,7 +442,7 @@ img {
     transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  html.sidebar-collapsed .lw-workspace .lw-sidebar {
+  html.sidebar-collapsed .lw-workspace:not(.is-sidebar-pinned) .lw-sidebar {
     width: 0;
     flex-basis: 0;
     padding-inline: 0;
@@ -450,11 +454,11 @@ img {
     visibility: hidden;
   }
 
-  html.sidebar-collapsed .lw-workspace .lw-feed-column {
+  html.sidebar-collapsed .lw-workspace:not(.is-sidebar-pinned) .lw-feed-column {
     max-width: 920px;
   }
 
-  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-main {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .lw-main {
     padding-inline: clamp(1.5rem, 3.6vw, 3rem);
   }
 }
@@ -6486,9 +6490,9 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
   }
 }
 
-/* Desktop Sidebar Collapsed: center column naturally expands flush-left with Hero */
+/* Desktop Sidebar Collapsed (subpages only): center column naturally expands flush-left with Hero */
 @media (min-width: 1080px) {
-  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-sidebar {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .lw-sidebar {
     width: 0;
     flex-basis: 0;
     padding-inline: 0;
@@ -6496,16 +6500,16 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     border-right-color: transparent;
   }
 
-  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-main {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .lw-main {
     padding: 1.15rem clamp(1.25rem, 2.4vw, 2.2rem) 3.5rem 0;
   }
 
-  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-feed-column {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .lw-feed-column {
     max-width: 960px;
   }
 
-  html.sidebar-collapsed .lw-workspace.has-history-rail .kw-bento-pick,
-  html.sidebar-collapsed .lw-workspace.has-history-rail .kw-bento-writing {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .kw-bento-pick,
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .kw-bento-writing {
     grid-template-columns: minmax(0, 1fr) 226px;
     gap: 1.3rem;
   }
@@ -6949,7 +6953,7 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
 }
 
 @media (min-width: 1080px) {
-  html.sidebar-collapsed .lw-workspace.has-history-rail .lw-main {
+  html.sidebar-collapsed .lw-workspace.has-history-rail:not(.is-sidebar-pinned) .lw-main {
     padding: 0.625rem clamp(1.25rem, 2.4vw, 2.2rem) 3.25rem 0;
   }
 
