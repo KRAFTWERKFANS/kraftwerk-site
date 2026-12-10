@@ -614,14 +614,15 @@ function verifyDistBuild() {
     fail('B6 Periodical Footer', 'Missing /about/, /colophon/, or copyright statement in footer');
   }
 
-  // Homepage Utility Header: compact nav + center Search + 反馈 + GitHub/WeChat/Steam + Theme
+  // Homepage Utility Header: compact nav + center Search + 反馈 + WeChat/Steam + Theme (0 GitHub links in header)
   const headerHtml = indexHtml.match(/<header class="lw-header[^"]*">[\s\S]*?<\/header>/i)?.[0] || '';
   if (
     headerHtml.includes('id="kw-site-search"') &&
     headerHtml.includes('id="kw-header-search-form"') &&
     headerHtml.includes('href="/feedback/"') &&
     headerHtml.includes('反馈') &&
-    headerHtml.includes('https://github.com/KRAFTWERKFANS') &&
+    !headerHtml.includes('header-github-link') &&
+    !headerHtml.includes('github.com') &&
     headerHtml.includes('id="header-wechat-btn"') &&
     headerHtml.includes('lyz19195488753') &&
     headerHtml.includes('id="header-steam-link"') &&
@@ -629,9 +630,9 @@ function verifyDistBuild() {
     !headerHtml.includes('重看今日封面') &&
     !headerHtml.includes('reopen-cover-btn')
   ) {
-    pass('Homepage Utility Header verified: compact nav, center search (#kw-site-search), 反馈 + GitHub/WeChat/Steam + theme toggle');
+    pass('Homepage Utility Header verified: compact nav, center search (#kw-site-search), 反馈 + WeChat/Steam + theme toggle (0 GitHub links in header)');
   } else {
-    fail('Homepage Utility Header audit', 'Header missing #kw-site-search / 反馈 / social icons');
+    fail('Homepage Utility Header audit', 'Header missing #kw-site-search / 反馈 / WeChat / Steam or unexpected GitHub link present');
   }
 
   // V6 /feedback/ page contains complete accessible feedback form + honeypot
@@ -5443,6 +5444,7 @@ async function verifyHeadlessBrowser() {
         const coverCsLight = getComputedStyle(cover);
         const frameCsLight = getComputedStyle(frame);
         const coverBgLight = coverCsLight.backgroundColor;
+        const coverRect = cover.getBoundingClientRect();
         const frameBorderLight = frameCsLight.borderTopWidth;
         const frameShadowLight = frameCsLight.boxShadow;
         const frameMaxHeight = frameCsLight.maxHeight;
@@ -5452,11 +5454,14 @@ async function verifyHeadlessBrowser() {
         const ctaRect = cta.getBoundingClientRect();
         const closeRect = closeBtn.getBoundingClientRect();
         const overflowLight = document.documentElement.scrollWidth - window.innerWidth;
+        const headerGithubCount = document.querySelectorAll('header a[href*="github.com"], header #header-github-link').length;
 
         document.documentElement.setAttribute('data-theme', 'dark');
         await new Promise((r) => setTimeout(r, 60));
+        const coverCsDark = getComputedStyle(cover);
         const frameCsDark = getComputedStyle(frame);
         const imgCsDark = getComputedStyle(img);
+        const coverBgDark = coverCsDark.backgroundColor;
         const darkBorder = frameCsDark.borderTopWidth;
         const darkBg = frameCsDark.backgroundColor;
         const darkImgFilter = imgCsDark.filter;
@@ -5467,10 +5472,13 @@ async function verifyHeadlessBrowser() {
         const heroRect = hero ? hero.getBoundingClientRect() : null;
         return {
           position: coverPosition,
+          coverH: Math.round(coverRect.height * 100) / 100,
           coverBgLight,
+          coverBgDark,
           frameBorderLight,
           frameShadowLight,
           frameMaxHeight,
+          headerGithubCount,
           naturalWidth: img ? img.naturalWidth : 0,
           naturalHeight: img ? img.naturalHeight : 0,
           imgLoaded: Boolean(img && img.complete && img.naturalWidth >= 600 && img.naturalHeight >= 800 && Math.abs(img.naturalWidth / img.naturalHeight - 0.75) <= 0.02 && !img.hidden),
@@ -5492,12 +5500,15 @@ async function verifyHeadlessBrowser() {
         };
       })()`);
       assert.notEqual(vpRes.position, 'fixed', `${vp.name}: EntryCover must not be position:fixed`);
+      assert.equal(vpRes.headerGithubCount, 0, `${vp.name}: Header must contain 0 GitHub links`);
+      assert.ok(vpRes.coverH >= vp.height - 1, `${vp.name}: EntryCover must fill viewport height (>=${vp.height}px), got ${vpRes.coverH}px`);
       assert.equal(vpRes.imgLoaded, true, `${vp.name}: Live R2 3:4 WebP must load cleanly (got ${vpRes.naturalWidth}x${vpRes.naturalHeight})`);
       assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
       assert.ok(Math.abs(vpRes.ratio - 0.75) <= 0.01, `${vp.name}: Frame aspect ratio expected 0.75, got ${vpRes.ratio.toFixed(4)}`);
       assert.ok(Math.abs(vpRes.imgRatio - 0.75) <= 0.01, `${vp.name}: Img aspect ratio expected 0.75, got ${vpRes.imgRatio.toFixed(4)}`);
       assert.equal(vpRes.frameMaxHeight, 'none', `${vp.name}: Frame must not set max-height clipping`);
-      assert.equal(vpRes.coverBgLight, 'rgb(247, 243, 232)', `${vp.name}: Cover light background must be #F7F3E8`);
+      assert.equal(vpRes.coverBgLight, 'rgb(247, 240, 228)', `${vp.name}: Cover light background must be sampled ivory #F7F0E4`);
+      assert.equal(vpRes.coverBgDark, 'rgb(22, 20, 18)', `${vp.name}: Cover dark background must be #161412`);
       assert.equal(vpRes.frameBorderLight, '0px', `${vp.name}: Light mode poster must have 0 border`);
       assert.equal(vpRes.frameShadowLight, 'none', `${vp.name}: Light mode poster must have 0 box-shadow`);
       assert.equal(vpRes.ctaBelowFrame, true, `${vp.name}: CTA button must sit strictly below poster`);
@@ -5506,14 +5517,15 @@ async function verifyHeadlessBrowser() {
         assert.equal(vpRes.closeAboveFrame, true, `${vp.name}: Mobile close button must sit above poster without overlapping`);
       } else {
         assert.ok(vpRes.ctaBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster + CTA must fit in viewport (${vp.height}px), got bottom=${vpRes.ctaBottom}px`);
+        assert.ok(vpRes.frameH > 780, `${vp.name}: Desktop/tablet poster height must exceed old 760px cap, got ${vpRes.frameH}px`);
       }
       assert.equal(vpRes.darkBorder, '1px', `${vp.name}: Dark mode frame must have 1px A9 border`);
-      assert.equal(vpRes.darkBg, 'rgb(232, 226, 210)', `${vp.name}: Dark mode frame must have #E8E2D2 warm paper backing`);
+      assert.equal(vpRes.darkBg, 'rgb(247, 240, 228)', `${vp.name}: Dark mode frame must have #F7F0E4 warm ivory paper backing`);
       assert.equal(vpRes.darkImgFilter, 'none', `${vp.name}: Dark mode poster must NEVER invert/filter`);
       assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
       assert.ok(vpRes.overflowLight <= 0 && vpRes.overflowDark <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowLight}/${vpRes.overflowDark})`);
       assert.equal(vpRes.errors.length, 0, `${vp.name}: Runtime errors: ${JSON.stringify(vpRes.errors)}`);
-      vpSummaries.push(`${vp.name}(${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},dark=${vpRes.darkBorder}/${vpRes.darkImgFilter})`);
+      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},dark=${vpRes.darkBorder}/${vpRes.darkImgFilter})`);
     }
 
     // Test interactions on 1440x900: CTA smooth scroll, Close button, Once-per-day Beijing date persistence
