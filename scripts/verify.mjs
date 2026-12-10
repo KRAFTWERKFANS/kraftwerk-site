@@ -5704,6 +5704,8 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 550));
       const vpRes = await cdp.evaluate(`(async () => {
         const cover = document.getElementById('kw-entry-cover');
+        const ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
+        const ambient = document.getElementById('kw-entry-cover-ambient');
         const frame = document.getElementById('kw-entry-cover-frame');
         const img = document.getElementById('kw-entry-cover-img');
         const fallback = document.getElementById('kw-entry-cover-fallback');
@@ -5718,15 +5720,24 @@ async function verifyHeadlessBrowser() {
             setTimeout(res, 10000);
           });
         }
-        await new Promise((r) => setTimeout(r, 80));
+        await new Promise((r) => setTimeout(r, 320));
         document.documentElement.setAttribute('data-theme', 'light');
+        await new Promise((r) => setTimeout(r, 80));
         const coverCsLight = getComputedStyle(cover);
         const frameCsLight = getComputedStyle(frame);
+        const imgCsLight = getComputedStyle(img);
+        const ambWrapCs = ambientWrap ? getComputedStyle(ambientWrap) : null;
+        const ambCsLight = ambient ? getComputedStyle(ambient) : null;
         const coverBgLight = coverCsLight.backgroundColor;
         const coverRect = cover.getBoundingClientRect();
         const frameBorderLight = frameCsLight.borderTopWidth;
         const frameShadowLight = frameCsLight.boxShadow;
+        const frameRadiusLight = frameCsLight.borderTopLeftRadius;
         const frameMaxHeight = frameCsLight.maxHeight;
+        const imgMaskLight = imgCsLight.maskImage || imgCsLight.webkitMaskImage || '';
+        const ambMask = ambWrapCs ? (ambWrapCs.maskImage || ambWrapCs.webkitMaskImage || '') : '';
+        const ambFilterLight = ambCsLight ? ambCsLight.filter : '';
+        const ambOpacityLight = ambCsLight ? parseFloat(ambCsLight.opacity || '0') : 0;
         const coverPosition = coverCsLight.position;
         const frameRect = frame.getBoundingClientRect();
         const imgRect = img.getBoundingClientRect();
@@ -5737,14 +5748,19 @@ async function verifyHeadlessBrowser() {
         const pageGithubCount = document.querySelectorAll('a[href*="github.com"]').length;
 
         document.documentElement.setAttribute('data-theme', 'dark');
-        await new Promise((r) => setTimeout(r, 60));
+        await new Promise((r) => setTimeout(r, 120));
         const coverCsDark = getComputedStyle(cover);
         const frameCsDark = getComputedStyle(frame);
         const imgCsDark = getComputedStyle(img);
+        const ambCsDark = ambient ? getComputedStyle(ambient) : null;
         const coverBgDark = coverCsDark.backgroundColor;
         const darkBorder = frameCsDark.borderTopWidth;
+        const darkShadow = frameCsDark.boxShadow;
+        const darkRadius = frameCsDark.borderTopLeftRadius;
         const darkBg = frameCsDark.backgroundColor;
         const darkImgFilter = imgCsDark.filter;
+        const ambFilterDark = ambCsDark ? ambCsDark.filter : '';
+        const ambOpacityDark = ambCsDark ? parseFloat(ambCsDark.opacity || '0') : 0;
         const overflowDark = document.documentElement.scrollWidth - window.innerWidth;
         document.documentElement.removeAttribute('data-theme');
 
@@ -5757,7 +5773,14 @@ async function verifyHeadlessBrowser() {
           coverBgDark,
           frameBorderLight,
           frameShadowLight,
+          frameRadiusLight,
           frameMaxHeight,
+          imgMaskLight,
+          ambMask,
+          ambFilterLight,
+          ambOpacityLight,
+          ambFilterDark,
+          ambOpacityDark,
           headerGithubCount,
           footerGithubCount,
           pageGithubCount,
@@ -5779,6 +5802,8 @@ async function verifyHeadlessBrowser() {
             (closeRect.bottom <= frameRect.top + 1 || closeRect.left >= frameRect.right - 1)
           ),
           darkBorder,
+          darkShadow,
+          darkRadius,
           darkBg,
           darkImgFilter,
           heroRatio: heroRect && heroRect.height > 0 ? heroRect.width / heroRect.height : 0,
@@ -5804,21 +5829,28 @@ async function verifyHeadlessBrowser() {
       assert.equal(vpRes.coverBgDark, 'rgb(22, 20, 18)', `${vp.name}: Cover dark background must be #161412`);
       assert.equal(vpRes.frameBorderLight, '0px', `${vp.name}: Light mode poster must have 0 border`);
       assert.equal(vpRes.frameShadowLight, 'none', `${vp.name}: Light mode poster must have 0 box-shadow`);
+      assert.ok(vpRes.imgMaskLight.includes('linear-gradient'), `${vp.name}: EntryCover poster must apply feathered linear-gradient mask-image`);
+      assert.ok(vpRes.ambMask.includes('radial-gradient'), `${vp.name}: EntryCover ambient layer must apply radial-gradient fade mask`);
+      assert.ok(vpRes.ambFilterLight.includes('blur(') && vpRes.ambOpacityLight >= 0.15, `${vp.name}: Light mode ambient watercolor glow must be blurred & visible (filter=${vpRes.ambFilterLight}, op=${vpRes.ambOpacityLight})`);
+      assert.ok(vpRes.ambFilterDark.includes('blur(') && vpRes.ambOpacityDark >= 0.12, `${vp.name}: Dark mode ambient watercolor glow must be blurred & visible (filter=${vpRes.ambFilterDark}, op=${vpRes.ambOpacityDark})`);
       if (vp.mobile) {
         assert.ok(Math.abs(vpRes.frameW - vp.width) <= 1, `${vp.name}: Mobile poster width must fill viewport (${vp.width}px), got ${vpRes.frameW}px`);
         assert.equal(vpRes.closeAboveFrame, true, `${vp.name}: Mobile close button must sit above poster without overlapping`);
       } else {
         assert.ok(vpRes.frameBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster must fit inside viewport (${vp.height}px), got bottom=${vpRes.frameBottom}px`);
-        assert.ok(vpRes.frameH > 820, `${vp.name}: Desktop/tablet poster height must be generous without bottom CTA (>820px), got ${vpRes.frameH}px`);
+        assert.ok(vpRes.frameH > 840, `${vp.name}: Desktop/tablet poster height must maximize viewport space (>840px), got ${vpRes.frameH}px`);
+        assert.equal(vpRes.frameRadiusLight, '18px', `${vp.name}: Desktop/tablet light frame must use 18px soft corner radius`);
+        assert.equal(vpRes.darkRadius, '18px', `${vp.name}: Desktop/tablet dark frame must use 18px soft corner radius`);
         assert.equal(vpRes.closeNoOverlap, true, `${vp.name}: Desktop/tablet close button must not overlap poster`);
       }
-      assert.equal(vpRes.darkBorder, '1px', `${vp.name}: Dark mode frame must have 1px A9 border`);
+      assert.equal(vpRes.darkBorder, '0px', `${vp.name}: Dark mode frame must use soft warm glow instead of hard 1px border`);
+      assert.ok(vpRes.darkShadow.includes('247, 240, 228'), `${vp.name}: Dark mode frame must have soft warm ivory glow box-shadow, got ${vpRes.darkShadow}`);
       assert.equal(vpRes.darkBg, 'rgb(247, 240, 228)', `${vp.name}: Dark mode frame must have #F7F0E4 warm ivory paper backing`);
       assert.equal(vpRes.darkImgFilter, 'none', `${vp.name}: Dark mode poster must NEVER invert/filter`);
       assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
       assert.ok(vpRes.overflowLight <= 0 && vpRes.overflowDark <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowLight}/${vpRes.overflowDark})`);
       assert.equal(vpRes.errors.length, 0, `${vp.name}: Runtime errors: ${JSON.stringify(vpRes.errors)}`);
-      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},cta=${vpRes.ctaCount},close=${vpRes.closeBtnCount})`);
+      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},amb=${vpRes.ambOpacityLight.toFixed(2)}/${vpRes.ambOpacityDark.toFixed(2)})`);
     }
 
     // Test interactions on 1440x900:
@@ -5915,6 +5947,7 @@ async function verifyHeadlessBrowser() {
       const img = document.getElementById('kw-entry-cover-img');
       const fallback = document.getElementById('kw-entry-cover-fallback');
       const frame = document.getElementById('kw-entry-cover-frame');
+      const ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
       if (img && !img.complete) {
         await new Promise((res) => {
           img.addEventListener('load', res, { once: true });
@@ -5926,6 +5959,7 @@ async function verifyHeadlessBrowser() {
       const frameRect = frame.getBoundingClientRect();
       return {
         imgHidden: Boolean(img.hidden || getComputedStyle(img).display === 'none'),
+        ambientHidden: Boolean(ambientWrap && (ambientWrap.hidden || getComputedStyle(ambientWrap).display === 'none')),
         fallbackVisible: Boolean(fallback && !fallback.hidden && getComputedStyle(fallback).display !== 'none'),
         fallbackText: (fallback?.textContent || '').trim(),
         fallbackRole: fallback?.getAttribute('role') || '',
@@ -5937,6 +5971,7 @@ async function verifyHeadlessBrowser() {
     cdp.off('Fetch.requestPaused', onRequestPaused404);
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
     assert.equal(stateBRes.imgHidden, true, 'State B (404 fallback): broken <img> must be hidden (zero broken icon)');
+    assert.equal(stateBRes.ambientHidden, true, 'State B (404 fallback): ambient watercolor layer must hide when cover fails');
     assert.equal(stateBRes.fallbackVisible, true, 'State B (404 fallback): clean paper fallback must be visible');
     assert.equal(stateBRes.fallbackText, '入站封面加载中', 'State B (404 fallback): fallback copy must be 入站封面加载中');
     assert.equal(stateBRes.fallbackRole, 'status', 'State B (404 fallback): fallback must have role="status"');
