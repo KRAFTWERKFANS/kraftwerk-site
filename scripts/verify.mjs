@@ -602,16 +602,24 @@ function verifyDistBuild() {
     fail('V9 Bender sidebar avatar', `pub=${fs.existsSync(benderPub)}, dist=${fs.existsSync(benderDist)}, markup=${hasBenderMarkup}`);
   }
 
-  // B6 Footer retains /about/, /colophon/, /feedback/ & explicit no-reprint declaration
+  // B6 Footer retains copyright, /about/, /colophon/, /feedback/ & explicit no-reprint declaration, with 0 GitHub links across entire homepage
   const footerHtml = indexHtml.match(/<footer class="lw-footer[^"]*">[\s\S]*?<\/footer>/i)?.[0] || '';
+  const homepageGithubLinks = (indexHtml.match(/<a\b[^>]*href=["'][^"']*github\.com[^"']*["'][^>]*>/gi) || []).length;
   if (
+    footerHtml.includes('© 2026') &&
     footerHtml.includes('href="/about/"') &&
     footerHtml.includes('href="/colophon/"') &&
-    footerHtml.includes('仅提供中文导读与原文直链，绝不搬运全文')
+    footerHtml.includes('仅提供中文导读与原文直链，绝不搬运全文') &&
+    !footerHtml.includes('github.com') &&
+    !/GitHub/i.test(footerHtml) &&
+    homepageGithubLinks === 0
   ) {
-    pass('B6 Periodical Footer verified (/about/, /colophon/ & explicit no-reprint copyright statement)');
+    pass('B6 Periodical Footer verified (copyright, /about/, /colophon/, no-reprint statement & 0 GitHub links across homepage)');
   } else {
-    fail('B6 Periodical Footer', 'Missing /about/, /colophon/, or copyright statement in footer');
+    fail(
+      'B6 Periodical Footer',
+      `Missing copyright / /about/ / /colophon/ / no-reprint statement or unexpected GitHub link (homepageGithubLinks=${homepageGithubLinks})`
+    );
   }
 
   // Homepage Utility Header: compact nav + center Search + 反馈 + WeChat/Steam + Theme (0 GitHub links in header)
@@ -776,7 +784,7 @@ function verifyDistBuild() {
     indexHtml.includes('aria-label="收起入站封面"') &&
     indexHtml.includes('入站封面加载中') &&
     indexHtml.includes('role="status"') &&
-    indexHtml.includes('kw_entry_cover_seen_date') &&
+    indexHtml.includes('kw_entry_cover_dismissed_date') &&
     indexHtml.includes('kw-entry-cover-dismissed') &&
     indexHtml.includes('preview_cover=1') &&
     !/lh3\.googleusercontent\.com|googleusercontent\.com|stitch-placeholder/i.test(indexHtml);
@@ -1287,7 +1295,7 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify Second World in-flow EntryCover contract (non-blocking, fixed R2 3:4 URL, zero Google placeholder, once/day Beijing date)
+  // Verify Second World in-flow EntryCover contract (non-blocking, fixed R2 3:4 URL, zero Google placeholder, dismiss-on-click Beijing date)
   const snap = loadDynamicSiteSnapshot();
   const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   const entryCoverCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
@@ -1296,7 +1304,7 @@ async function verify4kCovers() {
     indexHtml.includes('data-entry-cover="second-world"') &&
     indexHtml.includes('https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp') &&
     indexHtml.includes('入站封面加载中') &&
-    indexHtml.includes('kw_entry_cover_seen_date') &&
+    indexHtml.includes('kw_entry_cover_dismissed_date') &&
     indexHtml.includes('kw-entry-cover-dismissed') &&
     !/lh3\.googleusercontent\.com|googleusercontent\.com/i.test(indexHtml) &&
     !indexHtml.includes('kw-cover-open') &&
@@ -1307,7 +1315,7 @@ async function verify4kCovers() {
     entryCoverCss.includes('aspect-ratio: 3 / 4;') &&
     entryCoverCss.includes('max-height: none;');
   if (validEntryCover) {
-    pass('Second World EntryCover static audit verified: in-flow 3:4 R2 cover, zero blocking modal, zero Google placeholder, once/day localStorage & fallback copy');
+    pass('Second World EntryCover static audit verified: in-flow 3:4 R2 cover, zero blocking modal, zero Google placeholder, dismiss-on-click daily localStorage & fallback copy');
   } else {
     fail('Second World EntryCover static audit', 'Missing required EntryCover markup/CSS or legacy blocking modal residue detected in dist/index.html');
   }
@@ -5220,7 +5228,7 @@ async function verifyHeadlessBrowser() {
     assert.ok(fbPageCheck.overflowX <= 0, `/feedback/ horizontal overflow: ${fbPageCheck.overflowX}px`);
     pass('Headless Chrome /feedback/ page layout, hidden honeypot & 0 overflow verified');
 
-    // Mobile iPhone 390x844 audit: ZERO entry cover interception, compact header search bar, 100% Moebius art, 0 overflow
+    // Mobile iPhone 390x844 audit: non-blocking in-flow EntryCover (remains visible before dismiss click, zero scroll-lock), compact header search bar, 100% Moebius art, 0 overflow
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
       height: 844,
@@ -5231,10 +5239,8 @@ async function verifyHeadlessBrowser() {
     await new Promise((r) => setTimeout(r, 600));
     const iphoneRes = await cdp.evaluate(`(async () => {
       const coverNode = document.getElementById('kw-entry-cover');
-      const hasCover = Boolean(
-        (coverNode && getComputedStyle(coverNode).display !== 'none') ||
-        document.documentElement.classList.contains('kw-cover-open')
-      );
+      const hasCover = Boolean(coverNode && getComputedStyle(coverNode).display !== 'none');
+      const hasBlockingModal = document.documentElement.classList.contains('kw-cover-open');
       const searchBox = document.querySelector('header .kw-search-box');
       const searchRect = searchBox ? searchBox.getBoundingClientRect() : null;
       const kbd = document.querySelector('.kw-search-kbd');
@@ -5247,6 +5253,7 @@ async function verifyHeadlessBrowser() {
       const allHomeMoebiusVigs = Array.from(document.querySelectorAll('#kw-today-stream svg[data-moebius-vignette], #kw-bento-stream svg[data-moebius-vignette]'));
       return {
         hasCover,
+        hasBlockingModal,
         bodyOverflow: getComputedStyle(document.body).overflow,
         searchHeight: searchRect ? Math.round(searchRect.height) : -1,
         searchWidth: searchRect ? Math.round(searchRect.width) : -1,
@@ -5259,7 +5266,8 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
 
-    assert.equal(iphoneRes.hasCover, false, 'iPhone 390x844 revisit on same Beijing day must auto-dismiss EntryCover (once per day)');
+    assert.equal(iphoneRes.hasCover, true, 'iPhone 390x844 revisit before clicking dismiss must keep EntryCover visible');
+    assert.equal(iphoneRes.hasBlockingModal, false, 'iPhone 390x844 must never render legacy blocking kw-cover-open modal');
     assert.notEqual(iphoneRes.bodyOverflow, 'hidden', 'iPhone 390x844 body must never be scroll-locked');
     assert.ok(
       iphoneRes.searchHeight >= 34 && iphoneRes.searchHeight <= 56,
@@ -5275,7 +5283,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(iphoneRes.homeSatireCount, 0, `Homepage must render 0 legacy satirical SVGs, got ${iphoneRes.homeSatireCount}`);
     assert.ok(iphoneRes.overflowHome <= 0, `iPhone 390x844 homepage horizontal overflow: ${iphoneRes.overflowHome}px`);
     pass(
-      'Headless Chrome iPhone 390x844 Item 32 audit passed: 0 EntryCover, compact header search bar, 100% Moebius art & 0 overflow',
+      'Headless Chrome iPhone 390x844 Item 32 audit passed: non-blocking EntryCover, compact header search bar, 100% Moebius art & 0 overflow',
       `searchH=${iphoneRes.searchHeight}px, cards=${iphoneRes.homeDailyImgCount}+${iphoneRes.homeMoebiusVigCount}`
     );
 
@@ -5455,6 +5463,8 @@ async function verifyHeadlessBrowser() {
         const closeRect = closeBtn.getBoundingClientRect();
         const overflowLight = document.documentElement.scrollWidth - window.innerWidth;
         const headerGithubCount = document.querySelectorAll('header a[href*="github.com"], header #header-github-link').length;
+        const footerGithubCount = document.querySelectorAll('footer a[href*="github.com"]').length;
+        const pageGithubCount = document.querySelectorAll('a[href*="github.com"]').length;
 
         document.documentElement.setAttribute('data-theme', 'dark');
         await new Promise((r) => setTimeout(r, 60));
@@ -5479,6 +5489,8 @@ async function verifyHeadlessBrowser() {
           frameShadowLight,
           frameMaxHeight,
           headerGithubCount,
+          footerGithubCount,
+          pageGithubCount,
           naturalWidth: img ? img.naturalWidth : 0,
           naturalHeight: img ? img.naturalHeight : 0,
           imgLoaded: Boolean(img && img.complete && img.naturalWidth >= 600 && img.naturalHeight >= 800 && Math.abs(img.naturalWidth / img.naturalHeight - 0.75) <= 0.02 && !img.hidden),
@@ -5501,6 +5513,8 @@ async function verifyHeadlessBrowser() {
       })()`);
       assert.notEqual(vpRes.position, 'fixed', `${vp.name}: EntryCover must not be position:fixed`);
       assert.equal(vpRes.headerGithubCount, 0, `${vp.name}: Header must contain 0 GitHub links`);
+      assert.equal(vpRes.footerGithubCount, 0, `${vp.name}: Footer must contain 0 GitHub links`);
+      assert.equal(vpRes.pageGithubCount, 0, `${vp.name}: Whole homepage must contain 0 GitHub links`);
       assert.ok(vpRes.coverH >= vp.height - 1, `${vp.name}: EntryCover must fill viewport height (>=${vp.height}px), got ${vpRes.coverH}px`);
       assert.equal(vpRes.imgLoaded, true, `${vp.name}: Live R2 3:4 WebP must load cleanly (got ${vpRes.naturalWidth}x${vpRes.naturalHeight})`);
       assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
@@ -5528,55 +5542,107 @@ async function verifyHeadlessBrowser() {
       vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},dark=${vpRes.darkBorder}/${vpRes.darkImgFilter})`);
     }
 
-    // Test interactions on 1440x900: CTA smooth scroll, Close button, Once-per-day Beijing date persistence
+    // Test interactions on 1440x900:
+    // 1. Legacy key kw_entry_cover_seen_date does NOT hide cover; first load does NOT auto-write dismissed key; direct reload still shows cover.
+    // 2. Clicking CTA (进入今日精选 ↓) writes kw_entry_cover_dismissed_date & smooth-scrolls to #today-edition; reload hides with 0 flicker.
+    // 3. Clearing dismissed key shows cover again; clicking × immediately collapses & writes kw_entry_cover_dismissed_date; reload hides with 0 flicker.
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_seen_date')`);
+    await cdp.evaluate(`(() => {
+      const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+      localStorage.removeItem('kw_entry_cover_dismissed_date');
+      localStorage.setItem('kw_entry_cover_seen_date', bjToday);
+    })()`);
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 550));
-    const interactFirst = await cdp.evaluate(`(async () => {
+    const firstVisitCheck = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
-      const visibleOnFirst = Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400);
+      return {
+        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400),
+        dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
+        legacyVal: localStorage.getItem('kw_entry_cover_seen_date'),
+      };
+    })()`);
+    assert.equal(firstVisitCheck.visible, true, 'Legacy kw_entry_cover_seen_date must NOT hide the new full-screen EntryCover');
+    assert.equal(firstVisitCheck.dismissedVal, null, 'Opening page without clicking dismiss must NOT write kw_entry_cover_dismissed_date');
+    assert.equal(firstVisitCheck.legacyVal, null, 'Legacy kw_entry_cover_seen_date should be cleaned up on load');
+
+    // Direct reload without clicking × or CTA -> cover must STILL remain visible
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 500));
+    const afterPassiveReload = await cdp.evaluate(`(() => {
+      const cover = document.getElementById('kw-entry-cover');
+      return {
+        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400),
+        dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
+      };
+    })()`);
+    assert.equal(afterPassiveReload.visible, true, 'Refreshing without clicking × or CTA must keep EntryCover visible');
+    assert.equal(afterPassiveReload.dismissedVal, null, 'Passive reload must NOT write kw_entry_cover_dismissed_date');
+
+    // Click CTA (进入今日精选 ↓) -> smooth scroll + write kw_entry_cover_dismissed_date
+    const ctaClickRes = await cdp.evaluate(`(async () => {
       const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
-      const storedAfterFirst = localStorage.getItem('kw_entry_cover_seen_date');
       document.getElementById('kw-entry-cover-enter').click();
       await new Promise((r) => setTimeout(r, 750));
       const todayRect = document.getElementById('today-edition').getBoundingClientRect();
-      const scrollYAfterCta = Math.round(window.scrollY);
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      await new Promise((r) => setTimeout(r, 60));
-      document.getElementById('kw-entry-cover-close').click();
-      await new Promise((r) => setTimeout(r, 80));
-      const hiddenAfterClose = Boolean(getComputedStyle(cover).display === 'none' && cover.hidden);
-      return { visibleOnFirst, bjToday, storedAfterFirst, scrollYAfterCta, todayTopAfterCta: Math.round(todayRect.top), hiddenAfterClose };
+      return {
+        bjToday,
+        dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
+        scrollYAfterCta: Math.round(window.scrollY),
+        todayTopAfterCta: Math.round(todayRect.top),
+      };
     })()`);
-    assert.equal(interactFirst.visibleOnFirst, true, 'EntryCover must display on first visit of the Beijing day');
-    assert.equal(interactFirst.storedAfterFirst, interactFirst.bjToday, 'First visit must persist today Beijing date in localStorage');
-    assert.ok(interactFirst.scrollYAfterCta > 400 && Math.abs(interactFirst.todayTopAfterCta) <= 140, `CTA must smoothly scroll to #today-edition (scrollY=${interactFirst.scrollYAfterCta}, todayTop=${interactFirst.todayTopAfterCta})`);
-    assert.equal(interactFirst.hiddenAfterClose, true, 'Clicking × must immediately collapse EntryCover');
+    assert.equal(ctaClickRes.dismissedVal, ctaClickRes.bjToday, 'Clicking CTA must persist today Beijing date in kw_entry_cover_dismissed_date');
+    assert.ok(
+      ctaClickRes.scrollYAfterCta > 400 && Math.abs(ctaClickRes.todayTopAfterCta) <= 140,
+      `CTA must smoothly scroll to #today-edition (scrollY=${ctaClickRes.scrollYAfterCta}, todayTop=${ctaClickRes.todayTopAfterCta})`
+    );
 
-    // Reload same day -> pre-paint dismissed, zero reappearance
+    // Reload after clicking CTA -> pre-paint dismissed (0 flicker)
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 450));
-    const afterReloadDismissed = await cdp.evaluate(`(() => {
+    const afterCtaReload = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
       return {
         hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
         display: cover ? getComputedStyle(cover).display : 'missing',
       };
     })()`);
-    assert.equal(afterReloadDismissed.hasDismissClass, true, 'Same-day reload must set kw-entry-cover-dismissed before paint');
-    assert.equal(afterReloadDismissed.display, 'none', 'Same-day reload must keep EntryCover hidden');
+    assert.equal(afterCtaReload.hasDismissClass, true, 'Reload after clicking CTA must set kw-entry-cover-dismissed before paint');
+    assert.equal(afterCtaReload.display, 'none', 'Reload after clicking CTA must keep EntryCover hidden');
 
-    // Clear storage -> first load -> direct reload without clicking × -> must NOT reappear
-    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_seen_date')`);
+    // Clear dismissed key -> cover visible -> click × -> immediately collapses & persists dismissed date -> reload stays hidden (0 flicker)
+    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_dismissed_date')`);
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 450));
-    const shownFresh = await cdp.evaluate(`getComputedStyle(document.getElementById('kw-entry-cover')).display !== 'none'`);
-    assert.equal(shownFresh, true, 'Clearing localStorage must show EntryCover on first visit');
+    const closeClickRes = await cdp.evaluate(`(async () => {
+      const cover = document.getElementById('kw-entry-cover');
+      const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+      const visibleBeforeClose = Boolean(cover && getComputedStyle(cover).display !== 'none');
+      document.getElementById('kw-entry-cover-close').click();
+      await new Promise((r) => setTimeout(r, 80));
+      return {
+        bjToday,
+        visibleBeforeClose,
+        hiddenAfterClose: Boolean(getComputedStyle(cover).display === 'none' && cover.hidden),
+        dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
+      };
+    })()`);
+    assert.equal(closeClickRes.visibleBeforeClose, true, 'Clearing kw_entry_cover_dismissed_date must show EntryCover again');
+    assert.equal(closeClickRes.hiddenAfterClose, true, 'Clicking × must immediately collapse EntryCover');
+    assert.equal(closeClickRes.dismissedVal, closeClickRes.bjToday, 'Clicking × must persist today Beijing date in kw_entry_cover_dismissed_date');
+
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 450));
-    const hiddenSecondVisit = await cdp.evaluate(`getComputedStyle(document.getElementById('kw-entry-cover')).display === 'none'`);
-    assert.equal(hiddenSecondVisit, true, 'Direct reload on same day without clicking × must NOT repeat EntryCover');
+    const afterCloseReload = await cdp.evaluate(`(() => {
+      const cover = document.getElementById('kw-entry-cover');
+      return {
+        hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
+        display: cover ? getComputedStyle(cover).display : 'missing',
+      };
+    })()`);
+    assert.equal(afterCloseReload.hasDismissClass, true, 'Reload after clicking × must set kw-entry-cover-dismissed before paint');
+    assert.equal(afterCloseReload.display, 'none', 'Reload after clicking × must keep EntryCover hidden');
 
     // Enable CDP Fetch HTTP 404 interception with cache disabled -> State B (404 fallback verification)
     await cdp.send('Network.enable');

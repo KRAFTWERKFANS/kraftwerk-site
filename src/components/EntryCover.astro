@@ -57,7 +57,8 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
 
 <script is:inline>
 (function(){
-  var STORAGE_KEY = 'kw_entry_cover_seen_date';
+  var STORAGE_KEY = 'kw_entry_cover_dismissed_date';
+  var LEGACY_STORAGE_KEY = 'kw_entry_cover_seen_date';
   var root = document.documentElement;
   var cover = document.getElementById('kw-entry-cover');
   if (!cover) return;
@@ -70,11 +71,15 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
     return /(?:^|[?&])preview_cover=1(?:&|$)/.test(location.search || '');
   }
 
-  function markSeenToday() {
+  function markDismissedToday() {
     try {
       localStorage.setItem(STORAGE_KEY, getBeijingToday());
     } catch (e) {}
   }
+
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch (e) {}
 
   var preview = isPreviewMode();
   var alreadyDismissed = root.classList.contains('kw-entry-cover-dismissed');
@@ -84,8 +89,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
         root.classList.add('kw-entry-cover-dismissed');
         cover.hidden = true;
         alreadyDismissed = true;
-      } else {
-        markSeenToday();
       }
     } catch (e) {}
   } else if (alreadyDismissed) {
@@ -128,7 +131,7 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
 
   if (closeBtn) {
     closeBtn.addEventListener('click', function () {
-      markSeenToday();
+      markDismissedToday();
       root.classList.add('kw-entry-cover-dismissed');
       cover.hidden = true;
     });
@@ -136,7 +139,7 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
 
   if (enterLink) {
     enterLink.addEventListener('click', function (ev) {
-      markSeenToday();
+      markDismissedToday();
       var target = document.getElementById('today-edition');
       if (!target) return;
       ev.preventDefault();
