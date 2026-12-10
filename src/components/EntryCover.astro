@@ -4,10 +4,18 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
 
 <section
   id="kw-entry-cover"
-  class="kw-entry-cover"
+  class="kw-entry-cover is-loading"
   aria-label="入站封面"
   data-entry-cover="second-world"
 >
+  <div id="kw-entry-cover-ambient-wrap" class="kw-entry-cover-ambient-wrap" aria-hidden="true">
+    <div
+      id="kw-entry-cover-ambient"
+      class="kw-entry-cover-ambient"
+      style={`background-image: url('${ENTRY_COVER_URL}');`}
+    ></div>
+  </div>
+
   <button
     id="kw-entry-cover-close"
     class="kw-entry-cover-close"
@@ -39,18 +47,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
       >
         入站封面加载中
       </div>
-    </div>
-
-    <div class="kw-entry-cover-actions">
-      <a
-        id="kw-entry-cover-enter"
-        class="kw-entry-cover-cta"
-        href="#today-edition"
-        aria-label="进入今日精选"
-      >
-        <span>进入<span class="kw-entry-cover-today">今日</span>精选</span>
-        <span class="kw-entry-cover-arrow" aria-hidden="true">↓</span>
-      </a>
     </div>
   </div>
 </section>
@@ -95,15 +91,18 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
     cover.hidden = true;
   }
 
+  var ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
   var frame = document.getElementById('kw-entry-cover-frame');
   var img = document.getElementById('kw-entry-cover-img');
   var fallback = document.getElementById('kw-entry-cover-fallback');
   var closeBtn = document.getElementById('kw-entry-cover-close');
-  var enterLink = document.getElementById('kw-entry-cover-enter');
 
   function showImage() {
     if (!frame || !img) return;
     img.hidden = false;
+    cover.classList.remove('is-loading', 'is-fallback');
+    cover.classList.add('is-loaded');
+    if (ambientWrap) ambientWrap.hidden = false;
     frame.classList.remove('is-loading', 'is-fallback');
     frame.classList.add('is-loaded');
     if (fallback) fallback.hidden = true;
@@ -112,6 +111,9 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
   function showFallback() {
     if (!frame || !img) return;
     img.hidden = true;
+    cover.classList.remove('is-loading', 'is-loaded');
+    cover.classList.add('is-fallback');
+    if (ambientWrap) ambientWrap.hidden = true;
     frame.classList.remove('is-loading', 'is-loaded');
     frame.classList.add('is-fallback');
     if (fallback) fallback.hidden = false;
@@ -134,20 +136,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
       markDismissedToday();
       root.classList.add('kw-entry-cover-dismissed');
       cover.hidden = true;
-    });
-  }
-
-  if (enterLink) {
-    enterLink.addEventListener('click', function (ev) {
-      markDismissedToday();
-      var target = document.getElementById('today-edition');
-      if (!target) return;
-      ev.preventDefault();
-      var reduced = false;
-      try {
-        reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      } catch (e) {}
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     });
   }
 })();
