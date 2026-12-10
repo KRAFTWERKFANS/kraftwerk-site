@@ -28,6 +28,13 @@ import {
   getActiveEditorialDate,
   getEditorialDaySerial,
 } from '../lib/editorial-date';
+import {
+  DEFAULT_HERO_POEMS,
+  HERO_POEMS_BY_DATE,
+  formatHeroCaption,
+  getHeroPoemPool,
+  normalizeHeroIssueNumber,
+} from '../lib/hero-poems';
 
 const activeEditorialDate = getActiveEditorialDate();
 const heroStills = heroStillsManifest.stills || [];
@@ -52,6 +59,16 @@ const heroFallbackSrc =
       : heroStill.image1080;
 const r2PublicBase = getR2PublicBase();
 const r2OverridesJson = JSON.stringify(getR2Overrides() || {});
+const heroDate = latestIssue?.date || activeEditorialDate;
+const heroIssueNumber = normalizeHeroIssueNumber(latestIssue?.issueNumber, heroDate);
+const heroPoemPool = getHeroPoemPool(heroDate);
+const initialHeroCaption = formatHeroCaption({
+  issueNumber: heroIssueNumber,
+  date: heroDate,
+  poem: heroPoemPool[0],
+});
+const heroPoemsMapJson = JSON.stringify(HERO_POEMS_BY_DATE);
+const heroFallbackPoemsJson = JSON.stringify(DEFAULT_HERO_POEMS);
 const allPicks = getAllPicksFlat();
 const libraryScoreStats = computePickScoreStats(allPicks);
 const todayScoreStats = latestIssue ? computePickScoreStats(latestIssue.picks) : libraryScoreStats;
@@ -180,11 +197,14 @@ function estimateMinutes(body: string | undefined): number {
       data-r2-base={r2PublicBase}
       data-r2-overrides-url="/daily/r2-overrides.json"
       data-r2-overrides={r2OverridesJson}
-      data-hero-date={latestIssue?.date || activeEditorialDate}
+      data-hero-date={heroDate}
+      data-hero-issue={heroIssueNumber}
+      data-hero-poems-map={heroPoemsMapJson}
+      data-hero-fallback-poems={heroFallbackPoemsJson}
       data-hero-pool-url="/data/hero-stills.json"
       aria-label={
         dailyHero
-          ? `每日墨比斯全景横幅 (${latestIssue?.date || activeEditorialDate})：${dailyHero.alt}`
+          ? `每日墨比斯全景横幅 (${heroDate})：${dailyHero.alt}`
           : `每日剧照 (${activeEditorialDate})：${heroStill.title} (${heroStill.year})`
       }
     >
@@ -224,11 +244,16 @@ function estimateMinutes(body: string | undefined): number {
       <div class="kw-stitch-hero-scrim" aria-hidden="true"></div>
       <figcaption id="kw-cinema-caption" class="kw-cinema-caption kw-stitch-hero-caption">
         <div class="kw-stitch-hero-caption-inner">
-          <span id="kw-cinema-title" class="kw-cinema-title">
+          <span
+            id="kw-cinema-title"
+            class="kw-cinema-title"
+            data-hero-issue={dailyHero ? heroIssueNumber : undefined}
+            data-hero-date={dailyHero ? heroDate : undefined}
+            data-hero-poems={dailyHero ? JSON.stringify(heroPoemPool) : undefined}
+          >
             {
               dailyHero ? (
-                dailyHero.caption ||
-                `${latestIssue?.issueNumber || 'NO. 005'} · ${latestIssue?.date || activeEditorialDate} — 墨比斯清线每日全景横幅`
+                initialHeroCaption
               ) : (
                 <>
                   <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
@@ -237,13 +262,20 @@ function estimateMinutes(body: string | undefined): number {
             }
           </span>
           <span class="kw-cinema-meta-tags">
-            <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={latestIssue?.date || activeEditorialDate}>
-              {latestIssue?.date || activeEditorialDate}
+            <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={heroDate}>
+              {heroDate}
             </time>
           </span>
         </div>
       </figcaption>
     </figure>
+    {
+      dailyHero && (
+        <script is:inline>
+(function(){var el=document.getElementById('kw-cinema-title');if(!el)return;var raw=el.getAttribute('data-hero-poems');if(!raw)return;try{var pool=JSON.parse(raw);if(!Array.isArray(pool)||!pool.length)return;var iss=el.getAttribute('data-hero-issue')||'';var dt=el.getAttribute('data-hero-date')||'';var idx=Math.floor(Math.random()*pool.length);if(pool.length>1){try{var k='kw_hero_poem_last_'+dt;var prev=sessionStorage.getItem(k);if(prev===pool[idx])idx=(idx+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;sessionStorage.setItem(k,pool[idx]);}catch(e){}}var poem=String(pool[idx]||'').trim();if(iss&&dt&&poem)el.textContent=iss+' · '+dt+' — '+poem;}catch(e){}})();
+        </script>
+      )
+    }
   </div>
 
   {/* B5 SOUND + A8 CALENDAR Companion Strip (above 01 · 今日精选) */}

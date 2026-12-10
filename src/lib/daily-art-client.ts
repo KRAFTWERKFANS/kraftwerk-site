@@ -22,6 +22,12 @@ import {
   type DailyPickArt,
   type R2OverridesConfig,
 } from './daily-manifest-adapter.ts';
+import {
+  getHeroPoemPool,
+  normalizeHeroDate,
+  normalizeHeroIssueNumber,
+  resolveHeroCaption,
+} from './hero-poems.ts';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_FETCH_TIMEOUT_MS = 5000;
@@ -249,8 +255,22 @@ async function swapHeroImage(
   if (manifest.issueDate) heroFigureEl.setAttribute('data-hero-date', manifest.issueDate);
 
   const titleEl = document.getElementById('kw-cinema-title');
-  if (titleEl && manifest.hero.caption) {
-    titleEl.textContent = manifest.hero.caption;
+  if (titleEl) {
+    const nextDate = normalizeHeroDate(manifest.issueDate) || normalizeHeroDate(heroFigureEl.getAttribute('data-hero-date'));
+    const nextIssue = normalizeHeroIssueNumber(
+      manifest.issue || titleEl.getAttribute('data-hero-issue'),
+      nextDate
+    );
+    const nextPool = getHeroPoemPool(nextDate);
+    titleEl.setAttribute('data-hero-issue', nextIssue);
+    if (nextDate) titleEl.setAttribute('data-hero-date', nextDate);
+    titleEl.setAttribute('data-hero-poems', JSON.stringify(nextPool));
+    titleEl.textContent = resolveHeroCaption({
+      issueNumber: nextIssue,
+      date: nextDate,
+      explicitCaption: manifest.hero.caption,
+      randomFn: Math.random,
+    });
   }
   const dateEl = document.getElementById('kw-cinema-date');
   if (dateEl && manifest.issueDate) {

@@ -16,6 +16,7 @@ import {
   type MuralState,
   type R2OverridesConfig,
 } from './daily-manifest-adapter.ts';
+import { resolveHeroCaption } from './hero-poems.ts';
 
 export {
   adaptR2Manifest,
@@ -773,6 +774,11 @@ export async function resolveDailyHero(
     return {
       ...issueManifest.hero,
       alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+      caption: resolveHeroCaption({
+        issueNumber: issue?.issueNumber || issueManifest.issue,
+        date: issue?.date || issueManifest.issueDate,
+        explicitCaption: issueManifest.hero.caption,
+      }),
       source: 'r2',
     };
   }
@@ -782,7 +788,11 @@ export async function resolveDailyHero(
       src: toDailyArt(issue.heroImage.src, { publicDir }),
       alt: issue.heroImage.alt || `${issue.editionTitle} — 墨比斯全景横幅`,
       pickId: issue.heroImage.pickId,
-      caption: issue.heroImage.caption,
+      caption: resolveHeroCaption({
+        issueNumber: issue.issueNumber,
+        date: issue.date,
+        explicitCaption: issue.heroImage.caption,
+      }),
       source: 'issue-field',
     };
   }
@@ -791,6 +801,11 @@ export async function resolveDailyHero(
     return {
       ...issueManifest.hero,
       alt: issueManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+      caption: resolveHeroCaption({
+        issueNumber: issue?.issueNumber || issueManifest.issue,
+        date: issue?.date || issueManifest.issueDate,
+        explicitCaption: issueManifest.hero.caption,
+      }),
       source: issueManifest.source ?? 'local',
     };
   }
@@ -804,6 +819,11 @@ export async function resolveDailyHero(
       return {
         ...latestManifest.hero,
         alt: latestManifest.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+        caption: resolveHeroCaption({
+          issueNumber: issue?.issueNumber || latestManifest.issue,
+          date: issue?.date || latestManifest.issueDate,
+          explicitCaption: latestManifest.hero.caption,
+        }),
         source: latestManifest.source ?? 'local',
       };
     }
@@ -815,6 +835,11 @@ export async function resolveDailyHero(
       return {
         ...localFallback.hero,
         alt: localFallback.hero.alt || `${issue?.editionTitle || '今日精选'} — 墨比斯全景横幅`,
+        caption: resolveHeroCaption({
+          issueNumber: issue?.issueNumber || localFallback.issue,
+          date: issue?.date || localFallback.issueDate,
+          explicitCaption: localFallback.hero.caption,
+        }),
         source: 'local',
       };
     }

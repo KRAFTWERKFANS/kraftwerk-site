@@ -1416,10 +1416,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         var src = bustMap[bnl] ? applyCacheBust(rawSrc, bustMap[bnl]) : rawSrc;
         var kind = String(e.kind || '').trim().toLowerCase();
         if (kind === 'hero' || (!kind && /^hero(?:[._-]|$)/i.test(bn))) {
+          var rawCap = typeof e.caption === 'string' ? e.caption.trim() : '';
+          var validPoemCap = /^NO\.\s*\d+\s*·\s*\d{4}-\d{2}-\d{2}\s*—\s*.+/.test(rawCap) && !/(?:墨比斯清线|全景横幅|Ligne Claire|Panorama)/i.test(rawCap);
           hero = {
             src: src,
             alt: (typeof e.alt === 'string' && e.alt.trim()) || ((issue ? issue + ' · ' : '') + (date || '今日精选') + ' — 墨比斯清线全景横幅'),
-            caption: (typeof e.caption === 'string' && e.caption.trim()) || (issue ? issue + ' · ' + (date || 'DAILY') + ' — 墨比斯清线每日全景横幅' : ''),
+            caption: validPoemCap ? rawCap : '',
             width: typeof e.width === 'number' && e.width > 0 ? e.width : 0,
             height: typeof e.height === 'number' && e.height > 0 ? e.height : 0
           };
@@ -1449,13 +1451,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       var hasAny = Boolean(hero) || Object.keys(picks).length > 0 || articleImages.some(Boolean) || Object.keys(panels).length > 0;
       if (!hasAny) return null;
-      return { issueDate: date, source: 'r2', hero: hero, picks: picks, articleImages: articleImages, panels: panels };
+      return { issueDate: date, issue: issue, source: 'r2', hero: hero, picks: picks, articleImages: articleImages, panels: panels };
     }
     var lHero = raw.hero && raw.hero.src ? raw.hero : null;
     var lPicks = raw.picks && typeof raw.picks === 'object' ? raw.picks : {};
     var lPanels = raw.mural && raw.mural.panels && typeof raw.mural.panels === 'object' ? raw.mural.panels : {};
     if (!lHero && !Object.keys(lPicks).length && !Object.keys(lPanels).length) return null;
-    return { issueDate: date, source: 'local', hero: lHero, picks: lPicks, articleImages: [], panels: lPanels };
+    return { issueDate: date, issue: issue, source: 'local', hero: lHero, picks: lPicks, articleImages: [], panels: lPanels };
   }
   function shouldReplace(cur, next, curOrigin) {
     if (!next) return false;
@@ -1533,7 +1535,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (m.source) heroFig.setAttribute('data-daily-source', m.source);
       if (m.issueDate) heroFig.setAttribute('data-hero-date', m.issueDate);
       var ht = document.getElementById('kw-cinema-title');
-      if (ht && m.hero.caption) ht.textContent = m.hero.caption;
+      if (ht) {
+        var hDate = (m.issueDate && DATE_RE.test(m.issueDate) ? m.issueDate : '') || heroFig.getAttribute('data-hero-date') || '';
+        var hIss = (function (rawIss, dt) {
+          var s = typeof rawIss === 'string' ? rawIss.trim() : '';
+          if (s) {
+            var mm = s.match(/^(?:NO\.?\s*)?0*(\d+)$/i);
+            return mm ? 'NO. ' + String(Number(mm[1])).padStart(3, '0') : s;
+          }
+          if (dt && DATE_RE.test(dt)) {
+            var num = Math.max(1, Math.round((Date.parse(dt + 'T00:00:00Z') - Date.parse('2026-12-05T00:00:00Z')) / 86400000) + 1);
+            return 'NO. ' + String(num).padStart(3, '0');
+          }
+          return ht.getAttribute('data-hero-issue') || 'NO. 001';
+        })(m.issue || '', hDate);
+        var pMap = {};
+        try { pMap = JSON.parse(heroFig.getAttribute('data-hero-poems-map') || '{}') || {}; } catch (e) {}
+        var fbPool = [];
+        try { fbPool = JSON.parse(heroFig.getAttribute('data-hero-fallback-poems') || '[]') || []; } catch (e) {}
+        var hasDatePool = Boolean(hDate && Array.isArray(pMap[hDate]) && pMap[hDate].length);
+        var hPool = hasDatePool ? pMap[hDate] : fbPool;
+        if (!Array.isArray(hPool) || !hPool.length) {
+          try { hPool = JSON.parse(ht.getAttribute('data-hero-poems') || '[]') || []; } catch (e) {}
+        }
+        ht.setAttribute('data-hero-issue', hIss);
+        if (hDate) ht.setAttribute('data-hero-date', hDate);
+        if (Array.isArray(hPool) && hPool.length) {
+          ht.setAttribute('data-hero-poems', JSON.stringify(hPool));
+        }
+        var capStr = typeof m.hero.caption === 'string' ? m.hero.caption.trim() : '';
+        var capOk = !hasDatePool && /^NO\.\s*\d+\s*·\s*\d{4}-\d{2}-\d{2}\s*—\s*.+/.test(capStr) && !/(?:墨比斯清线|全景横幅|Ligne Claire|Panorama)/i.test(capStr);
+        if (capOk) {
+          ht.textContent = capStr;
+        } else if (Array.isArray(hPool) && hPool.length && hDate) {
+          var pIdx = Math.floor(Math.random() * hPool.length);
+          ht.textContent = hIss + ' · ' + hDate + ' — ' + String(hPool[pIdx] || hPool[0]);
+        }
+      }
       var hd = document.getElementById('kw-cinema-date');
       if (hd && m.issueDate) { hd.textContent = m.issueDate; hd.setAttribute('datetime', m.issueDate); }
     });

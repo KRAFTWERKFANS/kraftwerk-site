@@ -808,4 +808,34 @@ await test('9. optimizeR2Images resizes hero (1600w) & article/panel (760w), reu
   }
 });
 
+await test('10. adaptR2Manifest formats Hero captions strictly as NO. xxx · YYYY-MM-DD — <poem> without mechanical suffixes', () => {
+  const no005 = adaptR2Manifest(LIVE_NO005_RAW, { date: '2026-12-09', issue: 'NO. 005', source: 'r2' });
+  assert.match(no005?.hero?.caption || '', /^NO\. 005 · 2026-12-09 — .+/);
+  assert.equal((no005?.hero?.caption || '').includes('墨比斯清线每日全景横幅'), false);
+
+  const legacy003 = adaptR2Manifest(
+    {
+      issueDate: '2026-12-07',
+      hero: {
+        src: '/daily/2026-12-07/hero.png',
+        alt: 'Aqueduct',
+        caption: 'NO. 003 · 寂静觉察、精密观测与公共契约 — 21:9 Ligne Claire Aqueduct & Crystal Panorama',
+      },
+    },
+    { date: '2026-12-07', issue: 'NO. 003', source: 'local' }
+  );
+  assert.match(legacy003?.hero?.caption || '', /^NO\. 003 · 2026-12-07 — .+/);
+  assert.equal((legacy003?.hero?.caption || '').includes('21:9 Ligne Claire'), false);
+
+  const future006 = adaptR2Manifest(
+    {
+      date: '2026-12-10',
+      images: [{ file: 'hero.webp', kind: 'hero', url: 'https://images.kraftwerk.site/daily/2026-12-10/hero.webp' }],
+    },
+    { date: '2026-12-10', source: 'r2' }
+  );
+  assert.match(future006?.hero?.caption || '', /^NO\. 006 · 2026-12-10 — .+/);
+  assert.equal((future006?.hero?.caption || '').includes('墨比斯清线'), false);
+});
+
 console.log(`\nALL ${passed} DAILY ART R2 UNIT TESTS PASSED.`);

@@ -6,6 +6,8 @@
  * `{ hero, picks, mural }` manifests always normalize identically with zero drift.
  */
 
+import { resolveHeroCaption } from './hero-poems.ts';
+
 export const R2_DEFAULT_PUBLIC_BASE = 'https://images.kraftwerk.site';
 
 export interface DailyHeroArt {
@@ -343,11 +345,11 @@ export function adaptR2Manifest(
             (typeof entry.pickId === 'string' && entry.pickId.trim()) ||
             context.picks?.[0]?.id ||
             undefined,
-          caption:
-            explicitCaption ||
-            (issue
-              ? `${issue} · ${issueDate || 'DAILY'} — 墨比斯清线每日全景横幅`
-              : `${issueDate || 'DAILY'} · 墨比斯清线每日全景横幅`),
+          caption: resolveHeroCaption({
+            issueNumber: issue || context.issue,
+            date: issueDate,
+            explicitCaption,
+          }),
           ...(width ? { width } : {}),
           ...(height ? { height } : {}),
         };
@@ -467,9 +469,14 @@ export function adaptR2Manifest(
         ...(typeof rawHero.pickId === 'string' && rawHero.pickId.trim()
           ? { pickId: rawHero.pickId.trim() }
           : {}),
-        ...(typeof rawHero.caption === 'string' && rawHero.caption.trim()
-          ? { caption: rawHero.caption.trim() }
-          : {}),
+        caption: resolveHeroCaption({
+          issueNumber: issue || context.issue,
+          date: issueDate,
+          explicitCaption:
+            typeof rawHero.caption === 'string' && rawHero.caption.trim()
+              ? rawHero.caption.trim()
+              : undefined,
+        }),
         ...(typeof rawHero.width === 'number' && rawHero.width > 0 ? { width: rawHero.width } : {}),
         ...(typeof rawHero.height === 'number' && rawHero.height > 0 ? { height: rawHero.height } : {}),
       };
