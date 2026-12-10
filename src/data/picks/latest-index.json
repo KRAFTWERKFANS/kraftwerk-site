@@ -1,27 +1,28 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-09",
-  "latestCoverDate": "2026-12-09",
-  "latestEditionNumber": "NO. 005",
-  "updatedAt": "2026-12-09T12:00:43.080Z",
+  "latestDate": "2026-12-10",
+  "latestCoverDate": "2026-12-10",
+  "latestEditionNumber": "NO. 006",
+  "updatedAt": "2026-12-10T12:00:43.069Z",
   "editions": [
+    "2026-12-10",
     "2026-12-09",
     "2026-12-08",
     "2026-12-07",
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 25,
+  "totalPicks": 30,
   "recentCoverIds": [
+    "the-seventh-seal",
     "woodstock-1969",
     "aphex-twin",
     "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
-    "in-the-mood-for-love",
-    "solvay-conference-1927"
+    "in-the-mood-for-love"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -33,21 +34,26 @@
     "https://aeon.co/essays/what-altered-states-reveal-about-the-shape-of-the-mind",
     "https://www.netinterest.co/p/bye-bye-buffett",
     "https://www.henrikkarlsson.xyz/p/boredom",
+    "https://www.ageofinvention.xyz/p/age-of-invention-salt-syndicate-part",
     "https://www.propublica.org/article/sexual-violence-military-reforms-pete-hegseth",
     "https://plato.stanford.edu/entries/chinese-logic-language",
     "https://www.laphamsquarterly.org/roundtable/none-were-faster",
+    "https://acoup.blog/2026/11/27/michael-taylor-on-combined-arms-operations-a-transhistorical-primer",
     "https://www.bfi.org.uk/features/michael-caine-obituary-britains-unflappable-movie-star",
+    "https://www.asimov.press/p/cystic-fibrosis",
     "https://plato.stanford.edu/entries/schutz",
     "https://www.quantamagazine.org/novel-experiments-expand-the-hunt-for-ultralight-dark-matter-20261125",
+    "https://www.programmablemutter.com/p/confiscating-property-is-back",
+    "https://scottaaronson.blog/?p=10454",
     "https://www.edge.org/john-tooby-1952-2023",
     "https://www.experimental-history.com/p/claude-dont-touch-my-lump",
     "https://www.themarginalian.org/2026/12/06/telephone-james-gleick",
     "https://www.thepsmiths.com/p/review-by-sword-and-fire-by-sean",
-    "https://www.ageofinvention.xyz/p/age-of-invention-salt-syndicate-part",
-    "https://acoup.blog/2026/11/27/michael-taylor-on-combined-arms-operations-a-transhistorical-primer",
-    "https://www.asimov.press/p/cystic-fibrosis",
-    "https://www.programmablemutter.com/p/confiscating-property-is-back",
-    "https://scottaaronson.blog/?p=10454"
+    "https://scholars-stage.org/thoughts-on-human-agency",
+    "https://asteriskmag.com/issues/16/dead-poet-society",
+    "https://www.thepsmiths.com/p/briefly-noted-airport-reading",
+    "https://www.sciencedaily.com/releases/2026/12/261208005142.htm",
+    "https://www.quantamagazine.org/ai-comes-for-quantum-field-theory-partially-solving-yang-mills-millennium-problem-20261209"
   ],
   "picks": [
     {
@@ -538,6 +544,96 @@
       "readingMinutes": 8
     },
     {
+      "id": "2026-12-10-c1-scholars-stage-org",
+      "title": "On Human Agency",
+      "author": "T. Greer",
+      "sourceName": "The Scholar's Stage",
+      "sourceDomain": "scholars-stage.org",
+      "tier": "indie",
+      "url": "https://scholars-stage.org/thoughts-on-human-agency",
+      "publishedAt": "2026-12-03",
+      "domain": "politics",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Human beings want to act, and not just be acted upon. We want to be free agents.",
+        "evidence": "In Pleistocene conditions this ideal was not hard to realize. The hunter-gatherer spent most of the year in select company—perhaps twenty-five to thirty-five souls.",
+        "precision": "Some part of our happiness, and a great part of our purpose, is derived from a sense of agency.",
+        "interdisciplinary": "In those twenty years I have written about Pashtun warlords and communist dictators , Korean pop songs and Icelandic sagas , ancient philosophy and modern psychology .",
+        "longevity": "Woven through all these wanderings is the human quest for agency."
+      },
+      "curatorNote": "作者回溯二十年学术思考，围绕“人类主体性（Human Agency）”展开了极为深邃的历史与政治哲学探讨。文章从更新世采集者的群体选择机制切入，厘清独立性、自由行动与自我治理的结构演变，直面人工智能演进对人类决定自身命运能力的终极挑战，视角宏大且推演极其严密。",
+      "excerpt": "Human beings want to act, and not just be acted upon. We want to be free agents. Some part of our happiness, and a great part of our purpose, is derived from a sense of agency.",
+      "satireScene": "historian:blueprint:stars",
+      "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-10-c1-asteriskmag-com",
+      "title": "Dead Poet Society",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/dead-poet-society",
+      "publishedAt": "2026-12-08",
+      "domain": "history",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "How was good English poetry so prominently established within society during the Victorian period? How did it all fall apart?",
+        "evidence": "Poetry recitation blanketed every English elementary school, and a general anthology like The Oxford Book of English Verse (1900) — which would come to be a regular sight in the trenches in 1914 — could sell more than 500,000 copies over the next four decades through 21 consecutive printings.",
+        "precision": "By 1830, John Murray II, the famed publisher of Byron, Scott, and Coleridge, decided, in the words of his biographer, “to refuse all original works.",
+        "interdisciplinary": "Can a mass democracy write good poems?&nbsp;",
+        "longevity": "Poetry’s cultural cache — in both widespread readership and formal vitality — has never again approached its Victorian heights."
+      },
+      "curatorNote": "Asterisk长篇力作，跳脱传统的文学美学评析，将维多利亚诗歌的繁荣与消亡置于大众民主制度、基础初等教育及出版工业演变的历史唯物框架下剖析。一手档案与数据翔实，论证极为严密深刻，综合达9.28分，直入馆藏级。",
+      "excerpt": "Can a mass democracy write good poems? How was good English poetry so prominently established within society during the Victorian period? How did it all fall apart?",
+      "satireScene": "historian:typewriter:stars",
+      "readingMinutes": 38
+    },
+    {
+      "id": "2026-12-10-c1-thepsmiths-com",
+      "title": "BRIEFLY NOTED: Airport Reading",
+      "author": "John Psmith",
+      "sourceName": "Mr. and Mrs. Psmith's Bookshelf",
+      "sourceDomain": "thepsmiths.com",
+      "tier": "indie",
+      "url": "https://www.thepsmiths.com/p/briefly-noted-airport-reading",
+      "publishedAt": "2026-12-07",
+      "domain": "history",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "He spoke with the voice of the emperor, when his court entered session all present would prostrate themselves on the floor, he could sentence any individual to slow torture and death, and his rulings could not be appealed.",
+        "evidence": "A magistrate could not rule over his hometown, and indeed was generally posted somewhere on the other end of the empire.",
+        "precision": "The most important such measure was to appoint men who had perfect fluency with the literary and philosophical classics (and demonstrated this with top scores in the civil service examination).",
+        "interdisciplinary": "The backbone of imperial Chinese civil administration was the district magistrate.",
+        "longevity": "Far away from the capital, the theoretically unitary structure of Chinese government was a good deal more theoretical — local elites, wealthy merchants, and barbarian princes could get up to all sorts of trouble if they weren’t carefully watched."
+      },
+      "curatorNote": "John Psmith 通过高超的史料解构与制度分析，借高罗佩《狄公案》（The Chinese Maze Murders）的书评切入，极具说服力地拆解了中国传统帝国基层治理的核心博弈机制——县令作为集中中央皇权的具象载体，如何在异地任职律、回避制度、幕僚体系与地方乡绅及利益集团间展开权力博弈。文笔凝炼生动，兼具制度史的严谨与文学批判的张力，堪称高水平的历史与文史深度随笔。",
+      "excerpt": "The backbone of imperial Chinese civil administration was the district magistrate... He was the central government incarnate as far as the district was concerned, and he was expected to embody its wisdom, its severity, its impartiality, and",
+      "satireScene": "detective:labyrinth:stars",
+      "readingMinutes": 21
+    },
+    {
       "id": "2026-12-09-c1-scottaaronson-blog",
       "title": "BQP lives another day!",
       "author": "Scott",
@@ -566,6 +662,66 @@
       "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
       "satireScene": "scientist:scales:lightning",
       "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-10-c1-sciencedaily-com",
+      "title": "Man starts seeing his cat’s eyes on human faces after brain surgery",
+      "author": "ScienceDaily",
+      "sourceName": "ScienceDaily — Mind & Brain",
+      "sourceDomain": "sciencedaily.com",
+      "tier": "mainstream",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261208005142.htm",
+      "publishedAt": "2026-12-09",
+      "domain": "psychology",
+      "score": 9.24,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "Often, that first face belongs to his gray tabby cat, Luna. On certain days, Karl notices distinctive features of his cat, including almond-shaped eye sockets, enlarged pupils, and stripes, appearing on the faces of people he encounters, whether in person or online.",
+        "evidence": "Karl began experiencing recurrent palinopsia two years ago following surgery to remove a portion of his right temporal lobe, a brain region that plays an important role in processing faces.",
+        "precision": "In his case, this phenomenon produces distortions of facial features known as prosopometamorphopsia, or PMO.",
+        "interdisciplinary": "Scientists are using AI to recreate his extraordinary visual experiences and better understand the brain’s mysterious face-processing mechanisms.",
+        "longevity": "This case of Karl seeing his cat's features in human faces and vice versa demonstrates that individual features can be pulled from memory and influence our ongoing perception"
+      },
+      "curatorNote": "这是一篇基于《Cortex》最新个案研究的神经心理学佳作。文章记录了一名右侧颞叶切除术后患者（Karl）患上极其罕见的面孔变形症（PMO）与重视症（Palinopsia）的实证——他的大脑会将早晨看到的猫咪眼部特征融合进之后看到的人脸中。该研究通过结合AI生成图像重建其主观视觉体验，揭示了记忆痕迹如何主动介入并重塑当下视觉感知的底层神经机制。研究范式新颖，一手证据极其扎实，符合自动收录标准。",
+      "excerpt": "This case of Karl seeing his cat's features in human faces and vice versa demonstrates that individual features can be pulled from memory and influence our ongoing perception.",
+      "satireScene": "cat:mirror:orbit",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-10-c1-quantamagazine-org",
+      "title": "AI Comes for Quantum Field Theory, Partially Solving Yang-Mills Millennium Problem",
+      "author": "Charlie Wood",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/ai-comes-for-quantum-field-theory-partially-solving-yang-mills-millennium-problem-20261209",
+      "publishedAt": "2026-12-09",
+      "domain": "science",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "In November, two groups of mathematicians, using internal models from the AI companies OpenAI and Anthropic, announced rigorous constructions of the field specified in the Millennium problem, the Yang-Mills field.",
+        "evidence": "Neither construction solves the full problem, but they both achieve a goal mathematicians have been working toward for decades: They guarantee that physicists have been thinking about quantum field theory in the right way.",
+        "precision": "The math of quantum fields is difficult — so difficult that physicists resort to using approximations to predict what fields will do.",
+        "interdisciplinary": "Physicists got an early glimpse into the realm of fields in the 1850s, when Michael Faraday saw the effects of one with his own eyes.",
+        "longevity": "In 2000, the Clay Mathematics Institute listed the development of one such theory — to describe the field that holds the proton together — as one of seven Millennium Prize Problems."
+      },
+      "curatorNote": "Quanta Magazine的科学长文，极佳地记录了AI大模型介入量子场论与杨-米尔斯存在性难题的突破性历史节点。行文兼顾历史脉络、数学严谨性与前沿科学哲学的交织洞察。",
+      "excerpt": "In November, two groups of mathematicians, using internal models from the AI companies OpenAI and Anthropic, announced rigorous constructions of the field specified in the Millennium problem, the Yang-Mills field.",
+      "satireScene": "scientist:typewriter:spotlight",
+      "readingMinutes": 20
     },
     {
       "id": "2026-12-08-c2-edge-org",

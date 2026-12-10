@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-10",
+  "mode": "daily",
+  "issueNumber": "NO. 006",
+  "editionTitle": "NO. 006 · 2026-12-10 精选新刊（5 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 5 篇（新篇 5 篇 · 经典重读 0 篇，深度媒体 3 篇 / 独立博客 2 篇，覆盖 4 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-10T12:00:43.069Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 103,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 5,
+  "liveAddedCount": 0,
+  "addedCount": 5,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 3,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "politics": 1,
+    "history": 2,
+    "psychology": 1,
+    "science": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 006",
+    "date": "2026-12-10",
+    "themeTitle": "理性秩序与文明解构长卷",
+    "subtitle": "从古代典籍归档到现代制度困局的十二纪元编年史",
+    "generatedBy": "gemini:gemini-3.6-flash",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "公元前 500 年",
+        "title": "古典典籍之编纂",
+        "description": "古希腊城邦将前代制度与哲学图谱悉数归档，作为文明实验室的制度基石。",
+        "scene": "historian:arch-library:curtain",
+        "alt": "钢笔水彩插画：历史学家在高耸至云端的拱门图书馆内翻阅巨册，一幅巨大的帷幕从天而降挂在书架前。",
+        "relatedDomain": "history",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "公元 1854 年",
+        "title": "传统与新古典之争",
+        "description": "雅典城内的拜占庭古教堂与新古典建筑在纸上论辩，折射国族想象的深层焦虑。",
+        "scene": "philosopher:pedestal:clouds",
+        "alt": "钢笔水彩插画：哲学家站在大理石基座上向空中发表演说，基座周围飘浮着朵朵带有教堂尖顶造型的云彩。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-03",
+        "year": "1905 年",
+        "title": "意识自我之隐褪",
+        "description": "神经现象学初探感知边界，当自我叙事断裂，纯粹觉察于意识深处显现。",
+        "scene": "physicist:mirror:stars",
+        "alt": "钢笔水彩插画：物理学家凝视着一面镜子，镜中没有倒影，只有一片璀璨发光的星空。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-04",
+        "year": "1967 年",
+        "title": "环形免疫之诞生",
+        "description": "公共卫生学者发明分叉针与现场追踪策略，以极低成本开辟天花根除之战。",
+        "scene": "alchemist:teapot:bubbles",
+        "alt": "钢笔水彩插画：炼金术士用精致的茶壶倒出液体，茶壶嘴喷出无数带有环形图案的彩色气泡。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-05",
+        "year": "1977 年",
+        "title": "全球天花之终结",
+        "description": "跨国合作与冻干疫苗调度达致巅峰，人类历史性地彻底根除古老传染病。",
+        "scene": "captain:globe:paper-planes",
+        "alt": "钢笔水彩插画：船长站在巨大的地球仪旁，四周环绕着无数穿梭飞行的小纸飞机。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-06",
+        "year": "1998 年",
+        "title": "资本浮存金之机器",
+        "description": "长线投资者构建去中心化资本配置纪律，将保险浮存金铸为商业永动机。",
+        "scene": "banker:hourglass:clockwork",
+        "alt": "钢笔水彩插画：银行家坐在巨大的沙漏前，沙漏内部的细沙正驱动着一套复杂的发条齿轮。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-07",
+        "year": "2010 年",
+        "title": "抗生素研发之悖论",
+        "description": "按量计费的商业模式与防线药物管控产生结构性死结，药企系统性撤出研发。",
+        "scene": "scholar:scales:rain-umbrella",
+        "alt": "钢笔水彩插画：学者手提天平试图称量药瓶，天平上方悬挂着一把遮挡阵雨的黑色雨伞。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-08",
+        "year": "2018 年",
+        "title": "形貌空间之谜题",
+        "description": "发育生物学探索非物理因果，质疑生物行为是否受制于某种高阶数学结构。",
+        "scene": "detective:labyrinth:floating-hand",
+        "alt": "钢笔水彩插画：侦探拿着放大镜走在迷宫通道中，迷宫上方悬浮着一只手指指向远方的手掌。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-09",
+        "year": "2021 年",
+        "title": "神经错配与视觉重塑",
+        "description": "大脑切除术后引发罕见重影与面孔变形，印证感知系统对客观现实的重构。",
+        "scene": "judge-cat:prism:spotlight",
+        "alt": "钢笔水彩插画：一只身穿法官袍的猫坐在桌前，透过三棱镜观察聚光灯下的几何折射。",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-10",
+        "year": "2024 年",
+        "title": "军中申诉机制之拆解",
+        "description": "官僚体制调整与内部决策重塑独立调查程序，防范机制遭遇层层解构。",
+        "scene": "bureaucrat:clipper:stairs",
+        "alt": "钢笔水彩插画：官僚站在无限延伸的阶梯上，正用一把巨大的飞剪船剪刀修剪着纸质文件。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-11",
+        "year": "2025 年",
+        "title": "人类主体性之重塑",
+        "description": "面对人工智能算法对自我治理的侵蚀，政治哲学重新审视人类决定命运的自由。",
+        "scene": "robot:typewriter:birds",
+        "alt": "钢笔水彩插画：复古机器人正用老式打字机敲击文本，几只飞鸟从键盘间跃飞而出。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "理性与感知之总决算",
+        "description": "历史、制度与意识形态的碎片在此汇聚，向未来开演未知的文明实验。",
+        "scene": "musician:gramophone:orbit",
+        "alt": "钢笔水彩插画：音乐家操纵着一台老式留声机，留声机喇叭中吐出呈天体轨道运行的五线谱。",
+        "relatedDomain": "history",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "公元前 500 年",
+        "title": "古典典籍之编纂",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊城邦将前代制度与哲学图谱悉数归档，作为文明实验室的制度基石。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：历史学家在高耸至云端的拱门图书馆内翻阅巨册，一幅巨大的帷幕从天而降挂在书架前。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "公元 1854 年",
+        "title": "传统与新古典之争",
+        "caption": "公元 1854 年 · 传统与新古典之争",
+        "description": "雅典城内的拜占庭古教堂与新古典建筑在纸上论辩，折射国族想象的深层焦虑。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：哲学家站在大理石基座上向空中发表演说，基座周围飘浮着朵朵带有教堂尖顶造型的云彩。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1905 年",
+        "title": "意识自我之隐褪",
+        "caption": "1905 年 · 意识自我之隐褪",
+        "description": "神经现象学初探感知边界，当自我叙事断裂，纯粹觉察于意识深处显现。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：物理学家凝视着一面镜子，镜中没有倒影，只有一片璀璨发光的星空。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1967 年",
+        "title": "环形免疫之诞生",
+        "caption": "1967 年 · 环形免疫之诞生",
+        "description": "公共卫生学者发明分叉针与现场追踪策略，以极低成本开辟天花根除之战。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：炼金术士用精致的茶壶倒出液体，茶壶嘴喷出无数带有环形图案的彩色气泡。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1977 年",
+        "title": "全球天花之终结",
+        "caption": "1977 年 · 全球天花之终结",
+        "description": "跨国合作与冻干疫苗调度达致巅峰，人类历史性地彻底根除古老传染病。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：船长站在巨大的地球仪旁，四周环绕着无数穿梭飞行的小纸飞机。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1998 年",
+        "title": "资本浮存金之机器",
+        "caption": "1998 年 · 资本浮存金之机器",
+        "description": "长线投资者构建去中心化资本配置纪律，将保险浮存金铸为商业永动机。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：银行家坐在巨大的沙漏前，沙漏内部的细沙正驱动着一套复杂的发条齿轮。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "2010 年",
+        "title": "抗生素研发之悖论",
+        "caption": "2010 年 · 抗生素研发之悖论",
+        "description": "按量计费的商业模式与防线药物管控产生结构性死结，药企系统性撤出研发。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：学者手提天平试图称量药瓶，天平上方悬挂着一把遮挡阵雨的黑色雨伞。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2018 年",
+        "title": "形貌空间之谜题",
+        "caption": "2018 年 · 形貌空间之谜题",
+        "description": "发育生物学探索非物理因果，质疑生物行为是否受制于某种高阶数学结构。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：侦探拿着放大镜走在迷宫通道中，迷宫上方悬浮着一只手指指向远方的手掌。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2021 年",
+        "title": "神经错配与视觉重塑",
+        "caption": "2021 年 · 神经错配与视觉重塑",
+        "description": "大脑切除术后引发罕见重影与面孔变形，印证感知系统对客观现实的重构。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一只身穿法官袍的猫坐在桌前，透过三棱镜观察聚光灯下的几何折射。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2024 年",
+        "title": "军中申诉机制之拆解",
+        "caption": "2024 年 · 军中申诉机制之拆解",
+        "description": "官僚体制调整与内部决策重塑独立调查程序，防范机制遭遇层层解构。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：官僚站在无限延伸的阶梯上，正用一把巨大的飞剪船剪刀修剪着纸质文件。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2025 年",
+        "title": "人类主体性之重塑",
+        "caption": "2025 年 · 人类主体性之重塑",
+        "description": "面对人工智能算法对自我治理的侵蚀，政治哲学重新审视人类决定命运的自由。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：复古机器人正用老式打字机敲击文本，几只飞鸟从键盘间跃飞而出。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-10T12:00:43.069Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "理性与感知之总决算",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "历史、制度与意识形态的碎片在此汇聚，向未来开演未知的文明实验。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：音乐家操纵着一台老式留声机，留声机喇叭中吐出呈天体轨道运行的五线谱。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-10-c1-scholars-stage-org",
+      "title": "On Human Agency",
+      "author": "T. Greer",
+      "sourceName": "The Scholar's Stage",
+      "sourceDomain": "scholars-stage.org",
+      "tier": "indie",
+      "url": "https://scholars-stage.org/thoughts-on-human-agency",
+      "publishedAt": "2026-12-03",
+      "domain": "politics",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Human beings want to act, and not just be acted upon. We want to be free agents.",
+        "evidence": "In Pleistocene conditions this ideal was not hard to realize. The hunter-gatherer spent most of the year in select company—perhaps twenty-five to thirty-five souls.",
+        "precision": "Some part of our happiness, and a great part of our purpose, is derived from a sense of agency.",
+        "interdisciplinary": "In those twenty years I have written about Pashtun warlords and communist dictators , Korean pop songs and Icelandic sagas , ancient philosophy and modern psychology .",
+        "longevity": "Woven through all these wanderings is the human quest for agency."
+      },
+      "curatorNote": "作者回溯二十年学术思考，围绕“人类主体性（Human Agency）”展开了极为深邃的历史与政治哲学探讨。文章从更新世采集者的群体选择机制切入，厘清独立性、自由行动与自我治理的结构演变，直面人工智能演进对人类决定自身命运能力的终极挑战，视角宏大且推演极其严密。",
+      "excerpt": "Human beings want to act, and not just be acted upon. We want to be free agents. Some part of our happiness, and a great part of our purpose, is derived from a sense of agency.",
+      "satireScene": "historian:blueprint:stars",
+      "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-10-c1-asteriskmag-com",
+      "title": "Dead Poet Society",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/dead-poet-society",
+      "publishedAt": "2026-12-08",
+      "domain": "history",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "How was good English poetry so prominently established within society during the Victorian period? How did it all fall apart?",
+        "evidence": "Poetry recitation blanketed every English elementary school, and a general anthology like The Oxford Book of English Verse (1900) — which would come to be a regular sight in the trenches in 1914 — could sell more than 500,000 copies over the next four decades through 21 consecutive printings.",
+        "precision": "By 1830, John Murray II, the famed publisher of Byron, Scott, and Coleridge, decided, in the words of his biographer, “to refuse all original works.",
+        "interdisciplinary": "Can a mass democracy write good poems?&nbsp;",
+        "longevity": "Poetry’s cultural cache — in both widespread readership and formal vitality — has never again approached its Victorian heights."
+      },
+      "curatorNote": "Asterisk长篇力作，跳脱传统的文学美学评析，将维多利亚诗歌的繁荣与消亡置于大众民主制度、基础初等教育及出版工业演变的历史唯物框架下剖析。一手档案与数据翔实，论证极为严密深刻，综合达9.28分，直入馆藏级。",
+      "excerpt": "Can a mass democracy write good poems? How was good English poetry so prominently established within society during the Victorian period? How did it all fall apart?",
+      "satireScene": "historian:typewriter:stars",
+      "readingMinutes": 38
+    },
+    {
+      "id": "2026-12-10-c1-thepsmiths-com",
+      "title": "BRIEFLY NOTED: Airport Reading",
+      "author": "John Psmith",
+      "sourceName": "Mr. and Mrs. Psmith's Bookshelf",
+      "sourceDomain": "thepsmiths.com",
+      "tier": "indie",
+      "url": "https://www.thepsmiths.com/p/briefly-noted-airport-reading",
+      "publishedAt": "2026-12-07",
+      "domain": "history",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "He spoke with the voice of the emperor, when his court entered session all present would prostrate themselves on the floor, he could sentence any individual to slow torture and death, and his rulings could not be appealed.",
+        "evidence": "A magistrate could not rule over his hometown, and indeed was generally posted somewhere on the other end of the empire.",
+        "precision": "The most important such measure was to appoint men who had perfect fluency with the literary and philosophical classics (and demonstrated this with top scores in the civil service examination).",
+        "interdisciplinary": "The backbone of imperial Chinese civil administration was the district magistrate.",
+        "longevity": "Far away from the capital, the theoretically unitary structure of Chinese government was a good deal more theoretical — local elites, wealthy merchants, and barbarian princes could get up to all sorts of trouble if they weren’t carefully watched."
+      },
+      "curatorNote": "John Psmith 通过高超的史料解构与制度分析，借高罗佩《狄公案》（The Chinese Maze Murders）的书评切入，极具说服力地拆解了中国传统帝国基层治理的核心博弈机制——县令作为集中中央皇权的具象载体，如何在异地任职律、回避制度、幕僚体系与地方乡绅及利益集团间展开权力博弈。文笔凝炼生动，兼具制度史的严谨与文学批判的张力，堪称高水平的历史与文史深度随笔。",
+      "excerpt": "The backbone of imperial Chinese civil administration was the district magistrate... He was the central government incarnate as far as the district was concerned, and he was expected to embody its wisdom, its severity, its impartiality, and",
+      "satireScene": "detective:labyrinth:stars",
+      "readingMinutes": 21
+    },
+    {
+      "id": "2026-12-10-c1-sciencedaily-com",
+      "title": "Man starts seeing his cat’s eyes on human faces after brain surgery",
+      "author": "ScienceDaily",
+      "sourceName": "ScienceDaily — Mind & Brain",
+      "sourceDomain": "sciencedaily.com",
+      "tier": "mainstream",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261208005142.htm",
+      "publishedAt": "2026-12-09",
+      "domain": "psychology",
+      "score": 9.24,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "Often, that first face belongs to his gray tabby cat, Luna. On certain days, Karl notices distinctive features of his cat, including almond-shaped eye sockets, enlarged pupils, and stripes, appearing on the faces of people he encounters, whether in person or online.",
+        "evidence": "Karl began experiencing recurrent palinopsia two years ago following surgery to remove a portion of his right temporal lobe, a brain region that plays an important role in processing faces.",
+        "precision": "In his case, this phenomenon produces distortions of facial features known as prosopometamorphopsia, or PMO.",
+        "interdisciplinary": "Scientists are using AI to recreate his extraordinary visual experiences and better understand the brain’s mysterious face-processing mechanisms.",
+        "longevity": "This case of Karl seeing his cat's features in human faces and vice versa demonstrates that individual features can be pulled from memory and influence our ongoing perception"
+      },
+      "curatorNote": "这是一篇基于《Cortex》最新个案研究的神经心理学佳作。文章记录了一名右侧颞叶切除术后患者（Karl）患上极其罕见的面孔变形症（PMO）与重视症（Palinopsia）的实证——他的大脑会将早晨看到的猫咪眼部特征融合进之后看到的人脸中。该研究通过结合AI生成图像重建其主观视觉体验，揭示了记忆痕迹如何主动介入并重塑当下视觉感知的底层神经机制。研究范式新颖，一手证据极其扎实，符合自动收录标准。",
+      "excerpt": "This case of Karl seeing his cat's features in human faces and vice versa demonstrates that individual features can be pulled from memory and influence our ongoing perception.",
+      "satireScene": "cat:mirror:orbit",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-10-c1-quantamagazine-org",
+      "title": "AI Comes for Quantum Field Theory, Partially Solving Yang-Mills Millennium Problem",
+      "author": "Charlie Wood",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/ai-comes-for-quantum-field-theory-partially-solving-yang-mills-millennium-problem-20261209",
+      "publishedAt": "2026-12-09",
+      "domain": "science",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "In November, two groups of mathematicians, using internal models from the AI companies OpenAI and Anthropic, announced rigorous constructions of the field specified in the Millennium problem, the Yang-Mills field.",
+        "evidence": "Neither construction solves the full problem, but they both achieve a goal mathematicians have been working toward for decades: They guarantee that physicists have been thinking about quantum field theory in the right way.",
+        "precision": "The math of quantum fields is difficult — so difficult that physicists resort to using approximations to predict what fields will do.",
+        "interdisciplinary": "Physicists got an early glimpse into the realm of fields in the 1850s, when Michael Faraday saw the effects of one with his own eyes.",
+        "longevity": "In 2000, the Clay Mathematics Institute listed the development of one such theory — to describe the field that holds the proton together — as one of seven Millennium Prize Problems."
+      },
+      "curatorNote": "Quanta Magazine的科学长文，极佳地记录了AI大模型介入量子场论与杨-米尔斯存在性难题的突破性历史节点。行文兼顾历史脉络、数学严谨性与前沿科学哲学的交织洞察。",
+      "excerpt": "In November, two groups of mathematicians, using internal models from the AI companies OpenAI and Anthropic, announced rigorous constructions of the field specified in the Millennium problem, the Yang-Mills field.",
+      "satireScene": "scientist:typewriter:spotlight",
+      "readingMinutes": 20
+    }
+  ]
+}
