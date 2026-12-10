@@ -21,7 +21,6 @@ import {
 } from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
 import { buildScoreTooltip, computePickScoreStats } from '../lib/score-stats';
-import seedData from '../../data/seed-sources.json';
 import heroStillsManifest from '../data/hero-stills.json';
 import {
   EDITORIAL_SCHEDULE_SHORT_ZH,
@@ -102,7 +101,6 @@ for (const p of allPicks) {
 
 const totalMainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').length;
 const totalIndieCount = allPicks.length - totalMainstreamCount;
-const seedDist: Record<string, number> = seedData.domainDistribution;
 
 const mastheadDateline = latestIssue
   ? `Curated ${latestIssue.issueNumber} · ${latestIssue.date} · ${EDITORIAL_SCHEDULE_SHORT_ZH} · 全库 ${totalLibraryCount} 篇`
@@ -163,16 +161,11 @@ function estimateMinutes(body: string | undefined): number {
           <span id="kw-today-pill" class="kw-today-pill">今日</span>
           <span id="kw-masthead-dateline" class="kw-stitch-dateline-text">{mastheadDateline}</span>
         </div>
-        <div class="kw-stitch-dateline-links">
-          <a href="/editions/">往期归档</a>
-          <span aria-hidden="true">·</span>
-          <a href="/library/">全部文库</a>
-        </div>
       </div>
     </div>
   </section>
 
-  {/* B1. Full-Bleed 21:9 Panorama Hero (16:9 on mobile) */}
+  {/* B1. Full-Bleed 21:9 Panorama Hero (unified 21:9 on all viewports; caption below image on mobile) */}
   <div class="kw-editorial-top-band kw-stitch-hero-band">
     <figure
       id="kw-cinema-hero"
@@ -226,7 +219,7 @@ function estimateMinutes(body: string | undefined): number {
         )
       }
       <div class="kw-stitch-hero-scrim" aria-hidden="true"></div>
-      <figcaption class="kw-cinema-caption kw-stitch-hero-caption">
+      <figcaption id="kw-cinema-caption" class="kw-cinema-caption kw-stitch-hero-caption">
         <div class="kw-stitch-hero-caption-inner">
           <span id="kw-cinema-title" class="kw-cinema-title">
             {
@@ -248,6 +241,13 @@ function estimateMinutes(body: string | undefined): number {
         </div>
       </figcaption>
     </figure>
+  </div>
+
+  {/* B5 SOUND + A8 CALENDAR Companion Strip (above 01 · 今日精选) */}
+  <div class="kw-stitch-section is-compact kw-companion-band">
+    <div class="kw-stitch-container">
+      <SoundCalendarStrip activeEditionDate={latestIssue?.date} />
+    </div>
   </div>
 
   {/* B2. Section 01 · 今日精选 */}
@@ -486,49 +486,6 @@ function estimateMinutes(body: string | undefined): number {
         <button id="kw-load-more-btn" type="button" class="kw-load-more-btn">
           加载更多（剩余 {initialRemainingArchive} 篇）
         </button>
-      </div>
-    </div>
-  </section>
-
-  {/* B5 SOUND + A8 CALENDAR Companion Strip */}
-  <div class="kw-stitch-section is-compact">
-    <div class="kw-stitch-container">
-      <SoundCalendarStrip activeEditionDate={latestIssue?.date} />
-    </div>
-  </div>
-
-  {/* Nine Domains Directory (A7: adaptive heights, zero bottom whitespace) */}
-  <section class="kw-stitch-section kw-domains-section" aria-labelledby="topics-heading">
-    <div class="kw-stitch-container">
-      <div class="kw-stitch-section-head">
-        <div>
-          <h2 id="topics-heading" class="kw-stitch-section-title is-sub">九大板块 · Domains</h2>
-          <span class="kw-stitch-section-meta">
-            {allPicks.length} 篇高分精选 · {seedData.totalSources} 个实测验证信源
-          </span>
-        </div>
-        <a class="lw-section-more" href="/library/">进入全部文库 →</a>
-      </div>
-
-      <div class="lw-sequences-grid kw-stitch-domains-grid">
-        {
-          DOMAINS.map((d) => (
-            <a class="lw-sequence-card" href={`/library/${d.id}/`}>
-              <div class="lw-sequence-head">
-                <span class="lw-sequence-name">
-                  <span class="mono muted" style="font-size: 0.76rem; margin-right: 0.4rem;">
-                    {d.index}
-                  </span>
-                  {d.zh}
-                </span>
-                <span class="lw-sequence-count">
-                  {allDomainPickCounts.get(d.id) ?? 0} 篇精选 · {seedDist[d.id] ?? 0} 信源
-                </span>
-              </div>
-              <p class="lw-sequence-desc">{d.description}</p>
-            </a>
-          ))
-        }
       </div>
     </div>
   </section>

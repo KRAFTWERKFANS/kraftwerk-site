@@ -798,13 +798,18 @@ function verifyDistBuild() {
     !indexHtml.includes('swiss-grids-and-warm-paper') &&
     !indexHtml.includes('notes-on-the-small-web-radar') &&
     !indexHtml.includes('id="guestbook"') &&
-    !indexHtml.includes('id="kw-guestbook-form"');
+    !indexHtml.includes('id="kw-guestbook-form"') &&
+    !indexHtml.includes('lw-sequences-grid') &&
+    !indexHtml.includes('kw-domains-section') &&
+    !indexHtml.includes('kw-stitch-dateline-links') &&
+    indexHtml.indexOf('id="kw-vinyl-widget"') > 0 &&
+    indexHtml.indexOf('id="kw-vinyl-widget"') < indexHtml.indexOf('id="today-edition"');
   if (hasItem32Homepage) {
     pass(
-      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + hero, duration filters, 8.0-10.0 inline 5D bars, 0 hover popover & homepage guestbook hidden`
+      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
     );
   } else {
-    fail('Homepage markup audit', 'Missing expected elements or legacy EntryCover/hover-popover/wrong-dim-vocab/stale-guestbook leaked onto dist/index.html');
+    fail('Homepage markup audit', 'Missing expected elements or legacy EntryCover/hover-popover/nine-domains/duplicate-links/order mismatch leaked onto dist/index.html');
   }
 
   // V10 404.html presence & design consistency (prevents Cloudflare Pages silent 200 SPA fallback)
@@ -4074,14 +4079,35 @@ async function verifyHeadlessBrowser() {
       const railText = rail ? rail.innerText : '';
       const todaySec = document.getElementById('today-edition');
       const archiveSec = document.getElementById('latest');
+      const companionSec = document.querySelector('.kw-companion-section');
+      const footerEl = document.querySelector('footer.lw-footer');
+      const heroBox = document.getElementById('kw-cinema-hero');
+      const heroImg = document.getElementById('kw-cinema-img');
+      const heroScrim = document.querySelector('.kw-stitch-hero-scrim');
+      const heroRect = heroBox ? heroBox.getBoundingClientRect() : null;
+      const companionRect = companionSec ? companionSec.getBoundingClientRect() : null;
       const todayRect = todaySec ? todaySec.getBoundingClientRect() : null;
       const railRect = rail ? rail.getBoundingClientRect() : null;
       const archiveRect = archiveSec ? archiveSec.getBoundingClientRect() : null;
+      const footerRect = footerEl ? footerEl.getBoundingClientRect() : null;
+      const homeSectionOrderOk = Boolean(
+        heroRect && companionRect && todayRect && railRect && archiveRect && footerRect &&
+        heroRect.bottom <= companionRect.top + 4 &&
+        companionRect.bottom <= todayRect.top + 8 &&
+        todayRect.bottom <= railRect.top + 8 &&
+        railRect.bottom <= archiveRect.top + 8 &&
+        archiveRect.bottom <= footerRect.top + 8
+      );
       const edificeBetweenTodayAndArchive = Boolean(
         todayRect && railRect && archiveRect &&
         todayRect.bottom <= railRect.top + 8 &&
         railRect.bottom <= archiveRect.top + 8
       );
+      const homeDomainsGridCount = document.querySelectorAll('.lw-sequences-grid, .kw-domains-section').length;
+      const mainDuplicateArchiveLibraryLinks = Array.from(document.querySelectorAll('main a')).filter((a) => {
+        const txt = (a.textContent || '').trim();
+        return txt === '往期归档' || txt === '全部文库' || txt.includes('进入全部文库');
+      }).length;
       // Test horizontal scroll arrow button
       const scrollBefore = track ? track.scrollLeft : 0;
       const nextArrow = document.getElementById('kw-edifice-next');
@@ -4094,10 +4120,6 @@ async function verifyHeadlessBrowser() {
 
       const sbToggle = document.getElementById('sidebar-toggle');
       const drawerBackdrop = document.getElementById('drawer-backdrop');
-      const heroBox = document.getElementById('kw-cinema-hero');
-      const heroImg = document.getElementById('kw-cinema-img');
-      const heroScrim = document.querySelector('.kw-stitch-hero-scrim');
-      const heroRect = heroBox ? heroBox.getBoundingClientRect() : null;
       const heroImgRect = heroImg ? heroImg.getBoundingClientRect() : null;
       const heroFit = heroRect && heroImgRect ? {
         topDiff: Math.round(Math.abs(heroImgRect.top - heroRect.top) * 100) / 100,
@@ -4165,6 +4187,9 @@ async function verifyHeadlessBrowser() {
         hasSidebarToggleOnHome: Boolean(sbToggle),
         hasDrawerBackdropOnHome: Boolean(drawerBackdrop),
         heroFit,
+        homeSectionOrderOk,
+        homeDomainsGridCount,
+        mainDuplicateArchiveLibraryLinks,
       };
     })()`);
 
@@ -4190,6 +4215,9 @@ async function verifyHeadlessBrowser() {
     );
     assert.equal(expanded.muralEraCount, 12, '02 · 长卷 must render all 12 historical eras');
     assert.equal(expanded.muralTickCount, 12, '02 · 长卷 year ruler must render all 12 clickable ticks');
+    assert.equal(expanded.homeSectionOrderOk, true, 'Homepage section order must be Hero -> SoundCalendarStrip -> 01 · 今日精选 -> 02 · 长卷 -> 03 · 往期精选 -> Footer');
+    assert.equal(expanded.homeDomainsGridCount, 0, 'Homepage must NOT render bottom nine-domain tiles grid');
+    assert.equal(expanded.mainDuplicateArchiveLibraryLinks, 0, 'Homepage main must NOT contain duplicate 往期归档 / 全部文库 links');
     assert.equal(expanded.edificeBetweenTodayAndArchive, true, 'B4: 02 · 长卷 must be positioned strictly between 01 · 今日精选 and 03 · 往期精选');
     assert.equal(expanded.edificeHorizontalOverflow, true, 'B4: 02 · 长卷 track must be horizontally scrollable');
     assert.equal(expanded.edificeArrowScrolled, true, 'B4: Clicking right arrow in 02 · 长卷 must smoothly scroll the track');
@@ -4362,6 +4390,10 @@ async function verifyHeadlessBrowser() {
         };
         const hBoxR = heroBox ? heroBox.getBoundingClientRect() : null;
         const hImgR = hero ? hero.getBoundingClientRect() : null;
+        const heroCaption = document.getElementById('kw-cinema-caption') || document.querySelector('.kw-stitch-hero-caption');
+        const heroTitleEl = document.getElementById('kw-cinema-title');
+        const heroScrimEl = document.querySelector('.kw-stitch-hero-scrim');
+        const capR = heroCaption ? heroCaption.getBoundingClientRect() : null;
         const heroDiff = hBoxR && hImgR ? {
           top: Math.round(Math.abs(hImgR.top - hBoxR.top) * 100) / 100,
           bottom: Math.round(Math.abs(hBoxR.bottom - hImgR.bottom) * 100) / 100,
@@ -4369,10 +4401,46 @@ async function verifyHeadlessBrowser() {
           right: Math.round(Math.abs(hBoxR.right - hImgR.right) * 100) / 100,
         } : null;
         const heroSrc = hero ? hero.getAttribute('src') || '' : '';
+        const renRatio = hImgR ? hImgR.width / Math.max(1, hImgR.height) : 0;
+        const ratio21x9Err = renRatio > 0 ? Math.abs(renRatio - 21 / 9) / (21 / 9) : 1;
+        const parseRgb = (s) => {
+          const m = String(s || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+          return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+        };
+        const lum = ([r, g, b]) => {
+          const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const cr = (c1, c2) => {
+          const l1 = lum(c1), l2 = lum(c2);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        let mobileCaptionLightCr = 0;
+        let mobileCaptionDarkCr = 0;
+        if (window.innerWidth < 768 && heroCaption && heroTitleEl) {
+          document.documentElement.setAttribute('data-theme', 'light');
+          await new Promise((r) => setTimeout(r, 80));
+          mobileCaptionLightCr = cr(parseRgb(getComputedStyle(heroTitleEl).color), parseRgb(getComputedStyle(heroCaption).backgroundColor));
+          document.documentElement.setAttribute('data-theme', 'dark');
+          await new Promise((r) => setTimeout(r, 80));
+          mobileCaptionDarkCr = cr(parseRgb(getComputedStyle(heroTitleEl).color), parseRgb(getComputedStyle(heroCaption).backgroundColor));
+          document.documentElement.removeAttribute('data-theme');
+          await new Promise((r) => setTimeout(r, 60));
+        }
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
           hero: hero ? checkImg(hero, 1946, 810, 'hero') : null,
+          heroRenRatio: Math.round(renRatio * 1000) / 1000,
+          heroRatio21x9Err: Math.round(ratio21x9Err * 10000) / 10000,
+          heroBoxMaxHeight: heroBox ? getComputedStyle(heroBox).maxHeight : '',
+          heroImgMaxHeight: hero ? getComputedStyle(hero).maxHeight : '',
           heroObjectFit: hero ? getComputedStyle(hero).objectFit : '',
+          heroScrimDisplay: heroScrimEl ? getComputedStyle(heroScrimEl).display : '',
+          heroCaptionPosition: heroCaption ? getComputedStyle(heroCaption).position : '',
+          captionBelowImg: Boolean(capR && hImgR && capR.top >= hImgR.bottom - 1),
+          captionOverImg: Boolean(capR && hImgR && capR.bottom <= hImgR.bottom + 2 && capR.top >= hImgR.top),
+          mobileCaptionLightCr: Math.round(mobileCaptionLightCr * 100) / 100,
+          mobileCaptionDarkCr: Math.round(mobileCaptionDarkCr * 100) / 100,
           heroHasValidSrc: Boolean(
             heroSrc &&
             (/^\\/_r2opt\\/\\d{4}-\\d{2}-\\d{2}\\/[^/?#]+-[0-9a-f]{8}\\.webp$/i.test(heroSrc) ||
@@ -4389,21 +4457,41 @@ async function verifyHeadlessBrowser() {
       assert.ok(vpAudit.overflowX <= 0, `Viewport ${vp.width}px overflowX=${vpAudit.overflowX}px`);
       assert.equal(vpAudit.hero?.ok, true, `Hero check failed at ${vp.width}px: ${JSON.stringify(vpAudit.hero)}`);
       assert.equal(vpAudit.heroObjectFit, 'cover', `Hero object-fit must be cover at ${vp.width}px, got ${vpAudit.heroObjectFit}`);
+      assert.equal(vpAudit.heroBoxMaxHeight, 'none', `Hero box max-height must be none at ${vp.width}px, got ${vpAudit.heroBoxMaxHeight}`);
+      assert.equal(vpAudit.heroImgMaxHeight, 'none', `Hero img max-height must be none at ${vp.width}px, got ${vpAudit.heroImgMaxHeight}`);
+      assert.ok(vpAudit.heroRatio21x9Err <= 0.01, `Hero rendered ratio must match 21:9 (<=1% err) at ${vp.width}px, got ratio=${vpAudit.heroRenRatio}, err=${vpAudit.heroRatio21x9Err}`);
+      assert.ok(vpAudit.hero.ratioErr <= 0.01, `Hero rendered ratio vs natural image ratio must be <=1% at ${vp.width}px, got err=${vpAudit.hero.ratioErr}`);
       assert.equal(vpAudit.heroHasValidSrc, true, `Hero src must be R2 URL or hashed /daily/ after hydration at ${vp.width}px: ${vpAudit.hero?.src}`);
-      assert.ok(
-        vpAudit.heroDiff &&
-        vpAudit.heroDiff.top <= 1.1 &&
-        vpAudit.heroDiff.bottom <= 1.1 &&
-        vpAudit.heroDiff.left <= 1.1 &&
-        vpAudit.heroDiff.right <= 1.1,
-        `Hero container-img whitespace diff >1px at ${vp.width}px: ${JSON.stringify(vpAudit.heroDiff)}`
-      );
+      if (vp.width < 768) {
+        assert.ok(
+          vpAudit.heroDiff && vpAudit.heroDiff.top <= 1.1 && vpAudit.heroDiff.left <= 1.1 && vpAudit.heroDiff.right <= 1.1,
+          `Mobile Hero img alignment diff >1px at ${vp.width}px: ${JSON.stringify(vpAudit.heroDiff)}`
+        );
+        assert.equal(vpAudit.heroScrimDisplay, 'none', `Mobile Hero scrim must be hidden at ${vp.width}px`);
+        assert.equal(vpAudit.heroCaptionPosition, 'static', `Mobile Hero caption must be in normal flow (static) at ${vp.width}px`);
+        assert.equal(vpAudit.captionBelowImg, true, `Mobile Hero caption must sit below image (captionRect.top >= imgRect.bottom - 1) at ${vp.width}px`);
+        assert.ok(
+          vpAudit.mobileCaptionLightCr >= 4.5 && vpAudit.mobileCaptionDarkCr >= 4.5,
+          `Mobile Hero caption contrast must be >=4.5:1 in light & dark mode (got light=${vpAudit.mobileCaptionLightCr}, dark=${vpAudit.mobileCaptionDarkCr})`
+        );
+      } else {
+        assert.ok(
+          vpAudit.heroDiff &&
+          vpAudit.heroDiff.top <= 1.1 &&
+          vpAudit.heroDiff.bottom <= 1.1 &&
+          vpAudit.heroDiff.left <= 1.1 &&
+          vpAudit.heroDiff.right <= 1.1,
+          `Hero container-img whitespace diff >1px at ${vp.width}px: ${JSON.stringify(vpAudit.heroDiff)}`
+        );
+        assert.notEqual(vpAudit.heroScrimDisplay, 'none', `Desktop/tablet Hero scrim must remain visible at ${vp.width}px`);
+        assert.equal(vpAudit.captionOverImg, true, `Desktop/tablet Hero caption must stay overlaid at image bottom at ${vp.width}px`);
+      }
       assert.equal(vpAudit.picksOk, true, `Pick art check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
       assert.equal(vpAudit.muralOk, true, `Mural check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
-      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},diff=${vpAudit.heroDiff.top}/${vpAudit.heroDiff.bottom}/${vpAudit.heroDiff.left}/${vpAudit.heroDiff.right})`);
+      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},ratio=${vpAudit.heroRenRatio},err=${(vpAudit.heroRatio21x9Err * 100).toFixed(2)}%,cap=${vp.width < 768 ? 'below' : 'overlay'})`);
     }
     pass(
-      'Headless Chrome Item 31 multi-viewport Hero full-fit & original resolution lock verified (<=1px diff, <=1% ratio err, <=1x width, 0 overflow)',
+      'Headless Chrome multi-viewport 21:9 Hero uncropped lock & mobile caption-below verified (<=1% ratio err, 0 max-height crop, 0 overflow)',
       viewportResults.join(', ')
     );
 
@@ -4814,9 +4902,15 @@ async function verifyHeadlessBrowser() {
       // A5: Homepage hides stale GuestbookWall
       const hasGuestbookOnHome = Boolean(document.getElementById('guestbook'));
 
-      // A7: Domain tiles grid uses align-items: start so "08 政治" does not stretch to neighbor height
-      const seqGrid = document.querySelector('.lw-sequences-grid');
-      const seqGridAlign = seqGrid ? getComputedStyle(seqGrid).alignItems : '';
+      // Homepage removes bottom nine-domain tiles, places SoundCalendarStrip before #today-edition, removes duplicate dateline links
+      const homeDomainsGridCount = document.querySelectorAll('.lw-sequences-grid, .kw-domains-section').length;
+      const companionEl = document.querySelector('.kw-companion-section');
+      const todayElForOrder = document.getElementById('today-edition');
+      const soundCalBeforeToday = Boolean(
+        companionEl && todayElForOrder &&
+        (companionEl.compareDocumentPosition(todayElForOrder) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+      const duplicateDatelineLinks = document.querySelectorAll('.kw-stitch-dateline-links').length;
 
       return {
         cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
@@ -4870,7 +4964,9 @@ async function verifyHeadlessBrowser() {
         restoredCount,
         edificeFixed,
         hasGuestbookOnHome,
-        seqGridAlign,
+        homeDomainsGridCount,
+        soundCalBeforeToday,
+        duplicateDatelineLinks,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
@@ -4910,11 +5006,13 @@ async function verifyHeadlessBrowser() {
     assert.equal(item32Res.techTabDisabled, true, 'P3-4: 0-pick "科技 (0)" chip must be disabled');
     assert.equal(item32Res.edificeFixed, true, 'P3-2: EDIFICE copy must reflect 1980 smallpox & non-classical 3200 BC');
     assert.equal(item32Res.hasGuestbookOnHome, false, 'P3-3: Stale guestbook must be hidden on homepage');
-    assert.equal(item32Res.seqGridAlign, 'start', 'P3-5: Domain tiles grid must use align-items: start');
+    assert.equal(item32Res.homeDomainsGridCount, 0, 'Homepage must NOT render bottom nine-domain tiles grid');
+    assert.equal(item32Res.soundCalBeforeToday, true, 'SoundCalendarStrip must appear before #today-edition in homepage DOM');
+    assert.equal(item32Res.duplicateDatelineLinks, 0, 'Masthead dateline must NOT duplicate 往期归档 / 全部文库 links');
     assert.ok(item32Res.filteredCount > 0 && item32Res.filteredCount <= item32Res.beforeCount && item32Res.restoredCount === item32Res.beforeCount, 'Header search filter & reset failed');
     assert.ok(item32Res.overflowX <= 0, `Homepage horizontal overflow: ${item32Res.overflowX}px`);
     pass(
-      'Headless Chrome P0-P3 Homepage E2E verified (true 5D labels, inline 5D bars, 0 hover popover, P1 scroll/today preservation, Hero scrim, disabled empty chip, hidden guestbook, align-items:start tiles)',
+      'Headless Chrome P0-P3 Homepage E2E verified (true 5D labels, inline 5D bars, 0 hover popover, P1 scroll/today preservation, Hero scrim, disabled empty chip, hidden guestbook, 0 home nine-domain tiles, SoundCalendarStrip before today-edition)',
       `today=${item32Res.todayCards}, scrollY=${item32Res.scrollYBeforeFilter}->${item32Res.scrollYAfterFilter}, sci=${item32Res.sciCount}, CR light=${item32Res.lightDurActiveCr}/${item32Res.lightDurIdleCr} dark=${item32Res.darkDurActiveCr}/${item32Res.darkDurIdleCr}`
     );
 
