@@ -40,18 +40,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
         入站封面加载中
       </div>
     </div>
-
-    <div class="kw-entry-cover-actions">
-      <a
-        id="kw-entry-cover-enter"
-        class="kw-entry-cover-cta"
-        href="#today-edition"
-        aria-label="进入今日精选"
-      >
-        <span>进入<span class="kw-entry-cover-today">今日</span>精选</span>
-        <span class="kw-entry-cover-arrow" aria-hidden="true">↓</span>
-      </a>
-    </div>
   </div>
 </section>
 
@@ -99,7 +87,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
   var img = document.getElementById('kw-entry-cover-img');
   var fallback = document.getElementById('kw-entry-cover-fallback');
   var closeBtn = document.getElementById('kw-entry-cover-close');
-  var enterLink = document.getElementById('kw-entry-cover-enter');
 
   function showImage() {
     if (!frame || !img) return;
@@ -134,20 +121,6 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
       markDismissedToday();
       root.classList.add('kw-entry-cover-dismissed');
       cover.hidden = true;
-    });
-  }
-
-  if (enterLink) {
-    enterLink.addEventListener('click', function (ev) {
-      markDismissedToday();
-      var target = document.getElementById('today-edition');
-      if (!target) return;
-      ev.preventDefault();
-      var reduced = false;
-      try {
-        reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      } catch (e) {}
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     });
   }
 })();

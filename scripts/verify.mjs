@@ -787,8 +787,10 @@ function verifyDistBuild() {
     indexHtml.includes('data-entry-cover="second-world"') &&
     indexHtml.includes('src="https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp"') &&
     indexHtml.includes('alt="智站 · 入站封面"') &&
-    indexHtml.includes('id="kw-entry-cover-enter"') &&
-    indexHtml.includes('href="#today-edition"') &&
+    !indexHtml.includes('id="kw-entry-cover-enter"') &&
+    !indexHtml.includes('kw-entry-cover-cta') &&
+    !indexHtml.includes('kw-entry-cover-actions') &&
+    !indexHtml.includes('进入今日精选') &&
     indexHtml.includes('id="kw-entry-cover-close"') &&
     indexHtml.includes('aria-label="收起入站封面"') &&
     indexHtml.includes('入站封面加载中') &&
@@ -4561,6 +4563,48 @@ async function verifyHeadlessBrowser() {
           document.documentElement.removeAttribute('data-theme');
           await new Promise((r) => setTimeout(r, 60));
         }
+        const stripEl = document.querySelector('.kw-companion-grid');
+        const todayStreamEl = document.getElementById('kw-today-stream');
+        const soundEl = document.getElementById('kw-vinyl-widget');
+        const calEl = document.getElementById('kw-calendar-widget');
+        const stripRect = stripEl ? stripEl.getBoundingClientRect() : null;
+        const todayStreamRect = todayStreamEl ? todayStreamEl.getBoundingClientRect() : null;
+        const soundRect = soundEl ? soundEl.getBoundingClientRect() : null;
+        const calRect = calEl ? calEl.getBoundingClientRect() : null;
+        const companionAlign =
+          stripRect && todayStreamRect && soundRect && calRect
+            ? {
+                leftDiff: Math.round(Math.abs(stripRect.left - todayStreamRect.left) * 100) / 100,
+                rightDiff: Math.round(Math.abs(stripRect.right - todayStreamRect.right) * 100) / 100,
+                topDiff: Math.round(Math.abs(soundRect.top - calRect.top) * 100) / 100,
+                bottomDiff: Math.round(Math.abs(soundRect.bottom - calRect.bottom) * 100) / 100,
+                soundLeftDiff: Math.round(Math.abs(soundRect.left - todayStreamRect.left) * 100) / 100,
+                soundRightDiff: Math.round(Math.abs(soundRect.right - todayStreamRect.right) * 100) / 100,
+                calLeftDiff: Math.round(Math.abs(calRect.left - todayStreamRect.left) * 100) / 100,
+                calRightDiff: Math.round(Math.abs(calRect.right - todayStreamRect.right) * 100) / 100,
+                stackedClean: calRect.top >= soundRect.bottom - 1,
+                soundH: Math.round(soundRect.height * 100) / 100,
+                calH: Math.round(calRect.height * 100) / 100,
+              }
+            : null;
+        const leadMedia = document.querySelector('#kw-today-stream .kw-bento-pick.is-lead-pick .kw-card-media-link');
+        const leadImg = leadMedia ? leadMedia.querySelector('img') : null;
+        const leadImgR = leadImg ? leadImg.getBoundingClientRect() : null;
+        const leadNatRatio = leadImg && leadImg.naturalHeight > 0 ? leadImg.naturalWidth / leadImg.naturalHeight : 0;
+        const leadRenRatio = leadImgR && leadImgR.height > 0 ? leadImgR.width / leadImgR.height : 0;
+        const leadPickAudit = leadImg && leadImgR
+          ? {
+              renW: Math.round(leadImgR.width * 10) / 10,
+              renH: Math.round(leadImgR.height * 10) / 10,
+              natW: leadImg.naturalWidth,
+              natH: leadImg.naturalHeight,
+              renRatio: Math.round(leadRenRatio * 10000) / 10000,
+              natRatio: Math.round(leadNatRatio * 10000) / 10000,
+              err3x2: Math.round((Math.abs(leadRenRatio - 1.5) / 1.5) * 10000) / 10000,
+              errNat: leadNatRatio > 0 ? Math.round((Math.abs(leadRenRatio - leadNatRatio) / leadNatRatio) * 10000) / 10000 : 1,
+              mediaMaxHeight: getComputedStyle(leadMedia).maxHeight,
+            }
+          : null;
         return {
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
           hero: hero ? checkImg(hero, 1946, 810, 'hero') : null,
@@ -4582,6 +4626,8 @@ async function verifyHeadlessBrowser() {
               /\\?v=[0-9a-f]{8}(?:&|$)/.test(heroSrc))
           ),
           heroDiff,
+          companionAlign,
+          leadPickAudit,
           picksOk: pickImgs.every((im) => checkImg(im, 1200, 896, 'pick').ok),
           muralOk: muralImgs.length === 12 && muralImgs.every((im) => checkImg(im, 1200, 896, 'mural').ok),
           badPick: pickImgs.map((im) => checkImg(im, 1200, 896, 'pick')).find((c) => !c.ok) || null,
@@ -4596,6 +4642,32 @@ async function verifyHeadlessBrowser() {
       assert.ok(vpAudit.heroRatio21x9Err <= 0.01, `Hero rendered ratio must match 21:9 (<=1% err) at ${vp.width}px, got ratio=${vpAudit.heroRenRatio}, err=${vpAudit.heroRatio21x9Err}`);
       assert.ok(vpAudit.hero.ratioErr <= 0.01, `Hero rendered ratio vs natural image ratio must be <=1% at ${vp.width}px, got err=${vpAudit.hero.ratioErr}`);
       assert.equal(vpAudit.heroHasValidSrc, true, `Hero src must be R2 URL or hashed /daily/ after hydration at ${vp.width}px: ${vpAudit.hero?.src}`);
+      assert.ok(
+        vpAudit.companionAlign && vpAudit.companionAlign.leftDiff <= 1 && vpAudit.companionAlign.rightDiff <= 1,
+        `SoundCalendarStrip left/right must align with #today-edition (<=1px) at ${vp.width}px: ${JSON.stringify(vpAudit.companionAlign)}`
+      );
+      if (vp.width >= 768) {
+        assert.ok(
+          vpAudit.companionAlign.topDiff <= 1 && vpAudit.companionAlign.bottomDiff <= 1,
+          `Desktop/tablet SOUND & CALENDAR cards must align top & bottom (<=1px) at ${vp.width}px: ${JSON.stringify(vpAudit.companionAlign)}`
+        );
+      } else {
+        assert.ok(
+          vpAudit.companionAlign.soundLeftDiff <= 1 &&
+            vpAudit.companionAlign.soundRightDiff <= 1 &&
+            vpAudit.companionAlign.calLeftDiff <= 1 &&
+            vpAudit.companionAlign.calRightDiff <= 1 &&
+            vpAudit.companionAlign.stackedClean,
+          `Mobile SOUND & CALENDAR cards must align left/right with #today-edition & stack cleanly at ${vp.width}px: ${JSON.stringify(vpAudit.companionAlign)}`
+        );
+      }
+      assert.ok(
+        vpAudit.leadPickAudit &&
+          vpAudit.leadPickAudit.err3x2 <= 0.015 &&
+          vpAudit.leadPickAudit.errNat <= 0.015 &&
+          vpAudit.leadPickAudit.mediaMaxHeight === 'none',
+        `Lead pick #1 image must render at 3:2 zero-crop (<=1.5% err, max-height:none) at ${vp.width}px: ${JSON.stringify(vpAudit.leadPickAudit)}`
+      );
       if (vp.width < 768) {
         assert.ok(
           vpAudit.heroDiff && vpAudit.heroDiff.top <= 1.1 && vpAudit.heroDiff.left <= 1.1 && vpAudit.heroDiff.right <= 1.1,
@@ -4622,7 +4694,7 @@ async function verifyHeadlessBrowser() {
       }
       assert.equal(vpAudit.picksOk, true, `Pick art check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badPick)}`);
       assert.equal(vpAudit.muralOk, true, `Mural check failed at ${vp.width}px: ${JSON.stringify(vpAudit.badMural)}`);
-      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},ratio=${vpAudit.heroRenRatio},err=${(vpAudit.heroRatio21x9Err * 100).toFixed(2)}%,cap=${vp.width < 768 ? 'below' : 'overlay'})`);
+      viewportResults.push(`${vp.width}px(hero=${vpAudit.hero.renW}x${vpAudit.hero.renH},lead=${vpAudit.leadPickAudit.renW}x${vpAudit.leadPickAudit.renH}@${vpAudit.leadPickAudit.renRatio},stripLR=${vpAudit.companionAlign.leftDiff}/${vpAudit.companionAlign.rightDiff}px,cap=${vp.width < 768 ? 'below' : 'overlay'})`);
     }
     pass(
       'Headless Chrome multi-viewport 21:9 Hero uncropped lock & mobile caption-below verified (<=1% ratio err, 0 max-height crop, 0 overflow)',
@@ -5612,7 +5684,7 @@ async function verifyHeadlessBrowser() {
     );
 
     // Second World EntryCover Dual-State Headless Chrome Audit:
-    // State A: Unintercepted REAL live R2 WebP (daily/2026-12-10/entry-cover.webp) across 1920/1440/768/375 Light & Dark + CTA + Close + Once-per-day Beijing date
+    // State A: Unintercepted REAL live R2 WebP (daily/2026-12-10/entry-cover.webp) across 1920/1440/768/375 Light & Dark + top-right × only (0 bottom CTA) + Once-per-day Beijing date
     // State B: CDP Fetch HTTP 404 interception -> clean paper placeholder + "入站封面加载中", zero broken icon, 0 JS runtime errors
     const coverViewports = [
       { name: '1920x1080', width: 1920, height: 1080, mobile: false },
@@ -5635,8 +5707,10 @@ async function verifyHeadlessBrowser() {
         const frame = document.getElementById('kw-entry-cover-frame');
         const img = document.getElementById('kw-entry-cover-img');
         const fallback = document.getElementById('kw-entry-cover-fallback');
-        const cta = document.getElementById('kw-entry-cover-enter');
-        const closeBtn = document.getElementById('kw-entry-cover-close');
+        const ctaCount = document.querySelectorAll('#kw-entry-cover-enter, .kw-entry-cover-cta, .kw-entry-cover-actions').length;
+        const hasEnterCopy = Boolean(cover && (cover.textContent || '').includes('进入今日精选'));
+        const closeBtns = document.querySelectorAll('#kw-entry-cover-close');
+        const closeBtn = closeBtns[0] || null;
         if (img && (!img.complete || img.naturalWidth === 0)) {
           await new Promise((res) => {
             img.addEventListener('load', res, { once: true });
@@ -5656,8 +5730,7 @@ async function verifyHeadlessBrowser() {
         const coverPosition = coverCsLight.position;
         const frameRect = frame.getBoundingClientRect();
         const imgRect = img.getBoundingClientRect();
-        const ctaRect = cta.getBoundingClientRect();
-        const closeRect = closeBtn.getBoundingClientRect();
+        const closeRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
         const overflowLight = document.documentElement.scrollWidth - window.innerWidth;
         const headerGithubCount = document.querySelectorAll('header a[href*="github.com"], header #header-github-link').length;
         const footerGithubCount = document.querySelectorAll('footer a[href*="github.com"]').length;
@@ -5688,17 +5761,23 @@ async function verifyHeadlessBrowser() {
           headerGithubCount,
           footerGithubCount,
           pageGithubCount,
+          ctaCount,
+          hasEnterCopy,
+          closeBtnCount: closeBtns.length,
           naturalWidth: img ? img.naturalWidth : 0,
           naturalHeight: img ? img.naturalHeight : 0,
           imgLoaded: Boolean(img && img.complete && img.naturalWidth >= 600 && img.naturalHeight >= 800 && Math.abs(img.naturalWidth / img.naturalHeight - 0.75) <= 0.02 && !img.hidden),
           fallbackHidden: Boolean(fallback && (fallback.hidden || getComputedStyle(fallback).display === 'none')),
           frameW: Math.round(frameRect.width * 100) / 100,
           frameH: Math.round(frameRect.height * 100) / 100,
+          frameBottom: Math.round(frameRect.bottom),
           ratio: frameRect.height > 0 ? frameRect.width / frameRect.height : 0,
           imgRatio: imgRect.height > 0 ? imgRect.width / imgRect.height : 0,
-          ctaBelowFrame: ctaRect.top >= frameRect.bottom - 1,
-          ctaBottom: Math.round(ctaRect.bottom),
-          closeAboveFrame: closeRect.bottom <= frameRect.top + 1,
+          closeAboveFrame: Boolean(closeRect && closeRect.bottom <= frameRect.top + 1),
+          closeNoOverlap: Boolean(
+            closeRect &&
+            (closeRect.bottom <= frameRect.top + 1 || closeRect.left >= frameRect.right - 1)
+          ),
           darkBorder,
           darkBg,
           darkImgFilter,
@@ -5712,6 +5791,9 @@ async function verifyHeadlessBrowser() {
       assert.equal(vpRes.headerGithubCount, 0, `${vp.name}: Header must contain 0 GitHub links`);
       assert.equal(vpRes.footerGithubCount, 0, `${vp.name}: Footer must contain 0 GitHub links`);
       assert.equal(vpRes.pageGithubCount, 0, `${vp.name}: Whole homepage must contain 0 GitHub links`);
+      assert.equal(vpRes.ctaCount, 0, `${vp.name}: EntryCover must contain 0 bottom CTA buttons`);
+      assert.equal(vpRes.hasEnterCopy, false, `${vp.name}: EntryCover must not contain "进入今日精选" text`);
+      assert.equal(vpRes.closeBtnCount, 1, `${vp.name}: EntryCover must retain exactly 1 top-right close button ×`);
       assert.ok(vpRes.coverH >= vp.height - 1, `${vp.name}: EntryCover must fill viewport height (>=${vp.height}px), got ${vpRes.coverH}px`);
       assert.equal(vpRes.imgLoaded, true, `${vp.name}: Live R2 3:4 WebP must load cleanly (got ${vpRes.naturalWidth}x${vpRes.naturalHeight})`);
       assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
@@ -5722,13 +5804,13 @@ async function verifyHeadlessBrowser() {
       assert.equal(vpRes.coverBgDark, 'rgb(22, 20, 18)', `${vp.name}: Cover dark background must be #161412`);
       assert.equal(vpRes.frameBorderLight, '0px', `${vp.name}: Light mode poster must have 0 border`);
       assert.equal(vpRes.frameShadowLight, 'none', `${vp.name}: Light mode poster must have 0 box-shadow`);
-      assert.equal(vpRes.ctaBelowFrame, true, `${vp.name}: CTA button must sit strictly below poster`);
       if (vp.mobile) {
         assert.ok(Math.abs(vpRes.frameW - vp.width) <= 1, `${vp.name}: Mobile poster width must fill viewport (${vp.width}px), got ${vpRes.frameW}px`);
         assert.equal(vpRes.closeAboveFrame, true, `${vp.name}: Mobile close button must sit above poster without overlapping`);
       } else {
-        assert.ok(vpRes.ctaBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster + CTA must fit in viewport (${vp.height}px), got bottom=${vpRes.ctaBottom}px`);
-        assert.ok(vpRes.frameH > 780, `${vp.name}: Desktop/tablet poster height must exceed old 760px cap, got ${vpRes.frameH}px`);
+        assert.ok(vpRes.frameBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster must fit inside viewport (${vp.height}px), got bottom=${vpRes.frameBottom}px`);
+        assert.ok(vpRes.frameH > 820, `${vp.name}: Desktop/tablet poster height must be generous without bottom CTA (>820px), got ${vpRes.frameH}px`);
+        assert.equal(vpRes.closeNoOverlap, true, `${vp.name}: Desktop/tablet close button must not overlap poster`);
       }
       assert.equal(vpRes.darkBorder, '1px', `${vp.name}: Dark mode frame must have 1px A9 border`);
       assert.equal(vpRes.darkBg, 'rgb(247, 240, 228)', `${vp.name}: Dark mode frame must have #F7F0E4 warm ivory paper backing`);
@@ -5736,13 +5818,12 @@ async function verifyHeadlessBrowser() {
       assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
       assert.ok(vpRes.overflowLight <= 0 && vpRes.overflowDark <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowLight}/${vpRes.overflowDark})`);
       assert.equal(vpRes.errors.length, 0, `${vp.name}: Runtime errors: ${JSON.stringify(vpRes.errors)}`);
-      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},dark=${vpRes.darkBorder}/${vpRes.darkImgFilter})`);
+      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},cta=${vpRes.ctaCount},close=${vpRes.closeBtnCount})`);
     }
 
     // Test interactions on 1440x900:
     // 1. Legacy key kw_entry_cover_seen_date does NOT hide cover; first load does NOT auto-write dismissed key; direct reload still shows cover.
-    // 2. Clicking CTA (进入今日精选 ↓) writes kw_entry_cover_dismissed_date & smooth-scrolls to #today-edition; reload hides with 0 flicker.
-    // 3. Clearing dismissed key shows cover again; clicking × immediately collapses & writes kw_entry_cover_dismissed_date; reload hides with 0 flicker.
+    // 2. Clicking top-right × immediately collapses & writes kw_entry_cover_dismissed_date; reload hides with 0 flicker; ?preview_cover=1 overrides.
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.evaluate(`(() => {
       const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
@@ -5760,10 +5841,10 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
     assert.equal(firstVisitCheck.visible, true, 'Legacy kw_entry_cover_seen_date must NOT hide the new full-screen EntryCover');
-    assert.equal(firstVisitCheck.dismissedVal, null, 'Opening page without clicking dismiss must NOT write kw_entry_cover_dismissed_date');
+    assert.equal(firstVisitCheck.dismissedVal, null, 'Opening page without clicking × must NOT write kw_entry_cover_dismissed_date');
     assert.equal(firstVisitCheck.legacyVal, null, 'Legacy kw_entry_cover_seen_date should be cleaned up on load');
 
-    // Direct reload without clicking × or CTA -> cover must STILL remain visible
+    // Direct reload without clicking × -> cover must STILL remain visible
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 500));
     const afterPassiveReload = await cdp.evaluate(`(() => {
@@ -5773,45 +5854,10 @@ async function verifyHeadlessBrowser() {
         dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
       };
     })()`);
-    assert.equal(afterPassiveReload.visible, true, 'Refreshing without clicking × or CTA must keep EntryCover visible');
+    assert.equal(afterPassiveReload.visible, true, 'Refreshing without clicking × must keep EntryCover visible');
     assert.equal(afterPassiveReload.dismissedVal, null, 'Passive reload must NOT write kw_entry_cover_dismissed_date');
 
-    // Click CTA (进入今日精选 ↓) -> smooth scroll + write kw_entry_cover_dismissed_date
-    const ctaClickRes = await cdp.evaluate(`(async () => {
-      const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
-      document.getElementById('kw-entry-cover-enter').click();
-      await new Promise((r) => setTimeout(r, 750));
-      const todayRect = document.getElementById('today-edition').getBoundingClientRect();
-      return {
-        bjToday,
-        dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
-        scrollYAfterCta: Math.round(window.scrollY),
-        todayTopAfterCta: Math.round(todayRect.top),
-      };
-    })()`);
-    assert.equal(ctaClickRes.dismissedVal, ctaClickRes.bjToday, 'Clicking CTA must persist today Beijing date in kw_entry_cover_dismissed_date');
-    assert.ok(
-      ctaClickRes.scrollYAfterCta > 400 && Math.abs(ctaClickRes.todayTopAfterCta) <= 140,
-      `CTA must smoothly scroll to #today-edition (scrollY=${ctaClickRes.scrollYAfterCta}, todayTop=${ctaClickRes.todayTopAfterCta})`
-    );
-
-    // Reload after clicking CTA -> pre-paint dismissed (0 flicker)
-    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-    await new Promise((r) => setTimeout(r, 450));
-    const afterCtaReload = await cdp.evaluate(`(() => {
-      const cover = document.getElementById('kw-entry-cover');
-      return {
-        hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
-        display: cover ? getComputedStyle(cover).display : 'missing',
-      };
-    })()`);
-    assert.equal(afterCtaReload.hasDismissClass, true, 'Reload after clicking CTA must set kw-entry-cover-dismissed before paint');
-    assert.equal(afterCtaReload.display, 'none', 'Reload after clicking CTA must keep EntryCover hidden');
-
-    // Clear dismissed key -> cover visible -> click × -> immediately collapses & persists dismissed date -> reload stays hidden (0 flicker)
-    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_dismissed_date')`);
-    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-    await new Promise((r) => setTimeout(r, 450));
+    // Click top-right × -> immediately collapses & persists dismissed date -> reload stays hidden (0 flicker)
     const closeClickRes = await cdp.evaluate(`(async () => {
       const cover = document.getElementById('kw-entry-cover');
       const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
@@ -5825,7 +5871,7 @@ async function verifyHeadlessBrowser() {
         dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
       };
     })()`);
-    assert.equal(closeClickRes.visibleBeforeClose, true, 'Clearing kw_entry_cover_dismissed_date must show EntryCover again');
+    assert.equal(closeClickRes.visibleBeforeClose, true, 'EntryCover must be visible before clicking ×');
     assert.equal(closeClickRes.hiddenAfterClose, true, 'Clicking × must immediately collapse EntryCover');
     assert.equal(closeClickRes.dismissedVal, closeClickRes.bjToday, 'Clicking × must persist today Beijing date in kw_entry_cover_dismissed_date');
 
@@ -5897,7 +5943,7 @@ async function verifyHeadlessBrowser() {
     assert.ok(Math.abs(stateBRes.ratio - 0.75) <= 0.01, `State B (404 fallback): placeholder ratio expected 0.75, got ${stateBRes.ratio.toFixed(4)}`);
     assert.equal(stateBRes.errors.length, 0, `State B (404 fallback): JS runtime errors: ${JSON.stringify(stateBRes.errors)}`);
     pass(
-      'Headless Chrome Second World EntryCover dual-state E2E verified (State A live R2 3:4 1920/1440/768/375 Light/Dark + CTA/Close/Once-per-day + State B 404 fallback, 0 JS errors)',
+      'Headless Chrome Second World EntryCover dual-state E2E verified (State A live R2 3:4 1920/1440/768/375 Light/Dark + 0 CTA + Close/Once-per-day + State B 404 fallback, 0 JS errors)',
       `${vpSummaries.join(', ')} | StateB="${stateBRes.fallbackText}"(r=${stateBRes.ratio.toFixed(4)},imgHidden=${stateBRes.imgHidden})`
     );
   } catch (err) {
