@@ -1,0 +1,182 @@
+---
+/**
+ * EdificeHorizontal.astro — B4: 02 · 长卷 (THE EDIFICE Horizontal Full-Width Band)
+ *
+ * Strictly follows Stitch `the_edifice.html` layout & interaction while consuming
+ * 100% real site history-rail / R2 / `_r2opt` manifest data:
+ *  - Full-width centered container (`max-w-[1440px]`), top & bottom hairline rules
+ *  - Placed directly between `01 · 今日精选` and `03 · 往期精选`
+ *  - 12 clickable year ruler ticks + explicit note "注：刻度尺为 12 幕主题索引，非等比时间轴"
+ *  - Horizontally scrollable 320px cards (`scroll-snap-type: x mandatory`), edge fade masks, left/right arrows
+ *  - Panel 12 (`NOW`) highlighted with Vermilion dot, bold tick, Vermilion border & "当前坐标" label
+ *  - Preserves `panel-NOW` trimBorder cropping & R2 hot-swap compatibility (`id="kw-mural-rail"`, `id="kw-edifice-stream"`)
+ */
+
+import { getResolvedHistoryRail } from '../lib/history-rail';
+import {
+  getLocalFallbackMuralPanelSrc,
+  getR2Overrides,
+  getR2PublicBase,
+  isAbsoluteHttpUrl,
+} from '../lib/daily-art';
+
+interface Props {
+  issueDate?: string;
+}
+
+const { issueDate } = Astro.props;
+const rail = await getResolvedHistoryRail(issueDate);
+const railSyncMode = issueDate ? 'pinned' : 'daily';
+const r2PublicBase = getR2PublicBase();
+const r2OverridesJson = JSON.stringify(getR2Overrides() || {});
+const firstYear = rail.eras[0]?.year || '3200 BC';
+const lastYear = rail.eras[rail.eras.length - 1]?.year || 'NOW';
+---
+
+<section
+  class="kw-edifice-band"
+  id="kw-mural-rail"
+  aria-labelledby="edifice-heading"
+  data-rail-sync={railSyncMode}
+  data-rail-date={rail.date}
+  data-rail-issue={rail.issueNumber}
+  data-rail-pool-url="/data/history-rails.json"
+  data-mural-state-url="/daily/mural-state.json"
+  data-daily-manifest-api="/api/daily-manifest"
+  data-r2-base={r2PublicBase}
+  data-r2-overrides-url="/daily/r2-overrides.json"
+  data-r2-overrides={r2OverridesJson}
+>
+  <div class="kw-edifice-band-inner">
+    {/* Section Header: 02 · 长卷 */}
+    <header class="kw-edifice-band-head" id="kw-mural-header">
+      <div class="kw-edifice-band-titles">
+        <div class="kw-section-kicker-row">
+          <h2 id="edifice-heading" class="kw-stitch-section-title">02 · 长卷</h2>
+          <span class="kw-edifice-en-tag">THE EDIFICE · {rail.issueNumber}</span>
+        </div>
+        <p class="kw-edifice-band-theme" id="kw-mural-theme">{rail.themeTitle}</p>
+        <p class="kw-edifice-band-sub" id="kw-mural-sub">{rail.subtitle}</p>
+      </div>
+      <span class="kw-stitch-section-meta">
+        {firstYear} — {lastYear} · 12 幕陈列
+      </span>
+    </header>
+
+    {/* 12-Tick Interactive Year Ruler */}
+    <div class="kw-edifice-ruler-wrap">
+      <div class="kw-edifice-ruler" role="tablist" aria-label="长卷 12 幕年份索引">
+        {
+          rail.eras.map((era, idx) => {
+            const isNow = idx === rail.eras.length - 1 || era.year.toUpperCase() === 'NOW';
+            return (
+              <button
+                type="button"
+                class:list={['kw-edifice-tick', { 'is-now': isNow, 'is-active': idx === 0 }]}
+                data-edifice-target={`edifice-panel-${idx}`}
+                data-edifice-idx={idx}
+                aria-label={`跳转至第 ${idx + 1} 幕：${era.year} ${era.title}`}
+              >
+                <span class="kw-edifice-tick-label">
+                  {isNow && <span class="kw-edifice-now-dot" aria-hidden="true"></span>}
+                  <span>{era.year}</span>
+                </span>
+                <span class="kw-edifice-tick-mark" aria-hidden="true"></span>
+              </button>
+            );
+          })
+        }
+      </div>
+      <p class="kw-edifice-ruler-note">注：刻度尺为 12 幕主题索引，非等比时间轴</p>
+    </div>
+
+    {/* Horizontally Scrollable Museum-Wall Track */}
+    <div class="kw-edifice-track-shell">
+      <div class="kw-edifice-fade is-left" aria-hidden="true"></div>
+      <div class="kw-edifice-fade is-right" aria-hidden="true"></div>
+
+      <button
+        id="kw-edifice-prev"
+        type="button"
+        class="kw-edifice-arrow is-left"
+        aria-label="向左滚动长卷"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button
+        id="kw-edifice-next"
+        type="button"
+        class="kw-edifice-arrow is-right"
+        aria-label="向右滚动长卷"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <div id="kw-edifice-stream" class="kw-edifice-h-track" tabindex="0" aria-label="12 幕历史长卷横向画廊">
+        {
+          rail.eras.map((era, idx) => {
+            const panelNum = String(idx + 1).padStart(2, '0');
+            const isNow = idx === rail.eras.length - 1 || era.year.toUpperCase() === 'NOW';
+            const plateSrc = era.image || `/data/mural-panel-${panelNum}.svg`;
+            const isRemoteR2 = Boolean(era.originImage || (era.image && isAbsoluteHttpUrl(era.image)));
+            const fallbackSrc =
+              era.originImage && era.originImage !== plateSrc
+                ? era.originImage
+                : isRemoteR2
+                  ? getLocalFallbackMuralPanelSrc(idx, rail.date)
+                  : `/data/mural-panel-${panelNum}.svg`;
+            const muralSource = isRemoteR2 ? 'daily-r2' : era.image ? 'daily-png' : 'moebius-svg';
+            const shouldTrim = Boolean(era.trimBorder || isNow);
+            return (
+              <figure
+                class:list={[
+                  'kw-edifice-era',
+                  'kw-edifice-h-card',
+                  'has-moebius-plate',
+                  { 'is-now': isNow, 'is-active': idx === 0 },
+                ]}
+                id={`edifice-panel-${idx}`}
+                data-mural-era={idx}
+                data-mural-panel={idx + 1}
+                data-mural-year={era.year}
+              >
+                <div class="kw-edifice-plate kw-edifice-h-media">
+                  <img
+                    class="kw-edifice-img is-moebius"
+                    src={plateSrc}
+                    alt={era.alt}
+                    width="1200"
+                    height="800"
+                    loading={idx < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    data-mural-source={muralSource}
+                    data-r2-origin-src={era.originImage || undefined}
+                    data-fallback-src={fallbackSrc}
+                    data-trim-border={shouldTrim ? '1' : undefined}
+                  />
+                </div>
+                <figcaption class="kw-edifice-caption kw-edifice-h-caption">
+                  <div class="kw-edifice-h-year-row">
+                    <h3 class:list={['kw-edifice-h-year', { 'is-now': isNow }]}>{era.year}</h3>
+                    {isNow ? (
+                      <span class="kw-edifice-now-badge">当前坐标</span>
+                    ) : (
+                      <span class="kw-edifice-h-index mono">ACT {panelNum}</span>
+                    )}
+                  </div>
+                  <div class="kw-edifice-h-title">{era.title}</div>
+                  <p class="kw-edifice-era-desc kw-edifice-h-desc">{era.description}</p>
+                </figcaption>
+              </figure>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+</section>

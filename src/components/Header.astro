@@ -4,236 +4,305 @@ import { SITE } from '../lib/site';
 import { SOCIAL_LINKS } from '../lib/social-links';
 
 interface Props {
-  layoutMode?: 'editorial' | 'sidebar' | 'reading' | 'bare';
+  layoutMode?: 'editorial' | 'sidebar' | 'reading' | 'bare' | 'stitch';
   showSidebarToggle?: boolean;
+  headerVariant?: 'default' | 'home' | 'compact';
+  compactBadge?: {
+    isToday?: boolean;
+    pillText?: string;
+    metaText: string;
+    backHref?: string;
+    backLabel?: string;
+  };
 }
 
-const { layoutMode = 'sidebar', showSidebarToggle = true } = Astro.props;
+const {
+  layoutMode = 'sidebar',
+  showSidebarToggle = true,
+  headerVariant = 'default',
+  compactBadge,
+} = Astro.props;
+
 const isReadingMode = layoutMode === 'reading';
-const hasSidebarToggle = showSidebarToggle && (layoutMode === 'sidebar' || layoutMode === 'reading');
+const hasSidebarToggle =
+  headerVariant === 'default' && showSidebarToggle && (layoutMode === 'sidebar' || layoutMode === 'reading');
 const currentPath = Astro.url.pathname;
 const isFeedbackPage = currentPath === '/feedback' || currentPath === '/feedback/';
+const isLibraryPage = currentPath.startsWith('/library');
+const isEditionsPage = currentPath.startsWith('/editions');
+const isWritingPage = currentPath.startsWith('/writing');
+const isAboutPage = currentPath === '/about' || currentPath === '/about/';
 const hasWechat = Boolean(SOCIAL_LINKS.wechat.id || SOCIAL_LINKS.wechat.qrImage);
 const hasSteamUrl = Boolean(SOCIAL_LINKS.steam.url);
 ---
 
-<header class="lw-header">
-  <div class="kw-masthead-inner is-streamlined">
-    <div class="lw-header-left">
-      {
-        hasSidebarToggle && (
-          <button
-            id="sidebar-toggle"
-            class="lw-drawer-btn lw-sidebar-toggle"
-            type="button"
-            data-layout-mode={layoutMode}
-            aria-label={isReadingMode ? '展开板块栏' : '隐藏板块栏'}
-            title={isReadingMode ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)'}
-            aria-expanded={isReadingMode ? 'false' : 'true'}
-            aria-controls="lw-sidebar"
-          >
-            <svg
-              class="lw-sidebar-icon"
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="1.5" stroke="currentColor" stroke-width="1.35"></rect>
-              <line x1="7.4" y1="3.7" x2="7.4" y2="16.3" stroke="currentColor" stroke-width="1.35"></line>
-              <line x1="10.2" y1="7.4" x2="14.8" y2="7.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
-              <line x1="10.2" y1="10.2" x2="14.8" y2="10.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
-              <line x1="10.2" y1="13.0" x2="13.4" y2="13.0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+{
+  headerVariant === 'compact' ? (
+    <header class="kw-compact-masthead">
+      <div class="kw-compact-masthead-inner">
+        <div class="kw-compact-left">
+          <a class="kw-compact-back" href={compactBadge?.backHref || '/'}>
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-          </button>
-        )
-      }
-      <a class="lw-wordmark" href="/" aria-label={`${SITE.name} 首页`}>
-        <span class="lw-wordmark-pip" aria-hidden="true"></span>
-        <BrandMark variant="header" />
-      </a>
-    </div>
+            <span>{compactBadge?.backLabel || '返回今日精选'}</span>
+          </a>
+          <span class="kw-compact-divider" aria-hidden="true">|</span>
+          <a class="kw-compact-brand" href="/" aria-label={`${SITE.name} 首页`}>
+            <span class="kw-compact-brand-zh">{SITE.brandZh}</span>
+            <span class="kw-compact-brand-en">{SITE.brandEn}</span>
+          </a>
+        </div>
 
-    <form id="kw-header-search-form" class="kw-header-search" role="search" action="/" method="get">
-      <div class="kw-search-box is-header-search">
-        <svg class="kw-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.65" />
-          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
-        </svg>
-        <input
-          id="kw-site-search"
-          class="kw-search-input"
-          name="q"
-          type="search"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="搜索全库标题、导读、作者或来源…"
-          aria-label="搜索全库标题、导读、作者或来源"
-        />
-        <button
-          id="kw-search-clear"
-          class="kw-search-clear"
-          type="button"
-          aria-label="清空搜索"
-          hidden
-        >
-          清空
-        </button>
-        <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
-      </div>
-    </form>
-
-    <div class="lw-header-right">
-      <a
-        id="header-feedback-link"
-        class:list={['lw-feedback-trigger', { 'is-active': isFeedbackPage }]}
-        href="/feedback/"
-        aria-current={isFeedbackPage ? 'page' : undefined}
-        title="向站长提交意见与建议"
-      >
-        反馈
-      </a>
-
-      <span class="kw-header-sep" aria-hidden="true"></span>
-
-      <div class="kw-social-group" aria-label="社交链接">
-        {/* 1. GitHub */}
-        <a
-          id="header-github-link"
-          class="kw-social-icon-btn"
-          href={SOCIAL_LINKS.github.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={SOCIAL_LINKS.github.label}
-          title={SOCIAL_LINKS.github.label}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 19c-4.5 1.4-4.5-2.3-6.3-2.8m12.6 5.6v-3.5c0-1 .1-1.4-.5-2 2.5-.3 5.2-1.2 5.2-5.6 0-1.2-.4-2.2-1.2-3 .1-.3.5-1.5-.1-3.1 0 0-1-.3-3.2 1.2a11.1 11.1 0 0 0-5.8 0C7.5 4.3 6.5 4.6 6.5 4.6c-.6 1.6-.2 2.8-.1 3.1-.8.8-1.2 1.8-1.2 3 0 4.4 2.7 5.3 5.2 5.6-.4.4-.6 1-.5 2v3.5" />
-          </svg>
-        </a>
-
-        {/* 2. WeChat (Popover with copy or safe placeholder) */}
-        <div class="kw-social-popover-wrap">
-          <button
-            id="header-wechat-btn"
-            class="kw-social-icon-btn"
-            type="button"
-            data-social-popover-trigger="kw-wechat-popover"
-            aria-label={SOCIAL_LINKS.wechat.label}
-            aria-expanded="false"
-            aria-controls="kw-wechat-popover"
-            title={hasWechat ? SOCIAL_LINKS.wechat.label : SOCIAL_LINKS.wechat.placeholderText}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9.2 4.5C5.2 4.5 2 7.2 2 10.6c0 1.9 1 3.6 2.6 4.7l-.6 2.2 2.4-1.2c.9.2 1.8.4 2.8.4.4 0 .7 0 1.1-.1" />
-              <circle cx="6.8" cy="9.6" r="0.7" fill="currentColor" stroke="none" />
-              <circle cx="11.2" cy="9.6" r="0.7" fill="currentColor" stroke="none" />
-              <path d="M15.4 10.2c-3.5 0-6.3 2.3-6.3 5.2 0 2.9 2.8 5.2 6.3 5.2.8 0 1.6-.1 2.4-.4l2.1 1-.5-1.9c1.4-1 2.3-2.4 2.3-3.9 0-2.9-2.8-5.2-6.3-5.2Z" />
-              <circle cx="13.4" cy="14.7" r="0.65" fill="currentColor" stroke="none" />
-              <circle cx="17.4" cy="14.7" r="0.65" fill="currentColor" stroke="none" />
-            </svg>
-          </button>
-          <div id="kw-wechat-popover" class="kw-social-popover" role="dialog" aria-label={SOCIAL_LINKS.wechat.label} hidden>
-            <div class="kw-social-popover-head">
-              <span class="kw-social-popover-title">微信 · WECHAT</span>
-              <button type="button" class="kw-social-popover-close" data-social-popover-close aria-label="关闭">×</button>
+        <div class="kw-compact-right">
+          {compactBadge && (
+            <div class="kw-compact-issue-meta">
+              <span class:list={['kw-today-pill', { 'is-archive': !compactBadge.isToday }]}>
+                {compactBadge.pillText || (compactBadge.isToday ? '今日' : '往期')}
+              </span>
+              <span class="kw-compact-dateline">{compactBadge.metaText}</span>
             </div>
-            {
-              hasWechat ? (
-                <div class="kw-social-popover-body">
-                  {SOCIAL_LINKS.wechat.qrImage && (
-                    <img
-                      class="kw-social-qr"
-                      src={SOCIAL_LINKS.wechat.qrImage}
-                      alt="微信二维码"
-                      width="144"
-                      height="144"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  {SOCIAL_LINKS.wechat.id && (
-                    <div class="kw-social-copy-row">
-                      <code class="mono">{SOCIAL_LINKS.wechat.id}</code>
-                      <button
-                        type="button"
-                        class="kw-social-copy-btn"
-                        data-copy-text={SOCIAL_LINKS.wechat.id}
-                      >
-                        复制
-                      </button>
-                    </div>
-                  )}
+          )}
+          <button
+            id="theme-toggle"
+            class="lw-theme-btn"
+            type="button"
+            aria-label="切换亮色或暗色主题"
+            aria-pressed="false"
+          >
+            DARK
+          </button>
+        </div>
+      </div>
+    </header>
+  ) : (
+    <header class:list={['lw-header', { 'is-stitch-utility': headerVariant === 'home' }]}>
+      <div class:list={['kw-masthead-inner', 'is-streamlined', { 'is-home-utility': headerVariant === 'home' }]}>
+        <div class="lw-header-left">
+          {
+            hasSidebarToggle && (
+              <button
+                id="sidebar-toggle"
+                class="lw-drawer-btn lw-sidebar-toggle"
+                type="button"
+                data-layout-mode={layoutMode}
+                aria-label={isReadingMode ? '展开板块栏' : '隐藏板块栏'}
+                title={isReadingMode ? '展开板块栏 (快捷键 [)' : '隐藏板块栏 (快捷键 [)'}
+                aria-expanded={isReadingMode ? 'false' : 'true'}
+                aria-controls="lw-sidebar"
+              >
+                <svg
+                  class="lw-sidebar-icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="1.5" stroke="currentColor" stroke-width="1.35"></rect>
+                  <line x1="7.4" y1="3.7" x2="7.4" y2="16.3" stroke="currentColor" stroke-width="1.35"></line>
+                  <line x1="10.2" y1="7.4" x2="14.8" y2="7.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+                  <line x1="10.2" y1="10.2" x2="14.8" y2="10.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+                  <line x1="10.2" y1="13.0" x2="13.4" y2="13.0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></line>
+                </svg>
+              </button>
+            )
+          }
+          {
+            headerVariant === 'home' ? (
+              <nav class="kw-home-nav" aria-label="站点导航">
+                <a class:list={['kw-home-nav-link', { 'is-active': isLibraryPage }]} href="/library/">精选文库</a>
+                <a class:list={['kw-home-nav-link', { 'is-active': isEditionsPage }]} href="/editions/">往期日历</a>
+                <a class:list={['kw-home-nav-link', { 'is-active': isWritingPage }]} href="/writing/">个人写作</a>
+                <a class:list={['kw-home-nav-link', { 'is-active': isAboutPage }]} href="/about/">关于</a>
+              </nav>
+            ) : (
+              <a class="lw-wordmark" href="/" aria-label={`${SITE.name} 首页`}>
+                <span class="lw-wordmark-pip" aria-hidden="true"></span>
+                <BrandMark variant="header" />
+              </a>
+            )
+          }
+        </div>
+
+        <form id="kw-header-search-form" class="kw-header-search" role="search" action="/" method="get">
+          <div class="kw-search-box is-header-search">
+            <svg class="kw-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.65" />
+              <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
+            </svg>
+            <input
+              id="kw-site-search"
+              class="kw-search-input"
+              name="q"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="搜索全库标题、导读、作者或来源…"
+              aria-label="搜索全库标题、导读、作者或来源"
+            />
+            <button
+              id="kw-search-clear"
+              class="kw-search-clear"
+              type="button"
+              aria-label="清空搜索"
+              hidden
+            >
+              清空
+            </button>
+            <kbd class="kw-search-kbd mono" aria-hidden="true">/</kbd>
+          </div>
+        </form>
+
+        <div class="lw-header-right">
+          <a
+            id="header-feedback-link"
+            class:list={['lw-feedback-trigger', { 'is-active': isFeedbackPage }]}
+            href="/feedback/"
+            aria-current={isFeedbackPage ? 'page' : undefined}
+            title="向站长提交意见与建议"
+          >
+            反馈
+          </a>
+
+          <span class="kw-header-sep" aria-hidden="true"></span>
+
+          <div class="kw-social-group" aria-label="社交链接">
+            <a
+              id="header-github-link"
+              class="kw-social-icon-btn"
+              href={SOCIAL_LINKS.github.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={SOCIAL_LINKS.github.label}
+              title={SOCIAL_LINKS.github.label}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 19c-4.5 1.4-4.5-2.3-6.3-2.8m12.6 5.6v-3.5c0-1 .1-1.4-.5-2 2.5-.3 5.2-1.2 5.2-5.6 0-1.2-.4-2.2-1.2-3 .1-.3.5-1.5-.1-3.1 0 0-1-.3-3.2 1.2a11.1 11.1 0 0 0-5.8 0C7.5 4.3 6.5 4.6 6.5 4.6c-.6 1.6-.2 2.8-.1 3.1-.8.8-1.2 1.8-1.2 3 0 4.4 2.7 5.3 5.2 5.6-.4.4-.6 1-.5 2v3.5" />
+              </svg>
+            </a>
+
+            <div class="kw-social-popover-wrap">
+              <button
+                id="header-wechat-btn"
+                class="kw-social-icon-btn"
+                type="button"
+                data-social-popover-trigger="kw-wechat-popover"
+                aria-label={SOCIAL_LINKS.wechat.label}
+                aria-expanded="false"
+                aria-controls="kw-wechat-popover"
+                title={hasWechat ? SOCIAL_LINKS.wechat.label : SOCIAL_LINKS.wechat.placeholderText}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.2 4.5C5.2 4.5 2 7.2 2 10.6c0 1.9 1 3.6 2.6 4.7l-.6 2.2 2.4-1.2c.9.2 1.8.4 2.8.4.4 0 .7 0 1.1-.1" />
+                  <circle cx="6.8" cy="9.6" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="11.2" cy="9.6" r="0.7" fill="currentColor" stroke="none" />
+                  <path d="M15.4 10.2c-3.5 0-6.3 2.3-6.3 5.2 0 2.9 2.8 5.2 6.3 5.2.8 0 1.6-.1 2.4-.4l2.1 1-.5-1.9c1.4-1 2.3-2.4 2.3-3.9 0-2.9-2.8-5.2-6.3-5.2Z" />
+                  <circle cx="13.4" cy="14.7" r="0.65" fill="currentColor" stroke="none" />
+                  <circle cx="17.4" cy="14.7" r="0.65" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+              <div id="kw-wechat-popover" class="kw-social-popover" role="dialog" aria-label={SOCIAL_LINKS.wechat.label} hidden>
+                <div class="kw-social-popover-head">
+                  <span class="kw-social-popover-title">微信 · WECHAT</span>
+                  <button type="button" class="kw-social-popover-close" data-social-popover-close aria-label="关闭">×</button>
                 </div>
+                {
+                  hasWechat ? (
+                    <div class="kw-social-popover-body">
+                      {SOCIAL_LINKS.wechat.qrImage && (
+                        <img
+                          class="kw-social-qr"
+                          src={SOCIAL_LINKS.wechat.qrImage}
+                          alt="微信二维码"
+                          width="144"
+                          height="144"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
+                      {SOCIAL_LINKS.wechat.id && (
+                        <div class="kw-social-copy-row">
+                          <code class="mono">{SOCIAL_LINKS.wechat.id}</code>
+                          <button
+                            type="button"
+                            class="kw-social-copy-btn"
+                            data-copy-text={SOCIAL_LINKS.wechat.id}
+                          >
+                            复制
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p class="kw-social-popover-placeholder">{SOCIAL_LINKS.wechat.placeholderText}</p>
+                  )
+                }
+              </div>
+            </div>
+
+            {
+              hasSteamUrl ? (
+                <a
+                  id="header-steam-link"
+                  class="kw-social-icon-btn"
+                  href={SOCIAL_LINKS.steam.url!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={SOCIAL_LINKS.steam.label}
+                  title={SOCIAL_LINKS.steam.label}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.2" />
+                    <circle cx="15.1" cy="9.2" r="2.3" />
+                    <circle cx="9.6" cy="15.2" r="1.8" />
+                    <path d="M13.2 10.6L10.8 13.7" />
+                    <path d="M3.1 13.4l4.8 1.9" />
+                  </svg>
+                </a>
               ) : (
-                <p class="kw-social-popover-placeholder">{SOCIAL_LINKS.wechat.placeholderText}</p>
+                <div class="kw-social-popover-wrap">
+                  <button
+                    id="header-steam-btn"
+                    class="kw-social-icon-btn"
+                    type="button"
+                    data-social-popover-trigger="kw-steam-popover"
+                    aria-label={SOCIAL_LINKS.steam.label}
+                    aria-expanded="false"
+                    aria-controls="kw-steam-popover"
+                    title={SOCIAL_LINKS.steam.placeholderText}
+                  >
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9.2" />
+                      <circle cx="15.1" cy="9.2" r="2.3" />
+                      <circle cx="9.6" cy="15.2" r="1.8" />
+                      <path d="M13.2 10.6L10.8 13.7" />
+                      <path d="M3.1 13.4l4.8 1.9" />
+                    </svg>
+                  </button>
+                  <div id="kw-steam-popover" class="kw-social-popover" role="dialog" aria-label={SOCIAL_LINKS.steam.label} hidden>
+                    <div class="kw-social-popover-head">
+                      <span class="kw-social-popover-title">STEAM</span>
+                      <button type="button" class="kw-social-popover-close" data-social-popover-close aria-label="关闭">×</button>
+                    </div>
+                    <p class="kw-social-popover-placeholder">{SOCIAL_LINKS.steam.placeholderText}</p>
+                  </div>
+                </div>
               )
             }
           </div>
+
+          <button
+            id="theme-toggle"
+            class="lw-theme-btn"
+            type="button"
+            aria-label="切换亮色或暗色主题"
+            aria-pressed="false"
+          >
+            DARK
+          </button>
         </div>
-
-        {/* 3. Steam (Direct link if configured, else clean placeholder popover) */}
-        {
-          hasSteamUrl ? (
-            <a
-              id="header-steam-link"
-              class="kw-social-icon-btn"
-              href={SOCIAL_LINKS.steam.url!}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={SOCIAL_LINKS.steam.label}
-              title={SOCIAL_LINKS.steam.label}
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9.2" />
-                <circle cx="15.1" cy="9.2" r="2.3" />
-                <circle cx="9.6" cy="15.2" r="1.8" />
-                <path d="M13.2 10.6L10.8 13.7" />
-                <path d="M3.1 13.4l4.8 1.9" />
-              </svg>
-            </a>
-          ) : (
-            <div class="kw-social-popover-wrap">
-              <button
-                id="header-steam-btn"
-                class="kw-social-icon-btn"
-                type="button"
-                data-social-popover-trigger="kw-steam-popover"
-                aria-label={SOCIAL_LINKS.steam.label}
-                aria-expanded="false"
-                aria-controls="kw-steam-popover"
-                title={SOCIAL_LINKS.steam.placeholderText}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9.2" />
-                  <circle cx="15.1" cy="9.2" r="2.3" />
-                  <circle cx="9.6" cy="15.2" r="1.8" />
-                  <path d="M13.2 10.6L10.8 13.7" />
-                  <path d="M3.1 13.4l4.8 1.9" />
-                </svg>
-              </button>
-              <div id="kw-steam-popover" class="kw-social-popover" role="dialog" aria-label={SOCIAL_LINKS.steam.label} hidden>
-                <div class="kw-social-popover-head">
-                  <span class="kw-social-popover-title">STEAM</span>
-                  <button type="button" class="kw-social-popover-close" data-social-popover-close aria-label="关闭">×</button>
-                </div>
-                <p class="kw-social-popover-placeholder">{SOCIAL_LINKS.steam.placeholderText}</p>
-              </div>
-            </div>
-          )
-        }
       </div>
-
-      <button
-        id="theme-toggle"
-        class="lw-theme-btn"
-        type="button"
-        aria-label="切换亮色或暗色主题"
-        aria-pressed="false"
-      >
-        DARK
-      </button>
-    </div>
-  </div>
-</header>
+    </header>
+  )
+}

@@ -1,73 +1,82 @@
 /* ==========================================================================
    智站-Be wise up (kraftwerk.site) Design Tokens
-   Franco-Belgian Ligne Claire Literary Periodical Paper System
-   Warm Ivory Book Paper (#F7F3EA / #FAF7F0) + Warm Charcoal Night-Sand (#161412 / #1D1A17)
-   Deep Ink (#1F1B17) + Hairline Rules (#2A2520) + Classic Sage (#2F5D50) + Terracotta (#C64B2C)
+   Stitch Editorial Periodical Paper System (B0)
+   Paper Rice (#F7F3E8 / #FEFCF7) + Deep Ink (#1A1A18)
+   Forest Green (#1E5B3E) + Restrained Vermilion (#C8451F)
+   Warm Charcoal Night-Sand Dark Mode (#161412 / #1D1A17)
    Body & Secondary contrast strictly >= 7:1 (WCAG AAA) in both Light & Dark.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* Warm Book Paper Surfaces (Reference Ligne Claire Periodical) */
-  --bg: #F7F3EA;
-  --bg-surface: #FAF7F0;
-  --bg-elevated: #EFEADF;
-  --bg-code: #EFEADF;
-  --bg-glass: rgba(247, 243, 234, 0.94);
+  /* Warm Paper Rice Surfaces (Stitch Editorial Palette) */
+  --bg: #F7F3E8;
+  --bg-surface: #FEFCF7;
+  --bg-elevated: #EDE8DA;
+  --bg-container-low: #F4F1E6;
+  --bg-code: #EDE8DA;
+  --bg-glass: rgba(247, 243, 232, 0.94);
 
   /* Editorial Book Ink (WCAG AAA >= 7:1 on both --bg and --bg-surface) */
-  --ink: #1F1B17;             /* ~15.4:1 on #F7F3EA, ~16.1:1 on #FAF7F0 */
-  --ink-secondary: #403A33;   /* ~10.0:1 on #F7F3EA, ~10.4:1 on #FAF7F0 */
-  --ink-muted: #4D473F;       /* ~8.1:1  on #F7F3EA, ~8.5:1  on #FAF7F0 */
+  --ink: #1A1A18;             /* ~16.0:1 on #F7F3E8, ~16.9:1 on #FEFCF7 */
+  --ink-secondary: #3E3C37;   /* ~10.3:1 on #F7F3E8, ~10.9:1 on #FEFCF7 */
+  --ink-muted: #4E4B44;       /* ~7.8:1  on #F7F3E8, ~8.2:1  on #FEFCF7 */
 
-  /* Hairline Print Rules & Zero Bloated Shadows */
-  --rule: rgba(35, 31, 26, 0.24);
-  --rule-strong: #2A2520;
-  --frame-ink: #2A2520;
-  --frame-paper: #F6F1E6;
+  /* Hairline Print Rules & Subtle Card Lift */
+  --rule: #CAC6BC;
+  --rule-subtle: #E2DDD1;
+  --rule-strong: #1A1A18;
+  --frame-ink: #1A1A18;
+  --frame-paper: #F4F1E6;
   --shadow-card: none;
-  --shadow-hover: 0 2px 12px rgba(31, 27, 23, 0.06);
-  --radius-bento: 2px;
-  --radius-board: 2px;
+  --shadow-hover: 0 2px 10px rgba(26, 26, 24, 0.06);
+  --radius-bento: 4px;
+  --radius-board: 4px;
 
-  /* Classic Sage Academic Green + Terracotta Red Print Accent */
-  --accent: #2F5D50;          /* ~6.8:1 on #F7F3EA, ~7.1:1 on #FAF7F0 */
-  --accent-soft: #E5EFEA;
-  --accent-ink: #FAF7F0;
-  --terracotta: #C64B2C;      /* Calendar active dot & restrained print accent */
-  --terracotta-ink: #FAF7F0;
-  --apricot-soft: #F3E6D8;
-  --apricot-ink: #6B3C1E;
+  /* Forest Green Primary + Restrained Vermilion Accent (Today / Peak Score / Primary CTA) */
+  --accent: #1E5B3E;          /* ~7.7:1 on #F7F3E8, ~8.1:1 on #FEFCF7 */
+  --accent-soft: #E4EFE9;
+  --accent-ink: #FFFFFF;
+  --accent-container-ink: #115135;
+  --terracotta: #C8451F;      /* Restrained Vermilion: Today pill, lead score, primary CTA, NOW */
+  --terracotta-ink: #FFFFFF;
+  --apricot-soft: #E4EFE9;
+  --apricot-ink: #115135;
 
   /* iOS Frosted Glass Segmented Control (WCAG AAA >= 7:1 both selected & unselected) */
   --seg-track-bg: rgba(225, 217, 202, 0.72);
   --seg-track-border: rgba(42, 37, 32, 0.22);
   --seg-track-shadow: inset 0 1px 2px rgba(42, 37, 32, 0.08), 0 1px 0 rgba(255, 253, 248, 0.72);
-  --seg-thumb-bg: rgba(250, 247, 240, 0.98);
-  --seg-thumb-sheen: linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(247, 243, 234, 0.9) 100%);
-  --seg-thumb-border: rgba(47, 93, 80, 0.36);
-  --seg-thumb-shadow: 0 2px 7px rgba(31, 27, 23, 0.1), 0 1px 2px rgba(31, 27, 23, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --seg-thumb-bg: rgba(254, 252, 247, 0.98);
+  --seg-thumb-sheen: linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(247, 243, 232, 0.9) 100%);
+  --seg-thumb-border: rgba(30, 91, 62, 0.36);
+  --seg-thumb-shadow: 0 2px 7px rgba(26, 26, 24, 0.1), 0 1px 2px rgba(26, 26, 24, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --seg-ink: #3E3831;
-  --seg-ink-hover: #1F1B17;
-  --seg-active-ink: #1A3C33;
+  --seg-ink-hover: #1A1A18;
+  --seg-active-ink: #115135;
 
-  /* Typography */
-  --font-brand-zh: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
-  --font-brand-en: 'ETBook', 'Newsreader', 'Palatino Linotype', 'Georgia', serif;
-  --font-serif: 'ETBook', 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', 'Georgia', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Typography (Noto Serif SC for Headings + system-ui for Body/Data/Labels; Zero PT Sans) */
+  --font-brand-zh: 'Noto Serif SC', 'Songti SC', 'Source Han Serif SC', 'STSong', 'SimSun', serif;
+  --font-brand-en: 'Noto Serif SC', 'Newsreader', 'Palatino Linotype', 'Georgia', serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'Source Han Serif SC', 'STSong', 'Georgia', serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', 'IBM Plex Mono', Menlo, Consolas, monospace;
 
-  /* Layout Geometry (3-Column Hairline Book Grid: Left INDEX + Fluid Center + Right SOUND/CALENDAR/EDIFICE) */
-  --header-height: 56px;
+  /* Layout Geometry */
+  --header-height: 52px;
   --sidebar-width: 218px;
   --history-rail-width: 286px;
-  --feed-max: 860px;
+  --feed-max: 1280px;
+  --edifice-max: 1440px;
   --measure: 700px;
   --line-height-reading: 1.82;
   --sidenote-width: 236px;
   --sidenote-gap: 36px;
+
+  /* Dark-mode Image Frame Defaults (Light mode stays clean) */
+  --art-frame-bg: #EDE8DA;
+  --art-frame-border: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -78,6 +87,7 @@
     --bg: #161412;
     --bg-surface: #1D1A17;
     --bg-elevated: #25211D;
+    --bg-container-low: #1A1714;
     --bg-code: #221E1A;
     --bg-glass: rgba(22, 20, 18, 0.94);
 
@@ -86,32 +96,38 @@
     --ink-secondary: #C5BFB4; /* ~10.2:1 on #161412, ~9.6:1  on #1D1A17 */
     --ink-muted: #B0AA9E;     /* ~8.0:1  on #161412, ~7.5:1  on #1D1A17 */
 
-    --rule: rgba(235, 227, 212, 0.2);
+    --rule: rgba(235, 227, 212, 0.22);
+    --rule-subtle: rgba(235, 227, 212, 0.14);
     --rule-strong: #CEC5B4;
     --frame-ink: rgba(226, 218, 202, 0.68);
     --frame-paper: #231F1B;
     --shadow-card: none;
     --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.34);
 
-    /* Luminous Sage + Warm Terracotta */
+    /* Luminous Forest Sage + Warm Vermilion */
     --accent: #6DA894;        /* ~7.1:1 on #161412, ~6.7:1 on #1D1A17 */
     --accent-soft: #1E2D28;
     --accent-ink: #141210;
-    --terracotta: #DF6848;
+    --accent-container-ink: #A7D9C6;
+    --terracotta: #E06B47;
     --terracotta-ink: #161412;
-    --apricot-soft: #2C231B;
-    --apricot-ink: #E5B993;
+    --apricot-soft: #1E2D28;
+    --apricot-ink: #A7D9C6;
 
     --seg-track-bg: rgba(36, 33, 29, 0.86);
     --seg-track-border: rgba(235, 227, 212, 0.16);
     --seg-track-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04);
-    --seg-thumb-bg: rgba(47, 93, 80, 0.96);
-    --seg-thumb-sheen: linear-gradient(180deg, rgba(68, 128, 110, 0.34) 0%, rgba(36, 74, 63, 0.2) 100%);
+    --seg-thumb-bg: rgba(30, 91, 62, 0.96);
+    --seg-thumb-sheen: linear-gradient(180deg, rgba(68, 128, 110, 0.34) 0%, rgba(30, 91, 62, 0.2) 100%);
     --seg-thumb-border: rgba(132, 194, 174, 0.56);
     --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     --seg-ink: #D4CEC2;
     --seg-ink-hover: #F5F1E8;
     --seg-active-ink: #FFFFFF;
+
+    /* A9: Warm paper backing & crisp light hairline for watercolor artwork on dark ground */
+    --art-frame-bg: #E8E2D2;
+    --art-frame-border: rgba(247, 243, 232, 0.24);
   }
 }
 
@@ -121,6 +137,7 @@
   --bg: #161412;
   --bg-surface: #1D1A17;
   --bg-elevated: #25211D;
+  --bg-container-low: #1A1714;
   --bg-code: #221E1A;
   --bg-glass: rgba(22, 20, 18, 0.94);
 
@@ -128,7 +145,8 @@
   --ink-secondary: #C5BFB4;
   --ink-muted: #B0AA9E;
 
-  --rule: rgba(235, 227, 212, 0.2);
+  --rule: rgba(235, 227, 212, 0.22);
+  --rule-subtle: rgba(235, 227, 212, 0.14);
   --rule-strong: #CEC5B4;
   --frame-ink: rgba(226, 218, 202, 0.68);
   --frame-paper: #231F1B;
@@ -138,21 +156,25 @@
   --accent: #6DA894;
   --accent-soft: #1E2D28;
   --accent-ink: #141210;
-  --terracotta: #DF6848;
+  --accent-container-ink: #A7D9C6;
+  --terracotta: #E06B47;
   --terracotta-ink: #161412;
-  --apricot-soft: #2C231B;
-  --apricot-ink: #E5B993;
+  --apricot-soft: #1E2D28;
+  --apricot-ink: #A7D9C6;
 
   --seg-track-bg: rgba(36, 33, 29, 0.86);
   --seg-track-border: rgba(235, 227, 212, 0.16);
   --seg-track-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04);
-  --seg-thumb-bg: rgba(47, 93, 80, 0.96);
-  --seg-thumb-sheen: linear-gradient(180deg, rgba(68, 128, 110, 0.34) 0%, rgba(36, 74, 63, 0.2) 100%);
+  --seg-thumb-bg: rgba(30, 91, 62, 0.96);
+  --seg-thumb-sheen: linear-gradient(180deg, rgba(68, 128, 110, 0.34) 0%, rgba(30, 91, 62, 0.2) 100%);
   --seg-thumb-border: rgba(132, 194, 174, 0.56);
   --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   --seg-ink: #D4CEC2;
   --seg-ink-hover: #F5F1E8;
   --seg-active-ink: #FFFFFF;
+
+  --art-frame-bg: #E8E2D2;
+  --art-frame-border: rgba(247, 243, 232, 0.24);
 }
 
 :root[data-theme='light'] {

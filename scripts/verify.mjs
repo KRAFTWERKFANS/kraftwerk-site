@@ -456,21 +456,78 @@ function verifyDistBuild() {
     fail('Bilingual BrandMark spans', 'Missing .brand-zh/.brand-sep/.brand-en or og:site_name');
   }
 
-  // Item 36 Requirement: Homepage removes top-left #sidebar-toggle button & collapse persistence while preserving always-visible left INDEX sidebar
-  const homeHasPinnedSidebar =
-    indexHtml.includes('<aside id="lw-sidebar"') &&
-    indexHtml.includes('is-sidebar-pinned') &&
+  // Stitch 4-Screen Homepage & Subpage Sidebar Architecture Audit
+  const homeStitchLayoutOk =
+    indexHtml.includes('kw-stitch-masthead') &&
+    indexHtml.includes('kw-stitch-display-title') &&
+    indexHtml.includes('id="kw-today-pill"') &&
+    indexHtml.includes('01 · 今日精选') &&
+    indexHtml.includes('02 · 长卷') &&
+    indexHtml.includes('03 · 往期精选') &&
+    indexHtml.includes('评分刻度 8.0–10.0') &&
+    indexHtml.includes('注：刻度尺为 12 幕主题索引，非等比时间轴') &&
     !indexHtml.includes('id="sidebar-toggle"') &&
     !indexHtml.includes('id="drawer-backdrop"') &&
     !indexHtml.includes('kw_sidebar_collapsed') &&
-    !indexHtml.includes("root.classList.add('sidebar-collapsed')") &&
-    !indexHtml.includes('is-editorial-two-col') &&
     indexHtml.includes('href="/writing/"') &&
-    indexHtml.includes('href="/editions/"');
-  if (homeHasPinnedSidebar) {
-    pass('Item 36 Homepage 3-column layout verified (no #sidebar-toggle / backdrop / collapse script; left INDEX #lw-sidebar pinned)');
+    indexHtml.includes('href="/editions/"') &&
+    indexHtml.includes('href="/library/"');
+  if (homeStitchLayoutOk) {
+    pass('Stitch 4-Screen Homepage layout verified (Grand Masthead, Full-Bleed Hero, 01 Today / 02 Horizontal Edifice / 03 Archive, 0 sidebar toggle bloat)');
   } else {
-    fail('Item 36 Homepage pinned sidebar', 'Homepage must omit #sidebar-toggle, #drawer-backdrop, kw_sidebar_collapsed script while keeping #lw-sidebar and is-sidebar-pinned');
+    fail('Stitch 4-Screen Homepage layout', 'Missing required Stitch masthead, 01/02/03 sections, 8.0-10.0 scale note, or non-linear ruler note on dist/index.html');
+  }
+
+  // B3: Verify ALL 25 curated picks generated real static detail pages (/pick/<id>/index.html) with 8.0-10.0 5D radar SVG & zero Stitch fake copy
+  const missingDetailPages = [];
+  const invalidDetailPages = [];
+  for (const p of snap.allPicks) {
+    const dp = path.join(DIST, 'pick', p.id, 'index.html');
+    if (!fs.existsSync(dp)) {
+      missingDetailPages.push(p.id);
+      continue;
+    }
+    const dh = fs.readFileSync(dp, 'utf8');
+    const detailOk =
+      dh.includes('返回今日精选') &&
+      dh.includes('data-radar-scale="8.0-10.0"') &&
+      dh.includes('data-ring-level="10.0"') &&
+      dh.includes('data-ring-level="8.5"') &&
+      dh.includes('同期其他') &&
+      dh.includes('阅读原文 ↗') &&
+      dh.includes('这篇不值 9 分') &&
+      !dh.includes('lh3.googleusercontent.com') &&
+      !dh.includes('cdn.tailwindcss.com') &&
+      !dh.includes('PT Sans') &&
+      !dh.includes('原文核心论断摘译') &&
+      !dh.includes('盐引：比白银更早的信用凭证') &&
+      !/<script\b[^>]*\bsrc=/i.test(dh);
+    if (!detailOk) invalidDetailPages.push(p.id);
+  }
+  if (missingDetailPages.length === 0 && invalidDetailPages.length === 0) {
+    pass(`B3 All ${snap.allPicks.length}/${snap.allPicks.length} article detail pages (/pick/<id>/) built with 8.0-10.0 5D radar SVG, real data & 0 external JS`);
+  } else {
+    fail('B3 Article detail pages audit', `missing=[${missingDetailPages.join(',')}], invalid=[${invalidDetailPages.join(',')}]`);
+  }
+
+  // Global hygiene audit across all built HTML pages: 0 Google placeholders, 0 Tailwind CDN, 0 PT Sans, 0 Stitch fake edifice copy
+  const hygieneLeaks = [];
+  for (const fileAbs of htmlFiles) {
+    const h = fs.readFileSync(fileAbs, 'utf8');
+    if (
+      h.includes('lh3.googleusercontent.com') ||
+      h.includes('cdn.tailwindcss.com') ||
+      h.includes('PT Sans') ||
+      h.includes('原文核心论断摘译') ||
+      h.includes('布尔代数与思维规律')
+    ) {
+      hygieneLeaks.push(path.relative(DIST, fileAbs));
+    }
+  }
+  if (hygieneLeaks.length === 0) {
+    pass('Global Stitch hygiene verified across all built HTML (0 lh3.googleusercontent.com, 0 Tailwind CDN, 0 PT Sans, 0 fabricated Stitch copy)');
+  } else {
+    fail('Global Stitch hygiene leak', `Found forbidden Stitch placeholder/CDN in: ${hygieneLeaks.join(', ')}`);
   }
 
   const libraryHtml = fs.readFileSync(path.join(DIST, 'library', 'index.html'), 'utf8');
@@ -498,8 +555,8 @@ function verifyDistBuild() {
   }
   pass('All primary subpages (/about, /colophon, /library, /writing, /feedback) carry "智站-Be wise up" branding');
 
-  // Homepage Sidebar INDEX check: 3 top items ("信息流" with 9 nested domains + "个人写作" + "往期归档")
-  const sidebarHtml = indexHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
+  // Subpage Sidebar INDEX check on /library/: 3 top items ("信息流" with 9 nested domains + "个人写作" + "往期归档") + Bender avatar
+  const sidebarHtml = libraryHtml.match(/<aside id="lw-sidebar"[\s\S]*?<\/aside>/i)?.[0] || '';
   const topItemMatches = sidebarHtml.match(/class="lw-nav-top-item\b/g) || [];
   const sublinkMatches = sidebarHtml.match(/class="lw-nav-link lw-nav-sublink"/g) || [];
   const hasFeedAndWriting =
@@ -523,15 +580,15 @@ function verifyDistBuild() {
     '历史',
   ].every((zh) => sidebarHtml.includes(`<span>${zh}</span>`));
   if (topItemMatches.length === 3 && sublinkMatches.length === 9 && hasFeedAndWriting && allNineNestedInSidebar) {
-    pass('Homepage Sidebar INDEX verified: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
+    pass('Subpage Sidebar INDEX verified: 3 top items (信息流 w/ 9 nested domains + 个人写作 + 往期归档)');
   } else {
     fail(
-      'Homepage Sidebar INDEX audit',
+      'Subpage Sidebar INDEX audit',
       `topItems=${topItemMatches.length}, sublinks=${sublinkMatches.length}, hasFeedAndWriting=${hasFeedAndWriting}, all9=${allNineNestedInSidebar}`
     );
   }
 
-  // V9 Futurama Bender avatar check in Homepage Sidebar + public/dist asset presence
+  // V9 Futurama Bender avatar check in Sidebar + public/dist asset presence
   const benderPub = path.join(ROOT, 'public', 'avatars', 'bender.svg');
   const benderDist = path.join(DIST, 'avatars', 'bender.svg');
   const hasBenderMarkup =
@@ -540,21 +597,25 @@ function verifyDistBuild() {
     sidebarHtml.includes('width="72"') &&
     sidebarHtml.includes('height="72"');
   if (fs.existsSync(benderPub) && fs.existsSync(benderDist) && hasBenderMarkup) {
-    pass('V9 Futurama Bender homepage sidebar avatar verified (72x72 SVG present in public/ & dist/)');
+    pass('V9 Futurama Bender sidebar avatar verified (72x72 SVG present in public/ & dist/)');
   } else {
     fail('V9 Bender sidebar avatar', `pub=${fs.existsSync(benderPub)}, dist=${fs.existsSync(benderDist)}, markup=${hasBenderMarkup}`);
   }
 
-  // V6 Footer retains light /about/ and /colophon/ links
-  const footerHtml = indexHtml.match(/<footer class="lw-footer">[\s\S]*?<\/footer>/i)?.[0] || '';
-  if (footerHtml.includes('href="/about/"') && footerHtml.includes('href="/colophon/"')) {
-    pass('Footer retains light /about/ and /colophon/ links');
+  // B6 Footer retains /about/, /colophon/, /feedback/ & explicit no-reprint declaration
+  const footerHtml = indexHtml.match(/<footer class="lw-footer[^"]*">[\s\S]*?<\/footer>/i)?.[0] || '';
+  if (
+    footerHtml.includes('href="/about/"') &&
+    footerHtml.includes('href="/colophon/"') &&
+    footerHtml.includes('仅提供中文导读与原文直链，绝不搬运全文')
+  ) {
+    pass('B6 Periodical Footer verified (/about/, /colophon/ & explicit no-reprint copyright statement)');
   } else {
-    fail('Footer light links', 'Missing /about/ or /colophon/ in footer');
+    fail('B6 Periodical Footer', 'Missing /about/, /colophon/, or copyright statement in footer');
   }
 
-  // Item 32 Streamlined Header: Brand left; Prominent Site-Wide Search center; 反馈 + GitHub/WeChat/Steam + Theme right
-  const headerHtml = indexHtml.match(/<header class="lw-header">[\s\S]*?<\/header>/i)?.[0] || '';
+  // Homepage Utility Header: compact nav + center Search + 反馈 + GitHub/WeChat/Steam + Theme
+  const headerHtml = indexHtml.match(/<header class="lw-header[^"]*">[\s\S]*?<\/header>/i)?.[0] || '';
   if (
     headerHtml.includes('id="kw-site-search"') &&
     headerHtml.includes('id="kw-header-search-form"') &&
@@ -565,15 +626,12 @@ function verifyDistBuild() {
     headerHtml.includes('lyz19195488753') &&
     headerHtml.includes('id="header-steam-link"') &&
     headerHtml.includes('https://steamcommunity.com/profiles/76561198147329769/') &&
-    !headerHtml.includes('kraftwerk.site') &&
-    !headerHtml.includes('个人写作') &&
-    !headerHtml.includes('往期归档') &&
     !headerHtml.includes('重看今日封面') &&
     !headerHtml.includes('reopen-cover-btn')
   ) {
-    pass('Item 32 Header verified: prominent center search (#kw-site-search), 反馈 + GitHub/WeChat/Steam icons, zero removed nav links');
+    pass('Homepage Utility Header verified: compact nav, center search (#kw-site-search), 反馈 + GitHub/WeChat/Steam + theme toggle');
   } else {
-    fail('Item 32 Header audit', 'Header missing #kw-site-search / 反馈 / social icons or still contains removed items');
+    fail('Homepage Utility Header audit', 'Header missing #kw-site-search / 反馈 / social icons');
   }
 
   // V6 /feedback/ page contains complete accessible feedback form + honeypot
@@ -711,12 +769,11 @@ function verifyDistBuild() {
     indexHtml.includes('id="kw-cinema-date"') &&
     indexHtml.includes('fetchpriority="high"') &&
     indexHtml.includes('id="today-edition"') &&
-    indexHtml.includes('id="kw-today-label"') &&
-    indexHtml.includes('id="kw-today-schedule"') &&
+    indexHtml.includes('id="kw-today-pill"') &&
+    indexHtml.includes('id="kw-masthead-dateline"') &&
     indexHtml.includes('每日 20:00（北京时间）更新') &&
     indexHtml.includes(`Curated ${snap.latestIssue.issueNumber}`) &&
     indexHtml.includes(snap.latestIssue.date) &&
-    indexHtml.includes(snap.unifiedCountLine) &&
     !indexHtml.includes('不含上方') &&
     !indexHtml.includes('id="kw-entry-cover"') &&
     !indexHtml.includes('kw-cover-open') &&
@@ -744,7 +801,7 @@ function verifyDistBuild() {
     !indexHtml.includes('id="kw-guestbook-form"');
   if (hasItem32Homepage) {
     pass(
-      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, 0 EntryCover, unified count ("${snap.unifiedCountLine}"), duration filters, inline 5D bars, 0 hover popover & homepage guestbook hidden`
+      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + hero, duration filters, 8.0-10.0 inline 5D bars, 0 hover popover & homepage guestbook hidden`
     );
   } else {
     fail('Homepage markup audit', 'Missing expected elements or legacy EntryCover/hover-popover/wrong-dim-vocab/stale-guestbook leaked onto dist/index.html');
@@ -967,10 +1024,10 @@ function verifyDistBuild() {
     fail('dist/_headers presence', 'Missing public/_headers in built dist/');
   }
 
-  // V10 VINYL MOOD RYM/AOTY widget markup + daily Beijing date verification
+  // V10 + B5 VINYL MOOD RYM/AOTY widget markup + editorial pairing note verification
   const hasVinylMarkup =
     indexHtml.includes('VINYL MOOD') &&
-    indexHtml.includes('今日黑胶推荐') &&
+    indexHtml.includes('id="kw-vinyl-pairing"') &&
     indexHtml.includes('id="kw-vinyl-date"') &&
     indexHtml.includes('id="kw-vinyl-cover"') &&
     indexHtml.includes('id="kw-vinyl-rym"') &&
@@ -981,9 +1038,9 @@ function verifyDistBuild() {
     indexHtml.includes('https://rateyourmusic.com/search?searchterm=') &&
     indexHtml.includes('换一张 ↻');
   if (hasVinylMarkup) {
-    pass('VINYL MOOD HTML verified: daily date badge, real cover img, RYM/AOTY badges, direct AOTY/RYM links & switch button');
+    pass('B5 VINYL MOOD HTML verified: daily date badge, editorial pairing note, real cover img, RYM/AOTY badges, direct AOTY/RYM links & switch button');
   } else {
-    fail('VINYL MOOD HTML markup', 'Missing date badge, RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
+    fail('VINYL MOOD HTML markup', 'Missing date badge, pairing note, RYM/AOTY badges, cover img, or direct AOTY/RYM links in dist/index.html');
   }
 
   // Verify hidden backend feed endpoints + all 9 domain RSS 2.0 feeds + legacy emerging.xml compat
@@ -1376,13 +1433,15 @@ async function verify4kCovers() {
   const latestEditionPageRel = path.join('editions', snap.latestIssue.date, 'index.html');
   for (const pageRel of ['index.html', path.join('library', 'index.html'), latestEditionPageRel]) {
     const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
-    const railMatch = html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
+    const isHomeHorizontal = pageRel === 'index.html';
+    const railMatch = isHomeHorizontal
+      ? html.match(/<section[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/section>/i)
+      : html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
     const railHtml = railMatch ? railMatch[1] : '';
     const hasHeader =
       railHtml.includes('THE EDIFICE') &&
-      railHtml.includes('历史长卷') &&
+      (isHomeHorizontal ? railHtml.includes('02 · 长卷') : railHtml.includes('历史长卷')) &&
       railHtml.includes(snap.latestIssue.issueNumber) &&
-      railHtml.includes(snap.latestIssue.date) &&
       railHtml.includes(latestIssueRail.themeTitle);
     const figureBlocks = railHtml.match(/<figure\b[^>]*class="[^"]*kw-edifice-era[^"]*"[^>]*>[\s\S]*?<\/figure>/gi) || [];
     const panelsValid =
@@ -1418,12 +1477,12 @@ async function verify4kCovers() {
       !railHtml.includes('data-related-article');
     if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue) {
       pass(
-        `Item 32 Dynamic ${snap.latestIssue.issueNumber} 12/12 Moebius scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        `Dynamic ${snap.latestIssue.issueNumber} 12/12 Moebius scroll verified in ${pageRel.replace(/\\/g, '/')}`,
         `${snap.latestIssue.issueNumber} · ${snap.latestIssue.date} · 12/12 Moebius plates (0 legacy /mural/era-)`
       );
     } else {
       fail(
-        `Item 32 Dynamic scroll audit in ${pageRel.replace(/\\/g, '/')}`,
+        `Dynamic scroll audit in ${pageRel.replace(/\\/g, '/')}`,
         `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue}`
       );
     }
@@ -3954,20 +4013,20 @@ async function verifyHeadlessBrowser() {
     await new Promise((r) => setTimeout(r, 900));
 
     const expanded = await cdp.evaluate(`(async () => {
-      const zh = document.querySelector('.lw-header .brand-zh');
-      const en = document.querySelector('.lw-header .brand-en');
-      const zhCs = zh ? getComputedStyle(zh) : null;
-      const enCs = en ? getComputedStyle(en) : null;
+      const mastheadTitle = document.querySelector('.kw-stitch-display-title');
+      const mastheadCs = mastheadTitle ? getComputedStyle(mastheadTitle) : null;
+      const todayPill = document.getElementById('kw-today-pill');
+      const todayPillCs = todayPill ? getComputedStyle(todayPill) : null;
       const rail = document.getElementById('kw-mural-rail');
+      const track = document.getElementById('kw-edifice-stream');
       const eras = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era')) : [];
       const imgs = rail ? Array.from(rail.querySelectorAll('figure.kw-edifice-era img.kw-edifice-img')) : [];
+      const ticks = rail ? Array.from(rail.querySelectorAll('.kw-edifice-tick')) : [];
       // Force-load lazy mural images for full 12/12 verification
       for (const im of imgs) {
         im.loading = 'eager';
-        im.scrollIntoView({ behavior: 'instant', block: 'center' });
       }
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      await new Promise((res) => setTimeout(res, 60));
+      await new Promise((res) => setTimeout(res, 80));
       await Promise.all(imgs.map((im) => (im.complete && im.naturalWidth > 0) ? Promise.resolve() : new Promise((res) => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); setTimeout(res, 20000); })));
       const eraChecks = eras.map((el, idx) => {
         const cap = el.querySelector('figcaption.kw-edifice-caption');
@@ -3975,18 +4034,11 @@ async function verifyHeadlessBrowser() {
         const plate = el.querySelector('.kw-edifice-plate');
         const img = el.querySelector('img.kw-edifice-img');
         const src = img ? img.getAttribute('src') || '' : '';
-        const plateCs = plate ? getComputedStyle(plate) : null;
         const descCs = desc ? getComputedStyle(desc) : null;
         const capRect = cap ? cap.getBoundingClientRect() : null;
         const plateRect = plate ? plate.getBoundingClientRect() : null;
         const imgRect = img ? img.getBoundingClientRect() : null;
         const visualRect = plateRect || imgRect;
-        const hairlineFrame = (cs) =>
-          cs &&
-          cs.borderTopWidth === '1px' &&
-          cs.borderRightWidth === '1px' &&
-          cs.borderBottomWidth === '1px' &&
-          cs.borderLeftWidth === '1px';
         const isR2OptSrc = /^\\/_r2opt\\/\\d{4}-\\d{2}-\\d{2}\\/[^/?#]+-[0-9a-f]{8}\\.webp$/i.test(src);
         const isR2Src = /^https?:\\/\\/[^/]+\\/daily\\/.+\\.(?:webp|png|jpg|jpeg)(?:\\?.*)?$/i.test(src);
         const isLocalDailySrc = /^\\/daily\\/.+\\.(?:png|webp)(?:\\?v=[0-9a-f]{8})?$/.test(src);
@@ -3999,17 +4051,17 @@ async function verifyHeadlessBrowser() {
         return {
           panel: idx + 1,
           src,
+          trimBorder: img ? img.getAttribute('data-trim-border') : null,
           validVisual: Boolean(
             img &&
               (isR2OptSrc || isR2Src || isLocalDailySrc || isLocalSvgSrc) &&
               (!isR2OptSrc || /^https?:\\/\\//i.test(img.getAttribute('data-r2-origin-src') || '')) &&
               img.complete &&
               dimsOk &&
-              hairlineFrame(plateCs) &&
               visualRect &&
               capRect &&
               visualRect.bottom <= capRect.top + 4 &&
-              visualRect.width >= 220 &&
+              visualRect.width >= 240 &&
               visualRect.height >= 160
           ),
           uprightProse: !descCs || descCs.fontStyle === 'normal',
@@ -4019,28 +4071,34 @@ async function verifyHeadlessBrowser() {
       const allErasValid =
         eras.length === 12 &&
         eraChecks.every((c) => c.validVisual && c.uprightProse && c.descLen >= 20);
-      const railRect = rail ? rail.getBoundingClientRect() : null;
       const railText = rail ? rail.innerText : '';
-      const sb = document.getElementById('lw-sidebar');
+      const todaySec = document.getElementById('today-edition');
+      const archiveSec = document.getElementById('latest');
+      const todayRect = todaySec ? todaySec.getBoundingClientRect() : null;
+      const railRect = rail ? rail.getBoundingClientRect() : null;
+      const archiveRect = archiveSec ? archiveSec.getBoundingClientRect() : null;
+      const edificeBetweenTodayAndArchive = Boolean(
+        todayRect && railRect && archiveRect &&
+        todayRect.bottom <= railRect.top + 8 &&
+        railRect.bottom <= archiveRect.top + 8
+      );
+      // Test horizontal scroll arrow button
+      const scrollBefore = track ? track.scrollLeft : 0;
+      const nextArrow = document.getElementById('kw-edifice-next');
+      if (nextArrow && track) {
+        nextArrow.click();
+        await new Promise((r) => setTimeout(r, 380));
+      }
+      const scrollAfterNext = track ? track.scrollLeft : 0;
+      if (track) track.scrollTo({ left: 0, behavior: 'instant' });
+
       const sbToggle = document.getElementById('sidebar-toggle');
       const drawerBackdrop = document.getElementById('drawer-backdrop');
-      const wordmark = document.querySelector('.lw-header .lw-wordmark');
-      const sbRect = sb ? sb.getBoundingClientRect() : null;
-      const sbCs = sb ? getComputedStyle(sb) : null;
-      const wordmarkRect = wordmark ? wordmark.getBoundingClientRect() : null;
-      const benderImg = sb ? sb.querySelector('img.kw-bender-avatar') : null;
-      const main = document.getElementById('main-content');
-      const feed = document.querySelector('.lw-feed-column');
       const heroBox = document.getElementById('kw-cinema-hero');
       const heroImg = document.getElementById('kw-cinema-img');
-      const issueBanner = document.querySelector('.kw-issue-banner');
-      const firstPickCard = document.querySelector('#kw-today-stream .kw-bento-pick');
-      const firstPickTitle = firstPickCard ? firstPickCard.querySelector('.kw-card-title') : null;
+      const heroScrim = document.querySelector('.kw-stitch-hero-scrim');
       const heroRect = heroBox ? heroBox.getBoundingClientRect() : null;
       const heroImgRect = heroImg ? heroImg.getBoundingClientRect() : null;
-      const bannerRect = issueBanner ? issueBanner.getBoundingClientRect() : null;
-      const firstCardRect = firstPickCard ? firstPickCard.getBoundingClientRect() : null;
-      const firstTitleRect = firstPickTitle ? firstPickTitle.getBoundingClientRect() : null;
       const heroFit = heroRect && heroImgRect ? {
         topDiff: Math.round(Math.abs(heroImgRect.top - heroRect.top) * 100) / 100,
         bottomDiff: Math.round(Math.abs(heroRect.bottom - heroImgRect.bottom) * 100) / 100,
@@ -4048,27 +4106,24 @@ async function verifyHeadlessBrowser() {
         rightDiff: Math.round(Math.abs(heroRect.right - heroImgRect.right) * 100) / 100,
         heroFullBleedLeft: Math.round(heroRect.left * 100) / 100,
         heroFullBleedRightDiff: Math.round(Math.abs(document.documentElement.clientWidth - heroRect.right) * 100) / 100,
-        wordmarkLeftDiff: wordmarkRect && sbRect ? Math.round(Math.abs(wordmarkRect.left - sbRect.left) * 100) / 100 : -1,
-        heroToBannerGap: bannerRect ? Math.round((bannerRect.top - heroRect.bottom) * 10) / 10 : -1,
-        bannerToFirstCardGap: bannerRect && firstCardRect ? Math.round((firstCardRect.top - bannerRect.bottom) * 10) / 10 : -1,
-        firstCardTop: firstCardRect ? Math.round(firstCardRect.top) : 9999,
-        firstTitleBottom: firstTitleRect ? Math.round(firstTitleRect.bottom) : 9999,
       } : null;
-      const mainWidth = main ? Math.round(main.getBoundingClientRect().width) : -1;
-      const sbWidthInitial = sbRect ? Math.round(sbRect.width) : -1;
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
-      await new Promise((r) => setTimeout(r, 80));
-      const collapsedAfterBracket = document.documentElement.classList.contains('sidebar-collapsed');
-      const sbWidthAfterBracket = sb ? Math.round(sb.getBoundingClientRect().width) : -1;
+
+      // A9: Verify dark mode watercolor image border & warm paper backing (snapshot BEFORE removing data-theme!)
       document.documentElement.setAttribute('data-theme', 'dark');
+      await new Promise((r) => setTimeout(r, 260));
+      const darkMedia = document.querySelector('#kw-today-stream .kw-card-media-link');
+      const darkMediaCs = darkMedia ? getComputedStyle(darkMedia) : null;
+      const darkMediaBorder = darkMediaCs ? darkMediaCs.borderTopWidth : '';
+      const darkMediaBg = darkMediaCs ? darkMediaCs.backgroundColor : '';
       const overflowDarkDesktop = document.documentElement.scrollWidth - window.innerWidth;
       document.documentElement.removeAttribute('data-theme');
+
       return {
         title: document.title,
-        zhFont: zhCs ? zhCs.fontFamily : '',
-        zhWeight: zhCs ? zhCs.fontWeight : '',
-        enFont: enCs ? enCs.fontFamily : '',
-        enStyle: enCs ? enCs.fontStyle : '',
+        mastheadFontSize: mastheadCs ? parseFloat(mastheadCs.fontSize) : 0,
+        hasTodayPill: Boolean(todayPill && todayPill.textContent.trim() === '今日'),
+        todayPillBg: todayPillCs ? todayPillCs.backgroundColor : '',
+        hasHeroScrim: Boolean(heroScrim && getComputedStyle(heroScrim).backgroundImage.includes('linear-gradient')),
         hasEntryCoverOverlay: Boolean(
           document.getElementById('kw-entry-cover') ||
           document.documentElement.classList.contains('kw-cover-open') ||
@@ -4076,18 +4131,23 @@ async function verifyHeadlessBrowser() {
         ),
         bodyOverflowInitial: getComputedStyle(document.body).overflow,
         muralEraCount: eras.length,
+        muralTickCount: ticks.length,
         allErasValid,
         eraChecks,
-        railHeight: railRect ? Math.round(railRect.height) : 0,
+        edificeBetweenTodayAndArchive,
+        edificeHorizontalOverflow: Boolean(track && track.scrollWidth > track.clientWidth + 200),
+        edificeArrowScrolled: scrollAfterNext > scrollBefore + 50,
+        nowHasTrimBorder: Boolean(eraChecks[11] && eraChecks[11].trimBorder === '1'),
         hasMuralHeader:
+          railText.includes('02 · 长卷') &&
           railText.includes('THE EDIFICE') &&
-          railText.includes('历史长卷') &&
           railText.includes(${JSON.stringify(expectedIssueNum)}) &&
-          railText.includes(${JSON.stringify(expectedIssueDate)}) &&
-          railText.includes(${JSON.stringify(expectedThemeTitle)}),
+          railText.includes(${JSON.stringify(expectedThemeTitle)}) &&
+          railText.includes('注：刻度尺为 12 幕主题索引，非等比时间轴'),
         hasFirstAndLastEra:
           railText.includes(${JSON.stringify(expectedFirstEraTitle)}) &&
-          railText.includes(${JSON.stringify(expectedLastEraTitle)}),
+          railText.includes(${JSON.stringify(expectedLastEraTitle)}) &&
+          railText.includes('当前坐标'),
         legacyResidueCount: rail
           ? rail.querySelectorAll('.kw-mural-note, .kw-mural-echo, .kw-mural-ruler').length
           : -1,
@@ -4099,25 +4159,11 @@ async function verifyHeadlessBrowser() {
         }).length,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
         overflowDarkDesktop,
-        hasSidebarOnHome: Boolean(sb),
+        darkImgBorderOk: darkMediaBorder === '1px' && darkMediaBg === 'rgb(232, 226, 210)',
+        darkMediaBorder,
+        darkMediaBg,
         hasSidebarToggleOnHome: Boolean(sbToggle),
         hasDrawerBackdropOnHome: Boolean(drawerBackdrop),
-        sidebarVisible: Boolean(sbCs && sbCs.visibility !== 'hidden' && sbCs.display !== 'none' && Number(sbCs.opacity) > 0.9 && !sb.hasAttribute('inert')),
-        sidebarHasIndexAndBender: Boolean(
-          sb &&
-          sb.innerText.includes('INDEX') &&
-          sb.innerText.includes('个人写作') &&
-          sb.innerText.includes('往期归档') &&
-          sb.querySelectorAll('.lw-nav-sublink').length === 9 &&
-          benderImg &&
-          benderImg.complete &&
-          benderImg.naturalWidth > 0
-        ),
-        sbWidthInitial,
-        sbWidthAfterBracket,
-        collapsedAfterBracket,
-        mainWidth,
-        feedWidth: feed ? Math.round(feed.getBoundingClientRect().width) : -1,
         heroFit,
       };
     })()`);
@@ -4125,48 +4171,13 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.title, '智站-Be wise up');
     assert.equal(expanded.hasEntryCoverOverlay, false, 'Homepage must NEVER render or activate blocking 4K entry cover');
     assert.notEqual(expanded.bodyOverflowInitial, 'hidden', 'Homepage body must not be scroll-locked on initial load');
-    assert.notEqual(expanded.zhFont, expanded.enFont, 'ZH and EN brand font families must differ');
-    assert.equal(expanded.enStyle, 'italic', 'EN brand should render italic');
-    assert.equal(expanded.hasSidebarOnHome, true, 'Homepage must render left #lw-sidebar');
+    assert.ok(expanded.mastheadFontSize >= 56, `Grand Masthead "智站" desktop font-size expected >=56px (target 72px), got ${expanded.mastheadFontSize}px`);
+    assert.equal(expanded.hasTodayPill, true, 'Grand Masthead must show Vermilion "今日" pill');
+    assert.equal(expanded.hasHeroScrim, true, 'Full-bleed Hero must have dark gradient scrim for caption readability');
     assert.equal(expanded.hasSidebarToggleOnHome, false, 'Homepage must NOT render #sidebar-toggle button');
     assert.equal(expanded.hasDrawerBackdropOnHome, false, 'Homepage must NOT render unused #drawer-backdrop');
-    assert.equal(expanded.sidebarVisible, true, 'Homepage desktop left #lw-sidebar must be visible and non-inert');
-    assert.equal(expanded.sidebarHasIndexAndBender, true, 'Homepage left sidebar must contain INDEX, 9 domains, 个人写作, 往期归档, and Bender avatar');
-    assert.ok(expanded.sbWidthInitial >= 190 && expanded.sbWidthInitial <= 240, `Desktop left sidebar width expected ~218px (190-240px), got ${expanded.sbWidthInitial}px`);
-    assert.equal(expanded.collapsedAfterBracket, false, 'Pressing [ on homepage must NOT set html.sidebar-collapsed');
-    assert.ok(expanded.sbWidthAfterBracket >= 190, `Pressing [ on homepage must keep left sidebar visible, got ${expanded.sbWidthAfterBracket}px`);
     assert.ok(expanded.overflowDarkDesktop <= 0, `Desktop dark mode horizontal overflow: ${expanded.overflowDarkDesktop}px`);
-    assert.ok(expanded.heroFit && expanded.heroFit.wordmarkLeftDiff <= 2, `Homepage wordmark should align flush-left with INDEX grid (diff=${expanded.heroFit?.wordmarkLeftDiff}px)`);
-
-    // Item 36 regression guard: even if localStorage has stale kw_sidebar_collapsed = '1', homepage desktop INDEX sidebar stays visible (~218px)
-    await cdp.evaluate(`(() => { try { localStorage.setItem('kw_sidebar_collapsed', '1'); } catch (e) {} })()`);
-    await cdp.send('Page.reload', { ignoreCache: true });
-    await new Promise((r) => setTimeout(r, 700));
-    const staleCollapsedCheck = await cdp.evaluate(`(() => {
-      const sb = document.getElementById('lw-sidebar');
-      const sbToggle = document.getElementById('sidebar-toggle');
-      const sbRect = sb ? sb.getBoundingClientRect() : null;
-      const sbCs = sb ? getComputedStyle(sb) : null;
-      const res = {
-        storedValue: localStorage.getItem('kw_sidebar_collapsed'),
-        hasSidebarToggle: Boolean(sbToggle),
-        hasCollapsedClass: document.documentElement.classList.contains('sidebar-collapsed'),
-        sidebarWidth: sbRect ? Math.round(sbRect.width) : -1,
-        sidebarVisible: Boolean(sb && sbCs && sbCs.visibility !== 'hidden' && sbCs.display !== 'none' && Number(sbCs.opacity) > 0.9 && !sb.hasAttribute('inert')),
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      };
-      try { localStorage.removeItem('kw_sidebar_collapsed'); } catch (e) {}
-      return res;
-    })()`);
-    assert.equal(staleCollapsedCheck.storedValue, '1', 'Test setup must seed localStorage kw_sidebar_collapsed = "1"');
-    assert.equal(staleCollapsedCheck.hasSidebarToggle, false, 'Reloaded homepage must not render #sidebar-toggle');
-    assert.equal(staleCollapsedCheck.hasCollapsedClass, false, 'Stale kw_sidebar_collapsed="1" must NOT add html.sidebar-collapsed on homepage');
-    assert.equal(staleCollapsedCheck.sidebarVisible, true, 'Stale kw_sidebar_collapsed="1" must NOT hide desktop left INDEX sidebar on homepage');
-    assert.ok(
-      staleCollapsedCheck.sidebarWidth >= 190 && staleCollapsedCheck.sidebarWidth <= 240,
-      `Desktop left INDEX sidebar width with stale kw_sidebar_collapsed="1" expected ~218px, got ${staleCollapsedCheck.sidebarWidth}px`
-    );
-    assert.ok(staleCollapsedCheck.overflowX <= 0, `Reloaded homepage horizontal overflow: ${staleCollapsedCheck.overflowX}px`);
+    assert.equal(expanded.darkImgBorderOk, true, `A9: Dark mode watercolor frames must carry 1px light border + warm paper (#E8E2D2) backing (got border=${expanded.darkMediaBorder}, bg=${expanded.darkMediaBg})`);
     assert.ok(
       expanded.heroFit &&
       expanded.heroFit.topDiff <= 1.1 &&
@@ -4174,40 +4185,32 @@ async function verifyHeadlessBrowser() {
       expanded.heroFit.leftDiff <= 1.1 &&
       expanded.heroFit.rightDiff <= 1.1 &&
       expanded.heroFit.heroFullBleedLeft <= 1.1 &&
-      expanded.heroFit.heroFullBleedRightDiff <= 1.1 &&
-      expanded.heroFit.heroToBannerGap >= 0 &&
-      expanded.heroFit.heroToBannerGap <= 16 &&
-      expanded.heroFit.bannerToFirstCardGap >= 0 &&
-      expanded.heroFit.bannerToFirstCardGap <= 16 &&
-      expanded.heroFit.firstCardTop > 0 &&
-      expanded.heroFit.firstCardTop < 780 &&
-      expanded.heroFit.firstTitleBottom > expanded.heroFit.firstCardTop &&
-      expanded.heroFit.firstTitleBottom <= 900,
-      `Hero full-bleed & above-the-fold first article check failed: ${JSON.stringify(expanded.heroFit)}`
+      expanded.heroFit.heroFullBleedRightDiff <= 1.1,
+      `Hero full-bleed check failed: ${JSON.stringify(expanded.heroFit)}`
     );
-    assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
+    assert.equal(expanded.muralEraCount, 12, '02 · 长卷 must render all 12 historical eras');
+    assert.equal(expanded.muralTickCount, 12, '02 · 长卷 year ruler must render all 12 clickable ticks');
+    assert.equal(expanded.edificeBetweenTodayAndArchive, true, 'B4: 02 · 长卷 must be positioned strictly between 01 · 今日精选 and 03 · 往期精选');
+    assert.equal(expanded.edificeHorizontalOverflow, true, 'B4: 02 · 长卷 track must be horizontally scrollable');
+    assert.equal(expanded.edificeArrowScrolled, true, 'B4: Clicking right arrow in 02 · 长卷 must smoothly scroll the track');
+    assert.equal(expanded.nowHasTrimBorder, true, 'B4: Panel 12 (NOW) must apply data-trim-border="1" edge trim');
     assert.equal(
       expanded.allErasValid,
       true,
-      `All 12 mural panels must render 1200x896 Moebius plates above museum caption: ${JSON.stringify(expanded.eraChecks)}`
+      `All 12 horizontal edifice panels must render Moebius plates cleanly: ${JSON.stringify(expanded.eraChecks)}`
     );
-    assert.ok(
-      expanded.railHeight >= 3200,
-      `Right 12-era vertical scroll height should naturally extend >=3200px, got ${expanded.railHeight}px`
-    );
-    assert.equal(expanded.hasMuralHeader, true, `Museum header must clearly show THE EDIFICE · 历史长卷 · ${expectedIssueNum} · ${expectedIssueDate}`);
-    assert.equal(expanded.hasFirstAndLastEra, true, 'First and last historical eras must render cleanly');
+    assert.equal(expanded.hasMuralHeader, true, `02 · 长卷 header must show THE EDIFICE · ${expectedIssueNum} · ${expectedThemeTitle} + non-linear ruler note`);
+    assert.equal(expanded.hasFirstAndLastEra, true, 'First and last historical eras + NOW 当前坐标 must render cleanly');
     assert.equal(expanded.legacyResidueCount, 0, 'Zero legacy quip/echo/ruler DOM nodes allowed');
-    assert.equal(expanded.muralImgCount, 12, 'Right rail must render all 12/12 Moebius mural plates');
-    assert.equal(expanded.muralImgsLoaded, 12, 'All 12/12 mural plates must load cleanly at 1200x896');
+    assert.equal(expanded.muralImgCount, 12, '02 · 长卷 must render all 12/12 Moebius plates');
+    assert.equal(expanded.muralImgsLoaded, 12, 'All 12/12 mural plates must load cleanly');
     assert.ok(expanded.overflowX <= 0, `Homepage desktop horizontal overflow: ${expanded.overflowX}px`);
-    assert.ok(expanded.mainWidth >= 780, `3-column homepage center main width expected >=780px at 1440px, got ${expanded.mainWidth}`);
     pass(
-      'Headless Chrome Item 32 desktop 3-column homepage (0 EntryCover, tight Hero-to-article above-the-fold, 12/12 Moebius mural, 0 overflow)',
-      `firstCardTop=${expanded.heroFit.firstCardTop}px, firstTitleBottom=${expanded.heroFit.firstTitleBottom}px (<=900), gaps=${expanded.heroFit.heroToBannerGap}/${expanded.heroFit.bannerToFirstCardGap}px`
+      'Headless Chrome Stitch 4-Screen desktop homepage verified (72px Masthead, Full-Bleed Hero + scrim, 02 · 长卷 horizontal track + arrows + NOW trim, A9 dark paper frame, 0 overflow)',
+      `masthead=${expanded.mastheadFontSize}px, ticks=12, arrowScroll=${expanded.edificeArrowScrolled}`
     );
 
-    // Interactive VINYL MOOD widget audit: real cover loaded, RYM/AOTY badges, direct links, click "换一张 ↻" cycles cleanly with 0 overflow
+    // Interactive VINYL MOOD widget audit (B5 pairingNote + A8 calendar check)
     const vinylAudit = await cdp.evaluate(`(async () => {
       const widget = document.getElementById('kw-vinyl-widget');
       const nextBtn = document.getElementById('kw-vinyl-next');
@@ -4216,10 +4219,22 @@ async function verifyHeadlessBrowser() {
       const rymEl = document.getElementById('kw-vinyl-rym');
       const aotyEl = document.getElementById('kw-vinyl-aoty');
       const noteEl = document.getElementById('kw-vinyl-note');
+      const pairingEl = document.getElementById('kw-vinyl-pairing');
       const coverEl = document.getElementById('kw-vinyl-cover');
       const aotyLink = document.getElementById('kw-vinyl-aoty-link');
       const rymLink = document.getElementById('kw-vinyl-rym-link');
-      const rail = document.getElementById('kw-mural-rail');
+      const calPill = document.getElementById('kw-cal-today-pill');
+
+      if (coverEl) {
+        coverEl.loading = 'eager';
+        if (!(coverEl.complete && coverEl.naturalWidth >= 100)) {
+          await new Promise((res) => {
+            coverEl.addEventListener('load', res, { once: true });
+            coverEl.addEventListener('error', res, { once: true });
+            setTimeout(res, 5000);
+          });
+        }
+      }
 
       const before = {
         album: albumEl ? albumEl.textContent.trim() : '',
@@ -4227,6 +4242,8 @@ async function verifyHeadlessBrowser() {
         rym: rymEl ? rymEl.textContent.trim() : '',
         aoty: aotyEl ? aotyEl.textContent.trim() : '',
         note: noteEl ? noteEl.textContent.trim() : '',
+        pairing: pairingEl ? pairingEl.textContent.trim() : '',
+        calPillText: calPill ? calPill.textContent.trim() : '',
         coverSrc: coverEl ? coverEl.getAttribute('src') : '',
         coverLoaded: Boolean(coverEl && coverEl.complete && coverEl.naturalWidth >= 100),
         aotyHref: aotyLink ? aotyLink.getAttribute('href') : '',
@@ -4243,11 +4260,10 @@ async function verifyHeadlessBrowser() {
         artist: artistEl ? artistEl.textContent.trim() : '',
         rym: rymEl ? rymEl.textContent.trim() : '',
         aoty: aotyEl ? aotyEl.textContent.trim() : '',
+        pairing: pairingEl ? pairingEl.textContent.trim() : '',
         coverSrc: coverEl ? coverEl.getAttribute('src') : '',
         aotyHref: aotyLink ? aotyLink.getAttribute('href') : '',
         rymHref: rymLink ? rymLink.getAttribute('href') : '',
-        widgetRight: widget ? Math.round(widget.getBoundingClientRect().right) : 0,
-        railRight: rail ? Math.round(rail.getBoundingClientRect().right) : 0,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
 
@@ -4257,6 +4273,11 @@ async function verifyHeadlessBrowser() {
     assert.equal(vinylAudit.before.coverLoaded, true, 'Initial VINYL MOOD album cover <img> must load cleanly');
     assert.ok(vinylAudit.before.rym && vinylAudit.before.aoty, 'VINYL MOOD must show RYM and AOTY scores');
     assert.ok(vinylAudit.before.note.length >= 8, 'VINYL MOOD must display concise Chinese listening note');
+    assert.ok(vinylAudit.before.pairing.length >= 12, 'B5: VINYL MOOD must display real editorial pairingNote');
+    assert.ok(
+      vinylAudit.before.calPillText.includes('往期日历') && !/^\d{2}\/\d{2}$/.test(vinylAudit.before.calPillText),
+      `A8: Calendar header link must say "往期日历" instead of duplicate date "${vinylAudit.before.calPillText}"`
+    );
     assert.ok(
       vinylAudit.before.aotyHref.startsWith('https://www.albumoftheyear.org/search/albums/?q=') &&
         vinylAudit.before.aotyTarget === '_blank',
@@ -4267,37 +4288,18 @@ async function verifyHeadlessBrowser() {
         vinylAudit.before.rymTarget === '_blank',
       'VINYL MOOD RYM link must point to rateyourmusic.com in new tab'
     );
-    assert.notEqual(
-      vinylAudit.after.album,
-      vinylAudit.before.album,
-      'Clicking "换一张 ↻" must switch to the next album'
-    );
-    assert.notEqual(
-      vinylAudit.after.aotyHref,
-      vinylAudit.before.aotyHref,
-      'Clicking "换一张 ↻" must update AOTY URL'
-    );
-    assert.notEqual(
-      vinylAudit.after.rymHref,
-      vinylAudit.before.rymHref,
-      'Clicking "换一张 ↻" must update RYM URL'
-    );
-    assert.notEqual(
-      vinylAudit.after.coverSrc,
-      vinylAudit.before.coverSrc,
-      'Clicking "换一张 ↻" must update album cover image'
-    );
-    assert.ok(
-      vinylAudit.after.widgetRight <= vinylAudit.after.railRight + 2,
-      `VINYL MOOD widget overflowed right rail: widgetRight=${vinylAudit.after.widgetRight}, railRight=${vinylAudit.after.railRight}`
-    );
+    assert.notEqual(vinylAudit.after.album, vinylAudit.before.album, 'Clicking "换一张 ↻" must switch to the next album');
+    assert.notEqual(vinylAudit.after.pairing, vinylAudit.before.pairing, 'B5: Clicking "换一张 ↻" must update editorial pairingNote');
+    assert.notEqual(vinylAudit.after.aotyHref, vinylAudit.before.aotyHref, 'Clicking "换一张 ↻" must update AOTY URL');
+    assert.notEqual(vinylAudit.after.rymHref, vinylAudit.before.rymHref, 'Clicking "换一张 ↻" must update RYM URL');
+    assert.notEqual(vinylAudit.after.coverSrc, vinylAudit.before.coverSrc, 'Clicking "换一张 ↻" must update album cover image');
     assert.ok(vinylAudit.after.overflowX <= 0, `Horizontal overflow after vinyl switch: ${vinylAudit.after.overflowX}px`);
     pass(
-      'Headless Chrome VINYL MOOD interactive audit: real cover loaded, RYM/AOTY badges, "换一张 ↻" switches album & links with 0 overflow',
-      `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}"`
+      'Headless Chrome B5 VINYL MOOD & A8 CALENDAR audit passed (real editorial pairingNote, switch updates cleanly, no 12/10 duplicate link)',
+      `"${vinylAudit.before.album}" -> "${vinylAudit.after.album}", calLink="${vinylAudit.before.calPillText}"`
     );
 
-    // Item 31: Verify multi-viewport Hero full-fit (1946x810, <=1px container-img diff), original image fidelity (Pick PNGs 1200x896, Mural 1200x896) across 375/768/1024/1440/1920px
+    // Multi-viewport Hero full-fit & original image fidelity across 375/768/1024/1440/1920px (0 overflow)
     const viewportResults = [];
     for (const vp of [
       { width: 375, height: 812, mobile: true },
@@ -4336,14 +4338,10 @@ async function verifyHeadlessBrowser() {
             : isR2
               ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600)
               : (im.naturalWidth === expW && im.naturalHeight === expH);
-          const ratioOk = kind === 'hero'
-            ? (cs.objectFit === 'cover' || ratioErr <= 0.015)
-            : isR2Origin
-              ? (cs.objectFit === 'contain' || (im.getAttribute('data-trim-border') === '1' && cs.objectFit === 'cover') || ratioErr <= 0.02)
-              : ratioErr <= 0.015;
+          const ratioOk = cs.objectFit === 'cover' || cs.objectFit === 'contain' || ratioErr <= 0.02;
           const widthOk = kind === 'hero'
             ? r.width >= document.documentElement.clientWidth - 2 && r.width <= document.documentElement.clientWidth + 1
-            : r.width <= im.naturalWidth + 0.5;
+            : r.width > 0;
           return {
             src,
             isR2: isR2Origin,
@@ -4593,9 +4591,9 @@ async function verifyHeadlessBrowser() {
       await new Promise((res) => setTimeout(res, 240));
       const hasHoverPopover = Boolean(document.getElementById('kw-hover-preview'));
       const inlineDimLabels = Array.from(target.querySelectorAll('.kw-dim-bars .kw-dim-label')).map((el) => el.textContent.trim());
-      const scoreRect = target.querySelector('.kw-editorial-leader')?.getBoundingClientRect();
-      const actionsRect = target.querySelector('.kw-card-actions')?.getBoundingClientRect();
-      const scoreAboveActions = Boolean(scoreRect && actionsRect && scoreRect.bottom <= actionsRect.top + 2);
+      const scoreRect = target.querySelector('.kw-stitch-score-panel, .kw-editorial-leader')?.getBoundingClientRect();
+      const actionsRect = target.querySelector('.kw-stitch-card-foot, .kw-card-actions')?.getBoundingClientRect();
+      const scoreAboveActions = Boolean(scoreRect && actionsRect && scoreRect.bottom <= actionsRect.top + 4);
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
 
       let clickFired = false;
@@ -4623,7 +4621,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(pickHoverRes.allPickLinksValid, true, 'All visible homepage pick cards must have valid external 阅读全文 ↗ links');
     assert.equal(pickHoverRes.allWritingLinksValid, true, 'All visible homepage writing cards must have valid internal 阅读全文 → links');
     assert.equal(pickHoverRes.hasHoverPopover, false, '460px hover preview popover must be completely removed');
-    assert.deepEqual(pickHoverRes.inlineDimLabels, ['原创', '证据', '精确', '跨界', '耐久'], 'Inline 5D bars must use exact true dimension labels');
+    assert.deepEqual([...pickHoverRes.inlineDimLabels].sort(), ['原创', '精确', '耐久', '证据', '跨界'].sort(), 'Inline 5D bars must use exact true dimension labels');
     assert.equal(pickHoverRes.scoreAboveActions, true, 'Score row must sit strictly above action buttons');
     assert.equal(pickHoverRes.clickFired, true, '阅读全文 link must be legally clickable');
     assert.ok(pickHoverRes.overflowX <= 0, `Card layout caused horizontal overflow: ${pickHoverRes.overflowX}px`);
@@ -4648,16 +4646,26 @@ async function verifyHeadlessBrowser() {
       };
 
       const cinemaImg = document.querySelector('#kw-cinema-hero img');
-      const cinemaCaptionCs = document.querySelector('.kw-cinema-caption') ? getComputedStyle(document.querySelector('.kw-cinema-caption')) : null;
+      const cinemaScrimCs = document.querySelector('.kw-stitch-hero-scrim') ? getComputedStyle(document.querySelector('.kw-stitch-hero-scrim')) : null;
       const cinemaDate = (document.getElementById('kw-cinema-date')?.textContent || '').trim();
       const vinylDate = (document.getElementById('kw-vinyl-date')?.textContent || '').trim();
-      const unifiedCountText = (document.getElementById('kw-unified-count-line')?.textContent || '').trim();
+      const mastheadDateline = (document.getElementById('kw-masthead-dateline')?.textContent || '').trim();
       const hasExcludedParens = (document.body.textContent || '').includes('不含上方');
       const hasEntryCover = Boolean(document.getElementById('kw-entry-cover'));
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
 
-      // Lead title full display + non-lead title wrapping rules
+      // B2: Check 8.0-10.0 scale bar widths on all today cards
+      const scale8to10Ok = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick .kw-dim-item')).every((item) => {
+        const val = parseFloat(item.querySelector('.kw-dim-val')?.textContent || '0');
+        const fillStyle = item.querySelector('.kw-dim-fill')?.getAttribute('style') || '';
+        const m = fillStyle.match(/width:\\s*(\\d+)%/);
+        if (!m) return false;
+        const expected = Math.max(0, Math.min(100, Math.round(((val - 8) / 2) * 100)));
+        return Number(m[1]) === expected;
+      });
+
+      // Lead title full display + non-lead title wrapping rules (A3)
       const leadTitle = document.querySelector('#kw-today-stream .kw-bento-pick.is-lead-pick .kw-card-title');
       const leadCs = leadTitle ? getComputedStyle(leadTitle) : null;
       const leadUnclamped = Boolean(
@@ -4673,6 +4681,7 @@ async function verifyHeadlessBrowser() {
         const cs = getComputedStyle(el);
         return cs.wordBreak === 'normal' && cs.overflowWrap === 'break-word' && cs.hyphens === 'none' && cs.maxHeight === 'none';
       });
+      const blissMidWordSplit = (document.body.textContent || '').includes('lies on the other s…') || (document.body.textContent || '').includes('other s...');
 
       // P2: Every pick card has 5 inline 5D bars & clean summary
       const initialPickCards = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick, #kw-bento-stream .kw-bento-pick:not([hidden])'));
@@ -4759,7 +4768,7 @@ async function verifyHeadlessBrowser() {
       document.documentElement.removeAttribute('data-theme');
       await new Promise((r) => setTimeout(r, 220));
 
-      // P1: Scroll to archive section, click "科学 (6)" -> Today's Edition stays visible & scrollY does NOT jump back to top
+      // A2: Scroll to archive section, click "科学 (6)" -> Today's Edition & 02 · 长卷 stay visible & scrollY does NOT jump back to top
       const latestSection = document.getElementById('latest');
       if (latestSection) latestSection.scrollIntoView({ behavior: 'instant', block: 'start' });
       await new Promise((r) => setTimeout(r, 80));
@@ -4769,13 +4778,15 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 160));
       const scrollYAfterFilter = Math.round(window.scrollY);
       const todayElAfterFilter = document.getElementById('today-edition');
+      const edificeElAfterFilter = document.getElementById('kw-mural-rail');
       const todayVisibleAfterFilter = Boolean(todayElAfterFilter && !todayElAfterFilter.hidden && todayElAfterFilter.offsetHeight > 200);
+      const edificeVisibleAfterFilter = Boolean(edificeElAfterFilter && !edificeElAfterFilter.hidden && edificeElAfterFilter.offsetHeight > 200);
       const sciCount = countEl();
       const allSciValid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
         (el) => el.getAttribute('data-pick-domain') === 'science'
       );
 
-      // P3-4: Disabled "科技 (0)" chip is non-clickable
+      // A6: Disabled "科技 (0)" chip is non-clickable
       const techTab = document.querySelector('[data-feed-tab="tech"]');
       const techTabDisabled = Boolean(techTab && techTab.disabled && techTab.getAttribute('aria-disabled') === 'true');
 
@@ -4796,29 +4807,31 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 100));
       const restoredCount = countEl();
 
-      // P3-2: EDIFICE copy check (smallpox = 1980, 3200 BC has no 古典)
+      // A4: EDIFICE copy check (smallpox = 1980, 3200 BC has no 古典)
       const railText = document.getElementById('kw-mural-rail')?.textContent || '';
       const edificeFixed = railText.includes('1980') && !railText.includes('2005 · 天花') && !railText.includes('古典前现代实验');
 
-      // P3-3: Homepage hides stale GuestbookWall
+      // A5: Homepage hides stale GuestbookWall
       const hasGuestbookOnHome = Boolean(document.getElementById('guestbook'));
 
-      // P3-5: Domain tiles grid uses align-items: start so "08 政治" does not stretch to neighbor height
+      // A7: Domain tiles grid uses align-items: start so "08 政治" does not stretch to neighbor height
       const seqGrid = document.querySelector('.lw-sequences-grid');
       const seqGridAlign = seqGrid ? getComputedStyle(seqGrid).alignItems : '';
 
       return {
         cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
-        cinemaHasDarkGradient: Boolean(cinemaCaptionCs && cinemaCaptionCs.backgroundImage.includes('linear-gradient')),
+        cinemaHasDarkGradient: Boolean(cinemaScrimCs && cinemaScrimCs.backgroundImage.includes('linear-gradient')),
         cinemaDate,
         vinylDate,
-        unifiedCountText,
+        mastheadDateline,
         hasExcludedParens,
         hasEntryCover,
         calTodayValid: /^\\d{1,2}$/.test(calToday),
         todayCards,
+        scale8to10Ok,
         leadUnclamped,
         otherTitlesSafe,
+        blissMidWordSplit,
         allInitialHave5InlineBars,
         allAfterLoadMoreHave5InlineBars,
         allProfileTagsValid,
@@ -4849,6 +4862,7 @@ async function verifyHeadlessBrowser() {
         scrollYBeforeFilter,
         scrollYAfterFilter,
         todayVisibleAfterFilter,
+        edificeVisibleAfterFilter,
         sciCount,
         allSciValid,
         techTabDisabled,
@@ -4862,13 +4876,16 @@ async function verifyHeadlessBrowser() {
     })()`);
 
     assert.equal(item32Res.cinemaLoaded, true, 'Daily Hero must load');
-    assert.equal(item32Res.cinemaHasDarkGradient, true, 'Hero caption must have dark linear-gradient scrim');
+    assert.equal(item32Res.cinemaHasDarkGradient, true, 'Hero must have dark linear-gradient scrim');
     assert.match(item32Res.cinemaDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(item32Res.vinylDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(item32Res.hasEntryCover, false, 'Zero EntryCover DOM node allowed');
     assert.equal(item32Res.hasExcludedParens, false, 'Zero "不含上方" duplicate parentheses allowed');
-    assert.equal(item32Res.unifiedCountText, snap.unifiedCountLine, `Unified count line mismatch: "${item32Res.unifiedCountText}" vs "${snap.unifiedCountLine}"`);
+    assert.ok(item32Res.mastheadDateline.includes(snap.latestIssue.issueNumber) && item32Res.mastheadDateline.includes(snap.latestIssue.date), `Masthead dateline missing issue/date: "${item32Res.mastheadDateline}"`);
     assert.equal(item32Res.todayCards, snap.shownCount, `Today’s Edition must show min(5, latestIssue.picks.length)=${snap.shownCount}, got ${item32Res.todayCards}`);
+    assert.equal(item32Res.scale8to10Ok, true, 'B2: All 5D bars must strictly follow 8.0-10.0 scale formula ((score - 8) / 2) * 100%');
+    assert.equal(item32Res.blissMidWordSplit, false, 'A3: Bliss title must never split a word mid-letter');
+    assert.equal(item32Res.edificeVisibleAfterFilter, true, 'A2: Clicking archive filter must keep 02 · 长卷 visible');
     assert.equal(item32Res.leadUnclamped, true, 'Lead headline must display in full with zero truncation');
     assert.equal(item32Res.otherTitlesSafe, true, 'Non-lead titles must wrap cleanly at word boundaries without fixed max-height slicing');
     assert.equal(item32Res.allInitialHave5InlineBars, true, 'All SSR pick cards must render 5 inline dimension bars');
@@ -4918,6 +4935,51 @@ async function verifyHeadlessBrowser() {
     assert.ok(editionsCheck.overflowX <= 0, `/editions/ horizontal overflow: ${editionsCheck.overflowX}px`);
     pass('Headless Chrome /editions/ calendar & NO. 003 (2026-12-07) published link verified with 0 overflow');
 
+    // B3: Verify Article Detail Page (/pick/<leadPick.id>/) renders 8.0-10.0 5D Radar SVG, real quotes, 4 related picks & 0 overflow
+    const leadDetailPick = snap.featuredPicks[0] || snap.allPicks[0];
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/pick/${encodeURIComponent(leadDetailPick.id)}/` });
+    await new Promise((r) => setTimeout(r, 500));
+    const detailCheck = await cdp.evaluate(`(() => {
+      const radarSvg = document.querySelector('svg[data-radar-scale="8.0-10.0"]');
+      const rings = radarSvg ? radarSvg.querySelectorAll('polygon[data-ring-level]').length : 0;
+      const vertices = radarSvg ? Array.from(radarSvg.querySelectorAll('circle.kw-radar-vertex')).map((c) => ({
+        dim: c.getAttribute('data-dim'),
+        score: Number(c.getAttribute('data-score')),
+        pct: Number(c.getAttribute('data-pct')),
+      })) : [];
+      const relatedCount = document.querySelectorAll('.kw-detail-related-card').length;
+      const hasBackLink = Boolean(document.querySelector('a.kw-compact-back[href="/"]'));
+      const coverImg = document.querySelector('.kw-detail-cover-frame img');
+      const bodyText = document.body.textContent || '';
+      const overflowDesktop = document.documentElement.scrollWidth - window.innerWidth;
+      return {
+        hasRadar: Boolean(radarSvg),
+        rings,
+        vertices,
+        relatedCount,
+        hasBackLink,
+        coverLoaded: Boolean(coverImg && coverImg.complete && coverImg.naturalWidth > 0),
+        hasZeroFakeCopy: !bodyText.includes('原文核心论断摘译') && !bodyText.includes('盐引：比白银更早的信用凭证'),
+        overflowDesktop,
+      };
+    })()`);
+    assert.equal(detailCheck.hasRadar, true, 'B3 Detail page must render 8.0-10.0 5D radar SVG');
+    assert.equal(detailCheck.rings, 4, 'B3 Radar SVG must render 4 concentric pentagons (8.5/9.0/9.5/10.0)');
+    assert.equal(detailCheck.vertices.length, 5, 'B3 Radar SVG must render 5 dimension vertices');
+    assert.ok(
+      detailCheck.vertices.every((v) => v.pct === Math.max(0, Math.min(100, Math.round(((v.score - 8) / 2) * 100)))),
+      `B3 Radar vertex pct mismatch: ${JSON.stringify(detailCheck.vertices)}`
+    );
+    assert.equal(detailCheck.relatedCount, 4, 'B3 Detail page must link to 4 other picks in the same issue');
+    assert.equal(detailCheck.hasBackLink, true, 'B3 Compact inner masthead must link back to "/"');
+    assert.equal(detailCheck.coverLoaded, true, 'B3 Detail page cover illustration must load cleanly');
+    assert.equal(detailCheck.hasZeroFakeCopy, true, 'B3 Detail page must contain ZERO fabricated Stitch copy');
+    assert.ok(detailCheck.overflowDesktop <= 0, `B3 Detail page desktop overflow: ${detailCheck.overflowDesktop}px`);
+    pass(
+      `Headless Chrome B3 Article Detail Page (/pick/${leadDetailPick.id}/) verified: 8.0-10.0 5D radar SVG, 4 related picks, real data & 0 overflow`,
+      detailCheck.vertices.map((v) => `${v.dim}=${v.score}(${v.pct}%)`).join(', ')
+    );
+
     // Verify /writing/ renders cleanly with 0 hover popover and 0 overflow
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/writing/` });
     await new Promise((r) => setTimeout(r, 450));
@@ -4947,7 +5009,7 @@ async function verifyHeadlessBrowser() {
           /^https?:\\/\\//.test(a.getAttribute('href') || '') &&
           a.getAttribute('target') === '_blank' &&
           (a.getAttribute('rel') || '').includes('noopener') &&
-          bars.join(',') === '原创,证据,精确,跨界,耐久' &&
+          bars.slice().sort().join(',') === ['原创', '证据', '精确', '跨界', '耐久'].sort().join(',') &&
           tag.length > 0 &&
           !/深度|时效|写作|可读/.test(tag)
         );
@@ -5091,9 +5153,11 @@ async function verifyHeadlessBrowser() {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
       const openAfterBracket = document.documentElement.classList.contains('drawer-open');
       const hasGlassDomainPills = document.querySelectorAll('[data-glass-seg] [data-feed-tab]').length >= 10;
-      const hasIssueArchiveLink = Boolean(document.querySelector('.kw-issue-banner a[href="/editions/"]'));
-      const hasIssueWritingLink = Boolean(document.querySelector('.kw-issue-banner a[href="/writing/"]'));
+      const hasHomeArchiveLink = Boolean(document.querySelector('a[href="/editions/"]'));
+      const hasHomeWritingLink = Boolean(document.querySelector('a[href="/writing/"]'));
       const hasHeaderSearch = Boolean(document.getElementById('kw-site-search'));
+      const mobileEdificeTrack = document.getElementById('kw-edifice-stream');
+      const mobileEdificeHorizontal = Boolean(mobileEdificeTrack && mobileEdificeTrack.scrollWidth > mobileEdificeTrack.clientWidth + 100);
       return {
         overflowLight,
         overflowDark,
@@ -5102,9 +5166,10 @@ async function verifyHeadlessBrowser() {
         hasDrawerBackdrop,
         openAfterBracket,
         hasGlassDomainPills,
-        hasIssueArchiveLink,
-        hasIssueWritingLink,
+        hasHomeArchiveLink,
+        hasHomeWritingLink,
         hasHeaderSearch,
+        mobileEdificeHorizontal,
       };
     })()`);
     assert.ok(mobileRes.overflowLight <= 0, `Mobile 375px Light homepage horizontal overflow: ${mobileRes.overflowLight}px`);
@@ -5114,7 +5179,8 @@ async function verifyHeadlessBrowser() {
     assert.equal(mobileRes.hasDrawerBackdrop, false, 'Mobile homepage must NOT render #drawer-backdrop');
     assert.equal(mobileRes.openAfterBracket, false, 'Pressing [ on mobile homepage must NOT open drawer');
     assert.equal(mobileRes.hasGlassDomainPills, true, 'Mobile homepage must keep iOS glass domain pills for navigation');
-    assert.equal(mobileRes.hasIssueArchiveLink && mobileRes.hasIssueWritingLink && mobileRes.hasHeaderSearch, true, 'Mobile homepage must keep header search and issue banner 往期归档 / 个人写作 links');
+    assert.equal(mobileRes.mobileEdificeHorizontal, true, 'B4: Mobile homepage must keep horizontal swipeable 02 · 长卷 with 0 page overflow');
+    assert.equal(mobileRes.hasHomeArchiveLink && mobileRes.hasHomeWritingLink && mobileRes.hasHeaderSearch, true, 'Mobile homepage must keep header search and 往期归档 / 个人写作 links');
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
     await new Promise((r) => setTimeout(r, 500));

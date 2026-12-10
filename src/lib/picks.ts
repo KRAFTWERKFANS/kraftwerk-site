@@ -36,6 +36,7 @@ export interface CuratedPick {
   domain: DomainId;
   score: number;
   breakdown: ScoreBreakdown;
+  quotes?: Partial<Record<keyof ScoreBreakdown, string>>;
   curatorNote: string;
   excerpt: string;
   readingMinutes?: number;
@@ -197,6 +198,35 @@ export function getPicksByDomain(
   domain: DomainId
 ): Array<CuratedPick & { issueDate: string; issueNumber: string }> {
   return getAllPicksFlat().filter((p) => p.domain === domain);
+}
+
+export function getPickDetailHref(pick: Pick<CuratedPick, 'id'>): string {
+  return `/pick/${encodeURIComponent(pick.id)}/`;
+}
+
+export function getPickWithIssueById(id: string): {
+  pick: CuratedPick;
+  issue: DailyPickIssue;
+  isLatest: boolean;
+  rankInIssue: number;
+  otherPicks: CuratedPick[];
+} | undefined {
+  const issues = getAllPickIssues();
+  for (let i = 0; i < issues.length; i += 1) {
+    const issue = issues[i];
+    const idx = issue.picks.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      const pick = issue.picks[idx];
+      return {
+        pick,
+        issue,
+        isLatest: i === 0,
+        rankInIssue: idx + 1,
+        otherPicks: issue.picks.filter((p) => p.id !== id),
+      };
+    }
+  }
+  return undefined;
 }
 
 export function computeWeightedScore(b: ScoreBreakdown): number {
