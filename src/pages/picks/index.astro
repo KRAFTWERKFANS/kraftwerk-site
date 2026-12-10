@@ -61,16 +61,24 @@ const indieCount = allPicks.length - mainstreamCount;
           全部板块 ({allPicks.length})
         </button>
         {
-          DOMAINS.map((d) => (
-            <button
-              class="lw-pill"
-              type="button"
-              data-domain-filter={d.id}
-              aria-pressed="false"
-            >
-              {d.zh} ({domainCounts.get(d.id) ?? 0})
-            </button>
-          ))
+          DOMAINS.map((d) => {
+            const count = domainCounts.get(d.id) ?? 0;
+            const isEmpty = count === 0;
+            return (
+              <button
+                class:list={['lw-pill', { 'is-empty-domain': isEmpty }]}
+                type="button"
+                data-domain-filter={d.id}
+                aria-pressed="false"
+                disabled={isEmpty || undefined}
+                aria-disabled={isEmpty ? 'true' : undefined}
+                tabindex={isEmpty ? -1 : undefined}
+                title={isEmpty ? `${d.zh}暂无收录文章` : undefined}
+              >
+                {d.zh} ({count})
+              </button>
+            );
+          })
         }
       </div>
 
@@ -89,7 +97,7 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
-          <span class="mono">悬停查看完整 5 维评分条与导读 · 点击直达阅读全文</span>
+          <span class="mono">卡片直显 5 维评分条与导读 · 点击直达阅读全文</span>
         </div>
 
         {

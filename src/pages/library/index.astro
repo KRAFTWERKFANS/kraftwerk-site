@@ -44,7 +44,7 @@ const indieCount = allPicks.length - mainstreamCount;
       </div>
 
       <p class="secondary" style="margin: 0 0 1rem; font-size: 0.9rem; line-height: 1.65;">
-        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池，每日精选最多 5 篇加权总分严格高于 9.0/10 的长文（全库累计 {allPicks.length} 篇 · 全库总分 {libraryStats.scoreRangeText}/10）。绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链；悬停或聚焦任意卡片即可查看完整 5 维评分条。
+        每日北京时间 20:00 准时更新：后台引擎全天分片静默巡检中英文主流深度媒体与独立博客信源池，每日精选最多 5 篇加权总分严格高于 9.0/10 的长文（全库累计 {allPicks.length} 篇 · 全库总分 {libraryStats.scoreRangeText}/10）。绝不搬运原文全文，仅提供中文导读、卡片直显 5 维评分条与原文直链。
       </p>
 
       {/* Reading Duration Filter Row (Synced with Sticky Header Search) */}
@@ -72,16 +72,24 @@ const indieCount = allPicks.length - mainstreamCount;
           全部板块 ({allPicks.length})
         </button>
         {
-          DOMAINS.map((d) => (
-            <button
-              class="lw-pill"
-              type="button"
-              data-domain-filter={d.id}
-              aria-pressed="false"
-            >
-              {d.zh} ({domainCounts.get(d.id) ?? 0})
-            </button>
-          ))
+          DOMAINS.map((d) => {
+            const count = domainCounts.get(d.id) ?? 0;
+            const isEmpty = count === 0;
+            return (
+              <button
+                class:list={['lw-pill', { 'is-empty-domain': isEmpty }]}
+                type="button"
+                data-domain-filter={d.id}
+                aria-pressed="false"
+                disabled={isEmpty || undefined}
+                aria-disabled={isEmpty ? 'true' : undefined}
+                tabindex={isEmpty ? -1 : undefined}
+                title={isEmpty ? `${d.zh}暂无收录文章` : undefined}
+              >
+                {d.zh} ({count})
+              </button>
+            );
+          })
         }
       </div>
 
@@ -103,7 +111,7 @@ const indieCount = allPicks.length - mainstreamCount;
       <div class="lw-curated-box">
         <div class="lw-curated-banner">
           <span class="lw-curated-tag">CONTINUOUS CURATION · 9 DOMAINS · 加权总分 &gt; 9.0/10</span>
-          <span class="mono">悬停查看完整 5 维评分条与导读 · 点击直达阅读全文</span>
+          <span class="mono">卡片直显 5 维评分条与导读 · 点击直达阅读全文</span>
         </div>
 
         {
