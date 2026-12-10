@@ -592,23 +592,26 @@ function verifyDistBuild() {
     fail('V6 /feedback/ form', 'Missing required feedback form fields');
   }
 
-  // V6 Hover Visual Preview Card data + SVG radar/motif/structure hooks across feed & writing pages
-  const hoverPages = ['index.html', 'library/index.html', 'library/art-music/index.html', 'writing/index.html'];
-  const hoverMissing = [];
-  for (const hp of hoverPages) {
+  // P2 Inline 5D bars & ZERO 460px hover preview popover across feed & writing pages
+  const pickListingPages = ['index.html', 'library/index.html', 'library/art-music/index.html'];
+  const inlineBarsMissing = [];
+  const hoverPopoverLeaks = [];
+  for (const hp of [...pickListingPages, 'writing/index.html']) {
     const h = fs.readFileSync(path.join(DIST, hp), 'utf8');
-    if (
-      !h.includes('data-hover-preview=') ||
-      !h.includes('id="kw-hover-preview"') ||
-      !h.includes('kw-radar-svg')
-    ) {
-      hoverMissing.push(hp);
+    if (h.includes('data-hover-preview=') || h.includes('id="kw-hover-preview"')) {
+      hoverPopoverLeaks.push(hp);
+    }
+    if (pickListingPages.includes(hp) && !h.includes('kw-dim-bars')) {
+      inlineBarsMissing.push(hp);
     }
   }
-  if (hoverMissing.length === 0) {
-    pass('Hover Visual Preview payload & inline 5D SVG radar renderer present on all feed & writing pages');
+  if (hoverPopoverLeaks.length === 0 && inlineBarsMissing.length === 0) {
+    pass('P2 Inline 5D score bars present & 0 legacy 460px hover preview popovers across all feed & writing pages');
   } else {
-    fail('Hover Visual Preview markup', `Missing on: ${hoverMissing.join(', ')}`);
+    fail(
+      'P2 Inline 5D bars / hover popover removal',
+      `hoverLeaks=[${hoverPopoverLeaks.join(', ')}], missingInlineBars=[${inlineBarsMissing.join(', ')}]`
+    );
   }
 
   // Zero-conflict direct "阅读全文" links & ZERO <details> drawers across all public article listings
@@ -697,8 +700,8 @@ function verifyDistBuild() {
     );
   }
 
-  // Item 32 Homepage dynamic audit: no EntryCover, header search, reading duration filter (no 9.0-9.4/9.5+),
-  // card declutter (0 card-body 5D bars, hover 5D bars intact), unified dynamic count line (0 不含上方), single-form guestbook
+  // Homepage dynamic audit: no EntryCover, header search, reading duration filter (no 9.0-9.4/9.5+),
+  // inline 5D bars (0 460px hover popover), unified dynamic count line (0 不含上方), hidden stale guestbook on homepage
   const indexNoScriptsAudit = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
   const hasItem32Homepage =
     indexHtml.includes('id="kw-site-search"') &&
@@ -726,23 +729,25 @@ function verifyDistBuild() {
     indexHtml.includes('data-feed-duration="quick"') &&
     indexHtml.includes('data-feed-duration="medium"') &&
     indexHtml.includes('data-feed-duration="deep"') &&
-    !indexNoScriptsAudit.includes('kw-dim-bars') &&
-    indexHtml.includes('kw-preview-dim-bars') &&
+    indexNoScriptsAudit.includes('kw-dim-bars') &&
+    !indexHtml.includes('id="kw-hover-preview"') &&
+    !indexNoScriptsAudit.includes('强项：深度') &&
+    !indexNoScriptsAudit.includes('强项：时效') &&
+    !indexNoScriptsAudit.includes('强项：写作') &&
+    !indexNoScriptsAudit.includes('深度 9.9') &&
     indexHtml.includes('kw-fresh-badge') &&
     indexHtml.includes('data-pick-downvote') &&
     indexHtml.includes('id="kw-scroll-progress-bar"') &&
     !indexHtml.includes('swiss-grids-and-warm-paper') &&
     !indexHtml.includes('notes-on-the-small-web-radar') &&
-    indexHtml.includes('id="guestbook"') &&
-    indexHtml.includes('id="kw-guestbook-form"') &&
-    !indexHtml.includes('data-gb-mode') &&
-    indexHtml.includes('留言提交后经站长审核即会贴上便签墙。');
+    !indexHtml.includes('id="guestbook"') &&
+    !indexHtml.includes('id="kw-guestbook-form"');
   if (hasItem32Homepage) {
     pass(
-      `Item 32 Homepage verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, 0 EntryCover, unified count ("${snap.unifiedCountLine}"), duration filters, decluttered cards & single-form guestbook`
+      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, 0 EntryCover, unified count ("${snap.unifiedCountLine}"), duration filters, inline 5D bars, 0 hover popover & homepage guestbook hidden`
     );
   } else {
-    fail('Item 32 Homepage markup', 'Missing expected Item 32 elements or legacy EntryCover/5D-card-bars/score-bands/不含上方 leaked onto dist/index.html');
+    fail('Homepage markup audit', 'Missing expected elements or legacy EntryCover/hover-popover/wrong-dim-vocab/stale-guestbook leaked onto dist/index.html');
   }
 
   // V10 404.html presence & design consistency (prevents Cloudflare Pages silent 200 SPA fallback)
@@ -847,12 +852,13 @@ function verifyDistBuild() {
     );
   }
 
-  // Dynamic full-site 100% pick illustration & 0 card-body 5D bars audit across /library/
+  // Dynamic full-site 100% pick illustration & inline 5D bars audit across /library/
   const libraryNoScripts = libraryHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
   const libPngCount = (libraryNoScripts.match(/data-daily-pick-img="1"/g) || []).length;
   const libVigCount = (libraryNoScripts.match(/data-moebius-vignette="mb-v-[^"]+"/g) || []).length;
   const libTextOnlyCount = (libraryNoScripts.match(/class="[^"]*\bis-text-only\b[^"]*"/g) || []).length;
-  const libDimBarsCount = (libraryNoScripts.match(/kw-dim-bars/g) || []).length;
+  const libDimBarsCount = (libraryNoScripts.match(/class="kw-dim-bars\b/g) || []).length;
+  const libLegacyDimLeak = /强项：(?:深度|时效|写作|可读)|深度 9\.9|时效 \d\.\d|写作 \d\.\d|可读 \d\.\d/.test(libraryNoScripts);
   const libSymbolIds = new Set(Array.from(libraryNoScripts.matchAll(/<symbol id="([^"]+)"/g), (m) => m[1]));
   const libDanglingUses = Array.from(libraryNoScripts.matchAll(/<use href="#([^"]+)"/g), (m) => m[1]).filter(
     (id) => !libSymbolIds.has(id)
@@ -860,7 +866,8 @@ function verifyDistBuild() {
   if (
     libPngCount + libVigCount === validPickUrls.size &&
     libTextOnlyCount === 0 &&
-    libDimBarsCount === 0 &&
+    libDimBarsCount === validPickUrls.size &&
+    !libLegacyDimLeak &&
     libDanglingUses.length === 0
   ) {
     pass(
@@ -4039,9 +4046,9 @@ async function verifyHeadlessBrowser() {
         bottomDiff: Math.round(Math.abs(heroRect.bottom - heroImgRect.bottom) * 100) / 100,
         leftDiff: Math.round(Math.abs(heroImgRect.left - heroRect.left) * 100) / 100,
         rightDiff: Math.round(Math.abs(heroRect.right - heroImgRect.right) * 100) / 100,
-        gridLeftDiff: sbRect ? Math.round(Math.abs(heroRect.left - sbRect.left) * 100) / 100 : -1,
-        gridRightDiff: railRect ? Math.round(Math.abs(heroRect.right - railRect.right) * 100) / 100 : -1,
-        wordmarkLeftDiff: wordmarkRect ? Math.round(Math.abs(wordmarkRect.left - heroRect.left) * 100) / 100 : -1,
+        heroFullBleedLeft: Math.round(heroRect.left * 100) / 100,
+        heroFullBleedRightDiff: Math.round(Math.abs(document.documentElement.clientWidth - heroRect.right) * 100) / 100,
+        wordmarkLeftDiff: wordmarkRect && sbRect ? Math.round(Math.abs(wordmarkRect.left - sbRect.left) * 100) / 100 : -1,
         heroToBannerGap: bannerRect ? Math.round((bannerRect.top - heroRect.bottom) * 10) / 10 : -1,
         bannerToFirstCardGap: bannerRect && firstCardRect ? Math.round((firstCardRect.top - bannerRect.bottom) * 10) / 10 : -1,
         firstCardTop: firstCardRect ? Math.round(firstCardRect.top) : 9999,
@@ -4129,7 +4136,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(expanded.collapsedAfterBracket, false, 'Pressing [ on homepage must NOT set html.sidebar-collapsed');
     assert.ok(expanded.sbWidthAfterBracket >= 190, `Pressing [ on homepage must keep left sidebar visible, got ${expanded.sbWidthAfterBracket}px`);
     assert.ok(expanded.overflowDarkDesktop <= 0, `Desktop dark mode horizontal overflow: ${expanded.overflowDarkDesktop}px`);
-    assert.ok(expanded.heroFit && expanded.heroFit.wordmarkLeftDiff <= 2, `Homepage wordmark should align flush-left with Hero/INDEX grid (diff=${expanded.heroFit?.wordmarkLeftDiff}px)`);
+    assert.ok(expanded.heroFit && expanded.heroFit.wordmarkLeftDiff <= 2, `Homepage wordmark should align flush-left with INDEX grid (diff=${expanded.heroFit?.wordmarkLeftDiff}px)`);
 
     // Item 36 regression guard: even if localStorage has stale kw_sidebar_collapsed = '1', homepage desktop INDEX sidebar stays visible (~218px)
     await cdp.evaluate(`(() => { try { localStorage.setItem('kw_sidebar_collapsed', '1'); } catch (e) {} })()`);
@@ -4166,8 +4173,8 @@ async function verifyHeadlessBrowser() {
       expanded.heroFit.bottomDiff <= 1.1 &&
       expanded.heroFit.leftDiff <= 1.1 &&
       expanded.heroFit.rightDiff <= 1.1 &&
-      expanded.heroFit.gridLeftDiff <= 1.1 &&
-      expanded.heroFit.gridRightDiff <= 1.1 &&
+      expanded.heroFit.heroFullBleedLeft <= 1.1 &&
+      expanded.heroFit.heroFullBleedRightDiff <= 1.1 &&
       expanded.heroFit.heroToBannerGap >= 0 &&
       expanded.heroFit.heroToBannerGap <= 16 &&
       expanded.heroFit.bannerToFirstCardGap >= 0 &&
@@ -4176,7 +4183,7 @@ async function verifyHeadlessBrowser() {
       expanded.heroFit.firstCardTop < 780 &&
       expanded.heroFit.firstTitleBottom > expanded.heroFit.firstCardTop &&
       expanded.heroFit.firstTitleBottom <= 900,
-      `Hero full-fit & above-the-fold first article check failed: ${JSON.stringify(expanded.heroFit)}`
+      `Hero full-bleed & above-the-fold first article check failed: ${JSON.stringify(expanded.heroFit)}`
     );
     assert.equal(expanded.muralEraCount, 12, 'Right mural rail must render all 12 historical eras');
     assert.equal(
@@ -4329,9 +4336,14 @@ async function verifyHeadlessBrowser() {
             : isR2
               ? (kind === 'hero' ? im.naturalWidth >= 1200 && im.naturalHeight >= 400 : im.naturalWidth >= 800 && im.naturalHeight >= 600)
               : (im.naturalWidth === expW && im.naturalHeight === expH);
-          const ratioOk = isR2Origin && kind !== 'hero'
-            ? (cs.objectFit === 'contain' || (im.getAttribute('data-trim-border') === '1' && cs.objectFit === 'cover') || ratioErr <= 0.02)
-            : ratioErr <= 0.015;
+          const ratioOk = kind === 'hero'
+            ? (cs.objectFit === 'cover' || ratioErr <= 0.015)
+            : isR2Origin
+              ? (cs.objectFit === 'contain' || (im.getAttribute('data-trim-border') === '1' && cs.objectFit === 'cover') || ratioErr <= 0.02)
+              : ratioErr <= 0.015;
+          const widthOk = kind === 'hero'
+            ? r.width >= document.documentElement.clientWidth - 2 && r.width <= document.documentElement.clientWidth + 1
+            : r.width <= im.naturalWidth + 0.5;
           return {
             src,
             isR2: isR2Origin,
@@ -4340,7 +4352,7 @@ async function verifyHeadlessBrowser() {
               dimsOk &&
               (!isR2Opt || /^https?:\\/\\//i.test(im.getAttribute('data-r2-origin-src') || '')) &&
               r.width > 0 &&
-              r.width <= im.naturalWidth + 0.5 &&
+              widthOk &&
               ratioOk
             ),
             natW: im.naturalWidth,
@@ -4479,13 +4491,12 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 60));
       const postCallsAfterDup = postCalls;
 
-      // Hover card 1 to verify hover preview reflects live dropped score
+      // Verify no legacy 460px hover preview popover exists on card hover
       firstCard.scrollIntoView({ behavior: 'instant', block: 'center' });
       const fr = firstCard.getBoundingClientRect();
       firstCard.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: fr.left + 120, clientY: fr.top + 18 }));
-      await new Promise((r) => setTimeout(r, 260));
-      const previewScoreText = document.querySelector('#kw-hover-preview .kw-preview-score')?.textContent?.trim() || '';
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 220));
+      const hasLegacyHoverPopover = Boolean(document.getElementById('kw-hover-preview'));
 
       // Test graceful 404 offline degradation on card 2
       const secondBase = parseFloat(secondCard.getAttribute('data-base-score'));
@@ -4514,7 +4525,7 @@ async function verifyHeadlessBrowser() {
         pressedAfter1,
         disabledAfter1,
         postCallsAfterDup,
-        previewScoreText,
+        hasLegacyHoverPopover,
         secondBase,
         secondScoreAfter,
         secondBtnText,
@@ -4530,7 +4541,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(downvoteAudit.pressedAfter1, 'true');
     assert.equal(downvoteAudit.disabledAfter1, true);
     assert.equal(downvoteAudit.postCallsAfterDup, 1, 'Duplicate downvote click must be blocked');
-    assert.ok(downvoteAudit.previewScoreText.includes(downvoteAudit.scoreAfter1), `Hover preview must reflect dropped score, got "${downvoteAudit.previewScoreText}"`);
+    assert.equal(downvoteAudit.hasLegacyHoverPopover, false, 'Legacy 460px hover popover must be completely removed');
     assert.equal(downvoteAudit.secondScoreAfter, Number((downvoteAudit.secondBase - 0.1).toFixed(2)), '404 offline fallback must preserve local algorithm drop');
     assert.equal(downvoteAudit.secondBtnText, '已踩 · 1');
     assert.ok(downvoteAudit.lightDefaultCr >= 4.5, `Light downvote btn contrast < 4.5: ${downvoteAudit.lightDefaultCr}`);
@@ -4572,54 +4583,26 @@ async function verifyHeadlessBrowser() {
         );
       });
 
-      const target = document.querySelector('.kw-bento-pick[data-hover-preview]:not([hidden])');
+      const target = document.querySelector('.kw-bento-pick:not([hidden])');
       if (!target) return { ok: false, reason: 'no visible pick card' };
       const readLink = target.querySelector('a.kw-card-read-link');
       target.scrollIntoView({ behavior: 'instant', block: 'center' });
       await new Promise((res) => setTimeout(res, 80));
       const r = target.getBoundingClientRect();
       target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 270));
-      const card = document.getElementById('kw-hover-preview');
-      const cardRect = card ? card.getBoundingClientRect() : null;
-      const cardCs = card ? getComputedStyle(card) : null;
-      const radarPoly = card ? card.querySelector('.kw-radar-svg polygon.kw-radar-area') : null;
-      const radarLabels = card ? card.querySelectorAll('.kw-radar-svg .kw-radar-label').length : 0;
-      const previewDimBars = card ? card.querySelectorAll('.kw-preview-dim-bars .kw-dim-item').length : 0;
-      const hasThumb = Boolean(card && card.querySelector('.kw-thumb-svg, .kw-preview-cover'));
-      const scoreBadge = card ? (card.querySelector('.kw-preview-score')?.textContent || '').trim() : '';
-      const visibleOnHover = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
-      const pointerEvents = cardCs ? cardCs.pointerEvents : '';
-      const withinViewport = Boolean(
-        cardRect &&
-          cardRect.width >= 300 &&
-          cardRect.left >= 0 &&
-          cardRect.right <= window.innerWidth &&
-          cardRect.top >= 0 &&
-          cardRect.bottom <= window.innerHeight
-      );
+      await new Promise((res) => setTimeout(res, 240));
+      const hasHoverPopover = Boolean(document.getElementById('kw-hover-preview'));
+      const inlineDimLabels = Array.from(target.querySelectorAll('.kw-dim-bars .kw-dim-label')).map((el) => el.textContent.trim());
+      const scoreRect = target.querySelector('.kw-editorial-leader')?.getBoundingClientRect();
+      const actionsRect = target.querySelector('.kw-card-actions')?.getBoundingClientRect();
+      const scoreAboveActions = Boolean(scoreRect && actionsRect && scoreRect.bottom <= actionsRect.top + 2);
       const overflowX = document.documentElement.scrollWidth - window.innerWidth;
 
-      // Verify hover preview does NOT intercept pointer hit-testing on the "阅读全文" link
-      const lr = readLink ? readLink.getBoundingClientRect() : null;
-      const hitEl = lr ? document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2) : null;
-      const linkUnobstructed = Boolean(hitEl && readLink && (hitEl === readLink || readLink.contains(hitEl) || target.contains(hitEl)) && hitEl.id !== 'kw-hover-preview' && !hitEl.closest('#kw-hover-preview'));
-
-      // Verify wheel scroll immediately hides preview
-      window.dispatchEvent(new WheelEvent('wheel', { deltaY: 60, bubbles: true }));
-      await new Promise((res) => setTimeout(res, 40));
-      const hiddenAfterWheel = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
-
-      // Re-hover then click "阅读全文" (intercepted cleanly to avoid opening external tab) -> click fires & preview hides immediately
-      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 270));
       let clickFired = false;
       const preventNav = (ev) => { clickFired = true; ev.preventDefault(); };
       readLink.addEventListener('click', preventNav, { once: true });
-      readLink.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
       readLink.click();
       await new Promise((res) => setTimeout(res, 40));
-      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
 
       return {
         ok: true,
@@ -4627,18 +4610,10 @@ async function verifyHeadlessBrowser() {
         hasExpandLabel,
         allPickLinksValid,
         allWritingLinksValid,
-        visibleOnHover,
-        pointerEvents,
-        linkUnobstructed,
-        hiddenAfterWheel,
+        hasHoverPopover,
+        inlineDimLabels,
+        scoreAboveActions,
         clickFired,
-        hiddenAfterClick,
-        hasRadar: Boolean(radarPoly && (radarPoly.getAttribute('points') || '').split(' ').length === 5),
-        radarLabels,
-        previewDimBars,
-        hasThumb,
-        scoreBadge,
-        withinViewport,
         overflowX,
       };
     })()`);
@@ -4647,26 +4622,17 @@ async function verifyHeadlessBrowser() {
     assert.equal(pickHoverRes.hasExpandLabel, false, 'Homepage must not display 展开详情/收起详情/查看详情/阅读原文');
     assert.equal(pickHoverRes.allPickLinksValid, true, 'All visible homepage pick cards must have valid external 阅读全文 ↗ links');
     assert.equal(pickHoverRes.allWritingLinksValid, true, 'All visible homepage writing cards must have valid internal 阅读全文 → links');
-    assert.equal(pickHoverRes.visibleOnHover, true, 'Pick hover card must appear after >180ms');
-    assert.equal(pickHoverRes.pointerEvents, 'none', 'Hover preview MUST have pointer-events: none');
-    assert.equal(pickHoverRes.linkUnobstructed, true, 'Hover preview MUST NOT obstruct hit-testing on 阅读全文 link');
-    assert.equal(pickHoverRes.hiddenAfterWheel, true, 'Wheel scroll MUST immediately hide hover preview');
+    assert.equal(pickHoverRes.hasHoverPopover, false, '460px hover preview popover must be completely removed');
+    assert.deepEqual(pickHoverRes.inlineDimLabels, ['原创', '证据', '精确', '跨界', '耐久'], 'Inline 5D bars must use exact true dimension labels');
+    assert.equal(pickHoverRes.scoreAboveActions, true, 'Score row must sit strictly above action buttons');
     assert.equal(pickHoverRes.clickFired, true, '阅读全文 link must be legally clickable');
-    assert.equal(pickHoverRes.hiddenAfterClick, true, 'Clicking 阅读全文 MUST immediately hide hover preview');
-    assert.equal(pickHoverRes.hasRadar, true, 'Pick hover card must render 5-vertex SVG radar polygon');
-    assert.equal(pickHoverRes.radarLabels, 5, 'Radar chart must show all 5 dimension labels');
-    assert.equal(pickHoverRes.previewDimBars, 5, 'Hover preview popover must render all 5 horizontal dimension bars');
-    assert.equal(pickHoverRes.hasThumb, true, 'Pick hover card must render visual thumbnail or domain artwork');
-    assert.ok(pickHoverRes.scoreBadge.includes('/ 10'), `Expected score badge "/ 10", got "${pickHoverRes.scoreBadge}"`);
-    assert.equal(pickHoverRes.withinViewport, true, 'Hover card must stay strictly within viewport bounds');
-    assert.ok(pickHoverRes.overflowX <= 0, `Hover card caused horizontal overflow: ${pickHoverRes.overflowX}px`);
+    assert.ok(pickHoverRes.overflowX <= 0, `Card layout caused horizontal overflow: ${pickHoverRes.overflowX}px`);
 
-    // Item 32 Full Homepage Interactive E2E:
-    // - No EntryCover; dynamic featured cap (<=5); unified count line (0 不含上方)
-    // - Headline full display & word-safe >=3-line wrapping (no mid-word slicing)
-    // - 0 card-body 5D bars + 5 hover-preview 5D bars on static & Load-More cards
-    // - Prominent Header search bar (including "/" focus shortcut) + 4-tier reading duration filter + Light/Dark WCAG >= 4.5:1
-    // - Single-form GuestbookWall (no dual tabs, optional email, one-sentence moderation note, mocked POST /api/guestbook/notes pending response)
+    // Full Homepage Interactive E2E covering P0-P3:
+    // - P0: True 5D strength labels across today + loaded archive cards (zero 深度/时效/写作/可读)
+    // - P1: Clicking archive filter ("科学 (6)") keeps #today-edition visible & does not jump scrollY to top
+    // - P2: Clean sentence/ellipsis summaries, separated score row, inline 5D bars on static & dynamic cards, 0 460px popover
+    // - P3: Hero caption scrim + full-bleed, corrected EDIFICE years/copy, hidden stale guestbook, disabled "科技 (0)" chip, natural-height "08 政治" tile
     const item32Res = await cdp.evaluate(`(async () => {
       const parseRgb = (s) => {
         const m = String(s || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
@@ -4682,16 +4648,16 @@ async function verifyHeadlessBrowser() {
       };
 
       const cinemaImg = document.querySelector('#kw-cinema-hero img');
+      const cinemaCaptionCs = document.querySelector('.kw-cinema-caption') ? getComputedStyle(document.querySelector('.kw-cinema-caption')) : null;
       const cinemaDate = (document.getElementById('kw-cinema-date')?.textContent || '').trim();
       const vinylDate = (document.getElementById('kw-vinyl-date')?.textContent || '').trim();
       const unifiedCountText = (document.getElementById('kw-unified-count-line')?.textContent || '').trim();
       const hasExcludedParens = (document.body.textContent || '').includes('不含上方');
       const hasEntryCover = Boolean(document.getElementById('kw-entry-cover'));
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
-      const stickyCount = document.querySelectorAll('#kw-sticky-grid .kw-sticky-note').length;
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
 
-      // Item 3: Lead title full display + non-lead title wrapping rules
+      // Lead title full display + non-lead title wrapping rules
       const leadTitle = document.querySelector('#kw-today-stream .kw-bento-pick.is-lead-pick .kw-card-title');
       const leadCs = leadTitle ? getComputedStyle(leadTitle) : null;
       const leadUnclamped = Boolean(
@@ -4708,14 +4674,15 @@ async function verifyHeadlessBrowser() {
         return cs.wordBreak === 'normal' && cs.overflowWrap === 'break-word' && cs.hyphens === 'none' && cs.maxHeight === 'none';
       });
 
-      // Item 4: Card declutter (0 card-body 5D bars, 1 verdict tag + score)
-      const cardBodyDimBars = document.querySelectorAll('article .kw-dim-item').length;
+      // P2: Every pick card has 5 inline 5D bars & clean summary
+      const initialPickCards = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick, #kw-bento-stream .kw-bento-pick:not([hidden])'));
+      const allInitialHave5InlineBars = initialPickCards.length > 0 && initialPickCards.every((c) => c.querySelectorAll('.kw-dim-bars .kw-dim-item').length === 5);
       const hasProfileTag = Boolean(document.querySelector('#kw-today-stream .kw-profile-tag'));
       const hasFreshBadge = Boolean(document.querySelector('.kw-fresh-badge'));
       const hasDownvoteBtn = Boolean(document.querySelector('[data-pick-downvote]'));
       const hasScrollProgress = Boolean(document.getElementById('kw-scroll-progress-bar'));
 
-      // Sharded archive Load More & dynamic hover preview 5D bars
+      // Sharded archive Load More & dynamic inline 5D bars
       const initialArchiveDomCount = document.querySelectorAll('#kw-bento-stream .kw-bento-article').length;
       const initialArchiveVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
       const loadMoreBtn = document.getElementById('kw-load-more-btn');
@@ -4724,8 +4691,18 @@ async function verifyHeadlessBrowser() {
         await new Promise((r) => setTimeout(r, 260));
       }
       const afterLoadMoreVisible = document.querySelectorAll('#kw-bento-stream .kw-bento-article:not([hidden])').length;
-      const cardBodyDimBarsAfterLoadMore = document.querySelectorAll('article .kw-dim-item').length;
       const allRenderedPickCards = Array.from(document.querySelectorAll('#kw-today-stream .kw-bento-pick, #kw-bento-stream .kw-bento-pick:not([hidden])'));
+      const allAfterLoadMoreHave5InlineBars = allRenderedPickCards.length > 0 && allRenderedPickCards.every((c) => c.querySelectorAll('.kw-dim-bars .kw-dim-item').length === 5);
+      const allProfileTagsValid = allRenderedPickCards.every((c) => {
+        const t = (c.querySelector('.kw-profile-tag')?.textContent || '').trim();
+        return t.length > 0 && !/深度|时效|写作|可读/.test(t);
+      });
+      const allSummariesClean = allRenderedPickCards.every((c) => {
+        const s = (c.querySelector('.kw-card-summary')?.textContent || '').trim();
+        const openZh = (s.match(/（/g) || []).length;
+        const closeZh = (s.match(/）/g) || []).length;
+        return /[。！？.!?…]$/.test(s) && openZh === closeZh;
+      });
       const textOnlyAfterLoadMore = allRenderedPickCards.filter((c) => c.classList.contains('is-text-only')).length;
       const danglingUsesAfterLoadMore = allRenderedPickCards.filter((c) => {
         const useEl = c.querySelector('svg[data-moebius-vignette] use');
@@ -4734,21 +4711,7 @@ async function verifyHeadlessBrowser() {
         return !href || !document.getElementById(href);
       }).length;
 
-      let dynamicHoverBars = 0;
-      const dynCards = document.querySelectorAll('#kw-bento-stream .kw-bento-pick');
-      const dynCard = dynCards[Math.min(15, dynCards.length - 1)];
-      if (dynCard) {
-        dynCard.scrollIntoView({ behavior: 'instant', block: 'center' });
-        await new Promise((r) => setTimeout(r, 60));
-        const dr = dynCard.getBoundingClientRect();
-        dynCard.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: dr.left + 120, clientY: dr.top + 18 }));
-        await new Promise((r) => setTimeout(r, 260));
-        const pCard = document.getElementById('kw-hover-preview');
-        dynamicHoverBars = pCard && pCard.classList.contains('is-visible') ? pCard.querySelectorAll('.kw-preview-dim-bars .kw-dim-item').length : 0;
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      }
-
-      // Item 7A: Header Search Bar + "/" focus shortcut + live filter
+      // Header Search Bar + "/" focus shortcut + live filter
       const searchEl = document.getElementById('kw-site-search');
       const searchInHeader = Boolean(searchEl && searchEl.closest('header.lw-header'));
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -4756,7 +4719,7 @@ async function verifyHeadlessBrowser() {
       const slashFocusedSearch = document.activeElement === searchEl;
       if (searchEl) searchEl.blur();
 
-      // Item 7B: 0 old score band buttons + 4-tier reading duration filter + Light/Dark contrast >= 4.5:1
+      // Reading duration filter + Light/Dark contrast >= 4.5:1
       const oldScoreBtns = document.querySelectorAll('[data-feed-score], [data-score-band]').length;
       const durationBtns = Array.from(document.querySelectorAll('[data-feed-duration]'));
       const countEl = () => Number(document.getElementById('frontpage-visible-count')?.textContent || '0');
@@ -4796,14 +4759,26 @@ async function verifyHeadlessBrowser() {
       document.documentElement.removeAttribute('data-theme');
       await new Promise((r) => setTimeout(r, 220));
 
-      // Test domain filter pill (film)
-      const filmTab = document.querySelector('[data-feed-tab="film"]');
-      if (filmTab) filmTab.click();
-      await new Promise((r) => setTimeout(r, 120));
-      const filmCount = countEl();
-      const allFilmValid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
-        (el) => el.getAttribute('data-pick-domain') === 'film'
+      // P1: Scroll to archive section, click "科学 (6)" -> Today's Edition stays visible & scrollY does NOT jump back to top
+      const latestSection = document.getElementById('latest');
+      if (latestSection) latestSection.scrollIntoView({ behavior: 'instant', block: 'start' });
+      await new Promise((r) => setTimeout(r, 80));
+      const scrollYBeforeFilter = Math.round(window.scrollY);
+      const sciTab = document.querySelector('[data-feed-tab="science"]');
+      if (sciTab) sciTab.click();
+      await new Promise((r) => setTimeout(r, 160));
+      const scrollYAfterFilter = Math.round(window.scrollY);
+      const todayElAfterFilter = document.getElementById('today-edition');
+      const todayVisibleAfterFilter = Boolean(todayElAfterFilter && !todayElAfterFilter.hidden && todayElAfterFilter.offsetHeight > 200);
+      const sciCount = countEl();
+      const allSciValid = Array.from(document.querySelectorAll('#kw-bento-stream .kw-bento-pick:not([hidden])')).every(
+        (el) => el.getAttribute('data-pick-domain') === 'science'
       );
+
+      // P3-4: Disabled "科技 (0)" chip is non-clickable
+      const techTab = document.querySelector('[data-feed-tab="tech"]');
+      const techTabDisabled = Boolean(techTab && techTab.disabled && techTab.getAttribute('aria-disabled') === 'true');
+
       document.querySelector('[data-feed-tab="all"]')?.click();
       await new Promise((r) => setTimeout(r, 100));
 
@@ -4821,52 +4796,33 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 100));
       const restoredCount = countEl();
 
-      // Item 6: Guestbook single-form E2E (no tabs, optional email, mocked POST /api/guestbook/notes pending response)
-      const gbForm = document.getElementById('kw-guestbook-form');
-      const gbModeTabs = document.querySelectorAll('[data-gb-mode]').length;
-      const gbEmail = document.getElementById('gb-email');
-      const gbNick = document.getElementById('gb-nickname');
-      const gbContent = document.getElementById('gb-content');
-      const gbHint = (document.querySelector('.kw-gb-composer-hint')?.textContent || '').trim();
-      const gbEmailOptional = Boolean(gbEmail && !gbEmail.required);
-      let gbPostUrl = '';
-      let gbPostBody = null;
-      const origFetchGb = window.fetch.bind(window);
-      window.fetch = async (url, init) => {
-        if (String(url).includes('/api/guestbook/notes') && init && init.method === 'POST') {
-          gbPostUrl = String(url);
-          gbPostBody = JSON.parse(init.body || '{}');
-          return new Response(
-            JSON.stringify({ ok: true, pending: true, message: '已收到留言，站长审核后贴出。' }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } }
-          );
-        }
-        return origFetchGb(url, init);
-      };
-      if (gbNick && gbContent && gbForm) {
-        gbNick.value = '测试访客';
-        if (gbEmail) gbEmail.value = '';
-        gbContent.value = '这是一条不填邮箱直接提交的测试便签。';
-        gbForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise((r) => setTimeout(r, 120));
-      }
-      window.fetch = origFetchGb;
-      const gbStatusText = (document.getElementById('gb-status')?.textContent || '').trim();
+      // P3-2: EDIFICE copy check (smallpox = 1980, 3200 BC has no 古典)
+      const railText = document.getElementById('kw-mural-rail')?.textContent || '';
+      const edificeFixed = railText.includes('1980') && !railText.includes('2005 · 天花') && !railText.includes('古典前现代实验');
+
+      // P3-3: Homepage hides stale GuestbookWall
+      const hasGuestbookOnHome = Boolean(document.getElementById('guestbook'));
+
+      // P3-5: Domain tiles grid uses align-items: start so "08 政治" does not stretch to neighbor height
+      const seqGrid = document.querySelector('.lw-sequences-grid');
+      const seqGridAlign = seqGrid ? getComputedStyle(seqGrid).alignItems : '';
 
       return {
         cinemaLoaded: Boolean(cinemaImg && cinemaImg.complete && cinemaImg.naturalWidth > 0),
+        cinemaHasDarkGradient: Boolean(cinemaCaptionCs && cinemaCaptionCs.backgroundImage.includes('linear-gradient')),
         cinemaDate,
         vinylDate,
         unifiedCountText,
         hasExcludedParens,
         hasEntryCover,
         calTodayValid: /^\\d{1,2}$/.test(calToday),
-        stickyCount,
         todayCards,
         leadUnclamped,
         otherTitlesSafe,
-        cardBodyDimBars,
-        cardBodyDimBarsAfterLoadMore,
+        allInitialHave5InlineBars,
+        allAfterLoadMoreHave5InlineBars,
+        allProfileTagsValid,
+        allSummariesClean,
         hasProfileTag,
         hasFreshBadge,
         hasDownvoteBtn,
@@ -4876,7 +4832,6 @@ async function verifyHeadlessBrowser() {
         afterLoadMoreVisible,
         textOnlyAfterLoadMore,
         danglingUsesAfterLoadMore,
-        dynamicHoverBars,
         searchInHeader,
         slashFocusedSearch,
         oldScoreBtns,
@@ -4891,22 +4846,23 @@ async function verifyHeadlessBrowser() {
         darkDurIdleCr: Math.round(darkDurIdleCr * 100) / 100,
         darkSearchCr: Math.round(darkSearchCr * 100) / 100,
         beforeCount,
-        filmCount,
-        allFilmValid,
+        scrollYBeforeFilter,
+        scrollYAfterFilter,
+        todayVisibleAfterFilter,
+        sciCount,
+        allSciValid,
+        techTabDisabled,
         filteredCount,
         restoredCount,
-        gbForm: Boolean(gbForm),
-        gbModeTabs,
-        gbEmailOptional,
-        gbHint,
-        gbPostUrl,
-        gbPostBody,
-        gbStatusText,
+        edificeFixed,
+        hasGuestbookOnHome,
+        seqGridAlign,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
 
     assert.equal(item32Res.cinemaLoaded, true, 'Daily Hero must load');
+    assert.equal(item32Res.cinemaHasDarkGradient, true, 'Hero caption must have dark linear-gradient scrim');
     assert.match(item32Res.cinemaDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(item32Res.vinylDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(item32Res.hasEntryCover, false, 'Zero EntryCover DOM node allowed');
@@ -4915,10 +4871,11 @@ async function verifyHeadlessBrowser() {
     assert.equal(item32Res.todayCards, snap.shownCount, `Today’s Edition must show min(5, latestIssue.picks.length)=${snap.shownCount}, got ${item32Res.todayCards}`);
     assert.equal(item32Res.leadUnclamped, true, 'Lead headline must display in full with zero truncation');
     assert.equal(item32Res.otherTitlesSafe, true, 'Non-lead titles must wrap cleanly at word boundaries without fixed max-height slicing');
-    assert.equal(item32Res.cardBodyDimBars, 0, 'Card bodies must have 0 inline 5D progress bars');
-    assert.equal(item32Res.cardBodyDimBarsAfterLoadMore, 0, 'Dynamically loaded archive cards must also have 0 inline 5D progress bars');
+    assert.equal(item32Res.allInitialHave5InlineBars, true, 'All SSR pick cards must render 5 inline dimension bars');
+    assert.equal(item32Res.allAfterLoadMoreHave5InlineBars, true, 'All dynamically loaded archive cards must render 5 inline dimension bars');
+    assert.equal(item32Res.allProfileTagsValid, true, 'All profile tags must use true 5D vocabulary (zero 深度/时效/写作/可读)');
+    assert.equal(item32Res.allSummariesClean, true, 'All card summaries must end cleanly at sentence/ellipsis with balanced brackets');
     assert.equal(item32Res.hasProfileTag, true, 'Pick cards must keep single concise verdict/profile tag');
-    assert.equal(item32Res.dynamicHoverBars, 5, 'Hover preview on dynamically loaded card must render all 5 dimension bars');
     assert.equal(item32Res.textOnlyAfterLoadMore, 0, 'Zero text-only pick cards allowed after Load More');
     assert.equal(item32Res.danglingUsesAfterLoadMore, 0, 'Zero dangling Moebius <use> refs allowed after Load More');
     assert.equal(item32Res.searchInHeader, true, 'Site search input must live inside sticky Header');
@@ -4930,18 +4887,18 @@ async function verifyHeadlessBrowser() {
     assert.equal(item32Res.durDeep.valid, true, 'Deep >12 min filter must strictly match >12 min picks');
     assert.ok(item32Res.lightDurActiveCr >= 4.5 && item32Res.lightDurIdleCr >= 4.5 && item32Res.lightSearchCr >= 4.5, `Light duration/search contrast < 4.5: ${item32Res.lightDurActiveCr}/${item32Res.lightDurIdleCr}/${item32Res.lightSearchCr}`);
     assert.ok(item32Res.darkDurActiveCr >= 4.5 && item32Res.darkDurIdleCr >= 4.5 && item32Res.darkSearchCr >= 4.5, `Dark duration/search contrast < 4.5: ${item32Res.darkDurActiveCr}/${item32Res.darkDurIdleCr}/${item32Res.darkSearchCr}`);
-    assert.equal(item32Res.allFilmValid, true, 'Film domain filter must match only film picks');
+    assert.equal(item32Res.todayVisibleAfterFilter, true, 'P1: Clicking archive filter must keep Today’s Edition visible');
+    assert.ok(item32Res.scrollYAfterFilter > 400 && Math.abs(item32Res.scrollYAfterFilter - item32Res.scrollYBeforeFilter) <= 220, `P1: Clicking archive filter jumped scrollY from ${item32Res.scrollYBeforeFilter} to ${item32Res.scrollYAfterFilter}`);
+    assert.equal(item32Res.allSciValid, true, 'Science domain filter must match only science picks');
+    assert.equal(item32Res.techTabDisabled, true, 'P3-4: 0-pick "科技 (0)" chip must be disabled');
+    assert.equal(item32Res.edificeFixed, true, 'P3-2: EDIFICE copy must reflect 1980 smallpox & non-classical 3200 BC');
+    assert.equal(item32Res.hasGuestbookOnHome, false, 'P3-3: Stale guestbook must be hidden on homepage');
+    assert.equal(item32Res.seqGridAlign, 'start', 'P3-5: Domain tiles grid must use align-items: start');
     assert.ok(item32Res.filteredCount > 0 && item32Res.filteredCount <= item32Res.beforeCount && item32Res.restoredCount === item32Res.beforeCount, 'Header search filter & reset failed');
-    assert.equal(item32Res.gbForm, true, 'Guestbook form must exist');
-    assert.equal(item32Res.gbModeTabs, 0, 'Guestbook must have 0 mode tabs (single form)');
-    assert.equal(item32Res.gbEmailOptional, true, 'Guestbook email input must be optional');
-    assert.ok(item32Res.gbHint.includes('留言提交后经站长审核即会贴上便签墙'), `Guestbook one-sentence moderation hint missing: "${item32Res.gbHint}"`);
-    assert.ok(item32Res.gbPostUrl.includes('/api/guestbook/notes') && item32Res.gbPostBody?.nickname === '测试访客' && !item32Res.gbPostBody?.email, 'Guestbook must POST directly to /api/guestbook/notes without requiring email');
-    assert.ok(item32Res.gbStatusText.includes('审核'), `Guestbook pending success status missing: "${item32Res.gbStatusText}"`);
     assert.ok(item32Res.overflowX <= 0, `Homepage horizontal overflow: ${item32Res.overflowX}px`);
     pass(
-      'Headless Chrome Item 32 7-item E2E verified (0 EntryCover, full lead title, 0 card 5D bars / 5 hover 5D bars, unified count, single-form guestbook, header search + "/" shortcut, 4-tier duration filter WCAG >= 4.5:1)',
-      `today=${item32Res.todayCards}, dur=${item32Res.durQuick.count}/${item32Res.durMedium.count}/${item32Res.durDeep.count}, CR light=${item32Res.lightDurActiveCr}/${item32Res.lightDurIdleCr} dark=${item32Res.darkDurActiveCr}/${item32Res.darkDurIdleCr}`
+      'Headless Chrome P0-P3 Homepage E2E verified (true 5D labels, inline 5D bars, 0 hover popover, P1 scroll/today preservation, Hero scrim, disabled empty chip, hidden guestbook, align-items:start tiles)',
+      `today=${item32Res.todayCards}, scrollY=${item32Res.scrollYBeforeFilter}->${item32Res.scrollYAfterFilter}, sci=${item32Res.sciCount}, CR light=${item32Res.lightDurActiveCr}/${item32Res.lightDurIdleCr} dark=${item32Res.darkDurActiveCr}/${item32Res.darkDurIdleCr}`
     );
 
     // Check /editions/ and /editions/2026-12-07/ render cleanly with 0 overflow
@@ -4961,31 +4918,20 @@ async function verifyHeadlessBrowser() {
     assert.ok(editionsCheck.overflowX <= 0, `/editions/ horizontal overflow: ${editionsCheck.overflowX}px`);
     pass('Headless Chrome /editions/ calendar & NO. 003 (2026-12-07) published link verified with 0 overflow');
 
-    // Hover personal writing card on /writing/
+    // Verify /writing/ renders cleanly with 0 hover popover and 0 overflow
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/writing/` });
     await new Promise((r) => setTimeout(r, 450));
-    const writingHoverRes = await cdp.evaluate(`(async () => {
-      const target = document.querySelector('.lw-writing-item[data-hover-preview]');
-      if (!target) return { ok: false, reason: 'no writing trigger on /writing/' };
-      target.scrollIntoView({ behavior: 'instant', block: 'center' });
-      await new Promise((res) => setTimeout(res, 80));
-      const r = target.getBoundingClientRect();
-      target.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 270));
-      const card = document.getElementById('kw-hover-preview');
-      const visible = Boolean(card && card.classList.contains('is-visible'));
-      const hasStructSvg = Boolean(card && card.querySelector('.kw-struct-svg'));
-      const sectionsCount = card ? card.querySelectorAll('.kw-writing-sections li').length : 0;
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      return { ok: true, visible, hasStructSvg, sectionsCount };
-    })()`);
-    assert.equal(writingHoverRes.ok, true);
-    assert.equal(writingHoverRes.visible, true);
-    assert.equal(writingHoverRes.hasStructSvg, true);
-    assert.ok(writingHoverRes.sectionsCount >= 1);
-    pass('Headless Chrome /writing/ personal essay hover structure preview verified');
+    const writingCheck = await cdp.evaluate(`({
+      itemCount: document.querySelectorAll('.lw-writing-item').length,
+      hasHoverPopover: Boolean(document.getElementById('kw-hover-preview')),
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    })`);
+    assert.ok(writingCheck.itemCount >= 1, '/writing/ must render writing items');
+    assert.equal(writingCheck.hasHoverPopover, false, '/writing/ must have 0 legacy hover popovers');
+    assert.ok(writingCheck.overflowX <= 0, `/writing/ horizontal overflow: ${writingCheck.overflowX}px`);
+    pass('Headless Chrome /writing/ personal essay list verified with 0 hover popover & 0 overflow');
 
-    // Check /library/ page: 0 <details> drawers, all "阅读全文 ↗" links valid, hover preview works with pointer-events:none, 0 overflow
+    // Check /library/ page: 0 <details> drawers, all "阅读全文 ↗" links valid, inline 5D bars intact, 0 hover popover, disabled 科技 (0), 0 overflow
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/library/` });
     await new Promise((r) => setTimeout(r, 550));
     const libraryCheck = await cdp.evaluate(`(async () => {
@@ -4993,54 +4939,41 @@ async function verifyHeadlessBrowser() {
       const items = Array.from(document.querySelectorAll('.lw-pick-item:not([hidden])'));
       const allValid = items.length === Math.min(20, ${snap.totalCount}) && items.every((item) => {
         const a = item.querySelector('a.lw-read-link');
+        const bars = Array.from(item.querySelectorAll('.kw-dim-bars .kw-dim-label')).map((e) => e.textContent.trim());
+        const tag = (item.querySelector('.kw-profile-tag')?.textContent || '').trim();
         return Boolean(
           a &&
           a.textContent.trim() === '阅读全文 ↗' &&
           /^https?:\\/\\//.test(a.getAttribute('href') || '') &&
           a.getAttribute('target') === '_blank' &&
-          (a.getAttribute('rel') || '').includes('noopener')
+          (a.getAttribute('rel') || '').includes('noopener') &&
+          bars.join(',') === '原创,证据,精确,跨界,耐久' &&
+          tag.length > 0 &&
+          !/深度|时效|写作|可读/.test(tag)
         );
       });
       const firstItem = items[0];
       const firstLink = firstItem ? firstItem.querySelector('a.lw-read-link') : null;
-      firstItem.scrollIntoView({ behavior: 'instant', block: 'center' });
-      await new Promise((res) => setTimeout(res, 60));
-      const r = firstItem.getBoundingClientRect();
-      firstItem.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse', clientX: r.left + 120, clientY: r.top + 18 }));
-      await new Promise((res) => setTimeout(res, 270));
-      const card = document.getElementById('kw-hover-preview');
-      const cardCs = card ? getComputedStyle(card) : null;
-      const hoverVisible = Boolean(card && card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'false');
-      const hasRadar = Boolean(card && card.querySelector('.kw-radar-svg polygon.kw-radar-area'));
-      const lr = firstLink.getBoundingClientRect();
-      const hitEl = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2);
-      const linkUnobstructed = Boolean(hitEl && !hitEl.closest('#kw-hover-preview'));
       let clickFired = false;
       firstLink.addEventListener('click', (ev) => { clickFired = true; ev.preventDefault(); }, { once: true });
       firstLink.click();
       await new Promise((res) => setTimeout(res, 40));
-      const hiddenAfterClick = Boolean(card && !card.classList.contains('is-visible') && card.getAttribute('aria-hidden') === 'true');
+      const techBtn = document.querySelector('[data-domain-filter="tech"]');
       return {
         detailsCount,
         itemCount: items.length,
         allValid,
-        hoverVisible,
-        pointerEvents: cardCs ? cardCs.pointerEvents : '',
-        hasRadar,
-        linkUnobstructed,
+        hasHoverPopover: Boolean(document.getElementById('kw-hover-preview')),
+        techDisabled: Boolean(techBtn && techBtn.disabled && techBtn.getAttribute('aria-disabled') === 'true'),
         clickFired,
-        hiddenAfterClick,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
     assert.equal(libraryCheck.detailsCount, 0, '/library/ must have 0 <details> drawers');
-    assert.equal(libraryCheck.allValid, true, 'All /library/ pick rows must have valid external 阅读全文 ↗ links');
-    assert.equal(libraryCheck.hoverVisible, true, '/library/ hover preview must appear on row hover');
-    assert.equal(libraryCheck.pointerEvents, 'none', '/library/ hover preview must have pointer-events: none');
-    assert.equal(libraryCheck.hasRadar, true, '/library/ hover preview must render 5D radar chart');
-    assert.equal(libraryCheck.linkUnobstructed, true, '/library/ 阅读全文 link must not be blocked by hover preview');
+    assert.equal(libraryCheck.allValid, true, 'All /library/ pick rows must have valid external links, inline 5D true-label bars, and clean profile tags');
+    assert.equal(libraryCheck.hasHoverPopover, false, '/library/ must have 0 legacy 460px hover popovers');
+    assert.equal(libraryCheck.techDisabled, true, '/library/ 0-pick "科技 (0)" chip must be disabled');
     assert.equal(libraryCheck.clickFired, true, '/library/ 阅读全文 link must be clickable');
-    assert.equal(libraryCheck.hiddenAfterClick, true, '/library/ hover preview must hide immediately on click');
     assert.ok(libraryCheck.overflowX <= 0, `/library/ horizontal overflow: ${libraryCheck.overflowX}px`);
     pass(
       'Headless Chrome /library/ audit: 0 <details>, direct "阅读全文 ↗" links, zero-conflict hover preview & 0 overflow',

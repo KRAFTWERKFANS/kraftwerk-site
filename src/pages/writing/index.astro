@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { buildWritingPreview } from '../../lib/preview';
 import { SITE } from '../../lib/site';
 
 const posts = (await getCollection('writing', ({ data }) => !data.draft)).sort(
@@ -41,7 +40,6 @@ function estimateMinutes(body: string | undefined): number {
           posts.map((post) => (
             <article
               class="lw-pick-item lw-writing-item"
-              data-hover-preview={JSON.stringify(buildWritingPreview(post))}
             >
               <span class="lw-row-score is-original">原创</span>
 

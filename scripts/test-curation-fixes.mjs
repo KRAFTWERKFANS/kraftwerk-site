@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildScoreBars, buildScoreProfileTag, rankScoreBarsDesc } from '../src/lib/score-profile.ts';
+import { buildScoreBars, buildScoreProfileTag, formatCardSummary, rankScoreBarsDesc } from '../src/lib/score-profile.ts';
 import {
   buildDynamicEditorialIntro,
   computeIssueStats,
@@ -96,26 +96,64 @@ async function runTests() {
     readingMinutes: 14,
   };
   const wipTag = buildScoreProfileTag(wipSupermarketFixture.breakdown, wipSupermarketFixture.score, false);
-  assert.equal(wipTag.text, '强项：写作 9.6 · 原创 9.5', 'Must pick top-2 (写作 9.6, 原创 9.5), never 时效 8.6');
+  assert.equal(wipTag.text, '强项：精确 9.6 · 原创 9.5', 'Must pick top-2 true dimensions (精确 9.6, 原创 9.5), never 耐久 8.6 or legacy 写作/时效');
 
   const sciDailyTag = buildScoreProfileTag(
     { originality: 8.6, evidence: 9.5, precision: 9.0, interdisciplinary: 9.6, longevity: 9.1 },
     9.16,
     false
   );
-  assert.equal(sciDailyTag.text, '强项：可读 9.6 · 深度 9.5', 'Must pick top-2 (可读 9.6, 深度 9.5), never 原创 8.6');
+  assert.equal(sciDailyTag.text, '强项：跨界 9.6 · 证据 9.5', 'Must pick top-2 true dimensions (跨界 9.6, 证据 9.5), never legacy 可读/深度');
 
-  // Exhaustive check across all 20 picks in NO.001..NO.004 (5 per edition)
+  // Verify NO.005 (2026-12-09) exact 5 today cards & smallpox archive card use true dimension names
+  const issue005 = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'picks', '2026-12-09.json'), 'utf8'));
+  const expectedNo005Tags = [
+    ['Age of Invention: Salt Syndicate, Part I', '强项：证据 9.7 · 耐久 9.6'],
+    ['Michael Taylor on Combined Arms Operations, a Transhistorical Primer', '强项：证据 9.6 · 原创 9.5'],
+    ['Trying to Cure My Cystic Fibrosis', '强项：证据 9.5 · 耐久 9.5'],
+    ['Confiscating property is back', '强项：耐久 9.5 · 原创 9.4'],
+    ['BQP lives another day!', '强项：精确 9.5 · 原创 9.4'],
+  ];
+  for (const [title, expTag] of expectedNo005Tags) {
+    const p = issue005.picks.find((x) => x.title === title);
+    assert.ok(p, `NO.005 pick missing: ${title}`);
+    const tag = buildScoreProfileTag(p.breakdown, p.score, isClassicPickForDate(p.publishedAt, issue005.date));
+    assert.equal(tag.text, expTag, `NO.005 strength tag mismatch for "${title}"`);
+  }
+  const smallpox001Tag = buildScoreProfileTag(
+    issue001.picks.find((p) => p.title.includes('smallpox')).breakdown,
+    9.62,
+    false
+  );
+  assert.equal(smallpox001Tag.text, '全维神作 · 证据 9.9', 'Smallpox must display 证据 9.9, never 深度 9.9');
+
+  // Verify formatCardSummary never clips inside unclosed parentheses and terminates cleanly
+  const cfPick = issue005.picks.find((x) => x.title === 'Trying to Cure My Cystic Fibrosis');
+  const cfSummary = formatCardSummary(cfPick.curatorNote);
+  assert.ok(/[。！？…]$/.test(cfSummary), `Summary must end cleanly at sentence/ellipsis: "${cfSummary}"`);
+  assert.equal((cfSummary.match(/（/g) || []).length, (cfSummary.match(/）/g) || []).length, 'Summary must never leave unclosed Chinese parens');
+  const longSingleSentence = '这是一段超过一百二十个字符且中间包含未闭合括号（汗液盐分、胰管堵塞、粘液纤毛清除机制失效以及各种复杂的跨膜通道调节障碍）的长单句用于验证截断器绝对不会断在括号内部或半个英文单词中间并且必须统一以省略号收尾';
+  const clippedSingle = formatCardSummary(longSingleSentence, 70);
+  assert.ok(clippedSingle.endsWith('…'), `Truncated single sentence must end with …: "${clippedSingle}"`);
+  assert.equal((clippedSingle.match(/（/g) || []).length, (clippedSingle.match(/）/g) || []).length, 'Truncated summary must never split inside parentheses');
+
+  // Exhaustive check across all 25 picks in NO.001..NO.005 (5 per edition)
   let checkedStrengthTags = 0;
   let totalAuditedPicks = 0;
-  for (const issue of allIssues) {
+  for (const issue of [...allIssues, issue005]) {
     assert.equal(issue.picks.length, 5, `${issue.issueNumber} must contain exactly 5 picks`);
     for (const pick of issue.picks) {
       totalAuditedPicks += 1;
       const isClassic = isClassicPickForDate(pick.publishedAt, issue.date);
       const bars = buildScoreBars(pick.breakdown, pick.score);
+      assert.deepEqual(
+        bars.map((b) => b.label),
+        ['原创', '证据', '精确', '跨界', '耐久'],
+        `Dimension labels must strictly be the 5 true names for ${pick.id}`
+      );
       const ranked = rankScoreBarsDesc(bars);
       const tag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
+      assert.ok(!/深度|时效|写作|可读/.test(tag.text), `Legacy wrong dimension vocabulary leaked in ${pick.id}: "${tag.text}"`);
       if (tag.text.startsWith('强项：')) {
         checkedStrengthTags += 1;
         const expected = `强项：${ranked[0].shortLabel} ${ranked[0].value.toFixed(1)} · ${ranked[1].shortLabel} ${ranked[1].value.toFixed(1)}`;
@@ -125,14 +163,18 @@ async function runTests() {
       }
     }
   }
-  assert.equal(totalAuditedPicks, 20, 'Should audit all 20 condensed picks across 4 editions');
-  assert.ok(checkedStrengthTags >= 8, `Expected >=8 strength tags audited, got ${checkedStrengthTags}`);
+  assert.equal(totalAuditedPicks, 25, 'Should audit all 25 condensed picks across 5 editions');
+  assert.ok(checkedStrengthTags >= 12, `Expected >=12 strength tags audited, got ${checkedStrengthTags}`);
 
-  // Verify BaseLayout.astro client-side archive renderer uses descending top-2 too
+  // Verify BaseLayout.astro client-side archive renderer uses descending top-2 & true dimension names too
   const baseLayoutSrc = fs.readFileSync(path.join(ROOT, 'src', 'layouts', 'BaseLayout.astro'), 'utf8');
   assert.ok(
-    baseLayoutSrc.includes('secondStrongest') && !baseLayoutSrc.includes("'强项：' + strongest.s + ' ' + strongest.v.toFixed(1) + ' · ' + weakest.s"),
-    'BaseLayout.astro client buildProfileTag must use secondStrongest instead of weakest'
+    baseLayoutSrc.includes('secondStrongest') &&
+      !baseLayoutSrc.includes("l: '深度'") &&
+      !baseLayoutSrc.includes("l: '时效'") &&
+      !baseLayoutSrc.includes("l: '写作'") &&
+      !baseLayoutSrc.includes("l: '可读性'"),
+    'BaseLayout.astro client buildProfileTag/bars must use true 5D names and secondStrongest'
   );
   ok(`(P0) Strength tag top-2 descending logic verified across all ${totalAuditedPicks} picks (${checkedStrengthTags} strength tags) & client JS`);
 

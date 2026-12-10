@@ -36,11 +36,11 @@ export function buildScoreBars(breakdown: ScoreBreakdown | undefined, fallbackSc
     longevity: fallbackScore,
   };
   const specs: Array<{ key: keyof ScoreBreakdown; label: string; shortLabel: string }> = [
-    { key: 'evidence', label: '深度', shortLabel: '深度' },
     { key: 'originality', label: '原创', shortLabel: '原创' },
-    { key: 'longevity', label: '时效', shortLabel: '时效' },
-    { key: 'precision', label: '写作', shortLabel: '写作' },
-    { key: 'interdisciplinary', label: '可读性', shortLabel: '可读' },
+    { key: 'evidence', label: '证据', shortLabel: '证据' },
+    { key: 'precision', label: '精确', shortLabel: '精确' },
+    { key: 'interdisciplinary', label: '跨界', shortLabel: '跨界' },
+    { key: 'longevity', label: '耐久', shortLabel: '耐久' },
   ];
   return specs.map((s) => {
     const val = Number(b[s.key] ?? fallbackScore);
@@ -61,7 +61,7 @@ export function rankScoreBarsDesc(bars: readonly ScoreBarItem[]): ScoreBarItem[]
 
 /**
  * Compact 1-second editorial fingerprint badge explaining why a 9.66 differs from a 9.25.
- * Strength tags strictly sort all 5 dimensions descending and pair the true top two dimensions.
+ * Strength tags strictly sort all 5 true dimensions descending and pair the true top two dimensions.
  */
 export function buildScoreProfileTag(
   breakdown: ScoreBreakdown | undefined,
@@ -90,13 +90,13 @@ export function buildScoreProfileTag(
   }
   if (weakest.key === 'interdisciplinary' && weakest.value < 8.5) {
     return {
-      text: `偏硬核 · 可读 ${weakest.value.toFixed(1)}`,
+      text: `偏硬核 · ${weakest.shortLabel} ${weakest.value.toFixed(1)}`,
       tone: 'is-hardcore',
     };
   }
   if ((isClassic && longevityBar.value < 8.5) || (weakest.key === 'longevity' && weakest.value < 8.5)) {
     return {
-      text: `经典长青 · 时效 ${longevityBar.value.toFixed(1)}`,
+      text: `经典长青 · ${longevityBar.shortLabel} ${longevityBar.value.toFixed(1)}`,
       tone: 'is-archival',
     };
   }
@@ -104,4 +104,75 @@ export function buildScoreProfileTag(
     text: `强项：${strongest.shortLabel} ${strongest.value.toFixed(1)} · ${secondStrongest.shortLabel} ${secondStrongest.value.toFixed(1)}`,
     tone: weakest.value < 8.8 ? 'is-contrast' : 'is-peak',
   };
+}
+
+const SUMMARY_OPEN_TO_CLOSE: Record<string, string> = {
+  '（': '）',
+  '(': ')',
+  '《': '》',
+  '「': '」',
+  '『': '』',
+  '“': '”',
+};
+const SUMMARY_CLOSERS = new Set(Object.values(SUMMARY_OPEN_TO_CLOSE));
+const SUMMARY_ZH_SENTENCE_END = new Set(['。', '！', '？']);
+const SUMMARY_CLAUSE_BREAK = new Set(['；', '：', '，', '、', '—', ';', ':', ',']);
+
+/**
+ * Formats card summaries cleanly without mid-sentence, mid-word, or unclosed-bracket clipping:
+ *  1. Fits within maxChars -> returned intact.
+ *  2. Prefers cutting right after the last complete sentence terminator (。/！/？/.) outside brackets.
+ *  3. If a single sentence exceeds maxChars, cuts before any unclosed bracket at a clause/word
+ *     boundary and terminates with "…".
+ */
+export function formatCardSummary(raw: string | undefined, maxChars = 120): string {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!text || text.length <= maxChars) return text;
+
+  const stack: Array<{ closer: string; pos: number }> = [];
+  let lastSentenceEnd = -1;
+  let lastClauseEnd = -1;
+  const limit = Math.min(text.length, maxChars);
+
+  for (let i = 0; i < limit; i += 1) {
+    const ch = text[i];
+    if (SUMMARY_OPEN_TO_CLOSE[ch]) {
+      stack.push({ closer: SUMMARY_OPEN_TO_CLOSE[ch], pos: i });
+      continue;
+    }
+    if (SUMMARY_CLOSERS.has(ch) && stack.length > 0 && stack[stack.length - 1].closer === ch) {
+      stack.pop();
+      continue;
+    }
+    if (stack.length > 0) continue;
+
+    if (SUMMARY_ZH_SENTENCE_END.has(ch)) {
+      lastSentenceEnd = i + 1;
+    } else if (
+      (ch === '.' || ch === '!' || ch === '?') &&
+      (i + 1 === text.length || /\s/.test(text[i + 1])) &&
+      !(ch === '.' && i > 0 && /\d/.test(text[i - 1]) && i + 1 < text.length && /\d/.test(text[i + 1]))
+    ) {
+      lastSentenceEnd = i + 1;
+    } else if (SUMMARY_CLAUSE_BREAK.has(ch)) {
+      lastClauseEnd = i;
+    }
+  }
+
+  if (lastSentenceEnd >= 28) {
+    return text.slice(0, lastSentenceEnd).trim();
+  }
+
+  const bracketSafeLimit = stack.length > 0 ? Math.min(maxChars - 1, stack[0].pos) : maxChars - 1;
+  if (lastClauseEnd >= 24 && lastClauseEnd <= bracketSafeLimit) {
+    const clause = text.slice(0, lastClauseEnd).replace(/[\s，、；：,:;—-]+$/, '').trim();
+    if (clause) return `${clause}…`;
+  }
+
+  let cut = Math.max(20, bracketSafeLimit);
+  while (cut > 20 && /[A-Za-z0-9]/.test(text[cut - 1]) && /[A-Za-z0-9]/.test(text[cut] || '')) {
+    cut -= 1;
+  }
+  const clipped = text.slice(0, cut).replace(/[\s，、；：,:;—\-（(《「『“]+$/, '').trim();
+  return clipped ? `${clipped}…` : `${text.slice(0, maxChars - 1).trim()}…`;
 }

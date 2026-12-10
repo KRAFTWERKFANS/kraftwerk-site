@@ -3,7 +3,7 @@ import { getDomainMeta } from '../lib/categories';
 import { isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
-import { buildScoreProfileTag } from '../lib/score-profile';
+import { buildScoreBars, buildScoreProfileTag, formatCardSummary } from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
@@ -37,19 +37,9 @@ const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
 const isEagerImg = index != null && index < 3;
 const imgFetchPriority = index === 0 ? 'high' : undefined;
 
-const previewJson = JSON.stringify({
-  k: 'p',
-  s: [
-    Number((pick.breakdown?.originality ?? pick.score).toFixed(1)),
-    Number((pick.breakdown?.evidence ?? pick.score).toFixed(1)),
-    Number((pick.breakdown?.precision ?? pick.score).toFixed(1)),
-    Number((pick.breakdown?.interdisciplinary ?? pick.score).toFixed(1)),
-    Number((pick.breakdown?.longevity ?? pick.score).toFixed(1)),
-  ],
-  ...(artUrl ? { c: artUrl } : { v: vignette.id }),
-});
-
+const scoreBars = buildScoreBars(pick.breakdown, pick.score);
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
+const summaryText = formatCardSummary(pick.curatorNote);
 
 const searchBlob = [
   pick.title,
@@ -81,7 +71,6 @@ const searchBlob = [
   data-feed-kind={feedItem ? 'library' : undefined}
   data-feed-domain={feedItem ? pick.domain : undefined}
   data-search-text={searchBlob}
-  data-hover-preview={previewJson}
 >
   <div class="kw-card-media lw-pick-media" aria-hidden="true">
     {
@@ -132,15 +121,28 @@ const searchBlob = [
       <span class="lw-row-title">{pick.title}</span>
     </div>
 
-    <p class="lw-pick-summary-line">{pick.curatorNote}</p>
+    <p class="lw-pick-summary-line">{summaryText}</p>
 
     <div class="kw-editorial-leader">
-      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
-      <span class="kw-leader-dots" aria-hidden="true"></span>
       <span class="kw-editorial-score" title={scoreTooltip}>
         <em>总分</em><span class="kw-score-val">{pick.score.toFixed(2)}</span><small>/10</small>
         <span class="kw-score-delta mono" hidden></span>
       </span>
+      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
+    </div>
+
+    <div class="kw-dim-bars is-compact" aria-label="五维评分">
+      {
+        scoreBars.map((bar) => (
+          <span class:list={['kw-dim-item', bar.tier]}>
+            <span class="kw-dim-label">{bar.label}</span>
+            <span class="kw-dim-track" aria-hidden="true">
+              <span class="kw-dim-fill" style={`width:${bar.pct}%`}></span>
+            </span>
+            <span class="kw-dim-val mono">{bar.value.toFixed(1)}</span>
+          </span>
+        ))
+      }
     </div>
 
     <div class="lw-pick-item-foot">

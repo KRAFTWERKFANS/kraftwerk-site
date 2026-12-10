@@ -7,7 +7,6 @@ import {
   getAllPicksFlat,
   getLatestPickIssue,
 } from '../lib/picks';
-import { buildWritingPreview } from '../lib/preview';
 import { DOMAINS } from '../lib/categories';
 import { SITE } from '../lib/site';
 import {
@@ -125,7 +124,7 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout layoutMode="sidebar" collapsibleSidebar={false} showHistoryRail={true} moebiusSpriteIds={initialSpriteIds}>
+<BaseLayout layoutMode="sidebar" collapsibleSidebar={false} showHistoryRail={true} showGuestbook={false} moebiusSpriteIds={initialSpriteIds}>
   {
     dailyHero ? (
       <link
@@ -353,11 +352,24 @@ function estimateMinutes(body: string | undefined): number {
           )
         }
         {
-          DOMAINS.map((d) => (
-            <button class="lw-pill" type="button" data-feed-tab={d.id} aria-pressed="false">
-              {d.zh} ({allDomainPickCounts.get(d.id) ?? 0})
-            </button>
-          ))
+          DOMAINS.map((d) => {
+            const count = allDomainPickCounts.get(d.id) ?? 0;
+            const isEmpty = count === 0;
+            return (
+              <button
+                class:list={['lw-pill', { 'is-empty-domain': isEmpty }]}
+                type="button"
+                data-feed-tab={d.id}
+                aria-pressed="false"
+                disabled={isEmpty || undefined}
+                aria-disabled={isEmpty ? 'true' : undefined}
+                tabindex={isEmpty ? -1 : undefined}
+                title={isEmpty ? `${d.zh}暂无收录文章` : undefined}
+              >
+                {d.zh} ({count})
+              </button>
+            );
+          })
         }
       </div>
 
@@ -392,7 +404,6 @@ function estimateMinutes(body: string | undefined): number {
                 data-pick-score="9.90"
                 data-reading-minutes={String(estimateMinutes(post.body))}
                 data-search-text={searchBlob}
-                data-hover-preview={JSON.stringify(buildWritingPreview(post))}
               >
                 {
                   post.data.cover && (
