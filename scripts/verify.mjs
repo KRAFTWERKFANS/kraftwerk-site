@@ -767,7 +767,7 @@ function verifyDistBuild() {
     entryCoverPos > 0 &&
     headerTagPos > entryCoverPos &&
     indexHtml.includes('data-entry-cover="second-world"') &&
-    indexHtml.includes('src="https://images.kraftwerk.site/entry-cover/cover.webp"') &&
+    indexHtml.includes('src="https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp"') &&
     indexHtml.includes('alt="智站 · 入站封面"') &&
     indexHtml.includes('id="kw-entry-cover-enter"') &&
     indexHtml.includes('href="#today-edition"') &&
@@ -1293,7 +1293,7 @@ async function verify4kCovers() {
   const validEntryCover =
     indexHtml.includes('id="kw-entry-cover"') &&
     indexHtml.includes('data-entry-cover="second-world"') &&
-    indexHtml.includes('https://images.kraftwerk.site/entry-cover/cover.webp') &&
+    indexHtml.includes('https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp') &&
     indexHtml.includes('入站封面加载中') &&
     indexHtml.includes('kw_entry_cover_seen_date') &&
     indexHtml.includes('kw-entry-cover-dismissed') &&
@@ -5406,38 +5406,8 @@ async function verifyHeadlessBrowser() {
     );
 
     // Second World EntryCover Dual-State Headless Chrome Audit:
-    // State A: CDP Fetch interception serving real 900x1200 3:4 WebP across 1920/1440/768/375 Light & Dark + CTA + Close + Once-per-day Beijing date
-    // State B: Unintercepted real R2 404 -> clean paper placeholder + "入站封面加载中", zero broken icon, 0 JS runtime errors
-    const mockCoverWebp = await sharp({
-      create: { width: 900, height: 1200, channels: 3, background: { r: 247, g: 243, b: 232 } },
-    })
-      .webp({ quality: 80 })
-      .toBuffer();
-    const mockCoverBase64 = mockCoverWebp.toString('base64');
-
-    const onRequestPaused = async (ev) => {
-      try {
-        if (ev.request?.url?.includes('images.kraftwerk.site/entry-cover/cover.webp')) {
-          await cdp.send('Fetch.fulfillRequest', {
-            requestId: ev.requestId,
-            responseCode: 200,
-            responseHeaders: [
-              { name: 'Content-Type', value: 'image/webp' },
-              { name: 'Access-Control-Allow-Origin', value: '*' },
-              { name: 'Cache-Control', value: 'no-store' },
-            ],
-            body: mockCoverBase64,
-          });
-        } else {
-          await cdp.send('Fetch.continueRequest', { requestId: ev.requestId });
-        }
-      } catch {}
-    };
-    cdp.on('Fetch.requestPaused', onRequestPaused);
-    await cdp.send('Fetch.enable', {
-      patterns: [{ urlPattern: '*images.kraftwerk.site/entry-cover/cover.webp*' }],
-    });
-
+    // State A: Unintercepted REAL live R2 WebP (daily/2026-12-10/entry-cover.webp) across 1920/1440/768/375 Light & Dark + CTA + Close + Once-per-day Beijing date
+    // State B: CDP Fetch HTTP 404 interception -> clean paper placeholder + "入站封面加载中", zero broken icon, 0 JS runtime errors
     const coverViewports = [
       { name: '1920x1080', width: 1920, height: 1080, mobile: false },
       { name: '1440x900', width: 1440, height: 900, mobile: false },
@@ -5465,7 +5435,7 @@ async function verifyHeadlessBrowser() {
           await new Promise((res) => {
             img.addEventListener('load', res, { once: true });
             img.addEventListener('error', res, { once: true });
-            setTimeout(res, 4000);
+            setTimeout(res, 10000);
           });
         }
         await new Promise((r) => setTimeout(r, 80));
@@ -5501,7 +5471,9 @@ async function verifyHeadlessBrowser() {
           frameBorderLight,
           frameShadowLight,
           frameMaxHeight,
-          imgLoaded: Boolean(img && img.complete && img.naturalWidth === 900 && img.naturalHeight === 1200 && !img.hidden),
+          naturalWidth: img ? img.naturalWidth : 0,
+          naturalHeight: img ? img.naturalHeight : 0,
+          imgLoaded: Boolean(img && img.complete && img.naturalWidth >= 600 && img.naturalHeight >= 800 && Math.abs(img.naturalWidth / img.naturalHeight - 0.75) <= 0.02 && !img.hidden),
           fallbackHidden: Boolean(fallback && (fallback.hidden || getComputedStyle(fallback).display === 'none')),
           frameW: Math.round(frameRect.width * 100) / 100,
           frameH: Math.round(frameRect.height * 100) / 100,
@@ -5520,7 +5492,7 @@ async function verifyHeadlessBrowser() {
         };
       })()`);
       assert.notEqual(vpRes.position, 'fixed', `${vp.name}: EntryCover must not be position:fixed`);
-      assert.equal(vpRes.imgLoaded, true, `${vp.name}: Mock 3:4 WebP must load cleanly`);
+      assert.equal(vpRes.imgLoaded, true, `${vp.name}: Live R2 3:4 WebP must load cleanly (got ${vpRes.naturalWidth}x${vpRes.naturalHeight})`);
       assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
       assert.ok(Math.abs(vpRes.ratio - 0.75) <= 0.01, `${vp.name}: Frame aspect ratio expected 0.75, got ${vpRes.ratio.toFixed(4)}`);
       assert.ok(Math.abs(vpRes.imgRatio - 0.75) <= 0.01, `${vp.name}: Img aspect ratio expected 0.75, got ${vpRes.imgRatio.toFixed(4)}`);
@@ -5594,12 +5566,30 @@ async function verifyHeadlessBrowser() {
     const hiddenSecondVisit = await cdp.evaluate(`getComputedStyle(document.getElementById('kw-entry-cover')).display === 'none'`);
     assert.equal(hiddenSecondVisit, true, 'Direct reload on same day without clicking × must NOT repeat EntryCover');
 
-    // Disable Fetch interception -> State B (real R2 404 fallback verification)
-    await cdp.send('Fetch.disable');
-    cdp.off('Fetch.requestPaused', onRequestPaused);
+    // Enable CDP Fetch HTTP 404 interception with cache disabled -> State B (404 fallback verification)
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    const onRequestPaused404 = async (ev) => {
+      try {
+        if (ev.request?.url?.includes('images.kraftwerk.site/daily/2026-12-10/entry-cover.webp')) {
+          await cdp.send('Fetch.fulfillRequest', {
+            requestId: ev.requestId,
+            responseCode: 404,
+            responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }],
+            body: Buffer.from('Not Found').toString('base64'),
+          });
+        } else {
+          await cdp.send('Fetch.continueRequest', { requestId: ev.requestId });
+        }
+      } catch {}
+    };
+    cdp.on('Fetch.requestPaused', onRequestPaused404);
+    await cdp.send('Fetch.enable', {
+      patterns: [{ urlPattern: '*images.kraftwerk.site/daily/2026-12-10/entry-cover.webp*' }],
+    });
 
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 800));
     const stateBRes = await cdp.evaluate(`(async () => {
       const img = document.getElementById('kw-entry-cover-img');
       const fallback = document.getElementById('kw-entry-cover-fallback');
@@ -5622,14 +5612,17 @@ async function verifyHeadlessBrowser() {
         errors: window.__kwErrors || [],
       };
     })()`);
-    assert.equal(stateBRes.imgHidden, true, 'State B (R2 404): broken <img> must be hidden (zero broken icon)');
-    assert.equal(stateBRes.fallbackVisible, true, 'State B (R2 404): clean paper fallback must be visible');
-    assert.equal(stateBRes.fallbackText, '入站封面加载中', 'State B (R2 404): fallback copy must be 入站封面加载中');
-    assert.equal(stateBRes.fallbackRole, 'status', 'State B (R2 404): fallback must have role="status"');
-    assert.ok(Math.abs(stateBRes.ratio - 0.75) <= 0.01, `State B (R2 404): placeholder ratio expected 0.75, got ${stateBRes.ratio.toFixed(4)}`);
-    assert.equal(stateBRes.errors.length, 0, `State B (R2 404): JS runtime errors: ${JSON.stringify(stateBRes.errors)}`);
+    await cdp.send('Fetch.disable');
+    cdp.off('Fetch.requestPaused', onRequestPaused404);
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+    assert.equal(stateBRes.imgHidden, true, 'State B (404 fallback): broken <img> must be hidden (zero broken icon)');
+    assert.equal(stateBRes.fallbackVisible, true, 'State B (404 fallback): clean paper fallback must be visible');
+    assert.equal(stateBRes.fallbackText, '入站封面加载中', 'State B (404 fallback): fallback copy must be 入站封面加载中');
+    assert.equal(stateBRes.fallbackRole, 'status', 'State B (404 fallback): fallback must have role="status"');
+    assert.ok(Math.abs(stateBRes.ratio - 0.75) <= 0.01, `State B (404 fallback): placeholder ratio expected 0.75, got ${stateBRes.ratio.toFixed(4)}`);
+    assert.equal(stateBRes.errors.length, 0, `State B (404 fallback): JS runtime errors: ${JSON.stringify(stateBRes.errors)}`);
     pass(
-      'Headless Chrome Second World EntryCover dual-state E2E verified (State A 1920/1440/768/375 Light/Dark 3:4 + CTA/Close/Once-per-day + State B real 404 fallback, 0 JS errors)',
+      'Headless Chrome Second World EntryCover dual-state E2E verified (State A live R2 3:4 1920/1440/768/375 Light/Dark + CTA/Close/Once-per-day + State B 404 fallback, 0 JS errors)',
       `${vpSummaries.join(', ')} | StateB="${stateBRes.fallbackText}"(r=${stateBRes.ratio.toFixed(4)},imgHidden=${stateBRes.imgHidden})`
     );
   } catch (err) {
