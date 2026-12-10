@@ -1,9 +1,15 @@
 ---
 import { getDomainMeta } from '../lib/categories';
-import { isClassicReread, type CuratedPick } from '../lib/picks';
+import { getPickDetailHref, isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
-import { buildScoreBars, buildScoreProfileTag, formatCardSummary } from '../lib/score-profile';
+import {
+  buildScoreBars,
+  buildScoreProfileTag,
+  formatCardSummary,
+  formatCardTitle,
+  rankScoreBarsDesc,
+} from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
@@ -26,7 +32,7 @@ const {
   isLatest = false,
   headingTag = 'h3',
   initialHidden = false,
-  scoreTooltip = '5 维加权总分/10',
+  scoreTooltip = '5 维加权总分/10（评分刻度 8.0–10.0）',
 } = Astro.props;
 
 const isLeadPick = index === 0 && !feedItem;
@@ -43,13 +49,16 @@ const artUrl = resolvedArt?.src || pick.coverImage;
 const vignette = resolveMoebiusVignette(pick);
 const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
 
-const scoreBars = buildScoreBars(pick.breakdown, pick.score);
+const scoreBars = rankScoreBarsDesc(buildScoreBars(pick.breakdown, pick.score));
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
-const summaryText = formatCardSummary(pick.curatorNote);
+const summaryText = formatCardSummary(pick.curatorNote, isLeadPick ? 116 : 96);
+const displayTitle = isLeadPick ? pick.title : formatCardTitle(pick.title, 104);
+const cardDate = issueDate || pick.publishedAt;
+const detailHref = getPickDetailHref(pick);
 ---
 
 <article
-  class:list={['kw-bento-article', 'kw-bento-pick', { 'is-lead-pick': isLeadPick }]}
+  class:list={['kw-bento-article', 'kw-bento-pick', 'kw-stitch-card', { 'is-lead-pick': isLeadPick }]}
   hidden={initialHidden || undefined}
   tabindex="0"
   data-pick-id={pick.id}
@@ -65,7 +74,7 @@ const summaryText = formatCardSummary(pick.curatorNote);
   data-feed-kind={feedItem ? 'library' : undefined}
   data-feed-domain={feedItem ? pick.domain : undefined}
 >
-  <div class="kw-card-media" aria-hidden="true">
+  <a class="kw-card-media kw-card-media-link" href={detailHref} aria-label={`查看导读与五维评分：${pick.title}`}>
     {
       artUrl ? (
         <img
@@ -73,7 +82,7 @@ const summaryText = formatCardSummary(pick.curatorNote);
           src={artUrl}
           alt={artAlt}
           width="1200"
-          height="896"
+          height={isLeadPick ? '514' : '800'}
           loading={isEagerImg ? 'eager' : 'lazy'}
           fetchpriority={imgFetchPriority}
           decoding="async"
@@ -87,86 +96,104 @@ const summaryText = formatCardSummary(pick.curatorNote);
           class="kw-moebius-vignette-svg"
           viewBox="0 0 300 224"
           width="1200"
-          height="896"
+          height="800"
           data-moebius-vignette={vignette.id}
         >
           <use href={`#${vignette.id}`} />
         </svg>
       )
     }
-  </div>
+  </a>
 
   <div class="kw-card-copy">
     <div class="kw-card-tags">
-      <span class="kw-tag-apricot">{domain.zh}</span>
-      <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
-        {tierLabel}
-      </span>
-      <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
-        {freshnessLabel}
-      </span>
-      <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
+      <div class="kw-card-tags-left">
+        <span class="kw-tag-apricot">{domain.zh}</span>
+        <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
+          {tierLabel}
+        </span>
+        <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
+          {freshnessLabel}
+        </span>
+      </div>
+      <time class="kw-card-date mono" datetime={cardDate}>{cardDate}</time>
     </div>
 
-    {headingTag === 'h2' ? <h2 class="kw-card-title">{pick.title}</h2> : <h3 class="kw-card-title">{pick.title}</h3>}
-    <p class="kw-card-summary">{summaryText}</p>
-
-    <div class="kw-editorial-leader">
-      <span class="kw-editorial-score" title={scoreTooltip}>
-        <em>总分</em><span class="kw-score-val">{pick.score.toFixed(2)}</span><small>/10</small>
-        <span class="kw-score-delta mono" hidden></span>
-      </span>
-      <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
-    </div>
-
-    <div class="kw-dim-bars" aria-label="五维评分">
+    <header class="kw-card-head">
       {
-        scoreBars.map((bar) => (
-          <span class:list={['kw-dim-item', bar.tier]}>
-            <span class="kw-dim-label">{bar.label}</span>
-            <span class="kw-dim-track" aria-hidden="true">
-              <span class="kw-dim-fill" style={`width:${bar.pct}%`}></span>
-            </span>
-            <span class="kw-dim-val mono">{bar.value.toFixed(1)}</span>
-          </span>
-        ))
+        headingTag === 'h2' ? (
+          <h2 class="kw-card-title" title={pick.title}>
+            <a class="kw-card-title-link" href={detailHref}>{displayTitle}</a>
+          </h2>
+        ) : (
+          <h3 class="kw-card-title" title={pick.title}>
+            <a class="kw-card-title-link" href={detailHref}>{displayTitle}</a>
+          </h3>
+        )
       }
+      <p class="kw-card-summary">{summaryText}</p>
+    </header>
+
+    <div class="kw-stitch-score-panel">
+      <div class="kw-stitch-score-meta">
+        <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
+        <span class="kw-score-scale-note">评分刻度 8.0–10.0</span>
+      </div>
+
+      <div class="kw-stitch-score-grid">
+        <div class:list={['kw-stitch-total', { 'is-peak-lead': isLeadPick }]} title={scoreTooltip}>
+          <span class="kw-score-val">{pick.score.toFixed(2)}</span>
+          <small class="kw-score-denom">/10</small>
+          <span class="kw-score-delta mono" hidden></span>
+        </div>
+
+        <div class="kw-dim-bars kw-stitch-bars" aria-label="五维评分（8.0–10.0 刻度）">
+          {
+            scoreBars.map((bar) => (
+              <span class:list={['kw-dim-item', bar.tier]}>
+                <span class="kw-dim-label">{bar.label}</span>
+                <span class="kw-dim-track" aria-hidden="true">
+                  <span class="kw-dim-fill" style={`width:${bar.pct}%`}></span>
+                </span>
+                <span class="kw-dim-val mono">{bar.value.toFixed(1)}</span>
+              </span>
+            ))
+          }
+        </div>
+      </div>
     </div>
 
-    <div class="kw-card-foot">
-      <span class="kw-card-author">
-        <span>{pick.author}</span>
-        <span aria-hidden="true">·</span>
-        <span class="mono">{pick.sourceName}</span>
-        {
-          pick.readingMinutes && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span class="mono">{pick.readingMinutes} min</span>
-            </>
-          )
-        }
-      </span>
-      <div class="kw-card-actions">
-        <button
-          type="button"
-          class="kw-downvote-btn"
-          data-pick-downvote
-          data-pick-id={pick.id}
-          data-base-score={pick.score.toFixed(2)}
-          aria-pressed="false"
-        >
-          这篇不值 9 分
-        </button>
+    <footer class="kw-card-foot kw-stitch-card-foot">
+      <div class="kw-card-foot-left">
         <a
-          class="kw-card-read-link"
+          class="kw-card-read-link is-vermilion-cta"
           href={pick.url}
           target="_blank"
           rel="noopener noreferrer"
+          aria-label={`阅读全文：${pick.title}`}
         >
           阅读全文 ↗
         </a>
+        <a
+          class="kw-card-detail-link"
+          href={detailHref}
+          aria-label={`导读与五维评分：${pick.title}`}
+        >
+          导读详情 →
+        </a>
       </div>
-    </div>
+
+      <button
+        type="button"
+        class="kw-downvote-btn"
+        data-pick-downvote
+        data-pick-id={pick.id}
+        data-base-score={pick.score.toFixed(2)}
+        aria-pressed="false"
+        aria-label={`反馈这篇不值 9 分：${pick.title}`}
+      >
+        这篇不值 9 分
+      </button>
+    </footer>
   </div>
 </article>

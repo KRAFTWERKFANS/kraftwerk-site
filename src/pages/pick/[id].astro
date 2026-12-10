@@ -1,0 +1,449 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDomainMeta } from '../../lib/categories';
+import {
+  getAllPicksFlat,
+  getPickDetailHref,
+  getPickWithIssueById,
+  isClassicReread,
+  type CuratedPick,
+  type DailyPickIssue,
+  type ScoreBreakdown,
+} from '../../lib/picks';
+import { resolvePickIllustration } from '../../lib/daily-art';
+import { resolveMoebiusVignette } from '../../lib/moebius-vignettes';
+import {
+  buildScoreBars,
+  buildScoreProfileTag,
+  cleanVerbatimQuote,
+  formatCardSummary,
+  formatCardTitle,
+  rankScoreBarsDesc,
+} from '../../lib/score-profile';
+import { buildRadarGeometry } from '../../lib/radar-svg';
+import { RUBRIC_DIMENSION_ANCHORS } from '../../lib/rubric-core';
+import { SITE } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const allPicks = getAllPicksFlat();
+  return allPicks
+    .map((flat) => {
+      const found = getPickWithIssueById(flat.id);
+      if (!found) return null;
+      return {
+        params: { id: flat.id },
+        props: found,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+}
+
+interface Props {
+  pick: CuratedPick;
+  issue: DailyPickIssue;
+  isLatest: boolean;
+  rankInIssue: number;
+  otherPicks: CuratedPick[];
+}
+
+const { pick, issue, isLatest, rankInIssue, otherPicks } = Astro.props;
+
+const domain = getDomainMeta(pick.domain);
+const tier = pick.tier === 'mainstream' ? 'mainstream' : 'indie';
+const tierLabel = tier === 'mainstream' ? '深度媒体' : '独立博客';
+const isClassic = isClassicReread(pick.publishedAt, issue.date);
+const readingMins = Math.max(3, Number(pick.readingMinutes || 10));
+
+const resolvedArt = await resolvePickIllustration(pick, issue.date, isLatest);
+const artUrl = resolvedArt?.src || pick.coverImage;
+const vignette = resolveMoebiusVignette(pick);
+const artAlt = resolvedArt?.alt || `墨比斯清线水彩插画：${pick.title}`;
+
+const scoreBars = rankScoreBarsDesc(buildScoreBars(pick.breakdown, pick.score));
+const radar = buildRadarGeometry(scoreBars);
+const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
+
+const anchorByKey = new Map(RUBRIC_DIMENSION_ANCHORS.map((a) => [a.key, a]));
+const dimRationales = scoreBars.map((bar) => {
+  const rawQuote = pick.quotes?.[bar.key as keyof ScoreBreakdown];
+  const cleanedQuote = rawQuote ? cleanVerbatimQuote(rawQuote) : '';
+  const anchor = anchorByKey.get(bar.key);
+  const shortQuote = cleanedQuote
+    ? formatCardTitle(cleanedQuote, 118)
+    : '';
+  return {
+    bar,
+    hasQuote: Boolean(shortQuote),
+    quoteText: cleanedQuote,
+    rationale: shortQuote
+      ? `原文佐证：“${shortQuote}”`
+      : `权重 ${anchor?.weightPercent ?? 20}% · ${anchor?.labelZh ?? bar.label}（实测 ${bar.value.toFixed(1)}/10，详阅评分细则）`,
+  };
+});
+
+const verifiedQuotes = dimRationales.filter((d) => d.hasQuote);
+const excerptText = cleanVerbatimQuote(pick.excerpt);
+const headerLead = formatCardSummary(pick.curatorNote, 110);
+const isLeadRank = rankInIssue === 1;
+const spriteIds = artUrl ? [] : [vignette.id];
+---
+
+<BaseLayout
+  title={`${pick.title} — ${issue.issueNumber} 导读与五维评分 — ${SITE.name}`}
+  description={headerLead}
+  layoutMode="stitch"
+  headerVariant="compact"
+  compactBadge={{
+    isToday: isLatest,
+    pillText: isLatest ? '今日' : '往期',
+    metaText: `Curated ${issue.issueNumber} · ${issue.date}`,
+    backHref: '/',
+    backLabel: '返回今日精选',
+  }}
+  showGuestbook={false}
+  moebiusSpriteIds={spriteIds}
+>
+  <div class="kw-detail-shell">
+    <article
+      class="kw-detail-article"
+      data-pick-id={pick.id}
+      data-pick-slug={pick.slug || undefined}
+      data-pick-index={String(rankInIssue)}
+      data-pick-issue-date={issue.date}
+      data-edition-date={issue.date}
+      data-edition-pinned="1"
+      data-base-score={pick.score.toFixed(2)}
+      data-pick-score={pick.score.toFixed(2)}
+    >
+      {/* Article Header Block */}
+      <header class="kw-detail-header">
+        <div class="kw-detail-meta-bar">
+          <div class="kw-detail-tags">
+            <span class="kw-tag-apricot">{domain.zh}</span>
+            <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
+              {tierLabel}
+            </span>
+            <span class="kw-detail-issue-badge">
+              {issue.issueNumber} · {isLeadRank ? '头条精选' : `本期第 ${rankInIssue} 篇`}
+            </span>
+          </div>
+
+          <div class="kw-detail-facts">
+            <time datetime={issue.date}>{issue.date}</time>
+            <span aria-hidden="true">·</span>
+            <span>约 {readingMins} 分钟阅读</span>
+            <span aria-hidden="true">·</span>
+            <span>{pick.sourceDomain}</span>
+          </div>
+        </div>
+
+        <h1 class="kw-detail-title">{pick.title}</h1>
+
+        <p class="kw-detail-lead">{headerLead}</p>
+
+        <div class="kw-detail-actions">
+          <a
+            class="kw-btn-vermilion"
+            href={pick.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            阅读原文 ↗
+          </a>
+          <button
+            type="button"
+            class="kw-downvote-btn kw-detail-downvote"
+            data-pick-downvote
+            data-pick-id={pick.id}
+            data-base-score={pick.score.toFixed(2)}
+            aria-pressed="false"
+            aria-label={`反馈这篇不值 9 分：${pick.title}`}
+          >
+            这篇不值 9 分
+          </button>
+        </div>
+      </header>
+
+      {/* Wide 21:9 Editorial Cover Plate */}
+      <figure class="kw-detail-cover">
+        <div class="kw-detail-cover-frame kw-card-media">
+          {
+            artUrl ? (
+              <img
+                class={resolvedArt ? 'kw-card-moebius-img' : 'kw-card-cover-img'}
+                src={artUrl}
+                alt={artAlt}
+                width="1200"
+                height="514"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+                data-daily-pick-img={resolvedArt ? '1' : undefined}
+                data-r2-origin-src={resolvedArt?.originSrc || undefined}
+                data-fallback-src={resolvedArt?.originSrc && resolvedArt.originSrc !== artUrl ? resolvedArt.originSrc : undefined}
+                data-fallback-vignette={vignette.id}
+              />
+            ) : (
+              <svg
+                class="kw-moebius-vignette-svg"
+                viewBox="0 0 300 224"
+                width="1200"
+                height="514"
+                data-moebius-vignette={vignette.id}
+              >
+                <use href={`#${vignette.id}`} />
+              </svg>
+            )
+          }
+        </div>
+        <figcaption class="kw-detail-cover-caption">
+          图 / 墨比斯清线水彩插画 · {domain.zh} · {pick.sourceName}
+        </figcaption>
+      </figure>
+
+      {/* 12-Column Editorial Grid: 8-Col Real Digest + 4-Col 8.0-10.0 5D Radar Sidebar */}
+      <div class="kw-detail-grid">
+        {/* Left 8 Columns: 100% Real Data from src/data/picks/*.json */}
+        <div class="kw-detail-body">
+          <section class="kw-detail-section">
+            <h2 class="kw-detail-h2">一、编辑部导读</h2>
+            <p class="kw-detail-prose">{pick.curatorNote}</p>
+          </section>
+
+          {
+            excerptText && (
+              <blockquote class="kw-detail-quote">
+                <p class="kw-detail-quote-text">“{excerptText}”</p>
+                <cite class="kw-detail-quote-cite">
+                  — {pick.author}，《{pick.sourceName}》（{pick.publishedAt}）· 原文开篇实录
+                </cite>
+              </blockquote>
+            )
+          }
+
+          {
+            verifiedQuotes.length > 0 && (
+              <section class="kw-detail-section">
+                <h2 class="kw-detail-h2">二、五维实测原文佐证</h2>
+                <p class="kw-detail-subnote">
+                  以下英文原句均摘自评分管线送审正文实录，用于核验各维度得分依据：
+                </p>
+                <div class="kw-detail-evidence-list">
+                  {verifiedQuotes.map((item) => (
+                    <div class="kw-detail-evidence-item">
+                      <div class="kw-detail-evidence-head">
+                        <span class="kw-tag-apricot">{item.bar.label}</span>
+                        <span class="mono kw-detail-evidence-score">{item.bar.value.toFixed(1)} / 10</span>
+                      </div>
+                      <p class="kw-detail-evidence-quote">“{item.quoteText}”</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          }
+
+          <section class="kw-detail-archive-card" aria-label="原文档案信息">
+            <div class="kw-detail-archive-kicker">文献档案 · SOURCE RECORD</div>
+            <dl class="kw-detail-archive-dl">
+              <div>
+                <dt>作者</dt>
+                <dd>{pick.author}</dd>
+              </div>
+              <div>
+                <dt>来源</dt>
+                <dd>{pick.sourceName}（{pick.sourceDomain}）</dd>
+              </div>
+              <div>
+                <dt>原文发表</dt>
+                <dd class="mono">{pick.publishedAt}</dd>
+              </div>
+              <div>
+                <dt>智站收录</dt>
+                <dd class="mono">{issue.issueNumber} · {issue.date}</dd>
+              </div>
+              <div>
+                <dt>预计阅读</dt>
+                <dd class="mono">约 {readingMins} 分钟</dd>
+              </div>
+              <div>
+                <dt>强项特征</dt>
+                <dd>{profileTag.text}</dd>
+              </div>
+            </dl>
+            <p class="kw-detail-archive-note">
+              本站严格遵守版权边界：仅提供中文导读、五维评分与原文直链，绝不搬运全文。请点击上方或右侧「阅读原文 ↗」前往原站阅读完整内容。
+            </p>
+          </section>
+        </div>
+
+        {/* Right 4 Columns: Full 8.0–10.0 5D Radar Chart & Breakdown Sidebar */}
+        <aside class="kw-detail-sidebar" aria-label="五维评分与雷达图">
+          <section class="kw-detail-score-card">
+            <div class="kw-detail-score-head">
+              <div class="kw-detail-score-titles">
+                <span class="kw-detail-score-kicker">智站综合评分</span>
+                <span class="kw-detail-score-sub">本期第 {rankInIssue} 位 · 刻度 8.0–10.0</span>
+              </div>
+              <div class:list={['kw-stitch-total', 'kw-editorial-score', { 'is-peak-lead': isLeadRank }]}>
+                <span class="kw-score-val">{pick.score.toFixed(2)}</span>
+                <small class="kw-score-denom">/10</small>
+                <span class="kw-score-delta mono" hidden></span>
+              </div>
+            </div>
+
+            {/* 8.0–10.0 Scale Pentagon Radar SVG */}
+            <div class="kw-radar-wrap">
+              <svg
+                viewBox="0 0 280 256"
+                class="kw-radar-svg"
+                role="img"
+                aria-label={radar.ariaLabel}
+                data-radar-scale="8.0-10.0"
+              >
+                {/* Concentric Grid Pentagons (10.0, 9.5, 9.0, 8.5) */}
+                {
+                  radar.rings.map((ring) => (
+                    <polygon
+                      points={ring.points}
+                      fill="none"
+                      class="kw-radar-grid"
+                      data-ring-level={ring.level.toFixed(1)}
+                    />
+                  ))
+                }
+
+                {/* Axis Spokes */}
+                {
+                  radar.axes.map((axis) => (
+                    <line
+                      x1={radar.cx}
+                      y1={radar.cy}
+                      x2={axis.spokeEnd.x}
+                      y2={axis.spokeEnd.y}
+                      class="kw-radar-spoke"
+                    />
+                  ))
+                }
+
+                {/* Data Polygon */}
+                <polygon
+                  points={radar.dataPolygonPoints}
+                  class="kw-radar-data"
+                  data-radar-polygon="1"
+                />
+
+                {/* Data Vertices */}
+                {
+                  radar.axes.map((axis) => (
+                    <circle
+                      cx={axis.dataPoint.x}
+                      cy={axis.dataPoint.y}
+                      r="3.5"
+                      class="kw-radar-vertex"
+                      data-dim={axis.key}
+                      data-score={axis.value.toFixed(1)}
+                      data-pct={axis.pct}
+                    />
+                  ))
+                }
+
+                {/* Axis Labels */}
+                {
+                  radar.axes.map((axis) => (
+                    <text
+                      x={axis.labelPos.x}
+                      y={axis.labelPos.y}
+                      text-anchor={axis.textAnchor}
+                      class="kw-radar-label"
+                    >
+                      {axis.label} {axis.value.toFixed(1)}
+                    </text>
+                  ))
+                }
+              </svg>
+            </div>
+
+            {/* 5-Dimension Rationale List (8.0–10.0 Bars) */}
+            <div class="kw-detail-dim-list">
+              {
+                dimRationales.map(({ bar, rationale }) => (
+                  <div class="kw-detail-dim-row">
+                    <div class="kw-detail-dim-bar-line">
+                      <span class="kw-detail-dim-name">{bar.label}</span>
+                      <span class="kw-dim-track" aria-hidden="true">
+                        <span class="kw-dim-fill" style={`width:${bar.pct}%`}></span>
+                      </span>
+                      <span class="kw-detail-dim-val mono">{bar.value.toFixed(1)}</span>
+                    </div>
+                    <p class="kw-detail-dim-rationale">{rationale}</p>
+                  </div>
+                ))
+              }
+            </div>
+
+            {/* Sidebar Footer Actions */}
+            <footer class="kw-detail-sidebar-foot">
+              <a
+                class="kw-card-read-link is-vermilion-cta"
+                href={pick.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                阅读原文 ↗
+              </a>
+              <button
+                type="button"
+                class="kw-downvote-btn"
+                data-pick-downvote
+                data-pick-id={pick.id}
+                data-base-score={pick.score.toFixed(2)}
+                aria-pressed="false"
+              >
+                这篇不值 9 分
+              </button>
+            </footer>
+          </section>
+        </aside>
+      </div>
+
+      {/* Related Picks in the Same Issue: 同期其他 4 篇 */}
+      {
+        otherPicks.length > 0 && (
+          <section class="kw-detail-related" aria-labelledby="related-picks-heading">
+            <div class="kw-stitch-section-head">
+              <h2 id="related-picks-heading" class="kw-stitch-section-title is-sub">
+                同期其他 {otherPicks.length} 篇
+              </h2>
+              <a class="lw-section-more" href={`/editions/${issue.date}/`}>
+                查看 {issue.issueNumber} 全期 →
+              </a>
+            </div>
+
+            <div class="kw-detail-related-grid">
+              {
+                otherPicks.map((other) => {
+                  const otherDomain = getDomainMeta(other.domain);
+                  const otherClassic = isClassicReread(other.publishedAt, issue.date);
+                  const otherTag = buildScoreProfileTag(other.breakdown, other.score, otherClassic);
+                  return (
+                    <a class="kw-detail-related-card" href={getPickDetailHref(other)}>
+                      <div class="kw-detail-related-top">
+                        <span class="kw-tag-apricot">{otherDomain.zh}</span>
+                        <span class="kw-detail-related-score mono">{other.score.toFixed(2)}</span>
+                      </div>
+                      <h3 class="kw-detail-related-title" title={other.title}>
+                        {formatCardTitle(other.title, 76)}
+                      </h3>
+                      <p class="kw-detail-related-meta">{otherTag.text}</p>
+                    </a>
+                  );
+                })
+              }
+            </div>
+          </section>
+        )
+      }
+    </article>
+  </div>
+</BaseLayout>

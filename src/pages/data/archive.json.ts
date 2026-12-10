@@ -27,6 +27,7 @@ export const GET: APIRoute = async () => {
       return {
         id: p.id,
         slug: p.slug,
+        detailHref: `/pick/${encodeURIComponent(p.id)}/`,
         title: p.title,
         author: p.author,
         sourceName: p.sourceName,

@@ -2,6 +2,8 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PickCard from '../components/PickCard.astro';
+import EdificeHorizontal from '../components/EdificeHorizontal.astro';
+import SoundCalendarStrip from '../components/SoundCalendarStrip.astro';
 import {
   estimateIssueReadingMinutes,
   getAllPicksFlat,
@@ -24,7 +26,6 @@ import heroStillsManifest from '../data/hero-stills.json';
 import {
   EDITORIAL_SCHEDULE_SHORT_ZH,
   getActiveEditorialDate,
-  getEditionFreshnessLabel,
   getEditorialDaySerial,
 } from '../lib/editorial-date';
 
@@ -34,7 +35,6 @@ const editorialDaySerial = getEditorialDaySerial(activeEditorialDate);
 const heroStill =
   heroStills[((editorialDaySerial % heroStills.length) + heroStills.length) % heroStills.length];
 
-// Remove built-in sample articles from the homepage feed (preserved in /writing/ & referenced in /about/)
 const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft && !data.sample)).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime()
 );
@@ -72,22 +72,12 @@ const todayPreviewCount = todayPicks.length;
 const todayTotalMinutes = latestIssue ? estimateIssueReadingMinutes(latestIssue) : 0;
 const hasMoreInToday = todayTotalCount > todayPreviewCount;
 const totalLibraryCount = allPicks.length + homepagePosts.length;
-const pastArchiveCount = Math.max(0, totalLibraryCount - todayTotalCount);
-const unifiedCountLine =
-  todayTotalCount > todayPreviewCount
-    ? `本期 ${todayTotalCount} 篇（以下 ${todayPreviewCount} 篇）· 往期 ${pastArchiveCount} 篇 · 全库 ${totalLibraryCount} 篇`
-    : `本期 ${todayTotalCount} 篇 · 往期 ${pastArchiveCount} 篇 · 全库 ${totalLibraryCount} 篇`;
-const editionLabel = latestIssue
-  ? getEditionFreshnessLabel(latestIssue.date, activeEditorialDate)
-  : { zh: '最新一期', en: 'LATEST EDITION', diffDays: 999 };
 
-// Archive stream defaults to all historical picks not already displayed in Today's Edition preview.
-// V8.1 true on-demand sharding: SSR only the first 12 archive cards (+ 8 Today = 20 total in initial HTML),
-// fetching /data/archive.json on demand when user clicks Load More, searches, or filters across the full library.
 const archivePicks = allPicks.filter((p) => !todayUrlSet.has(p.url));
 const INITIAL_ARCHIVE_SSR = Math.max(0, 12 - homepagePosts.length);
 const initialArchivePicks = archivePicks.slice(0, INITIAL_ARCHIVE_SSR);
 const initialRemainingArchive = Math.max(0, archivePicks.length - initialArchivePicks.length);
+
 const initialCardCandidates = [
   ...todayPicks.map((p) => ({ pick: p, issueDate: latestIssue?.date, isLatest: true })),
   ...initialArchivePicks.map((p) => ({
@@ -114,6 +104,10 @@ const totalMainstreamCount = allPicks.filter((p) => p.tier === 'mainstream').len
 const totalIndieCount = allPicks.length - totalMainstreamCount;
 const seedDist: Record<string, number> = seedData.domainDistribution;
 
+const mastheadDateline = latestIssue
+  ? `Curated ${latestIssue.issueNumber} · ${latestIssue.date} · ${EDITORIAL_SCHEDULE_SHORT_ZH} · 全库 ${totalLibraryCount} 篇`
+  : `${EDITORIAL_SCHEDULE_SHORT_ZH} · 全库 ${totalLibraryCount} 篇`;
+
 function formatIsoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -124,7 +118,14 @@ function estimateMinutes(body: string | undefined): number {
 }
 ---
 
-<BaseLayout layoutMode="sidebar" collapsibleSidebar={false} showHistoryRail={true} showGuestbook={false} moebiusSpriteIds={initialSpriteIds}>
+<BaseLayout
+  layoutMode="stitch"
+  headerVariant="home"
+  collapsibleSidebar={false}
+  showHistoryRail={false}
+  showGuestbook={false}
+  moebiusSpriteIds={initialSpriteIds}
+>
   {
     dailyHero ? (
       <link
@@ -141,17 +142,41 @@ function estimateMinutes(body: string | undefined): number {
         as="image"
         href={heroStill.image1080}
         imagesrcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
-        imagesizes="(max-width: 900px) 100vw, 1380px"
+        imagesizes="100vw"
         fetchpriority="high"
       />
     )
   }
 
-  {/* Full-Width Ultrawide Moebius Hero Banner + Double-Hairline Issue Banner (Across All 3 Columns) */}
-  <div slot="top-banner" class="kw-editorial-top-band">
+  {/* B1. Homepage Grand Newspaper Masthead */}
+  <section class="kw-stitch-masthead" aria-label="刊头信息">
+    <div class="kw-stitch-masthead-inner">
+      <div class="kw-stitch-brand-block">
+        <h1 class="kw-stitch-display-title">{SITE.brandZh}</h1>
+        <p class="kw-stitch-tagline">{SITE.brandEn}</p>
+      </div>
+
+      <div class="kw-stitch-double-rule" aria-hidden="true"></div>
+
+      <div class="kw-stitch-dateline-row">
+        <div class="kw-stitch-dateline-left">
+          <span id="kw-today-pill" class="kw-today-pill">今日</span>
+          <span id="kw-masthead-dateline" class="kw-stitch-dateline-text">{mastheadDateline}</span>
+        </div>
+        <div class="kw-stitch-dateline-links">
+          <a href="/editions/">往期归档</a>
+          <span aria-hidden="true">·</span>
+          <a href="/library/">全部文库</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* B1. Full-Bleed 21:9 Panorama Hero (16:9 on mobile) */}
+  <div class="kw-editorial-top-band kw-stitch-hero-band">
     <figure
       id="kw-cinema-hero"
-      class="kw-cinema-hero"
+      class="kw-cinema-hero kw-stitch-hero"
       data-daily-hero={dailyHero ? '1' : '0'}
       data-daily-source={dailyHero?.source || 'still'}
       data-daily-manifest-api="/api/daily-manifest"
@@ -189,7 +214,7 @@ function estimateMinutes(body: string | undefined): number {
             class="kw-cinema-img"
             src={heroStill.image1080}
             srcset={`${heroStill.image960} 960w, ${heroStill.image1080} 1920w, ${heroStill.image4k} 3840w`}
-            sizes="(max-width: 900px) 100vw, 1380px"
+            sizes="100vw"
             alt={heroStill.alt}
             width="1920"
             height="1080"
@@ -200,70 +225,49 @@ function estimateMinutes(body: string | undefined): number {
           />
         )
       }
-      <figcaption class="kw-cinema-caption">
-        <span id="kw-cinema-title" class="kw-cinema-title">
-          {
-            dailyHero ? (
-              dailyHero.caption || `${latestIssue?.issueNumber || 'NO. 003'} · 墨比斯清线全景横幅`
-            ) : (
-              <>
-                <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
-              </>
-            )
-          }
-        </span>
-        <span class="kw-cinema-meta-tags">
-          <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={latestIssue?.date || activeEditorialDate}>
-            {latestIssue?.date || activeEditorialDate}
-          </time>
-          <span id="kw-cinema-tag" class="kw-cinema-tag mono">
-            {dailyHero ? 'LIGNE CLAIRE · DAILY' : heroStill.tag}
+      <div class="kw-stitch-hero-scrim" aria-hidden="true"></div>
+      <figcaption class="kw-cinema-caption kw-stitch-hero-caption">
+        <div class="kw-stitch-hero-caption-inner">
+          <span id="kw-cinema-title" class="kw-cinema-title">
+            {
+              dailyHero ? (
+                dailyHero.caption ||
+                `${latestIssue?.issueNumber || 'NO. 005'} · ${latestIssue?.date || activeEditorialDate} — 墨比斯清线每日全景横幅`
+              ) : (
+                <>
+                  <em>{heroStill.title}</em> ({heroStill.year}) · {heroStill.creator}
+                </>
+              )
+            }
           </span>
-        </span>
+          <span class="kw-cinema-meta-tags">
+            <time id="kw-cinema-date" class="kw-cinema-tag is-date mono" datetime={latestIssue?.date || activeEditorialDate}>
+              {latestIssue?.date || activeEditorialDate}
+            </time>
+          </span>
+        </div>
       </figcaption>
     </figure>
-
-    {
-      latestIssue && (
-        <div class="kw-issue-banner" aria-label="当期刊号信息">
-          <div class="kw-issue-banner-left mono">
-            <span id="kw-today-label">{editionLabel.zh} · {editionLabel.en}</span>
-            <span aria-hidden="true">·</span>
-            <span id="kw-today-schedule" class="kw-today-schedule">{EDITORIAL_SCHEDULE_SHORT_ZH}</span>
-          </div>
-          <h1 id="today-edition-heading" class="kw-issue-banner-center">
-            Curated {latestIssue.issueNumber} — <span class="mono">{latestIssue.date}</span> ·{' '}
-            <span id="kw-unified-count-line" class="kw-today-duration">{unifiedCountLine}</span>
-          </h1>
-          <div class="kw-issue-banner-right">
-            {hasMoreInToday && (
-              <a id="kw-today-view-all" class="kw-issue-banner-link" href={`/editions/${latestIssue.date}/`}>
-                查看全部 →
-              </a>
-            )}
-            <a class="kw-issue-banner-link" href="/editions/">
-              往期归档
-            </a>
-            <a class="kw-issue-banner-link" href="/writing/">
-              个人写作
-            </a>
-          </div>
-        </div>
-      )
-    }
   </div>
 
-  <div class="lw-feed-column kw-home-center">
-    {/* 1. Latest Curated Edition (up to 5 featured picks, directly visible below Issue Banner) */}
-    {
-      latestIssue && (
-        <section
-          id="today-edition"
-          class="lw-section kw-today-section"
-          data-edition-date={latestIssue.date}
-          aria-labelledby="today-edition-heading"
-        >
-          <div id="kw-today-stream" class="kw-bento-stream">
+  {/* B2. Section 01 · 今日精选 */}
+  {
+    latestIssue && (
+      <section
+        id="today-edition"
+        class="kw-stitch-section kw-today-section"
+        data-edition-date={latestIssue.date}
+        aria-labelledby="today-edition-heading"
+      >
+        <div class="kw-stitch-container">
+          <div class="kw-stitch-section-head">
+            <h2 id="today-edition-heading" class="kw-stitch-section-title">01 · 今日精选</h2>
+            <span class="kw-stitch-section-meta">
+              本期 {todayTotalCount} 篇 · 评分刻度 8.0–10.0
+            </span>
+          </div>
+
+          <div id="kw-today-stream" class="kw-stitch-picks-grid">
             {
               todayPicks.map((pick, idx) => (
                 <PickCard
@@ -273,7 +277,7 @@ function estimateMinutes(body: string | undefined): number {
                   referenceDate={latestIssue.date}
                   issueDate={latestIssue.date}
                   isLatest={true}
-                  headingTag="h2"
+                  headingTag="h3"
                   scoreTooltip={todayScoreTooltip}
                 />
               ))
@@ -287,21 +291,26 @@ function estimateMinutes(body: string | undefined): number {
               </a>
             </div>
           )}
-        </section>
-      )
-    }
+        </div>
+      </section>
+    )
+  }
 
-    {/* 2. Archive & Full-Library Filter Stream (20 per screen + Load More + Duration/Domain/Tier/Header-Search Joint Filters) */}
-    <section id="latest" class="lw-section kw-stream-section kw-archive-section" aria-labelledby="latest-heading">
-      <div class="lw-section-head">
-        <h2 id="latest-heading" class="lw-section-title">
-          <span>往期精选 · Archive</span>
-          <span class="lw-section-sub" id="frontpage-count-summary">
+  {/* B4. Section 02 · 长卷 (THE EDIFICE Horizontal Full-Width Band) */}
+  <EdificeHorizontal />
+
+  {/* Section 03 · 往期精选 (Archive & Full-Library Filter Stream) */}
+  <section id="latest" class="kw-stitch-section kw-archive-section" aria-labelledby="latest-heading">
+    <div class="kw-stitch-container">
+      <div class="kw-stitch-section-head kw-archive-head">
+        <div class="kw-archive-title-group">
+          <h2 id="latest-heading" class="kw-stitch-section-title">03 · 往期精选</h2>
+          <span class="kw-stitch-section-meta" id="frontpage-count-summary">
             <span id="frontpage-count-scope">
               往期 <span id="frontpage-visible-count" class="mono">{homepagePosts.length + archivePicks.length}</span> 篇 · 全库 {totalLibraryCount} 篇
             </span>
           </span>
-        </h2>
+        </div>
 
         <div class="lw-tabs" role="group" aria-label="来源层级筛选">
           <button class="lw-tab" type="button" data-feed-tier="all" aria-pressed="true">
@@ -375,7 +384,7 @@ function estimateMinutes(body: string | undefined): number {
 
       <div
         id="kw-bento-stream"
-        class="kw-bento-stream"
+        class="kw-stitch-picks-grid kw-archive-grid"
         data-archive-url="/data/archive.json"
         data-archive-total={String(archivePicks.length)}
         data-library-total={String(allPicks.length)}
@@ -398,7 +407,7 @@ function estimateMinutes(body: string | undefined): number {
               .toLowerCase();
             return (
               <article
-                class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', { 'is-text-only': !post.data.cover }]}
+                class:list={['lw-row', 'kw-bento-article', 'kw-bento-writing', 'kw-stitch-card', { 'is-text-only': !post.data.cover }]}
                 data-feed-kind="writing"
                 data-pick-tier="original"
                 data-pick-score="9.90"
@@ -407,7 +416,7 @@ function estimateMinutes(body: string | undefined): number {
               >
                 {
                   post.data.cover && (
-                    <div class="kw-card-media" aria-hidden="true">
+                    <a class="kw-card-media kw-card-media-link" href={`/writing/${post.id}/`}>
                       <img
                         class="kw-card-cover-img"
                         src={post.data.cover}
@@ -417,32 +426,36 @@ function estimateMinutes(body: string | undefined): number {
                         loading="lazy"
                         decoding="async"
                       />
-                    </div>
+                    </a>
                   )
                 }
 
                 <div class="kw-card-copy">
                   <div class="kw-card-tags">
-                    <span class="kw-tag-sage">个人写作</span>
-                    <span class="kw-tag-apricot">{post.data.category}</span>
+                    <div class="kw-card-tags-left">
+                      <span class="kw-tag-sage">个人写作</span>
+                      <span class="kw-tag-apricot">{post.data.category}</span>
+                    </div>
                     <time class="kw-card-date mono" datetime={dateStr}>{dateStr}</time>
                   </div>
-                  <h3 class="kw-card-title">{post.data.title}</h3>
+                  <h3 class="kw-card-title">
+                    <a class="kw-card-title-link" href={`/writing/${post.id}/`}>{post.data.title}</a>
+                  </h3>
                   <p class="kw-card-summary">{post.data.summary}</p>
-                  <div class="kw-card-foot">
+                  <footer class="kw-card-foot kw-stitch-card-foot">
                     <span class="kw-card-author">
                       <span>{SITE.brandZh}</span>
                       <span aria-hidden="true">·</span>
                       <span class="mono">约 {estimateMinutes(post.body)} min</span>
                     </span>
                     <a
-                      class="kw-card-read-link is-internal"
+                      class="kw-card-read-link is-vermilion-cta"
                       href={`/writing/${post.id}/`}
                       aria-label={`阅读全文：${post.data.title}`}
                     >
                       阅读全文 →
                     </a>
-                  </div>
+                  </footer>
                 </div>
               </article>
             );
@@ -474,21 +487,30 @@ function estimateMinutes(body: string | undefined): number {
           加载更多（剩余 {initialRemainingArchive} 篇）
         </button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    {/* 5. Nine Domains Bento Directory */}
-    <section class="lw-section" aria-labelledby="topics-heading">
-      <div class="lw-section-head">
-        <h2 id="topics-heading" class="lw-section-title">
-          <span>九大板块 · Domains</span>
-          <span class="lw-section-sub">
+  {/* B5 SOUND + A8 CALENDAR Companion Strip */}
+  <div class="kw-stitch-section is-compact">
+    <div class="kw-stitch-container">
+      <SoundCalendarStrip activeEditionDate={latestIssue?.date} />
+    </div>
+  </div>
+
+  {/* Nine Domains Directory (A7: adaptive heights, zero bottom whitespace) */}
+  <section class="kw-stitch-section kw-domains-section" aria-labelledby="topics-heading">
+    <div class="kw-stitch-container">
+      <div class="kw-stitch-section-head">
+        <div>
+          <h2 id="topics-heading" class="kw-stitch-section-title is-sub">九大板块 · Domains</h2>
+          <span class="kw-stitch-section-meta">
             {allPicks.length} 篇高分精选 · {seedData.totalSources} 个实测验证信源
           </span>
-        </h2>
+        </div>
         <a class="lw-section-more" href="/library/">进入全部文库 →</a>
       </div>
 
-      <div class="lw-sequences-grid">
+      <div class="lw-sequences-grid kw-stitch-domains-grid">
         {
           DOMAINS.map((d) => (
             <a class="lw-sequence-card" href={`/library/${d.id}/`}>
@@ -508,6 +530,6 @@ function estimateMinutes(body: string | undefined): number {
           ))
         }
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </BaseLayout>

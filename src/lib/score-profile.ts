@@ -15,10 +15,13 @@ export interface ScoreProfileTag {
 }
 
 /**
- * Editorial 6.5–10.0 visual scale so 7.6 vs 8.5 vs 9.2 vs 9.8 read with instant clarity.
+ * Editorial 8.0–10.0 visual scale (Stitch B2/B3 spec):
+ * width% = Math.max(0, Math.min(100, ((score - 8) / 2) * 100))
+ * Examples: 9.7 -> 85%, 9.6 -> 80%, 9.5 -> 75%, 9.1 -> 55%, 8.7 -> 35%.
  */
 export function scaleDimPercent(val: number): number {
-  return Math.max(8, Math.min(100, Math.round(((val - 6.5) / 3.5) * 100)));
+  if (!Number.isFinite(val)) return 0;
+  return Math.max(0, Math.min(100, Math.round(((val - 8) / 2) * 100)));
 }
 
 export function getDimTier(val: number): 'is-peak' | 'is-mid' | 'is-soft' {
@@ -125,7 +128,7 @@ const SUMMARY_CLAUSE_BREAK = new Set(['；', '：', '，', '、', '—', ';', ':
  *  3. If a single sentence exceeds maxChars, cuts before any unclosed bracket at a clause/word
  *     boundary and terminates with "…".
  */
-export function formatCardSummary(raw: string | undefined, maxChars = 120): string {
+export function formatCardSummary(raw: string | undefined, maxChars = 110): string {
   const text = String(raw || '').replace(/\s+/g, ' ').trim();
   if (!text || text.length <= maxChars) return text;
 
@@ -175,4 +178,47 @@ export function formatCardSummary(raw: string | undefined, maxChars = 120): stri
   }
   const clipped = text.slice(0, cut).replace(/[\s，、；：,:;—\-（(《「『“]+$/, '').trim();
   return clipped ? `${clipped}…` : `${text.slice(0, maxChars - 1).trim()}…`;
+}
+
+/**
+ * A3: Word-boundary safe title formatter for archive & feed cards.
+ * Never splits an English/Latin word in half (e.g. "lies on the other s").
+ * Titles within maxChars are returned 100% intact; longer titles cut strictly
+ * at the last word/space/dash boundary before maxChars and append "…".
+ */
+export function formatCardTitle(raw: string | undefined, maxChars = 108): string {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!text || text.length <= maxChars) return text;
+
+  let cut = maxChars;
+  // Back off if cut lands inside an ASCII/Latin word or number
+  while (cut > 24 && /[A-Za-z0-9'’-]/.test(text[cut - 1]) && /[A-Za-z0-9'’]/.test(text[cut] || '')) {
+    cut -= 1;
+  }
+  // If we backed into a word char preceded by a word char, step back to whitespace or em-dash
+  if (cut > 24 && /[A-Za-z0-9]/.test(text[cut - 1]) && /[A-Za-z0-9]/.test(text[cut] || '')) {
+    const lastSpace = text.lastIndexOf(' ', maxChars);
+    if (lastSpace >= 24) cut = lastSpace;
+  }
+  const clipped = text.slice(0, cut).replace(/[\s,;:—–\-（(《「『“]+$/, '').trim();
+  return clipped ? `${clipped}…` : `${text.slice(0, maxChars).trim()}…`;
+}
+
+/**
+ * Cleans scraper-truncated source quotes/excerpts (e.g. ending mid-word like "in particular f"
+ * or "the dili") on a word boundary so detail pages never display broken half-words.
+ */
+export function cleanVerbatimQuote(raw: string | undefined): string {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  if (/[.!?。！？…"”’')\]）]$/.test(text)) return text;
+  // Check if the trailing token looks like a mid-word cut (e.g. scraper hit a 240/320 char cap)
+  if (text.length >= 160 && /\s+[A-Za-z]{1,6}$/.test(text)) {
+    const idx = text.lastIndexOf(' ');
+    if (idx > 60) {
+      const trimmed = text.slice(0, idx).replace(/[,;:\s—–\-]+$/, '').trim();
+      if (trimmed) return `${trimmed}…`;
+    }
+  }
+  return text;
 }

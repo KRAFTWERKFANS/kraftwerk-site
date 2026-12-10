@@ -1,9 +1,15 @@
 ---
 import { getDomainMeta } from '../lib/categories';
-import { isClassicReread, type CuratedPick } from '../lib/picks';
+import { getPickDetailHref, isClassicReread, type CuratedPick } from '../lib/picks';
 import { resolvePickIllustration } from '../lib/daily-art';
 import { resolveMoebiusVignette } from '../lib/moebius-vignettes';
-import { buildScoreBars, buildScoreProfileTag, formatCardSummary } from '../lib/score-profile';
+import {
+  buildScoreBars,
+  buildScoreProfileTag,
+  formatCardSummary,
+  formatCardTitle,
+  rankScoreBarsDesc,
+} from '../lib/score-profile';
 
 interface Props {
   pick: CuratedPick;
@@ -22,7 +28,7 @@ const {
   referenceDate,
   issueDate,
   isLatest = false,
-  scoreTooltip = '5 维加权总分（满分 10 分，仅收录加权总分 > 9.0/10）',
+  scoreTooltip = '5 维加权总分（满分 10 分，评分刻度 8.0–10.0）',
 } = Astro.props;
 
 const domain = getDomainMeta(pick.domain);
@@ -37,9 +43,11 @@ const artAlt = resolvedArt?.alt || (artUrl ? pick.title : vignette.alt);
 const isEagerImg = index != null && index < 3;
 const imgFetchPriority = index === 0 ? 'high' : undefined;
 
-const scoreBars = buildScoreBars(pick.breakdown, pick.score);
+const scoreBars = rankScoreBarsDesc(buildScoreBars(pick.breakdown, pick.score));
 const profileTag = buildScoreProfileTag(pick.breakdown, pick.score, isClassic);
-const summaryText = formatCardSummary(pick.curatorNote);
+const summaryText = formatCardSummary(pick.curatorNote, 110);
+const displayTitle = formatCardTitle(pick.title, 112);
+const detailHref = getPickDetailHref(pick);
 
 const searchBlob = [
   pick.title,
@@ -72,7 +80,7 @@ const searchBlob = [
   data-feed-domain={feedItem ? pick.domain : undefined}
   data-search-text={searchBlob}
 >
-  <div class="kw-card-media lw-pick-media" aria-hidden="true">
+  <a class="kw-card-media lw-pick-media" href={detailHref} aria-label={`查看导读与五维评分：${pick.title}`}>
     {
       artUrl ? (
         <img
@@ -103,22 +111,24 @@ const searchBlob = [
         </svg>
       )
     }
-  </div>
+  </a>
 
   <div class="lw-pick-main">
     <div class="kw-card-tags" style="margin-bottom: 0.25rem;">
-      <span class="kw-tag-apricot">{domain.zh}</span>
-      <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
-        {tierLabel}
-      </span>
-      <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
-        {freshnessLabel}
-      </span>
-      <time class="kw-card-date mono" datetime={pick.publishedAt}>{pick.publishedAt}</time>
+      <div class="kw-card-tags-left">
+        <span class="kw-tag-apricot">{domain.zh}</span>
+        <span class:list={['kw-tag-tier', tier === 'mainstream' ? 'is-mainstream' : 'is-indie']}>
+          {tierLabel}
+        </span>
+        <span class:list={['kw-fresh-badge', isClassic ? 'is-classic' : 'is-new']}>
+          {freshnessLabel}
+        </span>
+      </div>
+      <time class="kw-card-date mono" datetime={issueDate || pick.publishedAt}>{issueDate || pick.publishedAt}</time>
     </div>
 
     <div class="lw-row-title-wrap">
-      <span class="lw-row-title">{pick.title}</span>
+      <a class="lw-row-title kw-card-title-link" href={detailHref} title={pick.title}>{displayTitle}</a>
     </div>
 
     <p class="lw-pick-summary-line">{summaryText}</p>
@@ -129,9 +139,10 @@ const searchBlob = [
         <span class="kw-score-delta mono" hidden></span>
       </span>
       <span class:list={['kw-profile-tag', profileTag.tone]}>{profileTag.text}</span>
+      <span class="kw-score-scale-note">评分刻度 8.0–10.0</span>
     </div>
 
-    <div class="kw-dim-bars is-compact" aria-label="五维评分">
+    <div class="kw-dim-bars is-compact" aria-label="五维评分（8.0–10.0 刻度）">
       {
         scoreBars.map((bar) => (
           <span class:list={['kw-dim-item', bar.tier]}>
@@ -161,6 +172,20 @@ const searchBlob = [
       </span>
 
       <div class="kw-card-actions">
+        <a
+          class="kw-card-detail-link"
+          href={detailHref}
+        >
+          导读详情 →
+        </a>
+        <a
+          class="lw-read-link is-vermilion-cta"
+          href={pick.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          阅读全文 ↗
+        </a>
         <button
           type="button"
           class="kw-downvote-btn"
@@ -172,14 +197,6 @@ const searchBlob = [
         >
           这篇不值 9 分
         </button>
-        <a
-          class="lw-read-link"
-          href={pick.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          阅读全文 ↗
-        </a>
       </div>
     </div>
   </div>
