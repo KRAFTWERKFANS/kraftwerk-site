@@ -758,9 +758,27 @@ function verifyDistBuild() {
     );
   }
 
-  // Homepage dynamic audit: no EntryCover, header search, reading duration filter (no 9.0-9.4/9.5+),
-  // inline 5D bars (0 460px hover popover), unified dynamic count line (0 不含上方), hidden stale guestbook on homepage
+  // Homepage dynamic audit: non-blocking Second World EntryCover (zero blocking 4K modal), header search,
+  // reading duration filter (no 9.0-9.4/9.5+), inline 5D bars (0 460px hover popover), unified dynamic count line, hidden stale guestbook
   const indexNoScriptsAudit = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const entryCoverPos = indexHtml.indexOf('id="kw-entry-cover"');
+  const headerTagPos = indexHtml.indexOf('<header');
+  const hasSecondWorldEntryCover =
+    entryCoverPos > 0 &&
+    headerTagPos > entryCoverPos &&
+    indexHtml.includes('data-entry-cover="second-world"') &&
+    indexHtml.includes('src="https://images.kraftwerk.site/entry-cover/cover.webp"') &&
+    indexHtml.includes('alt="智站 · 入站封面"') &&
+    indexHtml.includes('id="kw-entry-cover-enter"') &&
+    indexHtml.includes('href="#today-edition"') &&
+    indexHtml.includes('id="kw-entry-cover-close"') &&
+    indexHtml.includes('aria-label="收起入站封面"') &&
+    indexHtml.includes('入站封面加载中') &&
+    indexHtml.includes('role="status"') &&
+    indexHtml.includes('kw_entry_cover_seen_date') &&
+    indexHtml.includes('kw-entry-cover-dismissed') &&
+    indexHtml.includes('preview_cover=1') &&
+    !/lh3\.googleusercontent\.com|googleusercontent\.com|stitch-placeholder/i.test(indexHtml);
   const hasItem32Homepage =
     indexHtml.includes('id="kw-site-search"') &&
     indexHtml.includes('id="kw-cinema-hero"') &&
@@ -775,8 +793,9 @@ function verifyDistBuild() {
     indexHtml.includes(`Curated ${snap.latestIssue.issueNumber}`) &&
     indexHtml.includes(snap.latestIssue.date) &&
     !indexHtml.includes('不含上方') &&
-    !indexHtml.includes('id="kw-entry-cover"') &&
+    hasSecondWorldEntryCover &&
     !indexHtml.includes('kw-cover-open') &&
+    !indexHtml.includes('kw-cover-lock') &&
     !indexHtml.includes('今日封面') &&
     indexHtml.includes('id="frontpage-count-scope"') &&
     indexHtml.includes('href="/editions/"') &&
@@ -806,10 +825,10 @@ function verifyDistBuild() {
     indexHtml.indexOf('id="kw-vinyl-widget"') < indexHtml.indexOf('id="today-edition"');
   if (hasItem32Homepage) {
     pass(
-      `Homepage audit verified: ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
+      `Homepage audit verified: Second World in-flow EntryCover before header, ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
     );
   } else {
-    fail('Homepage markup audit', 'Missing expected elements or legacy EntryCover/hover-popover/nine-domains/duplicate-links/order mismatch leaked onto dist/index.html');
+    fail('Homepage markup audit', 'Missing expected elements, invalid Second World EntryCover markup, or legacy blocking modal/hover-popover/nine-domains/order mismatch on dist/index.html');
   }
 
   // V10 404.html presence & design consistency (prevents Cloudflare Pages silent 200 SPA fallback)
@@ -1267,19 +1286,29 @@ async function verify4kCovers() {
     );
   }
 
-  // Item 32: Verify homepage has ZERO blocking 4K entry cover (visitors enter main page directly)
+  // Verify Second World in-flow EntryCover contract (non-blocking, fixed R2 3:4 URL, zero Google placeholder, once/day Beijing date)
   const snap = loadDynamicSiteSnapshot();
   const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  const zeroEntryCover =
-    !indexHtml.includes('id="kw-entry-cover"') &&
+  const entryCoverCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
+  const validEntryCover =
+    indexHtml.includes('id="kw-entry-cover"') &&
+    indexHtml.includes('data-entry-cover="second-world"') &&
+    indexHtml.includes('https://images.kraftwerk.site/entry-cover/cover.webp') &&
+    indexHtml.includes('入站封面加载中') &&
+    indexHtml.includes('kw_entry_cover_seen_date') &&
+    indexHtml.includes('kw-entry-cover-dismissed') &&
+    !/lh3\.googleusercontent\.com|googleusercontent\.com/i.test(indexHtml) &&
     !indexHtml.includes('kw-cover-open') &&
     !indexHtml.includes('kw-cover-lock') &&
     !indexHtml.includes('今日封面') &&
-    !indexHtml.includes('重看今日封面');
-  if (zeroEntryCover) {
-    pass('Item 32 Homepage verified: ZERO blocking 4K entry cover (direct access to Hero & feed)');
+    !indexHtml.includes('重看今日封面') &&
+    entryCoverCss.includes('.kw-entry-cover-frame') &&
+    entryCoverCss.includes('aspect-ratio: 3 / 4;') &&
+    entryCoverCss.includes('max-height: none;');
+  if (validEntryCover) {
+    pass('Second World EntryCover static audit verified: in-flow 3:4 R2 cover, zero blocking modal, zero Google placeholder, once/day localStorage & fallback copy');
   } else {
-    fail('Item 32 EntryCover removal audit', 'Found residual kw-entry-cover / kw-cover-open / 今日封面 in dist/index.html');
+    fail('Second World EntryCover static audit', 'Missing required EntryCover markup/CSS or legacy blocking modal residue detected in dist/index.html');
   }
 
   // Verify active Daily Hero & Mural PNG assets dynamically from public/daily/latest.json
@@ -3921,6 +3950,7 @@ async function createCdpSession(wsUrl) {
   });
   let idSeq = 1;
   const pending = new Map();
+  const listeners = new Map();
   ws.addEventListener('message', (ev) => {
     const msg = JSON.parse(String(ev.data));
     if (msg.id && pending.has(msg.id)) {
@@ -3928,8 +3958,19 @@ async function createCdpSession(wsUrl) {
       pending.delete(msg.id);
       if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
       else resolve(msg.result);
+    } else if (msg.method && listeners.has(msg.method)) {
+      for (const fn of listeners.get(msg.method)) {
+        try { fn(msg.params); } catch {}
+      }
     }
   });
+  const on = (method, fn) => {
+    if (!listeners.has(method)) listeners.set(method, new Set());
+    listeners.get(method).add(fn);
+  };
+  const off = (method, fn) => {
+    listeners.get(method)?.delete(fn);
+  };
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const id = idSeq++;
@@ -3943,7 +3984,7 @@ async function createCdpSession(wsUrl) {
     }
     return res.result?.value;
   };
-  return { send, evaluate, close: () => ws.close() };
+  return { send, evaluate, on, off, close: () => ws.close() };
 }
 
 async function verifyHeadlessBrowser() {
@@ -4147,7 +4188,7 @@ async function verifyHeadlessBrowser() {
         todayPillBg: todayPillCs ? todayPillCs.backgroundColor : '',
         hasHeroScrim: Boolean(heroScrim && getComputedStyle(heroScrim).backgroundImage.includes('linear-gradient')),
         hasEntryCoverOverlay: Boolean(
-          document.getElementById('kw-entry-cover') ||
+          (document.getElementById('kw-entry-cover') && getComputedStyle(document.getElementById('kw-entry-cover')).position === 'fixed') ||
           document.documentElement.classList.contains('kw-cover-open') ||
           document.body.classList.contains('kw-cover-lock')
         ),
@@ -4739,7 +4780,12 @@ async function verifyHeadlessBrowser() {
       const vinylDate = (document.getElementById('kw-vinyl-date')?.textContent || '').trim();
       const mastheadDateline = (document.getElementById('kw-masthead-dateline')?.textContent || '').trim();
       const hasExcludedParens = (document.body.textContent || '').includes('不含上方');
-      const hasEntryCover = Boolean(document.getElementById('kw-entry-cover'));
+      const coverEl = document.getElementById('kw-entry-cover');
+      const hasBlockingEntryCover = Boolean(
+        (coverEl && getComputedStyle(coverEl).position === 'fixed') ||
+        document.documentElement.classList.contains('kw-cover-open') ||
+        document.body.classList.contains('kw-cover-lock')
+      );
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
 
@@ -4919,7 +4965,7 @@ async function verifyHeadlessBrowser() {
         vinylDate,
         mastheadDateline,
         hasExcludedParens,
-        hasEntryCover,
+        hasBlockingEntryCover,
         calTodayValid: /^\\d{1,2}$/.test(calToday),
         todayCards,
         scale8to10Ok,
@@ -4975,7 +5021,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(item32Res.cinemaHasDarkGradient, true, 'Hero must have dark linear-gradient scrim');
     assert.match(item32Res.cinemaDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(item32Res.vinylDate, /^\d{4}-\d{2}-\d{2}$/);
-    assert.equal(item32Res.hasEntryCover, false, 'Zero EntryCover DOM node allowed');
+    assert.equal(item32Res.hasBlockingEntryCover, false, 'Zero blocking fixed-position EntryCover modal allowed');
     assert.equal(item32Res.hasExcludedParens, false, 'Zero "不含上方" duplicate parentheses allowed');
     assert.ok(item32Res.mastheadDateline.includes(snap.latestIssue.issueNumber) && item32Res.mastheadDateline.includes(snap.latestIssue.date), `Masthead dateline missing issue/date: "${item32Res.mastheadDateline}"`);
     assert.equal(item32Res.todayCards, snap.shownCount, `Today’s Edition must show min(5, latestIssue.picks.length)=${snap.shownCount}, got ${item32Res.todayCards}`);
@@ -5183,7 +5229,11 @@ async function verifyHeadlessBrowser() {
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await new Promise((r) => setTimeout(r, 600));
     const iphoneRes = await cdp.evaluate(`(async () => {
-      const hasCover = Boolean(document.getElementById('kw-entry-cover') || document.documentElement.classList.contains('kw-cover-open'));
+      const coverNode = document.getElementById('kw-entry-cover');
+      const hasCover = Boolean(
+        (coverNode && getComputedStyle(coverNode).display !== 'none') ||
+        document.documentElement.classList.contains('kw-cover-open')
+      );
       const searchBox = document.querySelector('header .kw-search-box');
       const searchRect = searchBox ? searchBox.getBoundingClientRect() : null;
       const kbd = document.querySelector('.kw-search-kbd');
@@ -5208,7 +5258,7 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
 
-    assert.equal(iphoneRes.hasCover, false, 'iPhone 390x844 must have ZERO blocking entry cover');
+    assert.equal(iphoneRes.hasCover, false, 'iPhone 390x844 revisit on same Beijing day must auto-dismiss EntryCover (once per day)');
     assert.notEqual(iphoneRes.bodyOverflow, 'hidden', 'iPhone 390x844 body must never be scroll-locked');
     assert.ok(
       iphoneRes.searchHeight >= 34 && iphoneRes.searchHeight <= 56,
@@ -5353,6 +5403,234 @@ async function verifyHeadlessBrowser() {
     pass(
       'Headless Chrome GET /api/picks/downvote -> /downvotes fallback hydration & 0 runtime errors verified',
       `${firstHomeBaseScore.toFixed(2)}->${hydrateCheck.score} (${hydrateCheck.btn})`
+    );
+
+    // Second World EntryCover Dual-State Headless Chrome Audit:
+    // State A: CDP Fetch interception serving real 900x1200 3:4 WebP across 1920/1440/768/375 Light & Dark + CTA + Close + Once-per-day Beijing date
+    // State B: Unintercepted real R2 404 -> clean paper placeholder + "入站封面加载中", zero broken icon, 0 JS runtime errors
+    const mockCoverWebp = await sharp({
+      create: { width: 900, height: 1200, channels: 3, background: { r: 247, g: 243, b: 232 } },
+    })
+      .webp({ quality: 80 })
+      .toBuffer();
+    const mockCoverBase64 = mockCoverWebp.toString('base64');
+
+    const onRequestPaused = async (ev) => {
+      try {
+        if (ev.request?.url?.includes('images.kraftwerk.site/entry-cover/cover.webp')) {
+          await cdp.send('Fetch.fulfillRequest', {
+            requestId: ev.requestId,
+            responseCode: 200,
+            responseHeaders: [
+              { name: 'Content-Type', value: 'image/webp' },
+              { name: 'Access-Control-Allow-Origin', value: '*' },
+              { name: 'Cache-Control', value: 'no-store' },
+            ],
+            body: mockCoverBase64,
+          });
+        } else {
+          await cdp.send('Fetch.continueRequest', { requestId: ev.requestId });
+        }
+      } catch {}
+    };
+    cdp.on('Fetch.requestPaused', onRequestPaused);
+    await cdp.send('Fetch.enable', {
+      patterns: [{ urlPattern: '*images.kraftwerk.site/entry-cover/cover.webp*' }],
+    });
+
+    const coverViewports = [
+      { name: '1920x1080', width: 1920, height: 1080, mobile: false },
+      { name: '1440x900', width: 1440, height: 900, mobile: false },
+      { name: '768x1024', width: 768, height: 1024, mobile: false },
+      { name: '375x812', width: 375, height: 812, mobile: true },
+    ];
+    const vpSummaries = [];
+    for (const vp of coverViewports) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: vp.width,
+        height: vp.height,
+        deviceScaleFactor: vp.mobile ? 2 : 1,
+        mobile: vp.mobile,
+      });
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
+      await new Promise((r) => setTimeout(r, 550));
+      const vpRes = await cdp.evaluate(`(async () => {
+        const cover = document.getElementById('kw-entry-cover');
+        const frame = document.getElementById('kw-entry-cover-frame');
+        const img = document.getElementById('kw-entry-cover-img');
+        const fallback = document.getElementById('kw-entry-cover-fallback');
+        const cta = document.getElementById('kw-entry-cover-enter');
+        const closeBtn = document.getElementById('kw-entry-cover-close');
+        if (img && (!img.complete || img.naturalWidth === 0)) {
+          await new Promise((res) => {
+            img.addEventListener('load', res, { once: true });
+            img.addEventListener('error', res, { once: true });
+            setTimeout(res, 4000);
+          });
+        }
+        await new Promise((r) => setTimeout(r, 80));
+        document.documentElement.setAttribute('data-theme', 'light');
+        const coverCsLight = getComputedStyle(cover);
+        const frameCsLight = getComputedStyle(frame);
+        const coverBgLight = coverCsLight.backgroundColor;
+        const frameBorderLight = frameCsLight.borderTopWidth;
+        const frameShadowLight = frameCsLight.boxShadow;
+        const frameMaxHeight = frameCsLight.maxHeight;
+        const coverPosition = coverCsLight.position;
+        const frameRect = frame.getBoundingClientRect();
+        const imgRect = img.getBoundingClientRect();
+        const ctaRect = cta.getBoundingClientRect();
+        const closeRect = closeBtn.getBoundingClientRect();
+        const overflowLight = document.documentElement.scrollWidth - window.innerWidth;
+
+        document.documentElement.setAttribute('data-theme', 'dark');
+        await new Promise((r) => setTimeout(r, 60));
+        const frameCsDark = getComputedStyle(frame);
+        const imgCsDark = getComputedStyle(img);
+        const darkBorder = frameCsDark.borderTopWidth;
+        const darkBg = frameCsDark.backgroundColor;
+        const darkImgFilter = imgCsDark.filter;
+        const overflowDark = document.documentElement.scrollWidth - window.innerWidth;
+        document.documentElement.removeAttribute('data-theme');
+
+        const hero = document.getElementById('kw-cinema-img');
+        const heroRect = hero ? hero.getBoundingClientRect() : null;
+        return {
+          position: coverPosition,
+          coverBgLight,
+          frameBorderLight,
+          frameShadowLight,
+          frameMaxHeight,
+          imgLoaded: Boolean(img && img.complete && img.naturalWidth === 900 && img.naturalHeight === 1200 && !img.hidden),
+          fallbackHidden: Boolean(fallback && (fallback.hidden || getComputedStyle(fallback).display === 'none')),
+          frameW: Math.round(frameRect.width * 100) / 100,
+          frameH: Math.round(frameRect.height * 100) / 100,
+          ratio: frameRect.height > 0 ? frameRect.width / frameRect.height : 0,
+          imgRatio: imgRect.height > 0 ? imgRect.width / imgRect.height : 0,
+          ctaBelowFrame: ctaRect.top >= frameRect.bottom - 1,
+          ctaBottom: Math.round(ctaRect.bottom),
+          closeAboveFrame: closeRect.bottom <= frameRect.top + 1,
+          darkBorder,
+          darkBg,
+          darkImgFilter,
+          heroRatio: heroRect && heroRect.height > 0 ? heroRect.width / heroRect.height : 0,
+          overflowLight,
+          overflowDark,
+          errors: window.__kwErrors || [],
+        };
+      })()`);
+      assert.notEqual(vpRes.position, 'fixed', `${vp.name}: EntryCover must not be position:fixed`);
+      assert.equal(vpRes.imgLoaded, true, `${vp.name}: Mock 3:4 WebP must load cleanly`);
+      assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
+      assert.ok(Math.abs(vpRes.ratio - 0.75) <= 0.01, `${vp.name}: Frame aspect ratio expected 0.75, got ${vpRes.ratio.toFixed(4)}`);
+      assert.ok(Math.abs(vpRes.imgRatio - 0.75) <= 0.01, `${vp.name}: Img aspect ratio expected 0.75, got ${vpRes.imgRatio.toFixed(4)}`);
+      assert.equal(vpRes.frameMaxHeight, 'none', `${vp.name}: Frame must not set max-height clipping`);
+      assert.equal(vpRes.coverBgLight, 'rgb(247, 243, 232)', `${vp.name}: Cover light background must be #F7F3E8`);
+      assert.equal(vpRes.frameBorderLight, '0px', `${vp.name}: Light mode poster must have 0 border`);
+      assert.equal(vpRes.frameShadowLight, 'none', `${vp.name}: Light mode poster must have 0 box-shadow`);
+      assert.equal(vpRes.ctaBelowFrame, true, `${vp.name}: CTA button must sit strictly below poster`);
+      if (vp.mobile) {
+        assert.ok(Math.abs(vpRes.frameW - vp.width) <= 1, `${vp.name}: Mobile poster width must fill viewport (${vp.width}px), got ${vpRes.frameW}px`);
+        assert.equal(vpRes.closeAboveFrame, true, `${vp.name}: Mobile close button must sit above poster without overlapping`);
+      } else {
+        assert.ok(vpRes.ctaBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster + CTA must fit in viewport (${vp.height}px), got bottom=${vpRes.ctaBottom}px`);
+      }
+      assert.equal(vpRes.darkBorder, '1px', `${vp.name}: Dark mode frame must have 1px A9 border`);
+      assert.equal(vpRes.darkBg, 'rgb(232, 226, 210)', `${vp.name}: Dark mode frame must have #E8E2D2 warm paper backing`);
+      assert.equal(vpRes.darkImgFilter, 'none', `${vp.name}: Dark mode poster must NEVER invert/filter`);
+      assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
+      assert.ok(vpRes.overflowLight <= 0 && vpRes.overflowDark <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowLight}/${vpRes.overflowDark})`);
+      assert.equal(vpRes.errors.length, 0, `${vp.name}: Runtime errors: ${JSON.stringify(vpRes.errors)}`);
+      vpSummaries.push(`${vp.name}(${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},dark=${vpRes.darkBorder}/${vpRes.darkImgFilter})`);
+    }
+
+    // Test interactions on 1440x900: CTA smooth scroll, Close button, Once-per-day Beijing date persistence
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_seen_date')`);
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 550));
+    const interactFirst = await cdp.evaluate(`(async () => {
+      const cover = document.getElementById('kw-entry-cover');
+      const visibleOnFirst = Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400);
+      const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+      const storedAfterFirst = localStorage.getItem('kw_entry_cover_seen_date');
+      document.getElementById('kw-entry-cover-enter').click();
+      await new Promise((r) => setTimeout(r, 750));
+      const todayRect = document.getElementById('today-edition').getBoundingClientRect();
+      const scrollYAfterCta = Math.round(window.scrollY);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 60));
+      document.getElementById('kw-entry-cover-close').click();
+      await new Promise((r) => setTimeout(r, 80));
+      const hiddenAfterClose = Boolean(getComputedStyle(cover).display === 'none' && cover.hidden);
+      return { visibleOnFirst, bjToday, storedAfterFirst, scrollYAfterCta, todayTopAfterCta: Math.round(todayRect.top), hiddenAfterClose };
+    })()`);
+    assert.equal(interactFirst.visibleOnFirst, true, 'EntryCover must display on first visit of the Beijing day');
+    assert.equal(interactFirst.storedAfterFirst, interactFirst.bjToday, 'First visit must persist today Beijing date in localStorage');
+    assert.ok(interactFirst.scrollYAfterCta > 400 && Math.abs(interactFirst.todayTopAfterCta) <= 140, `CTA must smoothly scroll to #today-edition (scrollY=${interactFirst.scrollYAfterCta}, todayTop=${interactFirst.todayTopAfterCta})`);
+    assert.equal(interactFirst.hiddenAfterClose, true, 'Clicking × must immediately collapse EntryCover');
+
+    // Reload same day -> pre-paint dismissed, zero reappearance
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 450));
+    const afterReloadDismissed = await cdp.evaluate(`(() => {
+      const cover = document.getElementById('kw-entry-cover');
+      return {
+        hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
+        display: cover ? getComputedStyle(cover).display : 'missing',
+      };
+    })()`);
+    assert.equal(afterReloadDismissed.hasDismissClass, true, 'Same-day reload must set kw-entry-cover-dismissed before paint');
+    assert.equal(afterReloadDismissed.display, 'none', 'Same-day reload must keep EntryCover hidden');
+
+    // Clear storage -> first load -> direct reload without clicking × -> must NOT reappear
+    await cdp.evaluate(`localStorage.removeItem('kw_entry_cover_seen_date')`);
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 450));
+    const shownFresh = await cdp.evaluate(`getComputedStyle(document.getElementById('kw-entry-cover')).display !== 'none'`);
+    assert.equal(shownFresh, true, 'Clearing localStorage must show EntryCover on first visit');
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await new Promise((r) => setTimeout(r, 450));
+    const hiddenSecondVisit = await cdp.evaluate(`getComputedStyle(document.getElementById('kw-entry-cover')).display === 'none'`);
+    assert.equal(hiddenSecondVisit, true, 'Direct reload on same day without clicking × must NOT repeat EntryCover');
+
+    // Disable Fetch interception -> State B (real R2 404 fallback verification)
+    await cdp.send('Fetch.disable');
+    cdp.off('Fetch.requestPaused', onRequestPaused);
+
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
+    await new Promise((r) => setTimeout(r, 1200));
+    const stateBRes = await cdp.evaluate(`(async () => {
+      const img = document.getElementById('kw-entry-cover-img');
+      const fallback = document.getElementById('kw-entry-cover-fallback');
+      const frame = document.getElementById('kw-entry-cover-frame');
+      if (img && !img.complete) {
+        await new Promise((res) => {
+          img.addEventListener('load', res, { once: true });
+          img.addEventListener('error', res, { once: true });
+          setTimeout(res, 5000);
+        });
+      }
+      await new Promise((r) => setTimeout(r, 100));
+      const frameRect = frame.getBoundingClientRect();
+      return {
+        imgHidden: Boolean(img.hidden || getComputedStyle(img).display === 'none'),
+        fallbackVisible: Boolean(fallback && !fallback.hidden && getComputedStyle(fallback).display !== 'none'),
+        fallbackText: (fallback?.textContent || '').trim(),
+        fallbackRole: fallback?.getAttribute('role') || '',
+        ratio: frameRect.height > 0 ? frameRect.width / frameRect.height : 0,
+        errors: window.__kwErrors || [],
+      };
+    })()`);
+    assert.equal(stateBRes.imgHidden, true, 'State B (R2 404): broken <img> must be hidden (zero broken icon)');
+    assert.equal(stateBRes.fallbackVisible, true, 'State B (R2 404): clean paper fallback must be visible');
+    assert.equal(stateBRes.fallbackText, '入站封面加载中', 'State B (R2 404): fallback copy must be 入站封面加载中');
+    assert.equal(stateBRes.fallbackRole, 'status', 'State B (R2 404): fallback must have role="status"');
+    assert.ok(Math.abs(stateBRes.ratio - 0.75) <= 0.01, `State B (R2 404): placeholder ratio expected 0.75, got ${stateBRes.ratio.toFixed(4)}`);
+    assert.equal(stateBRes.errors.length, 0, `State B (R2 404): JS runtime errors: ${JSON.stringify(stateBRes.errors)}`);
+    pass(
+      'Headless Chrome Second World EntryCover dual-state E2E verified (State A 1920/1440/768/375 Light/Dark 3:4 + CTA/Close/Once-per-day + State B real 404 fallback, 0 JS errors)',
+      `${vpSummaries.join(', ')} | StateB="${stateBRes.fallbackText}"(r=${stateBRes.ratio.toFixed(4)},imgHidden=${stateBRes.imgHidden})`
     );
   } catch (err) {
     fail('Headless Chrome audit', String(err?.message || err));
