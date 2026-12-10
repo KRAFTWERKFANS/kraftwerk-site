@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import EntryCover from '../components/EntryCover.astro';
 import PickCard from '../components/PickCard.astro';
 import EdificeHorizontal from '../components/EdificeHorizontal.astro';
 import SoundCalendarStrip from '../components/SoundCalendarStrip.astro';
@@ -145,6 +146,8 @@ function estimateMinutes(body: string | undefined): number {
       />
     )
   }
+
+  <EntryCover slot="entry-cover" />
 
   {/* B1. Homepage Grand Newspaper Masthead */}
   <section class="kw-stitch-masthead" aria-label="刊头信息">

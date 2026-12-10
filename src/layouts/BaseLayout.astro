@@ -83,7 +83,7 @@ const moebiusSpriteHtml = moebiusSpriteIds
         </script>
       ) : (
         <script is:inline>
-(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}})();
+(function(){var root=document.documentElement;try{var t=localStorage.getItem('kw-theme');t==='light'||t==='dark'?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');}catch(e){}try{var p=/(?:^|[?&])preview_cover=1(?:&|$)/.test(location.search||'');var d=new Date(Date.now()+28800000).toISOString().slice(0,10);if(!p&&localStorage.getItem('kw_entry_cover_seen_date')===d)root.classList.add('kw-entry-cover-dismissed');}catch(e){}})();
         </script>
       )
     }
@@ -93,6 +93,7 @@ const moebiusSpriteHtml = moebiusSpriteIds
     <div id="kw-scroll-progress" class="kw-scroll-progress" aria-hidden="true">
       <div id="kw-scroll-progress-bar" class="kw-scroll-progress-bar"></div>
     </div>
+    <slot name="entry-cover" />
     {layoutMode !== 'bare' && (
       <Header
         layoutMode={layoutMode}

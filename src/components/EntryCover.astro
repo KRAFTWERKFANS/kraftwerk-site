@@ -1,0 +1,151 @@
+---
+const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp';
+---
+
+<section
+  id="kw-entry-cover"
+  class="kw-entry-cover"
+  aria-label="入站封面"
+  data-entry-cover="second-world"
+>
+  <button
+    id="kw-entry-cover-close"
+    class="kw-entry-cover-close"
+    type="button"
+    aria-label="收起入站封面"
+    title="收起入站封面"
+  >
+    <span aria-hidden="true">×</span>
+  </button>
+
+  <div class="kw-entry-cover-inner">
+    <div id="kw-entry-cover-frame" class="kw-entry-cover-frame is-loading">
+      <img
+        id="kw-entry-cover-img"
+        class="kw-entry-cover-img"
+        src={ENTRY_COVER_URL}
+        alt="智站 · 入站封面"
+        width="1344"
+        height="1792"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+      <div
+        id="kw-entry-cover-fallback"
+        class="kw-entry-cover-fallback"
+        role="status"
+        aria-live="polite"
+      >
+        入站封面加载中
+      </div>
+    </div>
+
+    <div class="kw-entry-cover-actions">
+      <a
+        id="kw-entry-cover-enter"
+        class="kw-entry-cover-cta"
+        href="#today-edition"
+        aria-label="进入今日精选"
+      >
+        <span>进入<span class="kw-entry-cover-today">今日</span>精选</span>
+        <span class="kw-entry-cover-arrow" aria-hidden="true">↓</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+(function(){
+  var STORAGE_KEY = 'kw_entry_cover_seen_date';
+  var root = document.documentElement;
+  var cover = document.getElementById('kw-entry-cover');
+  if (!cover) return;
+
+  function getBeijingToday() {
+    return new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+  }
+
+  function isPreviewMode() {
+    return /(?:^|[?&])preview_cover=1(?:&|$)/.test(location.search || '');
+  }
+
+  function markSeenToday() {
+    try {
+      localStorage.setItem(STORAGE_KEY, getBeijingToday());
+    } catch (e) {}
+  }
+
+  var preview = isPreviewMode();
+  var alreadyDismissed = root.classList.contains('kw-entry-cover-dismissed');
+  if (!preview && !alreadyDismissed) {
+    try {
+      if (localStorage.getItem(STORAGE_KEY) === getBeijingToday()) {
+        root.classList.add('kw-entry-cover-dismissed');
+        cover.hidden = true;
+        alreadyDismissed = true;
+      } else {
+        markSeenToday();
+      }
+    } catch (e) {}
+  } else if (alreadyDismissed) {
+    cover.hidden = true;
+  }
+
+  var frame = document.getElementById('kw-entry-cover-frame');
+  var img = document.getElementById('kw-entry-cover-img');
+  var fallback = document.getElementById('kw-entry-cover-fallback');
+  var closeBtn = document.getElementById('kw-entry-cover-close');
+  var enterLink = document.getElementById('kw-entry-cover-enter');
+
+  function showImage() {
+    if (!frame || !img) return;
+    img.hidden = false;
+    frame.classList.remove('is-loading', 'is-fallback');
+    frame.classList.add('is-loaded');
+    if (fallback) fallback.hidden = true;
+  }
+
+  function showFallback() {
+    if (!frame || !img) return;
+    img.hidden = true;
+    frame.classList.remove('is-loading', 'is-loaded');
+    frame.classList.add('is-fallback');
+    if (fallback) fallback.hidden = false;
+  }
+
+  if (img) {
+    img.addEventListener('load', function () {
+      if (img.naturalWidth > 0) showImage();
+      else showFallback();
+    });
+    img.addEventListener('error', showFallback);
+    if (img.complete) {
+      if (img.naturalWidth > 0) showImage();
+      else showFallback();
+    }
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function () {
+      markSeenToday();
+      root.classList.add('kw-entry-cover-dismissed');
+      cover.hidden = true;
+    });
+  }
+
+  if (enterLink) {
+    enterLink.addEventListener('click', function (ev) {
+      markSeenToday();
+      var target = document.getElementById('today-edition');
+      if (!target) return;
+      ev.preventDefault();
+      var reduced = false;
+      try {
+        reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch (e) {}
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
+})();
+</script>
