@@ -121,6 +121,15 @@ import {
   toVinylAlbumEntry,
 } from '../workers/daily-curator/src/vinyl-curator.ts';
 import { runCalibration } from './calibrate-scorer.mjs';
+import {
+  DEFAULT_HERO_POEMS,
+  HERO_POEM_CAPTION_RE,
+  HERO_POEMS_BY_DATE,
+  formatHeroCaption,
+  getHeroPoemPool,
+  isMechanicalHeroCaption,
+  resolveHeroCaption,
+} from '../src/lib/hero-poems.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -832,6 +841,36 @@ function verifyDistBuild() {
     !indexHtml.includes('kw-stitch-dateline-links') &&
     indexHtml.indexOf('id="kw-vinyl-widget"') > 0 &&
     indexHtml.indexOf('id="kw-vinyl-widget"') < indexHtml.indexOf('id="today-edition"');
+  const cinemaTitleMatch = indexHtml.match(/<span\b[^>]*id="kw-cinema-title"[^>]*>([\s\S]*?)<\/span>/i);
+  const cinemaTitleTag = cinemaTitleMatch ? cinemaTitleMatch[0] : '';
+  const cinemaTitleText = cinemaTitleMatch ? cinemaTitleMatch[1].replace(/<[^>]+>/g, '').trim() : '';
+  const heroPoemsAttrMatch = cinemaTitleTag.match(/data-hero-poems="([^"]+)"/i);
+  let heroPoemsParsed = [];
+  if (heroPoemsAttrMatch) {
+    try {
+      heroPoemsParsed = JSON.parse(heroPoemsAttrMatch[1].replace(/&quot;/g, '"').replace(/&#34;/g, '"'));
+    } catch {}
+  }
+  const hasHeroPoemCaption =
+    HERO_POEM_CAPTION_RE.test(cinemaTitleText) &&
+    !cinemaTitleText.includes('墨比斯清线每日全景横幅') &&
+    !cinemaTitleText.includes('21:9 Ligne Claire') &&
+    !indexHtml.includes('墨比斯清线每日全景横幅') &&
+    Array.isArray(heroPoemsParsed) &&
+    heroPoemsParsed.length >= 4 &&
+    heroPoemsParsed.some((p) => cinemaTitleText.endsWith(p));
+  if (hasHeroPoemCaption) {
+    pass(
+      'Homepage Hero poem caption verified in dist/index.html',
+      `"${cinemaTitleText}" (pool=${heroPoemsParsed.length})`
+    );
+  } else {
+    fail(
+      'Homepage Hero poem caption in dist/index.html',
+      `title="${cinemaTitleText}", poolLen=${heroPoemsParsed.length}`
+    );
+  }
+
   if (hasItem32Homepage) {
     pass(
       `Homepage audit verified: Second World in-flow EntryCover before header, ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
@@ -1473,17 +1512,14 @@ async function verify4kCovers() {
     fail('V11 /data/history-rails.json presence', 'Missing dist/data/history-rails.json');
   }
 
-  const latestEditionPageRel = path.join('editions', snap.latestIssue.date, 'index.html');
-  for (const pageRel of ['index.html', path.join('library', 'index.html'), latestEditionPageRel]) {
-    const html = fs.readFileSync(path.join(DIST, pageRel), 'utf8');
-    const isHomeHorizontal = pageRel === 'index.html';
-    const railMatch = isHomeHorizontal
-      ? html.match(/<section[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/section>/i)
-      : html.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i);
+  // Homepage MUST keep full horizontal 02 · 长卷 (12/12 Moebius plates), SoundCalendarStrip (vinyl + calendar)
+  {
+    const homeHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+    const railMatch = homeHtml.match(/<section[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/section>/i);
     const railHtml = railMatch ? railMatch[1] : '';
     const hasHeader =
       railHtml.includes('THE EDIFICE') &&
-      (isHomeHorizontal ? railHtml.includes('02 · 长卷') : railHtml.includes('历史长卷')) &&
+      railHtml.includes('02 · 长卷') &&
       railHtml.includes(snap.latestIssue.issueNumber) &&
       railHtml.includes(latestIssueRail.themeTitle);
     const figureBlocks = railHtml.match(/<figure\b[^>]*class="[^"]*kw-edifice-era[^"]*"[^>]*>[\s\S]*?<\/figure>/gi) || [];
@@ -1512,34 +1548,64 @@ async function verify4kCovers() {
       });
     const zeroLegacyMuralRefs = !railHtml.includes('/mural/era-') && !railHtml.includes('/mural/editions/');
     const noLegacyQuipResidue =
-      !html.includes('kw-mural-note') &&
-      !html.includes('data-era-index') &&
-      !html.includes('kw-mural-ruler') &&
-      !html.includes('kw-mural-mobile') &&
-      !html.includes('kw-mural-echo') &&
+      !homeHtml.includes('kw-mural-note') &&
+      !homeHtml.includes('data-era-index') &&
+      !homeHtml.includes('kw-mural-ruler') &&
+      !homeHtml.includes('kw-mural-mobile') &&
+      !homeHtml.includes('kw-mural-echo') &&
       !railHtml.includes('data-related-article');
-    if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue) {
+    const hasHomeCompanionStrip =
+      homeHtml.includes('id="kw-vinyl-widget"') && homeHtml.includes('id="kw-calendar-widget"');
+    if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue && hasHomeCompanionStrip) {
       pass(
-        `Dynamic ${snap.latestIssue.issueNumber} 12/12 Moebius scroll verified in ${pageRel.replace(/\\/g, '/')}`,
+        `Homepage ${snap.latestIssue.issueNumber} SoundCalendarStrip + 12/12 Moebius 02 · 长卷 verified`,
         `${snap.latestIssue.issueNumber} · ${snap.latestIssue.date} · 12/12 Moebius plates (0 legacy /mural/era-)`
       );
     } else {
       fail(
-        `Dynamic scroll audit in ${pageRel.replace(/\\/g, '/')}`,
-        `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue}`
+        'Homepage SoundCalendarStrip & 02 · 长卷 audit',
+        `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue} companion=${hasHomeCompanionStrip}`
       );
     }
   }
 
-  // Verify archived edition pages render clean 12-era timelines without legacy /mural/era- or /mural/editions/
-  for (const oldIss of snap.issues.slice(1, 3)) {
-    const oldHtml = fs.readFileSync(path.join(DIST, 'editions', oldIss.date, 'index.html'), 'utf8');
-    const oldRail = (oldHtml.match(/<aside[^>]*id="kw-mural-rail"[^>]*>([\s\S]*?)<\/aside>/i) || ['', ''])[1];
-    if (oldRail.includes(oldIss.issueNumber) && !oldRail.includes('/mural/era-') && !oldRail.includes('/mural/editions/')) {
-      pass(`Archived edition /editions/${oldIss.date}/ renders clean ${oldIss.issueNumber} HistoryRail (0 legacy /mural/era-)`);
-    } else {
-      fail(`Archived edition /editions/${oldIss.date}/ HistoryRail`, 'Missing issueNumber or legacy /mural/era- leak');
+  // Library, Picks & Editions subpages MUST have ZERO right-side calendar, vinyl, or HistoryRail
+  const cleanSubpages = [
+    path.join('library', 'index.html'),
+    path.join('library', 'science', 'index.html'),
+    path.join('picks', 'index.html'),
+    path.join('editions', 'index.html'),
+    ...snap.issues.map((iss) => path.join('picks', iss.date, 'index.html')),
+    ...snap.issues.map((iss) => path.join('editions', iss.date, 'index.html')),
+  ];
+  const dirtySubpages = [];
+  for (const relPage of cleanSubpages) {
+    const fullPath = path.join(DIST, relPage);
+    if (!fs.existsSync(fullPath)) {
+      dirtySubpages.push(`${relPage}:missing`);
+      continue;
     }
+    const subHtml = fs.readFileSync(fullPath, 'utf8');
+    const hasRailMarkup =
+      subHtml.includes('id="kw-mural-rail"') ||
+      subHtml.includes('id="kw-vinyl-widget"') ||
+      subHtml.includes('id="kw-calendar-widget"') ||
+      subHtml.includes('id="kw-cal-grid"') ||
+      subHtml.includes('id="kw-edifice-stream"') ||
+      /class="[^"]*\bhas-history-rail\b[^"]*"/.test(subHtml);
+    if (hasRailMarkup) {
+      dirtySubpages.push(relPage.replace(/\\/g, '/'));
+    }
+  }
+  if (dirtySubpages.length === 0) {
+    pass(
+      `Library/Picks/Editions subpages verified clean (0 right-side vinyl, 0 calendar widget, 0 HistoryRail across ${cleanSubpages.length} routes)`
+    );
+  } else {
+    fail(
+      'Library/Picks/Editions right-rail removal',
+      `Unexpected vinyl/calendar/HistoryRail found in: ${dirtySubpages.join(', ')}`
+    );
   }
 
   // Verify Vinyl Albums Catalog (`src/data/vinyl-albums.json`) & all local 320x320 WebP covers
@@ -2331,6 +2397,24 @@ async function runUnitTests() {
   assert.equal(skippedLlmCalls, 0, 'Must skip LLM call when allowLlm=false');
   assert.equal(noBudgetRail.eras.length, 12);
   pass('Worker V11 auto HistoryRail generator (1-call Gemini + zero-call fallback) verified');
+
+  // 6f-v12. Hero poem pools & caption formatter (NO. xxx · YYYY-MM-DD — <poem>)
+  for (const dt of ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']) {
+    const pool = getHeroPoemPool(dt);
+    assert.ok(pool.length >= 4, `Hero poem pool for ${dt} must have >=4 entries`);
+    const cap = resolveHeroCaption({ date: dt, explicitCaption: `${dt} · 墨比斯清线每日全景横幅` });
+    assert.match(cap, HERO_POEM_CAPTION_RE, `Resolved Hero caption for ${dt} must match format`);
+    assert.equal(isMechanicalHeroCaption(cap), false, `Resolved Hero caption for ${dt} must not be mechanical`);
+    assert.ok(pool.some((p) => cap.endsWith(p)), `Resolved Hero caption for ${dt} must come from date pool`);
+  }
+  const futureCap = resolveHeroCaption({ date: '2026-12-10', explicitCaption: 'NO. 006 · 2026-12-10 — 墨比斯清线每日全景横幅' });
+  assert.match(futureCap, /^NO\. 006 · 2026-12-10 — .+/, `Future date must derive NO. 006 and use fallback poem: ${futureCap}`);
+  assert.ok(DEFAULT_HERO_POEMS.some((p) => futureCap.endsWith(p)), 'Future date caption must come from DEFAULT_HERO_POEMS');
+  assert.equal(
+    formatHeroCaption({ issueNumber: 'NO.005', date: '2026-12-09', poem: HERO_POEMS_BY_DATE['2026-12-09'][0] }),
+    `NO. 005 · 2026-12-09 — ${HERO_POEMS_BY_DATE['2026-12-09'][0]}`
+  );
+  pass('Hero poem pools & NO. xxx · YYYY-MM-DD — <poem> formatter unit tests verified');
 
   // 6g. V7 Public Feedback API (KV persistence + FormSubmit activation graceful 200 + Resend) & Guestbook Moderation Unit Tests
   assert.equal(FEEDBACK_RECIPIENT, 'zoggieliu@gmail.com');
@@ -5193,6 +5277,119 @@ async function verifyHeadlessBrowser() {
     pass(
       'Headless Chrome /library/ audit: 0 <details>, direct "阅读全文 ↗" links, zero-conflict hover preview & 0 overflow',
       `${libraryCheck.itemCount} rows verified`
+    );
+
+    // Verify Hero poem format + random rotation across reloads on "/"
+    const observedHeroTitles = new Set();
+    let heroPoolList = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+      await new Promise((r) => setTimeout(r, 380));
+      const heroPoemCheck = await cdp.evaluate(`(() => {
+        const el = document.getElementById('kw-cinema-title');
+        const text = (el?.textContent || '').trim();
+        let pool = [];
+        try { pool = JSON.parse(el?.getAttribute('data-hero-poems') || '[]'); } catch {}
+        return { text, pool };
+      })()`);
+      assert.match(
+        heroPoemCheck.text,
+        HERO_POEM_CAPTION_RE,
+        `Homepage Hero caption must match NO. xxx · YYYY-MM-DD — <poem>, got "${heroPoemCheck.text}"`
+      );
+      assert.equal(
+        heroPoemCheck.text.includes('墨比斯清线每日全景横幅') || heroPoemCheck.text.includes('21:9 Ligne Claire'),
+        false,
+        `Homepage Hero caption must not contain mechanical suffix: "${heroPoemCheck.text}"`
+      );
+      assert.ok(Array.isArray(heroPoemCheck.pool) && heroPoemCheck.pool.length >= 4, 'Hero data-hero-poems must contain >=4 poems');
+      assert.ok(
+        heroPoemCheck.pool.some((p) => heroPoemCheck.text.endsWith(p)),
+        `Hero caption "${heroPoemCheck.text}" must match an entry in data-hero-poems`
+      );
+      heroPoolList = heroPoemCheck.pool;
+      observedHeroTitles.add(heroPoemCheck.text);
+    }
+    assert.ok(
+      observedHeroTitles.size >= 2,
+      `Reloading "/" 6 times must rotate Hero poems randomly (observed only ${observedHeroTitles.size}: ${Array.from(observedHeroTitles).join(' | ')})`
+    );
+    pass(
+      'Headless Chrome Hero poem format & random rotation verified on "/"',
+      `${observedHeroTitles.size}/${heroPoolList.length} distinct poems observed across 6 loads`
+    );
+
+    // Verify clean subpages (0 right-side vinyl/calendar/HistoryRail, no right void on 1440px, 0 console errors, 0 broken imgs, 0 overflow on 1440x900 & 375x812)
+    const subpageRoutes = [
+      '/library/',
+      '/library/science/',
+      '/picks/',
+      `/picks/${snap.latestIssue.date}/`,
+      '/editions/',
+      '/editions/2026-12-05/',
+      `/editions/${snap.latestIssue.date}/`,
+    ];
+    for (const vp of [
+      { name: '1440x900', width: 1440, height: 900, mobile: false },
+      { name: '375x812', width: 375, height: 812, mobile: true },
+    ]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: vp.width,
+        height: vp.height,
+        deviceScaleFactor: vp.mobile ? 2 : 1,
+        mobile: vp.mobile,
+      });
+      for (const route of subpageRoutes) {
+        await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}${route}` });
+        await new Promise((r) => setTimeout(r, 380));
+        const subAudit = await cdp.evaluate(`(() => {
+          const vinylCount = document.querySelectorAll('#kw-vinyl-widget, .kw-vinyl-card').length;
+          const calCount = document.querySelectorAll('#kw-calendar-widget, #kw-cal-grid').length;
+          const railCount = document.querySelectorAll('#kw-mural-rail, #kw-edifice-stream, .kw-mural-rail').length;
+          const hasRailCls = Boolean(document.querySelector('.lw-workspace.has-history-rail'));
+          const ws = document.querySelector('.lw-workspace');
+          const feed = document.querySelector('.lw-feed-column');
+          const wsR = ws ? ws.getBoundingClientRect() : null;
+          const feedR = feed ? feed.getBoundingClientRect() : null;
+          const brokenImgs = Array.from(document.querySelectorAll('img')).filter((im) => {
+            if (im.closest('[hidden]')) return false;
+            const cs = getComputedStyle(im);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            return im.complete && im.naturalWidth === 0;
+          }).map((im) => im.getAttribute('src'));
+          return {
+            vinylCount,
+            calCount,
+            railCount,
+            hasRailCls,
+            feedWidth: feedR ? Math.round(feedR.width) : 0,
+            rightGap: wsR && feedR ? Math.round(wsR.right - feedR.right) : 0,
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            brokenImgs,
+            errors: window.__kwErrors || [],
+          };
+        })()`);
+        assert.equal(subAudit.vinylCount, 0, `${vp.name} ${route}: expected 0 vinyl widgets, got ${subAudit.vinylCount}`);
+        assert.equal(subAudit.calCount, 0, `${vp.name} ${route}: expected 0 right-rail calendar widgets, got ${subAudit.calCount}`);
+        assert.equal(subAudit.railCount, 0, `${vp.name} ${route}: expected 0 HistoryRail elements, got ${subAudit.railCount}`);
+        assert.equal(subAudit.hasRailCls, false, `${vp.name} ${route}: workspace must not have has-history-rail class`);
+        if (!vp.mobile) {
+          assert.ok(subAudit.feedWidth >= 960, `${vp.name} ${route}: main feed column too narrow (${subAudit.feedWidth}px — right void suspected)`);
+          assert.ok(subAudit.rightGap <= 85, `${vp.name} ${route}: unexpected right-side empty gap (${subAudit.rightGap}px)`);
+        }
+        assert.ok(subAudit.overflowX <= 0, `${vp.name} ${route}: horizontal overflow ${subAudit.overflowX}px`);
+        assert.equal(subAudit.brokenImgs.length, 0, `${vp.name} ${route}: broken images ${JSON.stringify(subAudit.brokenImgs)}`);
+        assert.equal(subAudit.errors.length, 0, `${vp.name} ${route}: runtime errors ${JSON.stringify(subAudit.errors)}`);
+      }
+    }
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    pass(
+      `Headless Chrome clean subpage audit verified across ${subpageRoutes.length} routes at 1440x900 & 375x812 (0 vinyl/calendar/HistoryRail, full-width main column, 0 errors, 0 broken imgs, 0 overflow)`
     );
 
     // Check /feedback/ page renders cleanly with 0 overflow

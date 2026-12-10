@@ -7419,6 +7419,9 @@ html.drawer-open .lw-reading-drawer-host .lw-backdrop {
     line-height: 1.48;
     font-weight: 500;
     color: var(--ink);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   .kw-stitch-hero-caption .kw-cinema-tag.is-date {

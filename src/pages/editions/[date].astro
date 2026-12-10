@@ -40,8 +40,7 @@ const issueScoreTooltip = buildScoreTooltip({
 <BaseLayout
   title={`Curated ${issue.issueNumber} · ${issue.date} — ${SITE.name}`}
   description={issue.editorialIntro}
-  showHistoryRail={true}
-  historyRailDate={issue.date}
+  showHistoryRail={false}
   moebiusSpriteIds={issue.picks.map((p) => resolveMoebiusVignette(p).id)}
 >
   <div class="lw-feed-column">
