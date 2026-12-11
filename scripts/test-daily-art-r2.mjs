@@ -47,6 +47,7 @@ import {
   computeCandidateDates,
   fetchManifestWithCorsDefense,
   shouldReplaceAssetSrc,
+  swapMuralPanels,
 } from '../src/lib/daily-art-client.ts';
 import { optimizeR2Images } from './optimize-r2-images.mjs';
 import sharp from 'sharp';
@@ -836,6 +837,360 @@ await test('10. adaptR2Manifest formats Hero captions strictly as NO. xxx · YYY
   );
   assert.match(future006?.hero?.caption || '', /^NO\. 006 · 2026-12-10 — .+/);
   assert.equal((future006?.hero?.caption || '').includes('墨比斯清线'), false);
+});
+
+await test('11. Edifice position-based merge: 2026-12-10 (02/NOW) + 2026-12-09 backfill (01/03..11) beats local 12-07 PNG & SVG, and scales to 2026-12-11', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-edifice-merge-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const picksDir = path.join(tmpDir, 'picks');
+    const daily07 = path.join(pubDir, 'daily', '2026-12-07');
+    const opt09 = path.join(pubDir, '_r2opt', '2026-12-09');
+    const opt10 = path.join(pubDir, '_r2opt', '2026-12-10');
+    const opt11 = path.join(pubDir, '_r2opt', '2026-12-11');
+    fs.mkdirSync(daily07, { recursive: true });
+    fs.mkdirSync(picksDir, { recursive: true });
+    fs.mkdirSync(opt09, { recursive: true });
+    fs.mkdirSync(opt10, { recursive: true });
+    fs.mkdirSync(opt11, { recursive: true });
+
+    // Local legacy 2026-12-07 panel-01 PNG + mural-state.json (must NOT preempt 2026-12-09 R2 panel-01)
+    fs.writeFileSync(path.join(daily07, 'mural-panel-01.png'), Buffer.from('legacy-12-07-panel-01'));
+    fs.writeFileSync(
+      path.join(pubDir, 'daily', 'mural-state.json'),
+      JSON.stringify({
+        issueDate: '2026-12-07',
+        panels: { '1': { src: '/daily/2026-12-07/mural-panel-01.png' } },
+      })
+    );
+    fs.writeFileSync(path.join(picksDir, '2026-12-09.json'), JSON.stringify({ date: '2026-12-09', picks: [] }));
+    fs.writeFileSync(path.join(picksDir, '2026-12-10.json'), JSON.stringify({ date: '2026-12-10', picks: [] }));
+
+    const r2OptEntries = {};
+    const full09Images = [];
+    for (let i = 1; i <= 11; i += 1) {
+      const p = String(i).padStart(2, '0');
+      const file = `panel-${p}.webp`;
+      const url = `https://images.kraftwerk.site/daily/2026-12-09/${file}`;
+      const optSrc = `/_r2opt/2026-12-09/panel-${p}-090909${p}.webp`;
+      fs.writeFileSync(path.join(opt09, `panel-${p}-090909${p}.webp`), Buffer.from(`opt-09-${p}`));
+      r2OptEntries[url] = { src: optSrc, kind: 'panel', width: 760, height: 507 };
+      full09Images.push({ file, kind: 'panel', url });
+    }
+    const now09Url = 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp';
+    fs.writeFileSync(path.join(opt09, 'panel-NOW-09090912.webp'), Buffer.from('opt-09-now'));
+    r2OptEntries[now09Url] = { src: '/_r2opt/2026-12-09/panel-NOW-09090912.webp', kind: 'panel', width: 760, height: 507 };
+    full09Images.push({ file: 'panel-NOW.webp', kind: 'panel', url: now09Url });
+
+    const p02_10Url = 'https://images.kraftwerk.site/daily/2026-12-10/panel-02.webp';
+    const now_10Url = 'https://images.kraftwerk.site/daily/2026-12-10/panel-NOW.webp';
+    fs.writeFileSync(path.join(opt10, 'panel-02-10101002.webp'), Buffer.from('opt-10-02'));
+    fs.writeFileSync(path.join(opt10, 'panel-NOW-10101012.webp'), Buffer.from('opt-10-now'));
+    r2OptEntries[p02_10Url] = { src: '/_r2opt/2026-12-10/panel-02-10101002.webp', kind: 'panel', width: 760, height: 507 };
+    r2OptEntries[now_10Url] = { src: '/_r2opt/2026-12-10/panel-NOW-10101012.webp', kind: 'panel', width: 760, height: 507 };
+
+    const p03_11Url = 'https://images.kraftwerk.site/daily/2026-12-11/panel-03.webp';
+    const now_11Url = 'https://images.kraftwerk.site/daily/2026-12-11/panel-NOW.webp';
+    fs.writeFileSync(path.join(opt11, 'panel-03-11111103.webp'), Buffer.from('opt-11-03'));
+    fs.writeFileSync(path.join(opt11, 'panel-NOW-11111112.webp'), Buffer.from('opt-11-now'));
+    r2OptEntries[p03_11Url] = { src: '/_r2opt/2026-12-11/panel-03-11111103.webp', kind: 'panel', width: 760, height: 507 };
+    r2OptEntries[now_11Url] = { src: '/_r2opt/2026-12-11/panel-NOW-11111112.webp', kind: 'panel', width: 760, height: 507 };
+
+    fs.writeFileSync(
+      path.join(pubDir, '_r2opt', 'manifest.json'),
+      JSON.stringify({ version: 1, entries: r2OptEntries })
+    );
+
+    const manifest09 = { date: '2026-12-09', issue: 'NO. 005', images: full09Images };
+    const manifest10 = {
+      date: '2026-12-10',
+      issue: 'NO. 006',
+      images: [
+        { file: 'panel-02.webp', kind: 'panel', url: p02_10Url },
+        { file: 'panel-NOW.webp', kind: 'panel', url: now_10Url },
+      ],
+    };
+    const manifest11 = {
+      date: '2026-12-11',
+      issue: 'NO. 007',
+      images: [
+        { file: 'panel-03.webp', kind: 'panel', url: p03_11Url },
+        { file: 'panel-NOW.webp', kind: 'panel', url: now_11Url },
+      ],
+    };
+
+    const mockFetch10 = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/daily/2026-12-10/manifest.json')) return new Response(JSON.stringify(manifest10), { status: 200 });
+      if (u.endsWith('/daily/2026-12-09/manifest.json')) return new Response(JSON.stringify(manifest09), { status: 200 });
+      return new Response('Not Found', { status: 404 });
+    };
+
+    clearDailyManifestCache();
+    for (let idx = 0; idx < 12; idx += 1) {
+      const eraInput = {
+        imageUrl: idx === 0 ? '/daily/2026-12-07/mural-panel-01.png' : undefined,
+        alt: `Preserved Alt #${idx + 1}`,
+      };
+      const res = await resolveDailyMuralPanel(eraInput, idx, '2026-12-10', true, {
+        publicDir: pubDir,
+        picksDir,
+        latestIssueDate: '2026-12-10',
+        fetchImpl: mockFetch10,
+      });
+      assert.ok(res, `panel ${idx + 1} must resolve to an R2 image (never null/SVG)`);
+      assert.equal(res.source, 'r2-manifest', `panel ${idx + 1} must come from r2-manifest`);
+      assert.equal(res.alt, `Preserved Alt #${idx + 1}`, `panel ${idx + 1} alt must never be altered`);
+      assert.ok(!res.src.includes('/daily/2026-12-07/'), `panel ${idx + 1} must not fall back to legacy 12-07 PNG`);
+      if (idx === 1) {
+        assert.equal(res.src, '/_r2opt/2026-12-10/panel-02-10101002.webp');
+        assert.equal(res.originSrc, p02_10Url);
+      } else if (idx === 11) {
+        assert.equal(res.src, '/_r2opt/2026-12-10/panel-NOW-10101012.webp');
+        assert.equal(res.originSrc, now_10Url);
+      } else {
+        const p = String(idx + 1).padStart(2, '0');
+        assert.equal(res.src, `/_r2opt/2026-12-09/panel-${p}-090909${p}.webp`);
+        assert.equal(res.originSrc, `https://images.kraftwerk.site/daily/2026-12-09/panel-${p}.webp`);
+      }
+    }
+
+    // Future date 2026-12-11 after publishing panel-03 + panel-NOW: 03 & NOW win from 12-11, 02 from 12-10, rest from 12-09
+    fs.writeFileSync(path.join(picksDir, '2026-12-11.json'), JSON.stringify({ date: '2026-12-11', picks: [] }));
+    const mockFetch11 = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/daily/2026-12-11/manifest.json')) return new Response(JSON.stringify(manifest11), { status: 200 });
+      return mockFetch10(url);
+    };
+    clearDailyManifestCache();
+    const p01_11 = await resolveDailyMuralPanel(undefined, 0, '2026-12-11', true, {
+      publicDir: pubDir,
+      picksDir,
+      latestIssueDate: '2026-12-11',
+      fetchImpl: mockFetch11,
+    });
+    const p02_11 = await resolveDailyMuralPanel(undefined, 1, '2026-12-11', true, {
+      publicDir: pubDir,
+      picksDir,
+      latestIssueDate: '2026-12-11',
+      fetchImpl: mockFetch11,
+    });
+    const p03_11 = await resolveDailyMuralPanel(undefined, 2, '2026-12-11', true, {
+      publicDir: pubDir,
+      picksDir,
+      latestIssueDate: '2026-12-11',
+      fetchImpl: mockFetch11,
+    });
+    const pNow_11 = await resolveDailyMuralPanel(undefined, 11, '2026-12-11', true, {
+      publicDir: pubDir,
+      picksDir,
+      latestIssueDate: '2026-12-11',
+      fetchImpl: mockFetch11,
+    });
+    assert.equal(p01_11?.src, '/_r2opt/2026-12-09/panel-01-09090901.webp');
+    assert.equal(p02_11?.src, '/_r2opt/2026-12-10/panel-02-10101002.webp');
+    assert.equal(p03_11?.src, '/_r2opt/2026-12-11/panel-03-11111103.webp');
+    assert.equal(pNow_11?.src, '/_r2opt/2026-12-11/panel-NOW-11111112.webp');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    clearDailyManifestCache();
+  }
+});
+
+await test('12. Same-day 2026-12-11 404 falls back to 2026-12-10 + 2026-12-09; Mode C offline safely falls back to local/SVG', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-edifice-404-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const picksDir = path.join(tmpDir, 'picks');
+    const daily07 = path.join(pubDir, 'daily', '2026-12-07');
+    fs.mkdirSync(daily07, { recursive: true });
+    fs.mkdirSync(picksDir, { recursive: true });
+    fs.writeFileSync(path.join(daily07, 'mural-panel-01.png'), Buffer.from('local-offline-panel-01'));
+    fs.writeFileSync(
+      path.join(pubDir, 'daily', 'mural-state.json'),
+      JSON.stringify({
+        issueDate: '2026-12-07',
+        panels: { '1': { src: '/daily/2026-12-07/mural-panel-01.png' } },
+      })
+    );
+    fs.writeFileSync(path.join(picksDir, '2026-12-09.json'), JSON.stringify({ date: '2026-12-09', picks: [] }));
+    fs.writeFileSync(path.join(picksDir, '2026-12-10.json'), JSON.stringify({ date: '2026-12-10', picks: [] }));
+
+    const manifest09 = {
+      date: '2026-12-09',
+      issue: 'NO. 005',
+      images: [
+        ...Array.from({ length: 11 }, (_, i) => {
+          const p = String(i + 1).padStart(2, '0');
+          return { file: `panel-${p}.webp`, kind: 'panel', url: `https://images.kraftwerk.site/daily/2026-12-09/panel-${p}.webp` };
+        }),
+        { file: 'panel-NOW.webp', kind: 'panel', url: 'https://images.kraftwerk.site/daily/2026-12-09/panel-NOW.webp' },
+      ],
+    };
+    const manifest10 = {
+      date: '2026-12-10',
+      issue: 'NO. 006',
+      images: [
+        { file: 'panel-02.webp', kind: 'panel', url: 'https://images.kraftwerk.site/daily/2026-12-10/panel-02.webp' },
+        { file: 'panel-NOW.webp', kind: 'panel', url: 'https://images.kraftwerk.site/daily/2026-12-10/panel-NOW.webp' },
+      ],
+    };
+
+    const mockFetch11Missing = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/daily/2026-12-11/manifest.json')) return new Response('Not Found', { status: 404 });
+      if (u.endsWith('/daily/2026-12-10/manifest.json')) return new Response(JSON.stringify(manifest10), { status: 200 });
+      if (u.endsWith('/daily/2026-12-09/manifest.json')) return new Response(JSON.stringify(manifest09), { status: 200 });
+      return new Response('Not Found', { status: 404 });
+    };
+
+    clearDailyManifestCache();
+    // 2026-12-11 before 20:00 CST returns 404 -> seamlessly merges 2026-12-10 (02/NOW) + 2026-12-09 (01/03..11)
+    for (let idx = 0; idx < 12; idx += 1) {
+      const res = await resolveDailyMuralPanel(undefined, idx, '2026-12-11', true, {
+        publicDir: pubDir,
+        picksDir,
+        latestIssueDate: '2026-12-11',
+        fetchImpl: mockFetch11Missing,
+      });
+      assert.ok(res, `panel ${idx + 1} must still resolve when 2026-12-11 returns 404`);
+      if (idx === 1) {
+        assert.equal(res.src, 'https://images.kraftwerk.site/daily/2026-12-10/panel-02.webp');
+      } else if (idx === 11) {
+        assert.equal(res.src, 'https://images.kraftwerk.site/daily/2026-12-10/panel-NOW.webp');
+      } else {
+        const p = String(idx + 1).padStart(2, '0');
+        assert.equal(res.src, `https://images.kraftwerk.site/daily/2026-12-09/panel-${p}.webp`);
+      }
+    }
+
+    // Mode C offline (disableR2: true or all 404): falls back safely to local mural-state / null (SVG)
+    const offlinePanel1 = await resolveDailyMuralPanel(
+      { imageUrl: '/daily/2026-12-07/mural-panel-01.png', alt: 'Offline P1' },
+      0,
+      '2026-12-10',
+      true,
+      { publicDir: pubDir, picksDir, disableR2: true }
+    );
+    assert.match(offlinePanel1?.src || '', /^\/daily\/2026-12-07\/mural-panel-01\.png\?v=[0-9a-f]{8}$/);
+
+    const offlinePanel3 = await resolveDailyMuralPanel(undefined, 2, '2026-12-10', true, {
+      publicDir: pubDir,
+      picksDir,
+      fetchImpl: async () => new Response('Not Found', { status: 404 }),
+    });
+    assert.equal(offlinePanel3, null, 'Mode C offline with no local panel-03 must return null for SVG fallback');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    clearDailyManifestCache();
+  }
+});
+
+await test('13. Client swapMuralPanels preserves 10 backfill 2026-12-09 panels when 2026-12-10 returns 2 panels & hot-swaps only matched slots on 2026-12-11', async () => {
+  const makeMockEl = (attrs = {}) => {
+    const map = new Map(Object.entries(attrs));
+    const classes = new Set();
+    return {
+      width: 1200,
+      height: 896,
+      loading: 'lazy',
+      decoding: 'async',
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+      },
+      getAttribute: (k) => (map.has(k) ? map.get(k) : null),
+      setAttribute: (k, v) => map.set(k, String(v)),
+      removeAttribute: (k) => map.delete(k),
+    };
+  };
+
+  const figures = new Map();
+  for (let i = 1; i <= 12; i += 1) {
+    const is10 = i === 2 || i === 12;
+    const date = is10 ? '2026-12-10' : '2026-12-09';
+    const stem = i === 12 ? 'panel-NOW' : `panel-${String(i).padStart(2, '0')}`;
+    const img = makeMockEl({
+      src: `/_r2opt/${date}/${stem}-aabbccdd.webp`,
+      'data-r2-origin-src': `https://images.kraftwerk.site/daily/${date}/${stem}.webp`,
+      alt: `Original Alt ${i}`,
+    });
+    const plate = { querySelector: (sel) => (sel === 'img.kw-edifice-img' ? img : null) };
+    const fig = {
+      classList: { add: () => {}, remove: () => {} },
+      querySelector: (sel) => {
+        if (sel === 'img.kw-edifice-img') return img;
+        if (sel === '.kw-edifice-plate') return plate;
+        return null;
+      },
+      _img: img,
+    };
+    figures.set(String(i), fig);
+  }
+  const mockRail = {
+    querySelector: (sel) => {
+      const m = sel.match(/figure\[data-mural-panel="(\d+)"\]/);
+      return m ? figures.get(m[1]) ?? null : null;
+    },
+  };
+
+  const origImage = globalThis.Image;
+  globalThis.Image = class MockImage {
+    constructor() {
+      this.naturalWidth = 1200;
+      this.naturalHeight = 800;
+      this.complete = true;
+    }
+    set src(_v) {
+      queueMicrotask(() => {
+        if (typeof this.onload === 'function') this.onload();
+      });
+    }
+  };
+  try {
+    // 1. 2026-12-10 partial 2-panel manifest -> all 12 SSR _r2opt images remain intact (anti-downgrade + non-clearing)
+    await swapMuralPanels(mockRail, {
+      '2': { src: 'https://images.kraftwerk.site/daily/2026-12-10/panel-02.webp' },
+      '12': { src: 'https://images.kraftwerk.site/daily/2026-12-10/panel-NOW.webp' },
+    });
+    for (let i = 1; i <= 12; i += 1) {
+      const is10 = i === 2 || i === 12;
+      const date = is10 ? '2026-12-10' : '2026-12-09';
+      const stem = i === 12 ? 'panel-NOW' : `panel-${String(i).padStart(2, '0')}`;
+      assert.equal(
+        figures.get(String(i))._img.getAttribute('src'),
+        `/_r2opt/${date}/${stem}-aabbccdd.webp`,
+        `panel ${i} must stay on fast _r2opt mirror when 2026-12-10 partial manifest arrives`
+      );
+    }
+
+    // 2. 2026-12-11 partial 2-panel manifest (panel-03 & panel-NOW) -> ONLY slots 3 & 12 swap; other 10 stay intact
+    await swapMuralPanels(mockRail, {
+      '3': { src: 'https://images.kraftwerk.site/daily/2026-12-11/panel-03.webp' },
+      '12': { src: 'https://images.kraftwerk.site/daily/2026-12-11/panel-NOW.webp' },
+    });
+    assert.equal(
+      figures.get('3')._img.getAttribute('src'),
+      'https://images.kraftwerk.site/daily/2026-12-11/panel-03.webp'
+    );
+    assert.equal(
+      figures.get('12')._img.getAttribute('src'),
+      'https://images.kraftwerk.site/daily/2026-12-11/panel-NOW.webp'
+    );
+    for (const untouched of ['1', '2', '4', '5', '6', '7', '8', '9', '10', '11']) {
+      const is10 = untouched === '2';
+      const date = is10 ? '2026-12-10' : '2026-12-09';
+      const stem = `panel-${untouched.padStart(2, '0')}`;
+      assert.equal(
+        figures.get(untouched)._img.getAttribute('src'),
+        `/_r2opt/${date}/${stem}-aabbccdd.webp`,
+        `untouched panel ${untouched} must NOT be cleared or overwritten`
+      );
+      assert.equal(figures.get(untouched)._img.getAttribute('alt'), `Original Alt ${untouched}`);
+    }
+  } finally {
+    globalThis.Image = origImage;
+  }
 });
 
 console.log(`\nALL ${passed} DAILY ART R2 UNIT TESTS PASSED.`);

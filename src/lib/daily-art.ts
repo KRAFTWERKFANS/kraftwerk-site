@@ -40,6 +40,7 @@ export interface LoadDailyManifestOptions {
   picks?: AdaptPickRef[];
   issue?: string;
   latestIssueDate?: string;
+  muralBackfillDate?: string;
   allowLatestFallback?: boolean;
   overrides?: R2OverridesConfig | null;
   ignoreOverrides?: boolean;
@@ -83,6 +84,9 @@ export interface ResolvedMuralPanelArt {
   source: 'r2-manifest' | 'panel-field' | 'mural-state' | 'issue-manifest' | 'latest-manifest';
 }
 
+export const EDIFICE_BACKFILL_R2_DATE = '2026-12-09';
+const MAX_EDIFICE_INTERMEDIATE_DATES = 12;
+
 const DEFAULT_PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const DEFAULT_PICKS_DIR = path.resolve(process.cwd(), 'src', 'data', 'picks');
 const DEFAULT_R2_TIMEOUT_MS = 5000;
@@ -92,7 +96,7 @@ const dailyFileHashCache = new Map<string, string>();
 const r2ManifestPromiseCache = new Map<string, Promise<unknown | null>>();
 const diskIssuePicksCache = new Map<string, AdaptPickRef[]>();
 const r2OptManifestCache = new Map<string, R2OptimizedManifest | null>();
-const latestIssueDateCache = new Map<string, string | null>();
+const issueDatesOnDiskCache = new Map<string, string[]>();
 
 /**
  * Resolve R2 public base URL in precedence:
@@ -154,7 +158,7 @@ export function clearDailyManifestCache(): void {
   dailyFileHashCache.clear();
   diskIssuePicksCache.clear();
   r2OptManifestCache.clear();
-  latestIssueDateCache.clear();
+  issueDatesOnDiskCache.clear();
 }
 
 function getPublicDir(options?: Pick<LoadDailyManifestOptions, 'publicDir'>): string {
@@ -340,28 +344,120 @@ function resolveOptimizedR2Asset(
   };
 }
 
-function findLatestIssueDateOnDisk(picksDir = DEFAULT_PICKS_DIR): string | null {
+function findIssueDatesOnDisk(picksDir = DEFAULT_PICKS_DIR): string[] {
   const resolved = path.resolve(picksDir);
-  if (latestIssueDateCache.has(resolved)) {
-    return latestIssueDateCache.get(resolved) ?? null;
+  if (issueDatesOnDiskCache.has(resolved)) {
+    return issueDatesOnDiskCache.get(resolved) ?? [];
   }
   try {
     if (!fs.existsSync(resolved)) {
-      latestIssueDateCache.set(resolved, null);
-      return null;
+      issueDatesOnDiskCache.set(resolved, []);
+      return [];
     }
     const dates = fs
       .readdirSync(resolved, { withFileTypes: true })
       .filter((d) => d.isFile() && d.name.endsWith('.json') && DATE_RE.test(d.name.slice(0, -5)))
       .map((d) => d.name.slice(0, -5))
       .sort((a, b) => b.localeCompare(a));
-    const latest = dates[0] ?? null;
-    latestIssueDateCache.set(resolved, latest);
-    return latest;
+    issueDatesOnDiskCache.set(resolved, dates);
+    return dates;
   } catch {
-    latestIssueDateCache.set(resolved, null);
+    issueDatesOnDiskCache.set(resolved, []);
+    return [];
+  }
+}
+
+function shiftIsoDate(date: string, deltaDays: number): string | null {
+  if (!DATE_RE.test(date)) return null;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms + deltaDays * 86_400_000).toISOString().slice(0, 10);
+}
+
+function pickR2MuralPanel(
+  manifest: DailyManifest | null,
+  key: string,
+  publicDir: string,
+  panel: Pick<HistoryRailEra, 'imageUrl' | 'alt'> | undefined
+): ResolvedMuralPanelArt | null {
+  const entry = manifest?.mural?.panels?.[key];
+  if (
+    !entry ||
+    manifest?.source !== 'r2' ||
+    !isAbsoluteHttpUrl(entry.originSrc || entry.src) ||
+    !isUsableAssetSrc(entry.src, publicDir)
+  ) {
     return null;
   }
+  return {
+    src: toDailyArt(entry.src, { publicDir }),
+    ...(entry.originSrc ? { originSrc: entry.originSrc } : {}),
+    alt: entry.alt || entry.caption || panel?.alt,
+    isDailyMoebius: true,
+    ...(entry.trimBorder ? { trimBorder: true } : {}),
+    source: 'r2-manifest',
+  };
+}
+
+function collectEdificeR2CandidateDates(
+  issueDate: string,
+  options: LoadDailyManifestOptions = {}
+): string[] {
+  const picksDir = getPicksDir(options);
+  const diskDates = findIssueDatesOnDisk(picksDir);
+  const effectiveLatestDate = options.latestIssueDate ?? diskDates[0] ?? null;
+  const rawBackfill = options.muralBackfillDate;
+  const backfillDate =
+    rawBackfill === ''
+      ? null
+      : rawBackfill && DATE_RE.test(rawBackfill)
+        ? rawBackfill
+        : EDIFICE_BACKFILL_R2_DATE;
+
+  const candidates: string[] = [];
+  const push = (d: string | null | undefined) => {
+    if (d && DATE_RE.test(d) && !candidates.includes(d)) {
+      candidates.push(d);
+    }
+  };
+
+  // 1. Target issueDate itself (newest wins when present)
+  push(issueDate);
+
+  // 2. Latest issue date (handles archived issues & when issueDate is older than latest)
+  push(effectiveLatestDate);
+
+  // 3. If target issueDate is newer than backfillDate (e.g. today before 20:00 CST returns 404),
+  //    also probe the immediately preceding calendar day before falling back to backfillDate.
+  if (DATE_RE.test(issueDate) && backfillDate && issueDate > backfillDate) {
+    const prevDay = shiftIsoDate(issueDate, -1);
+    if (prevDay && prevDay >= backfillDate) {
+      push(prevDay);
+    }
+  }
+
+  // 4. Recent intermediate issue dates on disk (newest-first, bounded to 1 rotation cycle)
+  const validAnchors = [issueDate, effectiveLatestDate].filter((d): d is string =>
+    Boolean(d && DATE_RE.test(d))
+  );
+  const upperBound = validAnchors.sort((a, b) => b.localeCompare(a))[0] ?? '';
+  if (backfillDate && upperBound && upperBound > backfillDate) {
+    let added = 0;
+    for (const d of diskDates) {
+      if (d > upperBound) continue;
+      if (d <= backfillDate) break;
+      if (!candidates.includes(d)) {
+        candidates.push(d);
+        added += 1;
+        if (added >= MAX_EDIFICE_INTERMEDIATE_DATES) break;
+      }
+    }
+  }
+
+  // 5. Fixed full-set R2 backfill manifest (2026-12-09: panel-01..panel-11 + panel-NOW)
+  push(backfillDate);
+
+  return candidates;
 }
 
 /**
@@ -933,8 +1029,10 @@ export async function resolvePickIllustration(
 }
 
 /**
- * Mural panel resolution precedence (4-level fallback):
- * 1. R2 manifest for `issueDate` -> `mural.panels[key]` (overrides carried-forward local paths!)
+ * Mural panel resolution precedence (strictly by slot position 1..12 = panel-01..panel-11, panel-NOW):
+ * 1a. R2 manifest for `issueDate` -> `mural.panels[key]` (newest wins on conflict)
+ * 1b. R2 backfill merge by position: newest available R2 manifest (latest / prev day / recent cycle)
+ *     down to fixed full-set backfill manifest `2026-12-09` (all 12 panels)
  * 2. Local `public/daily/<issueDate>/manifest.json` -> `mural.panels[key]`
  * 3. Carried-forward `panel.imageUrl` (non-legacy) -> `public/daily/mural-state.json` -> `latest.json` / newest local daily manifest
  * 4. null (caller falls back to `/data/mural-panel-01.svg`..`/data/mural-panel-12.svg`)
@@ -949,51 +1047,30 @@ export async function resolveDailyMuralPanel(
   const publicDir = getPublicDir(options);
   const key = String(panelIndex + 1);
 
-  // Level 1: Own R2 panel for this exact issueDate (overrides carried-forward local paths)
+  // Level 1a: Own R2 panel for this exact issueDate (overrides carried-forward local paths)
   const issueManifest = await loadDailyManifest(issueDate, {
     ...options,
     allowLatestFallback: false,
   });
   const fromIssueManifest = issueManifest?.mural?.panels?.[key];
-  const isOwnR2Panel = Boolean(
-    fromIssueManifest &&
-      issueManifest?.source === 'r2' &&
-      isAbsoluteHttpUrl(fromIssueManifest.originSrc || fromIssueManifest.src) &&
-      isUsableAssetSrc(fromIssueManifest.src, publicDir)
-  );
-  if (isOwnR2Panel && fromIssueManifest) {
-    return {
-      src: toDailyArt(fromIssueManifest.src, { publicDir }),
-      ...(fromIssueManifest.originSrc ? { originSrc: fromIssueManifest.originSrc } : {}),
-      alt: fromIssueManifest.alt || fromIssueManifest.caption || panel?.alt,
-      isDailyMoebius: true,
-      ...(fromIssueManifest.trimBorder ? { trimBorder: true } : {}),
-      source: 'r2-manifest',
-    };
+  const ownR2Panel = pickR2MuralPanel(issueManifest, key, publicDir, panel);
+  if (ownR2Panel) {
+    return ownR2Panel;
   }
 
-  // Level 1b: Archived issue without its own R2 panel-* inherits latest issue's R2 12-panel scroll
-  const effectiveLatestDate = options.latestIssueDate ?? findLatestIssueDateOnDisk(getPicksDir(options));
-  if (effectiveLatestDate && DATE_RE.test(effectiveLatestDate) && effectiveLatestDate !== issueDate) {
-    const latestR2Manifest = await loadDailyManifest(effectiveLatestDate, {
-      ...options,
-      allowLatestFallback: false,
-    });
-    const fromLatestR2 = latestR2Manifest?.mural?.panels?.[key];
-    if (
-      latestR2Manifest?.source === 'r2' &&
-      fromLatestR2 &&
-      isAbsoluteHttpUrl(fromLatestR2.originSrc || fromLatestR2.src) &&
-      isUsableAssetSrc(fromLatestR2.src, publicDir)
-    ) {
-      return {
-        src: toDailyArt(fromLatestR2.src, { publicDir }),
-        ...(fromLatestR2.originSrc ? { originSrc: fromLatestR2.originSrc } : {}),
-        alt: fromLatestR2.alt || fromLatestR2.caption || panel?.alt,
-        isDailyMoebius: true,
-        ...(fromLatestR2.trimBorder ? { trimBorder: true } : {}),
-        source: 'r2-manifest',
-      };
+  // Level 1b: Position-based R2 merge (latest available / prev day / recent cycle -> fixed 2026-12-09 full-set backfill)
+  if (!isR2FetchDisabled(options)) {
+    const r2CandidateDates = collectEdificeR2CandidateDates(issueDate, options);
+    for (const candidateDate of r2CandidateDates) {
+      if (candidateDate === issueDate) continue;
+      const candidateManifest = await loadDailyManifest(candidateDate, {
+        ...options,
+        allowLatestFallback: false,
+      });
+      const fromCandidateR2 = pickR2MuralPanel(candidateManifest, key, publicDir, panel);
+      if (fromCandidateR2) {
+        return fromCandidateR2;
+      }
     }
   }
 
