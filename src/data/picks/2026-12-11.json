@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-11",
+  "mode": "daily",
+  "issueNumber": "NO. 007",
+  "editionTitle": "NO. 007 · 2026-12-11 精选新刊（5 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 5 篇（新篇 4 篇 · 经典重读 1 篇，深度媒体 1 篇 / 独立博客 4 篇，覆盖 4 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-11T12:00:43.041Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 101,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 5,
+  "liveAddedCount": 0,
+  "addedCount": 5,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 4
+  },
+  "domainDistribution": {
+    "history": 2,
+    "politics": 1,
+    "consciousness": 1,
+    "tech": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 007",
+    "date": "2026-12-11",
+    "themeTitle": "人类制度、公共卫生与理性纪律的长时段历史档案",
+    "subtitle": "从古典实验到当代智能、资本及卫生的演进编年史",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典诸堂虚构争论",
+        "description": "拜占庭传统与新古典主义国族想象在报端激烈交锋，折射近代建筑焦虑。",
+        "scene": "philosopher:pedestal:spotlight",
+        "alt": "钢笔水彩插画：一位沉思的哲学家站在高高的柱基上，一束冷冽的聚光灯打在纸面上空，背景有淡淡的水彩纸飞机。",
+        "relatedDomain": "politics",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1920",
+        "title": "古典学长时段实验室",
+        "description": "古希腊罗马制度作为前现代比较社会学基石，抵御将其窄化为单一符号的危机。",
+        "scene": "director:satellite:stars",
+        "alt": "钢笔水彩插画：历史学家在宏伟的拱形图书馆中翻阅泛黄卷宗，四周悬浮着金色尘埃与微小光斑。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-03",
+        "year": "1965",
+        "title": "环形免疫战术革新",
+        "description": "分叉针与冻干疫苗协同，人类以微小预算与精准战术彻底围剿天花病毒。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：身着旧制服的船长手持精致的航海仪，头顶撑着一把飘浮的彩色雨伞，海面泛着墨蓝涟漪。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1978",
+        "title": "浮存金与长期资本",
+        "description": "现代商业史上罕见的去中心化治理构建，将保险资本铸成穿越周期的绝对机器。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：严谨的银行家正调试着一架黄铜天平，天平托盘里排列着精密微小的齿轮与发条装置。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-05",
+        "year": "1992",
+        "title": "抗生素研发的死结",
+        "description": "公共卫生准则要求最后防线药物少用，却与追求回报的商业模式陷入结构性对立。",
+        "scene": "historian:mirror:clockwork",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射光线，脚下是一级级通向未知云端的高耸台阶。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-06",
+        "year": "2005",
+        "title": "军中防护机制拆解",
+        "description": "内部备忘录与听证会档案记录了军方性侵预防与独立申诉体系遭遇的逐层后退。",
+        "scene": "judge-cat:typewriter:curtain",
+        "alt": "钢笔水彩插画：一只神情严肃的法官猫坐在打字机前敲击，身侧拉开一道半掩的绒布帷幕。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-07",
+        "year": "2012",
+        "title": "可达性与富足交通",
+        "description": "将交通法学拆解为移动性与邻近性双轮驱动，奠定富足社会的空间政策根基。",
+        "scene": "rover:globe:orbit",
+        "alt": "钢笔水彩插画：一辆小型探测车正绕着微型地球仪缓缓前行，头顶划过几道淡淡的卫星轨道弧线。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "2018",
+        "title": "柏拉图形态空间假说",
+        "description": "发育生物学与物理学交叉凝视，探问生物行为究竟源自局部物理还是数学结构。",
+        "scene": "alchemist:labyrinth:stars",
+        "alt": "钢笔水彩插画：老炼金术师凝视着手绘的迷宫图纸，窗外正闪烁着冷冷清清的星光。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2021",
+        "title": "自我感瓦解的纯粹觉察",
+        "description": "癫痫突袭中自我叙事消融，心智哲学与神经现象学共同逼近极简意识的边缘。",
+        "scene": "scholar:mirror:floating-hand",
+        "alt": "钢笔水彩插画：学者坐在镜子前凝视模糊的倒影，一只凭空浮动的手掌正轻轻调整镜框。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-10",
+        "year": "2024",
+        "title": "组织协同的断层深渊",
+        "description": "个人生产力的指数级爆发遭遇组织架构的沉疴，揭示人机协同的深度鸿沟。",
+        "scene": "director:trolley:paper-planes",
+        "alt": "钢笔水彩插画：戏剧导演推着一辆堆满文件的手推车，几只纸飞机从文件堆里悠然飞向空中。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-11",
+        "year": "2025",
+        "title": "制度记忆与审慎守护",
+        "description": "在公共卫生和军事法治的进退之间，历史长卷持续记录人类防止系统崩塌的挣扎。",
+        "scene": "detective:hourglass:bubbles",
+        "alt": "钢笔水彩插画：风衣侦探手握老式放大镜观察漏斗，几颗彩色的肥皂泡在漏斗上方静静悬浮。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当下编年史的开放终局",
+        "description": "理性纪律与技术浪潮在复杂的当代交织，未完待续的历史档案指向未知的未来。",
+        "scene": "robot:satellite:clouds",
+        "alt": "钢笔水彩插画：形体简朴的小机器人仰望微型人造卫星，身旁卷过一团团蓬松柔软的蓝色水彩云。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典诸堂虚构争论",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "拜占庭传统与新古典主义国族想象在报端激烈交锋，折射近代建筑焦虑。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位沉思的哲学家站在高高的柱基上，一束冷冽的聚光灯打在纸面上空，背景有淡淡的水彩纸飞机。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1920",
+        "title": "古典学长时段实验室",
+        "caption": "1920 · 古典学长时段实验室",
+        "description": "古希腊罗马制度作为前现代比较社会学基石，抵御将其窄化为单一符号的危机。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：历史学家在宏伟的拱形图书馆中翻阅泛黄卷宗，四周悬浮着金色尘埃与微小光斑。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1965",
+        "title": "环形免疫战术革新",
+        "caption": "1965 · 环形免疫战术革新",
+        "description": "分叉针与冻干疫苗协同，人类以微小预算与精准战术彻底围剿天花病毒。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：身着旧制服的船长手持精致的航海仪，头顶撑着一把飘浮的彩色雨伞，海面泛着墨蓝涟漪。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1978",
+        "title": "浮存金与长期资本",
+        "caption": "1978 · 浮存金与长期资本",
+        "description": "现代商业史上罕见的去中心化治理构建，将保险资本铸成穿越周期的绝对机器。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：严谨的银行家正调试着一架黄铜天平，天平托盘里排列着精密微小的齿轮与发条装置。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1992",
+        "title": "抗生素研发的死结",
+        "caption": "1992 · 抗生素研发的死结",
+        "description": "公共卫生准则要求最后防线药物少用，却与追求回报的商业模式陷入结构性对立。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射光线，脚下是一级级通向未知云端的高耸台阶。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "2005",
+        "title": "军中防护机制拆解",
+        "caption": "2005 · 军中防护机制拆解",
+        "description": "内部备忘录与听证会档案记录了军方性侵预防与独立申诉体系遭遇的逐层后退。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一只神情严肃的法官猫坐在打字机前敲击，身侧拉开一道半掩的绒布帷幕。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "2012",
+        "title": "可达性与富足交通",
+        "caption": "2012 · 可达性与富足交通",
+        "description": "将交通法学拆解为移动性与邻近性双轮驱动，奠定富足社会的空间政策根基。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一辆小型探测车正绕着微型地球仪缓缓前行，头顶划过几道淡淡的卫星轨道弧线。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2018",
+        "title": "柏拉图形态空间假说",
+        "caption": "2018 · 柏拉图形态空间假说",
+        "description": "发育生物学与物理学交叉凝视，探问生物行为究竟源自局部物理还是数学结构。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：老炼金术师凝视着手绘的迷宫图纸，窗外正闪烁着冷冷清清的星光。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2021",
+        "title": "自我感瓦解的纯粹觉察",
+        "caption": "2021 · 自我感瓦解的纯粹觉察",
+        "description": "癫痫突袭中自我叙事消融，心智哲学与神经现象学共同逼近极简意识的边缘。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：学者坐在镜子前凝视模糊的倒影，一只凭空浮动的手掌正轻轻调整镜框。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2024",
+        "title": "组织协同的断层深渊",
+        "caption": "2024 · 组织协同的断层深渊",
+        "description": "个人生产力的指数级爆发遭遇组织架构的沉疴，揭示人机协同的深度鸿沟。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：戏剧导演推着一辆堆满文件的手推车，几只纸飞机从文件堆里悠然飞向空中。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2025",
+        "title": "制度记忆与审慎守护",
+        "caption": "2025 · 制度记忆与审慎守护",
+        "description": "在公共卫生和军事法治的进退之间，历史长卷持续记录人类防止系统崩塌的挣扎。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：风衣侦探手握老式放大镜观察漏斗，几颗彩色的肥皂泡在漏斗上方静静悬浮。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-11T12:00:43.041Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当下编年史的开放终局",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "理性纪律与技术浪潮在复杂的当代交织，未完待续的历史档案指向未知的未来。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：形体简朴的小机器人仰望微型人造卫星，身旁卷过一团团蓬松柔软的蓝色水彩云。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-11-c1-acoup-blog",
+      "title": "Collections: On the ‘Sullan Republic’",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/11/20/collections-on-the-sullan-republic",
+      "publishedAt": "2026-11-20",
+      "domain": "history",
+      "score": 9.42,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.7,
+        "precision": 9.4,
+        "interdisciplinary": 8.6,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "In particular, I want to lay out the nature of that political order, stressing the important ways in which it was not a continuation of the Roman Republic which had existed from 509 to 88 B.C. (or even the ‘republic of the nobiles ‘ which had existed from c. 300 to 88) but in many ways a new thing.",
+        "evidence": "My reasoning here is straight forward: almost any attempt to rehabilitate Sulla proceeds from his effort to ‘restore’ or ‘save’ the Roman Republic.",
+        "precision": "Viewed in that context, the fact that it failed utterly in just three decades speaks to how much less capable constructed it was than the earlier Roman political orders.",
+        "interdisciplinary": "We have so much more evidence ( as recently discussed !) for the Late Republic and specifically for the period of the ‘Sullan Republic’ that it tends to drown out everything else:",
+        "longevity": "And I argue here that he did no such thing; rather than save the republic as it had been, he buried it (already slain by others) and built a new, inferior version atop its grave."
+      },
+      "curatorNote": "历史学家 Bret Devereaux 的史学长文巨作。文章挑战了长期以来将苏拉独裁统治视为“试图挽救古罗马共和国”的传统历史学叙事，提出“苏拉共和国”本质上是一个新建的、制度设计极度脆弱的劣质替代品，并在三十年内迅速崩溃。史料坚实、概念界定严密、论证摧枯拉朽，是典型的典藏级历史史学重构名篇，高分自动入库。",
+      "excerpt": "Rather than save the Roman Republic as it had been, Sulla buried it and built a new, inferior, and fragile version atop its grave.",
+      "satireScene": "historian:hourglass:curtain",
+      "readingMinutes": 32
+    },
+    {
+      "id": "2026-12-11-c1-niskanencenter-org",
+      "title": "Transportation for the abundant society",
+      "author": "Jacob Mitchell",
+      "sourceName": "Niskanen Center",
+      "sourceDomain": "niskanencenter.org",
+      "tier": "mainstream",
+      "url": "https://www.niskanencenter.org/transportation-for-the-abundant-society",
+      "publishedAt": "2026-12-09",
+      "domain": "politics",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Our article introduces access, a long-standing concept known more technically as transportation accessibility, into legal analysis and the abundance discourse.",
+        "evidence": "In a new article in the Iowa Law Review , we set forth our vision of transportation for an abundant society, explain why it is hard to achieve, and identify what needs to change for it to take flight.",
+        "precision": "Broadly, the goal of access can be advanced by two principal means: through policies that either make movement faster and cheaper (mobility) or ones that bring origins and destinations closer together (proximity).",
+        "interdisciplinary": "The access framework can inform policy choices across a range of administrative and legal contexts.",
+        "longevity": "Abundance requires supportive transportation policy, and such a policy must be grounded in the fundamental purpose of transportation: connecting people with the destinations they value."
+      },
+      "curatorNote": "本文为“富足政治/Abundance Agenda”奠定了极其扎实的交通法学与公共政策理论框架。作者精准将“可达性（Access）”拆解为“移动性（Mobility）”与“邻近性（Proximity）”双轮驱动，纠正了数十年盲目追求工程体量的行政惯性，理论高度与指导价值极高，自动入库。",
+      "excerpt": "Abundance requires supportive transportation policy, and such a policy must be grounded in the fundamental purpose of transportation: connecting people with the destinations they value.",
+      "satireScene": "historian:labyrinth:orbit",
+      "readingMinutes": 18
+    },
+    {
+      "id": "2026-12-11-c2-theseedsofscience-pub",
+      "title": "Neuroscience is pre-paradigmatic. Consciousness is why",
+      "author": "Seeds of Science",
+      "sourceName": "Seeds of Science",
+      "sourceDomain": "theseedsofscience.pub",
+      "tier": "indie",
+      "url": "https://www.theseedsofscience.pub/p/neuroscience-is-pre-paradigmatic",
+      "publishedAt": "2026-12-09",
+      "domain": "consciousness",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.1,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "If you look at, say, Scientific American ’s 2022 list of “ This year’s most thought-provoking brain discoveries ,” the results are firmly in the cool category, not the fundamental.",
+        "evidence": "Getting even more objective, in 2017 researchers used a bibliometric analysis to examine the 100-most-cited neuroscience papers; almost none were from past 2000.",
+        "precision": "Neuroscience, which is essentially psychology on hard mode (asking similar questions but with the added difficulty of accessing the brain), has been spared public skepticism.",
+        "interdisciplinary": "Since 2000 reproducibility has become a popular watch-word in psychology due to classic much-touted psychological effects failing to replicate.",
+        "longevity": "Has neuroscience, my own discipline, fundamentally progressed since the turn of the millennium?"
+      },
+      "curatorNote": "神经科学家 Erik Hoel 发起的重磅学科反思。文章针砭时弊地指出：21世纪以来的神经科学充斥着“酷炫但非根本性”的技术突破（如光遗传学、类脑器官），但在意识与脑机制等核心问题上陷入了库恩意义上的“前范式（pre-paradigmatic）”停滞。论证跨越学术计量学、心理学可重复性危机与意识本体论，具有极高的思想冲击力与长期引用价值，高分自动收录。",
+      "excerpt": "Has neuroscience fundamentally progressed since 2000? Most popular papers are merely 'cool' rather than fundamental, leaving the field in a pre-paradigmatic state.",
+      "satireScene": "scientist:labyrinth:orbit",
+      "readingMinutes": 18
+    },
+    {
+      "id": "2026-12-11-c2-oneusefulthing-org",
+      "title": "The Organizational AI Gap",
+      "author": "Ethan Mollick",
+      "sourceName": "One Useful Thing",
+      "sourceDomain": "oneusefulthing.org",
+      "tier": "indie",
+      "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+      "publishedAt": "2026-11-30",
+      "domain": "tech",
+      "score": 9.26,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "A large part of the reason is that AI is still a single-player technology: the AI labs have built insanely capable systems where one person works with one AI, or directs many agents.",
+        "evidence": "Meanwhile, the underlying capability curve keeps steepening: just since my last post, a mathematician working with Anthropic’s newest model proved the Riemann Hypothesis, one of the holy grails of math.",
+        "precision": "Inside almost every company, a few teams of two or three people have quietly become ten to a hundred times more productive with AI than they were even a year ago.",
+        "interdisciplinary": "My wife and collaborator, Dr. Lilach Mollick, and I think we have a way of helping people understand how multiplayer might work, and, like any good strategy framework, it is a 2x2.",
+        "longevity": "Today, a company where 10,000 people each have a powerful AI simply has 10,000 private AI accounts."
+      },
+      "curatorNote": "Ethan Mollick 深刻指出了当前 AI 技术的致命痛点：个人生产力的指数级爆发与组织协同架构之间的严重脱节（“单人模式”vs“多玩家协同”）。文章提出切中要害的分析二维矩阵，将组织行为学与 AI 技术演进完美结合，具有极高且持久的决策参照价值，高分自动收录。",
+      "excerpt": "Today, a company where 10,000 people each have a powerful AI simply has 10,000 private AI accounts. There is no organizational advantage.",
+      "satireScene": "bureaucrat:blueprint:lightning",
+      "readingMinutes": 15
+    },
+    {
+      "id": "2026-12-11-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Why Scotland Succeeded",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-why-scotland-succeeded",
+      "publishedAt": "2026-03-24",
+      "domain": "history",
+      "score": 9.25,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Why were Scots so overrepresented in the annals of so many fields?",
+        "evidence": "Only in the 1870s, once Scotland had already been punching well above its weight for a while, were its literacy rates appreciably any better.",
+        "precision": "And by then the advantages were slim: 90% literacy among Scottish men, compared to 80% to the south.",
+        "interdisciplinary": "From anatomy to zoology, and everything between – botany, economics, electromagnetism, mechanical engineering, medicine, telecommunications, and more – Scotland has been unusually impactful.",
+        "longevity": "It is the blood of the cunning and patient James VI and not of the forceful Henry, that has flowed through the veins of the UK’s monarchs ever since."
+      },
+      "curatorNote": "Anton Howes 深刻拆解了“苏格兰启蒙运动与工业崛起”背后的历史经济学悖论。文章直接挑战了“加尔文教派公立教育导致高识字率，进而推升创新”的传统叙事，用详实的历史识字率数据（直到1870年代前苏格兰与英格兰男性识字率并无实质差距）证明了既有假设的脆弱。行文推理严密、证据坚实，展示了极高的历史学与制度经济学洞察力。",
+      "excerpt": "But the laudable intentions of Kirk and State did not automatically translate into results, and in the eighteenth century literacy rates among men were hardly different to those of England, which lacked any such purposeful system of educati",
+      "satireScene": "historian:telescope:stars",
+      "readingMinutes": 14
+    }
+  ]
+}

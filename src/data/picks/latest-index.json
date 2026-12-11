@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-10",
-  "latestCoverDate": "2026-12-10",
-  "latestEditionNumber": "NO. 006",
-  "updatedAt": "2026-12-10T12:00:43.069Z",
+  "latestDate": "2026-12-11",
+  "latestCoverDate": "2026-12-11",
+  "latestEditionNumber": "NO. 007",
+  "updatedAt": "2026-12-11T12:00:43.041Z",
   "editions": [
+    "2026-12-11",
     "2026-12-10",
     "2026-12-09",
     "2026-12-08",
@@ -12,17 +13,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 30,
+  "totalPicks": 35,
   "recentCoverIds": [
+    "joni-mitchell",
     "the-seventh-seal",
     "woodstock-1969",
     "aphex-twin",
     "paris-texas",
     "berlin-wall-1989",
-    "kraftwerk",
-    "in-the-mood-for-love"
+    "kraftwerk"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -53,7 +54,12 @@
     "https://asteriskmag.com/issues/16/dead-poet-society",
     "https://www.thepsmiths.com/p/briefly-noted-airport-reading",
     "https://www.sciencedaily.com/releases/2026/12/261208005142.htm",
-    "https://www.quantamagazine.org/ai-comes-for-quantum-field-theory-partially-solving-yang-mills-millennium-problem-20261209"
+    "https://www.quantamagazine.org/ai-comes-for-quantum-field-theory-partially-solving-yang-mills-millennium-problem-20261209",
+    "https://acoup.blog/2026/11/20/collections-on-the-sullan-republic",
+    "https://www.theseedsofscience.pub/p/neuroscience-is-pre-paradigmatic",
+    "https://www.niskanencenter.org/transportation-for-the-abundant-society",
+    "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+    "https://www.ageofinvention.xyz/p/age-of-invention-why-scotland-succeeded"
   ],
   "picks": [
     {
@@ -332,6 +338,36 @@
       "score": 9.46
     },
     {
+      "id": "2026-12-11-c1-acoup-blog",
+      "title": "Collections: On the ‘Sullan Republic’",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/11/20/collections-on-the-sullan-republic",
+      "publishedAt": "2026-11-20",
+      "domain": "history",
+      "score": 9.42,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.7,
+        "precision": 9.4,
+        "interdisciplinary": 8.6,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "In particular, I want to lay out the nature of that political order, stressing the important ways in which it was not a continuation of the Roman Republic which had existed from 509 to 88 B.C. (or even the ‘republic of the nobiles ‘ which had existed from c. 300 to 88) but in many ways a new thing.",
+        "evidence": "My reasoning here is straight forward: almost any attempt to rehabilitate Sulla proceeds from his effort to ‘restore’ or ‘save’ the Roman Republic.",
+        "precision": "Viewed in that context, the fact that it failed utterly in just three decades speaks to how much less capable constructed it was than the earlier Roman political orders.",
+        "interdisciplinary": "We have so much more evidence ( as recently discussed !) for the Late Republic and specifically for the period of the ‘Sullan Republic’ that it tends to drown out everything else:",
+        "longevity": "And I argue here that he did no such thing; rather than save the republic as it had been, he buried it (already slain by others) and built a new, inferior version atop its grave."
+      },
+      "curatorNote": "历史学家 Bret Devereaux 的史学长文巨作。文章挑战了长期以来将苏拉独裁统治视为“试图挽救古罗马共和国”的传统历史学叙事，提出“苏拉共和国”本质上是一个新建的、制度设计极度脆弱的劣质替代品，并在三十年内迅速崩溃。史料坚实、概念界定严密、论证摧枯拉朽，是典型的典藏级历史史学重构名篇，高分自动入库。",
+      "excerpt": "Rather than save the Roman Republic as it had been, Sulla buried it and built a new, inferior, and fragile version atop its grave.",
+      "satireScene": "historian:hourglass:curtain",
+      "readingMinutes": 32
+    },
+    {
       "id": "2026-12-08-c1-plato-stanford-edu",
       "title": "Logic and Language in Early Chinese Philosophy",
       "author": "Marshall D. Willman",
@@ -544,6 +580,66 @@
       "readingMinutes": 8
     },
     {
+      "id": "2026-12-11-c2-theseedsofscience-pub",
+      "title": "Neuroscience is pre-paradigmatic. Consciousness is why",
+      "author": "Seeds of Science",
+      "sourceName": "Seeds of Science",
+      "sourceDomain": "theseedsofscience.pub",
+      "tier": "indie",
+      "url": "https://www.theseedsofscience.pub/p/neuroscience-is-pre-paradigmatic",
+      "publishedAt": "2026-12-09",
+      "domain": "consciousness",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.1,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "If you look at, say, Scientific American ’s 2022 list of “ This year’s most thought-provoking brain discoveries ,” the results are firmly in the cool category, not the fundamental.",
+        "evidence": "Getting even more objective, in 2017 researchers used a bibliometric analysis to examine the 100-most-cited neuroscience papers; almost none were from past 2000.",
+        "precision": "Neuroscience, which is essentially psychology on hard mode (asking similar questions but with the added difficulty of accessing the brain), has been spared public skepticism.",
+        "interdisciplinary": "Since 2000 reproducibility has become a popular watch-word in psychology due to classic much-touted psychological effects failing to replicate.",
+        "longevity": "Has neuroscience, my own discipline, fundamentally progressed since the turn of the millennium?"
+      },
+      "curatorNote": "神经科学家 Erik Hoel 发起的重磅学科反思。文章针砭时弊地指出：21世纪以来的神经科学充斥着“酷炫但非根本性”的技术突破（如光遗传学、类脑器官），但在意识与脑机制等核心问题上陷入了库恩意义上的“前范式（pre-paradigmatic）”停滞。论证跨越学术计量学、心理学可重复性危机与意识本体论，具有极高的思想冲击力与长期引用价值，高分自动收录。",
+      "excerpt": "Has neuroscience fundamentally progressed since 2000? Most popular papers are merely 'cool' rather than fundamental, leaving the field in a pre-paradigmatic state.",
+      "satireScene": "scientist:labyrinth:orbit",
+      "readingMinutes": 18
+    },
+    {
+      "id": "2026-12-11-c1-niskanencenter-org",
+      "title": "Transportation for the abundant society",
+      "author": "Jacob Mitchell",
+      "sourceName": "Niskanen Center",
+      "sourceDomain": "niskanencenter.org",
+      "tier": "mainstream",
+      "url": "https://www.niskanencenter.org/transportation-for-the-abundant-society",
+      "publishedAt": "2026-12-09",
+      "domain": "politics",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Our article introduces access, a long-standing concept known more technically as transportation accessibility, into legal analysis and the abundance discourse.",
+        "evidence": "In a new article in the Iowa Law Review , we set forth our vision of transportation for an abundant society, explain why it is hard to achieve, and identify what needs to change for it to take flight.",
+        "precision": "Broadly, the goal of access can be advanced by two principal means: through policies that either make movement faster and cheaper (mobility) or ones that bring origins and destinations closer together (proximity).",
+        "interdisciplinary": "The access framework can inform policy choices across a range of administrative and legal contexts.",
+        "longevity": "Abundance requires supportive transportation policy, and such a policy must be grounded in the fundamental purpose of transportation: connecting people with the destinations they value."
+      },
+      "curatorNote": "本文为“富足政治/Abundance Agenda”奠定了极其扎实的交通法学与公共政策理论框架。作者精准将“可达性（Access）”拆解为“移动性（Mobility）”与“邻近性（Proximity）”双轮驱动，纠正了数十年盲目追求工程体量的行政惯性，理论高度与指导价值极高，自动入库。",
+      "excerpt": "Abundance requires supportive transportation policy, and such a policy must be grounded in the fundamental purpose of transportation: connecting people with the destinations they value.",
+      "satireScene": "historian:labyrinth:orbit",
+      "readingMinutes": 18
+    },
+    {
       "id": "2026-12-10-c1-scholars-stage-org",
       "title": "On Human Agency",
       "author": "T. Greer",
@@ -662,6 +758,66 @@
       "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
       "satireScene": "scientist:scales:lightning",
       "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-11-c2-oneusefulthing-org",
+      "title": "The Organizational AI Gap",
+      "author": "Ethan Mollick",
+      "sourceName": "One Useful Thing",
+      "sourceDomain": "oneusefulthing.org",
+      "tier": "indie",
+      "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+      "publishedAt": "2026-11-30",
+      "domain": "tech",
+      "score": 9.26,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "A large part of the reason is that AI is still a single-player technology: the AI labs have built insanely capable systems where one person works with one AI, or directs many agents.",
+        "evidence": "Meanwhile, the underlying capability curve keeps steepening: just since my last post, a mathematician working with Anthropic’s newest model proved the Riemann Hypothesis, one of the holy grails of math.",
+        "precision": "Inside almost every company, a few teams of two or three people have quietly become ten to a hundred times more productive with AI than they were even a year ago.",
+        "interdisciplinary": "My wife and collaborator, Dr. Lilach Mollick, and I think we have a way of helping people understand how multiplayer might work, and, like any good strategy framework, it is a 2x2.",
+        "longevity": "Today, a company where 10,000 people each have a powerful AI simply has 10,000 private AI accounts."
+      },
+      "curatorNote": "Ethan Mollick 深刻指出了当前 AI 技术的致命痛点：个人生产力的指数级爆发与组织协同架构之间的严重脱节（“单人模式”vs“多玩家协同”）。文章提出切中要害的分析二维矩阵，将组织行为学与 AI 技术演进完美结合，具有极高且持久的决策参照价值，高分自动收录。",
+      "excerpt": "Today, a company where 10,000 people each have a powerful AI simply has 10,000 private AI accounts. There is no organizational advantage.",
+      "satireScene": "bureaucrat:blueprint:lightning",
+      "readingMinutes": 15
+    },
+    {
+      "id": "2026-12-11-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Why Scotland Succeeded",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-why-scotland-succeeded",
+      "publishedAt": "2026-03-24",
+      "domain": "history",
+      "score": 9.25,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Why were Scots so overrepresented in the annals of so many fields?",
+        "evidence": "Only in the 1870s, once Scotland had already been punching well above its weight for a while, were its literacy rates appreciably any better.",
+        "precision": "And by then the advantages were slim: 90% literacy among Scottish men, compared to 80% to the south.",
+        "interdisciplinary": "From anatomy to zoology, and everything between – botany, economics, electromagnetism, mechanical engineering, medicine, telecommunications, and more – Scotland has been unusually impactful.",
+        "longevity": "It is the blood of the cunning and patient James VI and not of the forceful Henry, that has flowed through the veins of the UK’s monarchs ever since."
+      },
+      "curatorNote": "Anton Howes 深刻拆解了“苏格兰启蒙运动与工业崛起”背后的历史经济学悖论。文章直接挑战了“加尔文教派公立教育导致高识字率，进而推升创新”的传统叙事，用详实的历史识字率数据（直到1870年代前苏格兰与英格兰男性识字率并无实质差距）证明了既有假设的脆弱。行文推理严密、证据坚实，展示了极高的历史学与制度经济学洞察力。",
+      "excerpt": "But the laudable intentions of Kirk and State did not automatically translate into results, and in the eighteenth century literacy rates among men were hardly different to those of England, which lacked any such purposeful system of educati",
+      "satireScene": "historian:telescope:stars",
+      "readingMinutes": 14
     },
     {
       "id": "2026-12-10-c1-sciencedaily-com",
