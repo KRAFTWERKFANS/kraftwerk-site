@@ -392,7 +392,7 @@ async function swapPickCards(manifest: DailyManifest, isPinned: boolean): Promis
   await Promise.all(tasks);
 }
 
-async function swapMuralPanels(
+export async function swapMuralPanels(
   railEl: HTMLElement,
   panels: Record<string, DailyMuralPanelArt>
 ): Promise<void> {

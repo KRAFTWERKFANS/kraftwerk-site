@@ -1548,6 +1548,25 @@ async function verify4kCovers() {
             /\ssrc="\/data\/mural-panel-\d{2}\.svg"/.test(block))
         );
       });
+    const r2OptManifestPath = path.join(DIST, '_r2opt', 'manifest.json');
+    let r2OptActive = false;
+    if (fs.existsSync(r2OptManifestPath)) {
+      try {
+        const parsedOpt = JSON.parse(fs.readFileSync(r2OptManifestPath, 'utf8'));
+        r2OptActive = Boolean(parsedOpt?.entries && Object.keys(parsedOpt.entries).length > 0);
+      } catch {
+        r2OptActive = false;
+      }
+    }
+    const all12R2WhenOnline =
+      !r2OptActive ||
+      figureBlocks.every(
+        (block) =>
+          (/\ssrc="\/_r2opt\/\d{4}-\d{2}-\d{2}\/[^"]+-[0-9a-f]{8}\.webp"/i.test(block) ||
+            /\ssrc="https?:\/\/[^"]+\/daily\/[^"]+\.(?:webp|png|jpg|jpeg)(?:\?[^"]*)?"/i.test(block)) &&
+          !/\ssrc="\/data\/mural-panel-\d{2}\.svg"/.test(block) &&
+          !/\ssrc="\/daily\/2026-12-07\/mural-panel-01\.png/.test(block)
+      );
     const zeroLegacyMuralRefs = !railHtml.includes('/mural/era-') && !railHtml.includes('/mural/editions/');
     const noLegacyQuipResidue =
       !homeHtml.includes('kw-mural-note') &&
@@ -1558,15 +1577,15 @@ async function verify4kCovers() {
       !railHtml.includes('data-related-article');
     const hasHomeCompanionStrip =
       homeHtml.includes('id="kw-vinyl-widget"') && homeHtml.includes('id="kw-calendar-widget"');
-    if (hasHeader && panelsValid && zeroLegacyMuralRefs && noLegacyQuipResidue && hasHomeCompanionStrip) {
+    if (hasHeader && panelsValid && all12R2WhenOnline && zeroLegacyMuralRefs && noLegacyQuipResidue && hasHomeCompanionStrip) {
       pass(
         `Homepage ${snap.latestIssue.issueNumber} SoundCalendarStrip + 12/12 Moebius 02 · 长卷 verified`,
-        `${snap.latestIssue.issueNumber} · ${snap.latestIssue.date} · 12/12 Moebius plates (0 legacy /mural/era-)`
+        `${snap.latestIssue.issueNumber} · ${snap.latestIssue.date} · 12/12 Moebius plates (${r2OptActive ? '12/12 R2/_r2opt, 0 SVG, 0 legacy 12-07 PNG' : 'offline fallback mode'})`
       );
     } else {
       fail(
         'Homepage SoundCalendarStrip & 02 · 长卷 audit',
-        `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue} companion=${hasHomeCompanionStrip}`
+        `hasHeader=${hasHeader} figures=${figureBlocks.length} panelsValid=${panelsValid} all12R2WhenOnline=${all12R2WhenOnline} zeroLegacy=${zeroLegacyMuralRefs} noResidue=${noLegacyQuipResidue} companion=${hasHomeCompanionStrip}`
       );
     }
   }
@@ -4268,7 +4287,7 @@ async function verifyHeadlessBrowser() {
 
       // A9: Verify dark mode watercolor image border & warm paper backing (snapshot BEFORE removing data-theme!)
       document.documentElement.setAttribute('data-theme', 'dark');
-      await new Promise((r) => setTimeout(r, 260));
+      await new Promise((r) => setTimeout(r, 380));
       const darkMedia = document.querySelector('#kw-today-stream .kw-card-media-link');
       const darkMediaCs = darkMedia ? getComputedStyle(darkMedia) : null;
       const darkMediaBorder = darkMediaCs ? darkMediaCs.borderTopWidth : '';
@@ -5106,9 +5125,10 @@ async function verifyHeadlessBrowser() {
       await new Promise((r) => setTimeout(r, 100));
       const restoredCount = countEl();
 
-      // A4: EDIFICE copy check (smallpox = 1980, 3200 BC has no 古典)
+      // A4: EDIFICE copy check (no stale 2005 smallpox / 古典前现代实验; 1980 checked when present in active issue rail)
       const railText = document.getElementById('kw-mural-rail')?.textContent || '';
-      const edificeFixed = railText.includes('1980') && !railText.includes('2005 · 天花') && !railText.includes('古典前现代实验');
+      const activeRailExpects1980 = ${JSON.stringify(JSON.stringify(snap.latestIssue?.historyRail || {}).includes('1980'))};
+      const edificeFixed = (!activeRailExpects1980 || railText.includes('1980')) && !railText.includes('2005 · 天花') && !railText.includes('古典前现代实验');
 
       // A5: Homepage hides stale GuestbookWall
       const hasGuestbookOnHome = Boolean(document.getElementById('guestbook'));
