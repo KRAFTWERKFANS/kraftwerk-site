@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-12",
+  "mode": "daily",
+  "issueNumber": "NO. 008",
+  "editionTitle": "NO. 008 · 2026-12-12 精选新刊（4 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 1 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 4 篇（新篇 1 篇 · 经典重读 3 篇，深度媒体 2 篇 / 独立博客 2 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 1 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-12T12:00:43.011Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 112,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 1,
+  "addedCount": 4,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 2,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "consciousness": 1,
+    "science": 3
+  },
+  "historyRail": {
+    "issueNumber": "NO. 008",
+    "date": "2026-12-12",
+    "themeTitle": "从天花根除到浮存金帝国的宏大时空档案",
+    "subtitle": "人类卫生、资本演化与意识边界的历史纵深微观编年",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "公元前四世纪",
+        "title": "形体空间流变",
+        "description": "生物发育与形态学突破局部物理因果之束缚，在柏拉图式抽象数学结构中寻找行为底座。",
+        "scene": "philosopher:prism:clouds",
+        "alt": "钢笔水彩插画：一位古代哲学家正对着三棱镜沉思，头顶上方悬浮着几朵形状怪异的云彩。",
+        "relatedDomain": "politics",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "公元二世纪",
+        "title": "古典比较实验",
+        "description": "前现代制度与古典世界的文本化身为人类历史长时段变迁的对照实验室，拒绝窄化为象牙塔古董。",
+        "scene": "scholar:mirror:bubbles",
+        "alt": "钢笔水彩插画：历史学家在宏伟的拱形图书馆里查阅卷轴，身旁洒落着具象的金色粉尘。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-03",
+        "year": "十八世纪",
+        "title": "疫苗技术萌芽",
+        "description": "微观层面的医疗干预初现端倪，通过朴素的接种尝试开启了漫长而艰难的公共卫生博弈。",
+        "scene": "alchemist:teapot:bubbles",
+        "alt": "钢笔水彩插画：身穿中世纪长袍的炼金术士正从一个巨型茶壶里倒出不断冒泡的浅绿色液体。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "一八五四年",
+        "title": "雅典城市对话",
+        "description": "新旧教堂在报端激辩，折射出近代国家在拜占庭传统与新古典主义想象之间的深刻建筑焦虑。",
+        "scene": "bureaucrat:trolley:spotlight",
+        "alt": "钢笔水彩插画：严肃的官僚推着装满微缩教堂模型的推车，正接受一束戏剧性聚光灯的照射。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-05",
+        "year": "二十世纪中叶",
+        "title": "纯粹觉察边界",
+        "description": "自我叙事彻底瓦解而纯粹觉察依然存在，心智哲学与神经现象学共同解剖意识震颤的断裂边缘。",
+        "scene": "alchemist:mirror:rain-umbrella",
+        "alt": "钢笔水彩插画：学者凝视一面破碎的镜子，镜中却伸出一只凭空悬浮的手掌正在整理眼镜。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-06",
+        "year": "一九七零年代",
+        "title": "环形免疫战术",
+        "description": "以极低成本动员全球公共卫生网络，分叉针与冻干疫苗的现场战术革新彻底清扫了人类病灶。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一位神情坚毅的船长撑着雨伞，指挥一艘装满疫苗箱的微型飞剪船航行。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-07",
+        "year": "一九八零年代",
+        "title": "抗生素产业悖论",
+        "description": "耐药菌威胁攀升之际制药巨头系统性撤出，最后防线药物的商业模式遭遇结构性死结。",
+        "scene": "physicist:scales:stairs",
+        "alt": "钢笔水彩插画：物理学家站在一副巨大的黄铜天平两端，天平下方则是通往未知深渊的阶梯。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "一九九零年代",
+        "title": "长期浮存金机",
+        "description": "保险浮存金与去中心化治理结构相互交织，铸造出跨越市场牛熊周期的不可复制资本机器。",
+        "scene": "banker:pedestal:clockwork",
+        "alt": "钢笔水彩插画：精明的银行家站在高高的基座上，手中把玩着一个复杂的黄铜发条机械装置。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "二零一零年代",
+        "title": "智能系统演化",
+        "description": "超越纯粹局部物理因果的算法架构不断涌现，在复杂系统形态空间中探寻自组织的新边界。",
+        "scene": "robot:satellite:orbit",
+        "alt": "钢笔水彩插画：一个略显笨拙的复古机器人仰望头顶缓缓转动的微型人造卫星轨道。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-10",
+        "year": "二零二零年代",
+        "title": "极简意识重构",
+        "description": "现代神经科学回溯历史文献，在临床极端状态与脑电波震荡中重新描绘人类感知的底线。",
+        "scene": "director:satellite:clockwork",
+        "alt": "钢笔水彩插画：安静的读者坐在桌前翻阅大部头，身旁漏斗状的沙子正化作纸飞机四处飞散。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-11",
+        "year": "二零二四年",
+        "title": "生物学跨域审视",
+        "description": "发育生物学与物理学前沿交汇，以严格的数学模型重新审视生命形态在多维度空间中的涌现。",
+        "scene": "judge-cat:typewriter:curtain",
+        "alt": "钢笔水彩插画：一只神情严肃的猫法官正在敲击老式打字机，背景是一幅半拉开的沉重天鹅绒帷幕。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "宏大时空归档",
+        "description": "将人类跨越数千年的医疗奇迹、资本博弈与意识觉察汇聚于此，完成当代知识谱系的终极回望。",
+        "scene": "scholar:globe:orbit",
+        "alt": "钢笔水彩插画：侦探手持放大镜审视着一个发光的地球仪，周围环绕着数只衔着信件的飞鸟。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "公元前四世纪",
+        "title": "形体空间流变",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "生物发育与形态学突破局部物理因果之束缚，在柏拉图式抽象数学结构中寻找行为底座。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位古代哲学家正对着三棱镜沉思，头顶上方悬浮着几朵形状怪异的云彩。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "公元二世纪",
+        "title": "古典比较实验",
+        "caption": "公元二世纪 · 古典比较实验",
+        "description": "前现代制度与古典世界的文本化身为人类历史长时段变迁的对照实验室，拒绝窄化为象牙塔古董。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：历史学家在宏伟的拱形图书馆里查阅卷轴，身旁洒落着具象的金色粉尘。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "十八世纪",
+        "title": "疫苗技术萌芽",
+        "caption": "十八世纪 · 疫苗技术萌芽",
+        "description": "微观层面的医疗干预初现端倪，通过朴素的接种尝试开启了漫长而艰难的公共卫生博弈。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：身穿中世纪长袍的炼金术士正从一个巨型茶壶里倒出不断冒泡的浅绿色液体。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "一八五四年",
+        "title": "雅典城市对话",
+        "caption": "一八五四年 · 雅典城市对话",
+        "description": "新旧教堂在报端激辩，折射出近代国家在拜占庭传统与新古典主义想象之间的深刻建筑焦虑。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：严肃的官僚推着装满微缩教堂模型的推车，正接受一束戏剧性聚光灯的照射。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "二十世纪中叶",
+        "title": "纯粹觉察边界",
+        "caption": "二十世纪中叶 · 纯粹觉察边界",
+        "description": "自我叙事彻底瓦解而纯粹觉察依然存在，心智哲学与神经现象学共同解剖意识震颤的断裂边缘。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：学者凝视一面破碎的镜子，镜中却伸出一只凭空悬浮的手掌正在整理眼镜。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "一九七零年代",
+        "title": "环形免疫战术",
+        "caption": "一九七零年代 · 环形免疫战术",
+        "description": "以极低成本动员全球公共卫生网络，分叉针与冻干疫苗的现场战术革新彻底清扫了人类病灶。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位神情坚毅的船长撑着雨伞，指挥一艘装满疫苗箱的微型飞剪船航行。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "一九八零年代",
+        "title": "抗生素产业悖论",
+        "caption": "一九八零年代 · 抗生素产业悖论",
+        "description": "耐药菌威胁攀升之际制药巨头系统性撤出，最后防线药物的商业模式遭遇结构性死结。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：物理学家站在一副巨大的黄铜天平两端，天平下方则是通往未知深渊的阶梯。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "一九九零年代",
+        "title": "长期浮存金机",
+        "caption": "一九九零年代 · 长期浮存金机",
+        "description": "保险浮存金与去中心化治理结构相互交织，铸造出跨越市场牛熊周期的不可复制资本机器。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：精明的银行家站在高高的基座上，手中把玩着一个复杂的黄铜发条机械装置。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "二零一零年代",
+        "title": "智能系统演化",
+        "caption": "二零一零年代 · 智能系统演化",
+        "description": "超越纯粹局部物理因果的算法架构不断涌现，在复杂系统形态空间中探寻自组织的新边界。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一个略显笨拙的复古机器人仰望头顶缓缓转动的微型人造卫星轨道。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "二零二零年代",
+        "title": "极简意识重构",
+        "caption": "二零二零年代 · 极简意识重构",
+        "description": "现代神经科学回溯历史文献，在临床极端状态与脑电波震荡中重新描绘人类感知的底线。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：安静的读者坐在桌前翻阅大部头，身旁漏斗状的沙子正化作纸飞机四处飞散。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "二零二四年",
+        "title": "生物学跨域审视",
+        "caption": "二零二四年 · 生物学跨域审视",
+        "description": "发育生物学与物理学前沿交汇，以严格的数学模型重新审视生命形态在多维度空间中的涌现。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一只神情严肃的猫法官正在敲击老式打字机，背景是一幅半拉开的沉重天鹅绒帷幕。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-12T12:00:43.011Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "宏大时空归档",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "将人类跨越数千年的医疗奇迹、资本博弈与意识觉察汇聚于此，完成当代知识谱系的终极回望。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：侦探手持放大镜审视着一个发光的地球仪，周围环绕着数只衔着信件的飞鸟。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-12-c1-thoughtforms-life",
+      "title": "Q&A from the internet and recent presentations 5",
+      "author": "Mike Levin",
+      "sourceName": "Thoughtforms",
+      "sourceDomain": "thoughtforms.life",
+      "tier": "indie",
+      "url": "https://thoughtforms.life/qa-from-the-internet-and-recent-presentations-5",
+      "publishedAt": "2026-08-26",
+      "domain": "consciousness",
+      "score": 9.47,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9.4,
+        "longevity": 9.6
+      },
+      "quotes": {
+        "originality": "This is important because it’s testable and quantifiable (we’re working on this now); I think evolution exploits the heck out of these but also, they themselves are patterns with agendas and competencies of varied kind and degree.",
+        "evidence": "Where I differ: – emphasis on constraints. Yes, there are constraints, but I think that framing (“what you can’t do”) is most appropriate for things studied by physics; by the time we call something the subject of biology, or behavioral science, I think it’s much less about constraints and more about enablement – not j",
+        "precision": "Depending on where you start (axioms), and how you traverse that space (which can be very species-specific perhaps), you will find different things; some things will be forever unreachable to you.",
+        "interdisciplinary": "I agree with most of it, for example: – abstract forms as causally efficacious – there is no pre-written script – emphasis on feedback between hardware and the software that constructs it – virtual, substrate-invariant causal architectures – emphasis on anticipation – no hidden metaphysical world (because, I don’t thin",
+        "longevity": "Even if the planaria, or aliens, can’t start with “empty set, and successor of empty set” and then eventually find a shockingly specific value of e, we apparently did."
+      },
+      "curatorNote": "著名生物学与认知科学家麦克·莱文（Mike Levin）在这篇问答中，就柏拉图主义、数学空间的认知探索以及 Gordana Dodig-Crnkovic 的“认知柏拉图主义”展开了极为精彩的本体论辨析。莱文明确提出了跨越物理约束的“赋能（Enablement）”概念，主张形态计算与虚拟因果架构是生命与意识探索数学理想世界的底层机制。文笔既有高度的跨学科融合度，又维持了极高的学术精度与反直觉视角。",
+      "excerpt": "Different kinds of agents will see totally different regions of that space, or maybe see some overlapping things and agree on them.",
+      "satireScene": "robot:labyrinth:stars",
+      "readingMinutes": 31
+    },
+    {
+      "id": "2026-12-12-c2-johncarlosbaez-wordpress-com",
+      "title": "Masullo on the Riemann Hypothesis",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/11/22/masullo-on-the-riemann-hypothesis",
+      "publishedAt": "2026-11-22",
+      "domain": "science",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.4,
+        "interdisciplinary": 8.2,
+        "longevity": 9.7
+      },
+      "quotes": {
+        "originality": "Masullo’s strategy for proving this is to find a new formula for the logarithmic derivative of the Riemann zeta function, one that visibly has no poles to the left of the line",
+        "evidence": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript that Ravi Vakil posted on his blog: &bull; Ravi Vakil, Hurried announcement: Alessandro Masullo GRH , Math 216 blog, November 20, 2026.",
+        "precision": "On the other hand, a function’s logarithmic derivative has a simple pole at each zero of the function.",
+        "interdisciplinary": "This is what Masullo and others mean by “the music of the primes”: each zero contributes one oscillating wave to the distribution of primes.",
+        "longevity": "Setting these two expressions equal gives what number theorists call an ‘explicit formula’: an exact identity linking primes and zeros of the zeta function."
+      },
+      "curatorNote": "2026年11月，数论领域爆发了历史性的震荡：人工智能（Claude与Alpöge合作）生成的1700万行Lean代码与数学家马苏洛（Masullo）940页的手稿几乎同时宣布证明了黎曼猜想。约翰·拜兹在第一时间对马苏洛的手稿进行了剥离戏剧性色彩的技术解构，清晰梳理了通过对数导数与极点消除来逼近零点分布的证明框架。这篇及时且极具专业深度的分析是科学史突破时刻的不二记录。",
+      "excerpt": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript...",
+      "satireScene": "scientist:telescope:lightning",
+      "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-12-c1-asimov-press",
+      "title": "A Recipe for Cells",
+      "author": "Asimov Press",
+      "sourceName": "Asimov Press",
+      "sourceDomain": "asimov.press",
+      "tier": "mainstream",
+      "url": "https://www.asimov.press/p/recipe",
+      "publishedAt": "2026-10-19",
+      "domain": "science",
+      "score": 9.33,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "In his 1911 book, The Mechanism of Life , Stéphane Leduc (who coined the term “synthetic biology”) argued that life can be fully explained by its molecules and interactions between them: Life is not a substance but a mechanical phenomenon; it is a dynamic and kinetic transference of energy determined by physico-chemica",
+        "evidence": "In one experiment , published in 2002, researchers studied genetically identical Escherichia coli cells carrying genes for two fluorescent proteins, one cyan and one yellow.",
+        "precision": "Each protein collides with trillions of water molecules per second, and glucose molecules ping-pong around at 460 miles per hour.",
+        "interdisciplinary": "Or, as the Austrian physicist Erwin Schrödinger wrote in his classic 1944 book, What Is Life? , cells refuse to succumb to chaos “by eating, drinking, breathing and (in the case of plants) assimilating.",
+        "longevity": "Perhaps the reason is that we don’t understand how life adapts and persists despite its noise and complexity."
+      },
+      "curatorNote": "这是一篇大师级的生物物理与合成生物学长文。作者通过1911年勒杜克与伯劳斯的历史论争切入，引入2002年大肠杆菌基因表达随机噪音（stochasticity）的实证研究，深入探讨了生命如何在分子碰撞的热力学混沌中构建秩序。文章逻辑严密、证据充实，跨越生物学、物理学与科学史，具有极高的重读与引用价值。",
+      "excerpt": "In one experiment , published in 2002, researchers studied genetically identical Escherichia coli cells carrying genes for two fluorescent proteins, one cyan and one yellow.",
+      "satireScene": "robot:labyrinth:orbit",
+      "readingMinutes": 17
+    },
+    {
+      "id": "2026-12-12-c1-sapiens-org",
+      "title": "Unearthing What Archaeologists Can and Cannot Know",
+      "author": "Julia Granato",
+      "sourceName": "Sapiens",
+      "sourceDomain": "sapiens.org",
+      "tier": "mainstream",
+      "url": "https://www.sapiens.org/archaeology/dogs-humans-graves-archaeology-coburial",
+      "publishedAt": "2025-12-16",
+      "domain": "science",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Archaeologists, in particular, should create space for both evidence and imagination, which may open a door to alternate worlds—such as one in which a dog’s meaning transcends your conceptions.",
+        "evidence": "As I’ve come to see it, scientists must walk a fine line between silence and sensationalism when they share their conclusions with society.",
+        "precision": "Even with this arsenal of cutting-edge methods, the past rarely speaks clearly.",
+        "interdisciplinary": "At best, these conclusions may be uncritical assumptions; at worst, they reinforce “Western” and colonial ontologies that presume other societies share transactional",
+        "longevity": "When questions about these beings reach into the realm of motivations, beliefs, and identity, what can we know?"
+      },
+      "curatorNote": "作者结合波罗的海地区千年前人类与犬类合葬的考古现象，深入探讨了科学方法的边界与人类学想象力的必要性。文章反思了西方中心主义和工具理性对非人类生命的功利化解读，探讨了在基因测序与物理遗存之外，考古学如何严谨而又富有共情力地还原古人的精神世界，堪称科学哲学与考古学的佳作。",
+      "excerpt": "Archaeologists, in particular, should create space for both evidence and imagination, which may open a door to alternate worlds—such as one in which a dog’s meaning transcends your conceptions.",
+      "satireScene": "scientist:telescope:stars",
+      "readingMinutes": 7
+    }
+  ]
+}

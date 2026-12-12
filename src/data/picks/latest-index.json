@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-11",
-  "latestCoverDate": "2026-12-11",
-  "latestEditionNumber": "NO. 007",
-  "updatedAt": "2026-12-11T12:00:43.041Z",
+  "latestDate": "2026-12-12",
+  "latestCoverDate": "2026-12-12",
+  "latestEditionNumber": "NO. 008",
+  "updatedAt": "2026-12-12T12:00:43.011Z",
   "editions": [
+    "2026-12-12",
     "2026-12-11",
     "2026-12-10",
     "2026-12-09",
@@ -13,17 +14,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 35,
+  "totalPicks": 39,
   "recentCoverIds": [
+    "solvay-conference-1927",
     "joni-mitchell",
     "the-seventh-seal",
     "woodstock-1969",
     "aphex-twin",
     "paris-texas",
-    "berlin-wall-1989",
-    "kraftwerk"
+    "berlin-wall-1989"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -59,7 +60,11 @@
     "https://www.theseedsofscience.pub/p/neuroscience-is-pre-paradigmatic",
     "https://www.niskanencenter.org/transportation-for-the-abundant-society",
     "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
-    "https://www.ageofinvention.xyz/p/age-of-invention-why-scotland-succeeded"
+    "https://www.ageofinvention.xyz/p/age-of-invention-why-scotland-succeeded",
+    "https://thoughtforms.life/qa-from-the-internet-and-recent-presentations-5",
+    "https://johncarlosbaez.wordpress.com/2026/11/22/masullo-on-the-riemann-hypothesis",
+    "https://www.asimov.press/p/recipe",
+    "https://www.sapiens.org/archaeology/dogs-humans-graves-archaeology-coburial"
   ],
   "picks": [
     {
@@ -315,6 +320,36 @@
       "readingMinutes": 41
     },
     {
+      "id": "2026-12-12-c1-thoughtforms-life",
+      "title": "Q&A from the internet and recent presentations 5",
+      "author": "Mike Levin",
+      "sourceName": "Thoughtforms",
+      "sourceDomain": "thoughtforms.life",
+      "tier": "indie",
+      "url": "https://thoughtforms.life/qa-from-the-internet-and-recent-presentations-5",
+      "publishedAt": "2026-08-26",
+      "domain": "consciousness",
+      "score": 9.47,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9.4,
+        "longevity": 9.6
+      },
+      "quotes": {
+        "originality": "This is important because it’s testable and quantifiable (we’re working on this now); I think evolution exploits the heck out of these but also, they themselves are patterns with agendas and competencies of varied kind and degree.",
+        "evidence": "Where I differ: – emphasis on constraints. Yes, there are constraints, but I think that framing (“what you can’t do”) is most appropriate for things studied by physics; by the time we call something the subject of biology, or behavioral science, I think it’s much less about constraints and more about enablement – not j",
+        "precision": "Depending on where you start (axioms), and how you traverse that space (which can be very species-specific perhaps), you will find different things; some things will be forever unreachable to you.",
+        "interdisciplinary": "I agree with most of it, for example: – abstract forms as causally efficacious – there is no pre-written script – emphasis on feedback between hardware and the software that constructs it – virtual, substrate-invariant causal architectures – emphasis on anticipation – no hidden metaphysical world (because, I don’t thin",
+        "longevity": "Even if the planaria, or aliens, can’t start with “empty set, and successor of empty set” and then eventually find a shockingly specific value of e, we apparently did."
+      },
+      "curatorNote": "著名生物学与认知科学家麦克·莱文（Mike Levin）在这篇问答中，就柏拉图主义、数学空间的认知探索以及 Gordana Dodig-Crnkovic 的“认知柏拉图主义”展开了极为精彩的本体论辨析。莱文明确提出了跨越物理约束的“赋能（Enablement）”概念，主张形态计算与虚拟因果架构是生命与意识探索数学理想世界的底层机制。文笔既有高度的跨学科融合度，又维持了极高的学术精度与反直觉视角。",
+      "excerpt": "Different kinds of agents will see totally different regions of that space, or maybe see some overlapping things and agree on them.",
+      "satireScene": "robot:labyrinth:stars",
+      "readingMinutes": 31
+    },
+    {
       "id": "2026-12-07-03-propublica-org",
       "title": "“We’ve Gone Backward”: How Pete Hegseth Is Unraveling Efforts to Prevent Military Sexual Assault",
       "author": "Raquel Rutledge, Patricia Callahan & Doris Burke",
@@ -502,6 +537,66 @@
       "excerpt": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells.",
       "satireScene": "scientist:telescope:lightning",
       "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-12-c2-johncarlosbaez-wordpress-com",
+      "title": "Masullo on the Riemann Hypothesis",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/11/22/masullo-on-the-riemann-hypothesis",
+      "publishedAt": "2026-11-22",
+      "domain": "science",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.4,
+        "interdisciplinary": 8.2,
+        "longevity": 9.7
+      },
+      "quotes": {
+        "originality": "Masullo’s strategy for proving this is to find a new formula for the logarithmic derivative of the Riemann zeta function, one that visibly has no poles to the left of the line",
+        "evidence": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript that Ravi Vakil posted on his blog: &bull; Ravi Vakil, Hurried announcement: Alessandro Masullo GRH , Math 216 blog, November 20, 2026.",
+        "precision": "On the other hand, a function’s logarithmic derivative has a simple pole at each zero of the function.",
+        "interdisciplinary": "This is what Masullo and others mean by “the music of the primes”: each zero contributes one oscillating wave to the distribution of primes.",
+        "longevity": "Setting these two expressions equal gives what number theorists call an ‘explicit formula’: an exact identity linking primes and zeros of the zeta function."
+      },
+      "curatorNote": "2026年11月，数论领域爆发了历史性的震荡：人工智能（Claude与Alpöge合作）生成的1700万行Lean代码与数学家马苏洛（Masullo）940页的手稿几乎同时宣布证明了黎曼猜想。约翰·拜兹在第一时间对马苏洛的手稿进行了剥离戏剧性色彩的技术解构，清晰梳理了通过对数导数与极点消除来逼近零点分布的证明框架。这篇及时且极具专业深度的分析是科学史突破时刻的不二记录。",
+      "excerpt": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript...",
+      "satireScene": "scientist:telescope:lightning",
+      "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-12-c1-asimov-press",
+      "title": "A Recipe for Cells",
+      "author": "Asimov Press",
+      "sourceName": "Asimov Press",
+      "sourceDomain": "asimov.press",
+      "tier": "mainstream",
+      "url": "https://www.asimov.press/p/recipe",
+      "publishedAt": "2026-10-19",
+      "domain": "science",
+      "score": 9.33,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "In his 1911 book, The Mechanism of Life , Stéphane Leduc (who coined the term “synthetic biology”) argued that life can be fully explained by its molecules and interactions between them: Life is not a substance but a mechanical phenomenon; it is a dynamic and kinetic transference of energy determined by physico-chemica",
+        "evidence": "In one experiment , published in 2002, researchers studied genetically identical Escherichia coli cells carrying genes for two fluorescent proteins, one cyan and one yellow.",
+        "precision": "Each protein collides with trillions of water molecules per second, and glucose molecules ping-pong around at 460 miles per hour.",
+        "interdisciplinary": "Or, as the Austrian physicist Erwin Schrödinger wrote in his classic 1944 book, What Is Life? , cells refuse to succumb to chaos “by eating, drinking, breathing and (in the case of plants) assimilating.",
+        "longevity": "Perhaps the reason is that we don’t understand how life adapts and persists despite its noise and complexity."
+      },
+      "curatorNote": "这是一篇大师级的生物物理与合成生物学长文。作者通过1911年勒杜克与伯劳斯的历史论争切入，引入2002年大肠杆菌基因表达随机噪音（stochasticity）的实证研究，深入探讨了生命如何在分子碰撞的热力学混沌中构建秩序。文章逻辑严密、证据充实，跨越生物学、物理学与科学史，具有极高的重读与引用价值。",
+      "excerpt": "In one experiment , published in 2002, researchers studied genetically identical Escherichia coli cells carrying genes for two fluorescent proteins, one cyan and one yellow.",
+      "satireScene": "robot:labyrinth:orbit",
+      "readingMinutes": 17
     },
     {
       "id": "2026-12-07-09-plato-stanford-edu",
@@ -758,6 +853,36 @@
       "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
       "satireScene": "scientist:scales:lightning",
       "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-12-c1-sapiens-org",
+      "title": "Unearthing What Archaeologists Can and Cannot Know",
+      "author": "Julia Granato",
+      "sourceName": "Sapiens",
+      "sourceDomain": "sapiens.org",
+      "tier": "mainstream",
+      "url": "https://www.sapiens.org/archaeology/dogs-humans-graves-archaeology-coburial",
+      "publishedAt": "2025-12-16",
+      "domain": "science",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Archaeologists, in particular, should create space for both evidence and imagination, which may open a door to alternate worlds—such as one in which a dog’s meaning transcends your conceptions.",
+        "evidence": "As I’ve come to see it, scientists must walk a fine line between silence and sensationalism when they share their conclusions with society.",
+        "precision": "Even with this arsenal of cutting-edge methods, the past rarely speaks clearly.",
+        "interdisciplinary": "At best, these conclusions may be uncritical assumptions; at worst, they reinforce “Western” and colonial ontologies that presume other societies share transactional",
+        "longevity": "When questions about these beings reach into the realm of motivations, beliefs, and identity, what can we know?"
+      },
+      "curatorNote": "作者结合波罗的海地区千年前人类与犬类合葬的考古现象，深入探讨了科学方法的边界与人类学想象力的必要性。文章反思了西方中心主义和工具理性对非人类生命的功利化解读，探讨了在基因测序与物理遗存之外，考古学如何严谨而又富有共情力地还原古人的精神世界，堪称科学哲学与考古学的佳作。",
+      "excerpt": "Archaeologists, in particular, should create space for both evidence and imagination, which may open a door to alternate worlds—such as one in which a dog’s meaning transcends your conceptions.",
+      "satireScene": "scientist:telescope:stars",
+      "readingMinutes": 7
     },
     {
       "id": "2026-12-11-c2-oneusefulthing-org",
