@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-12",
-  "latestCoverDate": "2026-12-12",
-  "latestEditionNumber": "NO. 008",
-  "updatedAt": "2026-12-12T12:00:43.011Z",
+  "latestDate": "2026-12-13",
+  "latestCoverDate": "2026-12-13",
+  "latestEditionNumber": "NO. 009",
+  "updatedAt": "2026-12-13T12:00:43.122Z",
   "editions": [
+    "2026-12-13",
     "2026-12-12",
     "2026-12-11",
     "2026-12-10",
@@ -14,17 +15,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 39,
+  "totalPicks": 44,
   "recentCoverIds": [
+    "in-the-mood-for-love",
     "solvay-conference-1927",
     "joni-mitchell",
     "the-seventh-seal",
     "woodstock-1969",
     "aphex-twin",
-    "paris-texas",
-    "berlin-wall-1989"
+    "paris-texas"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -64,7 +65,12 @@
     "https://thoughtforms.life/qa-from-the-internet-and-recent-presentations-5",
     "https://johncarlosbaez.wordpress.com/2026/11/22/masullo-on-the-riemann-hypothesis",
     "https://www.asimov.press/p/recipe",
-    "https://www.sapiens.org/archaeology/dogs-humans-graves-archaeology-coburial"
+    "https://www.sapiens.org/archaeology/dogs-humans-graves-archaeology-coburial",
+    "https://www.quantamagazine.org/the-ai-avalanche-continues-to-sweep-over-math-20261211",
+    "https://asteriskmag.com/issues/16/against-against-against-handover",
+    "https://acoup.blog/2026/12/11/fireside-friday-december-11-2026-on-western-civilization",
+    "https://arstechnica.com/space/2026/12/for-sale-custom-space-program-ready-to-launch",
+    "https://www.bis.org/publications/working-paper-1404-term-structure-dollar-funding"
   ],
   "picks": [
     {
@@ -539,6 +545,36 @@
       "readingMinutes": 20
     },
     {
+      "id": "2026-12-13-c1-quantamagazine-org",
+      "title": "The AI Avalanche Continues to Sweep Over Math",
+      "author": "Konstantin Kakaes",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/the-ai-avalanche-continues-to-sweep-over-math-20261211",
+      "publishedAt": "2026-12-11",
+      "domain": "science",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Instead of making announcements, both OpenAI and Anthropic frequently and quietly update online code repositories with new proofs.",
+        "evidence": "On Wednesday, December 2, Anthropic found a counterexample that settled the so-called invariant subspace problem.",
+        "precision": "On December 4, OpenAI found a four-dimensional structure that’s equivalent to a sphere in one way, but not in another, disproving the smooth Poincaré conjecture in four dimensions.",
+        "interdisciplinary": "Then, on December 6, two mathematicians at Princeton University announced that an anonymous person had sent them 4.5 million lines of Lean code that proved the “resolution of singularities” in several mathematical contexts, settling one of the most fundamental questions in algebraic geometry.",
+        "longevity": "And a little past 6 p.m. EST on Monday, December 7, Levent Alpöge, the mathematician at Anthropic who obtained a proof of the Riemann hypothesis last month, announced a long series of other major results in number theory, including a proof of the famous (and controversial) “ abc conjecture ."
+      },
+      "curatorNote": "Quanta Magazine这篇记录AI在顶尖纯数学领域引发“雪崩式”突破的报道，堪称记录科学史转型时刻的里程碑文本。文章详尽梳理了AI模型在拓扑学、代数几何与数论（包括黎曼猜想、abc猜想与光滑庞加莱猜想）中连续攻克重大未解难题的真实过程，探讨了Lean代码形式化验证对传统数学共同体的冲击，兼具极高的学术见证价值与跨学科思想洞察。",
+      "excerpt": "Instead of making announcements, both OpenAI and Anthropic frequently and quietly update online code repositories with new proofs.",
+      "satireScene": "scientist:typewriter:lightning",
+      "readingMinutes": 10
+    },
+    {
       "id": "2026-12-12-c2-johncarlosbaez-wordpress-com",
       "title": "Masullo on the Riemann Hypothesis",
       "author": "John Baez",
@@ -673,6 +709,66 @@
       "excerpt": "In North and Weingast’s account, the institution of a parliament - which limited the power of the government to confiscate property - made property rights more secure, and allowed people to lend money to the sovereign.",
       "satireScene": "bureaucrat:scales:clouds",
       "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-13-c1-asteriskmag-com",
+      "title": "Against “Against ‘Against Handover’”",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/against-against-against-handover",
+      "publishedAt": "2026-12-11",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.2,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "We should instead incorporate capable AIs into a permanent, multipolar liberal system, rather than ceding power to them.",
+        "evidence": "A wide range of thought leaders and industry insiders have flirted with handoffs, including Larry Page (the former CEO of Google), Richard Sutton (a pioneering AI researcher), and Tom Brown (the co-founder of Anthropic).",
+        "precision": "Most people do not think that, by enfranchising women in 1919, the United States thereby “handed off” control of the government to women.",
+        "interdisciplinary": "Ultimately, humanity will face a choice: Who should run the world? Should humans, with our feeble minds and selfish hearts, retain substantial control? Or should we instead “hand off” control over major political, economic, and geostrategic decisions to brilliant, wise AI philosopher kings?",
+        "longevity": "Circa the fall of 2026, they have begun to outperform the very best humans in at least some domains, like mathematics."
+      },
+      "curatorNote": "本文在人工智能治理哲学中展开了一场高难度的反向辩护，直面所谓“将决策权移交给AI哲人王”的技术神权思潮。作者以严密的政治哲学框架论证了自由民主制在超级智能时代的生存韧性，是罕见的兼具理论纵深与现实穿透力的智识杰作。",
+      "excerpt": "We are against handing off. We should instead incorporate capable AIs into a permanent, multipolar liberal system, rather than ceding power to them.",
+      "satireScene": "philosopher:blueprint:orbit",
+      "readingMinutes": 25
+    },
+    {
+      "id": "2026-12-13-c2-acoup-blog",
+      "title": "Fireside Friday, December 11, 2026 (On ‘Western Civilization’)",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/12/11/fireside-friday-december-11-2026-on-western-civilization",
+      "publishedAt": "2026-12-11",
+      "domain": "history",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The primary reason that I tend to put the term in scare quotes is not to express disagreement per se , but because the term has come to encompass so many different ideas that it is hard to know exactly how anyone is using it at any given moment – and indeed, smudging over those differences is a part of the motte-and-ba",
+        "evidence": "One can trace the shift from a wide variety of people in Late Antiquity regarding themselves as Romans, transformed through political fragmentation into the concept of ‘Christendom’ as a cultural unity (despite its political fragmentation).",
+        "precision": "Of course ‘European’ would hardly do for the emerging polities of the New World and Oceania, which shared political heritage with Europe but were notably not in Europe : the first recourse was racial (‘white civilization’) which could be neatly smudged into the more polite ‘western civilization.",
+        "interdisciplinary": "The ‘west’ in ‘western civilization’ of course implies an opposing ‘east’ which is generally situated in the discourse not in East Asia but rather in West Asia (that is, the Middle East) and the Islamic world.",
+        "longevity": "western civilization’ is the latest stop on an identity-formation train that has been rolling for a long time."
+      },
+      "curatorNote": "历史学家布雷特·德弗罗对“西方文明”这一概念进行了精湛的观念史解构。他沿着“罗马人-基督教世界-欧洲人-白色文明-西方文明”的词源与政治认同演进链条，清晰指出了该词汇在当代公共讨论中被当作“堡垒与避难所（motte-and-bailey）”策略滥用的本质。行文严谨、一手史学逻辑完备，是极具长期耐读度的历史理论佳作。",
+      "excerpt": "The primary reason that I tend to put the term in scare quotes is not to express disagreement per se , but because the term has come to encompass so many different ideas that it is hard to know exactly how anyone is using it at any given mo",
+      "satireScene": "historian:labyrinth:stairs",
+      "readingMinutes": 12
     },
     {
       "id": "2026-12-11-c2-theseedsofscience-pub",
@@ -855,6 +951,36 @@
       "readingMinutes": 4
     },
     {
+      "id": "2026-12-13-c3-arstechnica-com",
+      "title": "For sale: Custom space program, ready to launch",
+      "author": "Sarah Scoles, Undark Magazine",
+      "sourceName": "Ars Technica",
+      "sourceDomain": "arstechnica.com",
+      "tier": "mainstream",
+      "url": "https://arstechnica.com/space/2026/12/for-sale-custom-space-program-ready-to-launch",
+      "publishedAt": "2026-12-12",
+      "domain": "tech",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "But after repeated requests from abroad, said Joe Morrison, the company’s vice president of remote sensing, Umbra opened a new business line called Mission Solutions, which allows countries to purchase so-called sovereign space capabilities.",
+        "evidence": "In the case of The Times’ reporting, Umbra’s satellites, looking at a Russian air base, saw that seven strategic bombers had turned to splats of ash.",
+        "precision": "Umbra operates radar satellites, with sensors that can cut through clouds and see through darkness, revealing information about what’s going on below at any hour, regardless of whether it’s a clear day or a cloud-filled one.",
+        "interdisciplinary": "What does that mean for geopolitics?",
+        "longevity": "That means countries, and other clients, can ask Umbra to build them a custom satellite constellation, so t"
+      },
+      "curatorNote": "本文揭示了商业航天与地缘政治重叠地带的一个关键演进：国家主权级空间侦察能力正在转变为可商业化采购的“即服务（as-a-Service）”产品。作者以Umbra等雷达成像卫星公司为切入点，剖析了中小型国家如何越过传统国家级航天工程，直接买断商业星座控制权。文章兼具深度商业调查与前沿地缘安全视野，结构完整且洞察深刻，符合自动入库标准。",
+      "excerpt": "But after repeated requests from abroad, said Joe Morrison, the company’s vice president of remote sensing, Umbra opened a new business line called Mission Solutions, which allows countries to purchase so-called sovereign space capabilities",
+      "satireScene": "bureaucrat:telescope:orbit",
+      "readingMinutes": 13
+    },
+    {
       "id": "2026-12-12-c1-sapiens-org",
       "title": "Unearthing What Archaeologists Can and Cannot Know",
       "author": "Julia Granato",
@@ -1003,6 +1129,36 @@
       "excerpt": "In November, two groups of mathematicians, using internal models from the AI companies OpenAI and Anthropic, announced rigorous constructions of the field specified in the Millennium problem, the Yang-Mills field.",
       "satireScene": "scientist:typewriter:spotlight",
       "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-13-c1-bis-org",
+      "title": "The term structure of dollar funding",
+      "author": "Cara Bordier",
+      "sourceName": "BIS Working Papers",
+      "sourceDomain": "bis.org",
+      "tier": "mainstream",
+      "url": "https://www.bis.org/publications/working-paper-1404-term-structure-dollar-funding",
+      "publishedAt": "2026-12-04",
+      "domain": "finance",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.5,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "We show that this premium depends on the maturity of the swap: it is about twice as large at one year as at one week, and in times of funding stress the pattern can reverse.",
+        "evidence": "We use daily settlement data from CLS covering a decade of FX swap positions and trading flows.",
+        "precision": "In the model, the slope of the term structure equals the price of this risk times the size of the dealers’ position.",
+        "interdisciplinary": "This maturity transformation could expose banks to large losses when the CIP term structure inverts.",
+        "longevity": "Borrowing dollars through the foreign exchange (FX) swap market carries a premium over borrowing them directly in money markets — the familiar deviation from covered interest parity (CIP)."
+      },
+      "curatorNote": "国际清算银行（BIS）重磅工作论文，基于十年CLS日度结算微观数据，深入解构美元外汇掉期市场的期限结构与交易商头寸错配，是理解全球离岸美元流动性与系统性风险的典范级实证研究。",
+      "excerpt": "We show that this premium depends on the maturity of the swap: it is about twice as large at one year as at one week.",
+      "satireScene": "banker:scales:orbit",
+      "readingMinutes": 3
     },
     {
       "id": "2026-12-08-c2-edge-org",

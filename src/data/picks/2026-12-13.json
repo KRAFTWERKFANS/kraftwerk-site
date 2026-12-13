@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-13",
+  "mode": "daily",
+  "issueNumber": "NO. 009",
+  "editionTitle": "NO. 009 · 2026-12-13 精选新刊（5 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 5 篇（新篇 5 篇 · 经典重读 0 篇，深度媒体 4 篇 / 独立博客 1 篇，覆盖 4 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 5 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-13T12:00:43.122Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 108,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 5,
+  "liveAddedCount": 0,
+  "addedCount": 5,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 4,
+    "indie": 1
+  },
+  "domainDistribution": {
+    "science": 2,
+    "history": 1,
+    "tech": 1,
+    "finance": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 009",
+    "date": "2026-12-13",
+    "themeTitle": "历史深处的制度与形态演化档案",
+    "subtitle": "自前现代古典实验室至当代公共卫生与商业资本的长时段回溯",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "1854 BC",
+        "title": "古典建筑争鸣",
+        "description": "拜占庭传统与新古典主义在雅典纸面激烈交锋，折射出近代国族想象中的建筑风格焦虑与历史断裂。",
+        "scene": "historian:arch-library:curtain",
+        "alt": "钢笔水彩插画：一位神情严峻的历史学家站在巨型微缩古典建筑模型前，身后挂着厚重的剧场天鹅绒幕布。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "400 BC",
+        "title": "前现代制度实验",
+        "description": "古典世界的典籍与政治实践作为人类长时段比较实验室，在当代大学体制与思想激荡中重新审视其生命力。",
+        "scene": "scholar:pedestal:stairs",
+        "alt": "钢笔水彩插画：古代学者正襟危坐于大理石高台之上，台阶下方隐约浮现着错综复杂的几何阶梯与莫比乌斯环。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1650",
+        "title": "柏拉图形态之谜",
+        "description": "生物发育与智能系统的行为根基引发哲学追问：生命形态究竟归于局部物理因果，还是超越物质世界？",
+        "scene": "philosopher:prism:clouds",
+        "alt": "钢笔水彩插画：哲学家手持三棱镜注视着一束折射的光线，穹顶上空漂浮着抽象的几何多面体云团。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1890",
+        "title": "浮存金资本奠基",
+        "description": "保险浮存金机制与长期资本配置纪律的结合，铸就了现代金融史上不可复制的资本蓄水池与治理结构。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家手持精密天平，脚下踩着由无数齿轮与发条组成的巨型钱币熔炉。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1935",
+        "title": "抗生素产业悖论",
+        "description": "耐药菌威胁不断攀升，但大型药企却因最后防线药物的临床准则与按量计费模式而系统性撤出研发。",
+        "scene": "alchemist:teapot:bubbles",
+        "alt": "钢笔水彩插画：中世纪炼金术士正用长嘴茶壶煮沸冒着彩色气泡的药剂，桌面上散落着废弃的处方笺。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1967",
+        "title": "环形免疫战术",
+        "description": "人类以不到二十亿美元的预算彻底根除天花，分叉针发明与现场环形接种改写了公共卫生史。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：远洋船长站在满载疫苗纸箱的飞剪船甲板上，头顶撑着一把不断滴落消毒水的小雨伞。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1978",
+        "title": "离岸美元流动性",
+        "description": "全球外汇掉期市场的期限结构与交易商头寸错配，构成了现代国际金融体系深层的系统性风险纽带。",
+        "scene": "bureaucrat:trolley:paper-planes",
+        "alt": "钢笔水彩插画：一丝不苟的文员推着装满财务报表的手推车，四周飞舞着用美元钞票折成的纸飞机。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "1995",
+        "title": "纯粹觉察边界",
+        "description": "极端心智状态与神经现象学前沿研究切入自我感瓦解的断裂边界，解剖自我叙事与意识本身的深渊。",
+        "scene": "reader:labyrinth:floating-hand",
+        "alt": "钢笔水彩插画：长椅上的孤独读者正翻阅一本空白书籍，一只悬空的半透明手臂在迷宫回廊中指向远方。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "2008",
+        "title": "长期资本终章",
+        "description": "历经数十年沉淀的去中心化治理结构与复盘视角，标志着伯克希尔式经典资本配置周期的历史转型。",
+        "scene": "musician:gramophone:spotlight",
+        "alt": "钢笔水彩插画：音乐家独自坐在聚光灯下聆听一台老式留声机，喇叭口里缓缓流淌出金色的资本曲线图。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2016",
+        "title": "即服务侦察空间",
+        "description": "商业航天与地缘政治重叠，国家级空间精选成像侦察能力正式转变为中小型国家可采购的云端服务。",
+        "scene": "rover:satellite:orbit",
+        "alt": "钢笔水彩插画：小型月球车头顶顶着一座高频卫星天线，在星际轨道的荒凉荒原上缓缓留下车辙。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2022",
+        "title": "全球微观结算网",
+        "description": "基于日度结算微观数据的实证研究，揭示了当代跨境金融网络在极端压力测试下的头寸交织图景。",
+        "scene": "judge-cat:typewriter:birds",
+        "alt": "钢笔水彩插画：戴着法官假发的肥猫严肃地敲击着一台古董打字机，窗外掠过一群叼着电报纸的机械飞鸟。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代知识档案馆",
+        "description": "在科学、历史、科技与意识形态的交汇处，kraftwerk.site 持续解构跨学科的长时段思想切片与洞察。",
+        "scene": "physicist:globe:stars",
+        "alt": "钢笔水彩插画：物理学家手持发光的地球仪凝视虚空，脚边旋转着微缩的宇宙星图与散落的书卷。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "1854 BC",
+        "title": "古典建筑争鸣",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "拜占庭传统与新古典主义在雅典纸面激烈交锋，折射出近代国族想象中的建筑风格焦虑与历史断裂。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位神情严峻的历史学家站在巨型微缩古典建筑模型前，身后挂着厚重的剧场天鹅绒幕布。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "400 BC",
+        "title": "前现代制度实验",
+        "caption": "400 BC · 前现代制度实验",
+        "description": "古典世界的典籍与政治实践作为人类长时段比较实验室，在当代大学体制与思想激荡中重新审视其生命力。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：古代学者正襟危坐于大理石高台之上，台阶下方隐约浮现着错综复杂的几何阶梯与莫比乌斯环。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1650",
+        "title": "柏拉图形态之谜",
+        "caption": "1650 · 柏拉图形态之谜",
+        "description": "生物发育与智能系统的行为根基引发哲学追问：生命形态究竟归于局部物理因果，还是超越物质世界？",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：哲学家手持三棱镜注视着一束折射的光线，穹顶上空漂浮着抽象的几何多面体云团。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1890",
+        "title": "浮存金资本奠基",
+        "caption": "1890 · 浮存金资本奠基",
+        "description": "保险浮存金机制与长期资本配置纪律的结合，铸就了现代金融史上不可复制的资本蓄水池与治理结构。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家手持精密天平，脚下踩着由无数齿轮与发条组成的巨型钱币熔炉。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1935",
+        "title": "抗生素产业悖论",
+        "caption": "1935 · 抗生素产业悖论",
+        "description": "耐药菌威胁不断攀升，但大型药企却因最后防线药物的临床准则与按量计费模式而系统性撤出研发。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：中世纪炼金术士正用长嘴茶壶煮沸冒着彩色气泡的药剂，桌面上散落着废弃的处方笺。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1967",
+        "title": "环形免疫战术",
+        "caption": "1967 · 环形免疫战术",
+        "description": "人类以不到二十亿美元的预算彻底根除天花，分叉针发明与现场环形接种改写了公共卫生史。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：远洋船长站在满载疫苗纸箱的飞剪船甲板上，头顶撑着一把不断滴落消毒水的小雨伞。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1978",
+        "title": "离岸美元流动性",
+        "caption": "1978 · 离岸美元流动性",
+        "description": "全球外汇掉期市场的期限结构与交易商头寸错配，构成了现代国际金融体系深层的系统性风险纽带。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一丝不苟的文员推着装满财务报表的手推车，四周飞舞着用美元钞票折成的纸飞机。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1995",
+        "title": "纯粹觉察边界",
+        "caption": "1995 · 纯粹觉察边界",
+        "description": "极端心智状态与神经现象学前沿研究切入自我感瓦解的断裂边界，解剖自我叙事与意识本身的深渊。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：长椅上的孤独读者正翻阅一本空白书籍，一只悬空的半透明手臂在迷宫回廊中指向远方。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2008",
+        "title": "长期资本终章",
+        "caption": "2008 · 长期资本终章",
+        "description": "历经数十年沉淀的去中心化治理结构与复盘视角，标志着伯克希尔式经典资本配置周期的历史转型。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：音乐家独自坐在聚光灯下聆听一台老式留声机，喇叭口里缓缓流淌出金色的资本曲线图。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2016",
+        "title": "即服务侦察空间",
+        "caption": "2016 · 即服务侦察空间",
+        "description": "商业航天与地缘政治重叠，国家级空间精选成像侦察能力正式转变为中小型国家可采购的云端服务。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：小型月球车头顶顶着一座高频卫星天线，在星际轨道的荒凉荒原上缓缓留下车辙。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2022",
+        "title": "全球微观结算网",
+        "caption": "2022 · 全球微观结算网",
+        "description": "基于日度结算微观数据的实证研究，揭示了当代跨境金融网络在极端压力测试下的头寸交织图景。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：戴着法官假发的肥猫严肃地敲击着一台古董打字机，窗外掠过一群叼着电报纸的机械飞鸟。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-13T12:00:43.122Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代知识档案馆",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "在科学、历史、科技与意识形态的交汇处，kraftwerk.site 持续解构跨学科的长时段思想切片与洞察。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：物理学家手持发光的地球仪凝视虚空，脚边旋转着微缩的宇宙星图与散落的书卷。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-13-c1-quantamagazine-org",
+      "title": "The AI Avalanche Continues to Sweep Over Math",
+      "author": "Konstantin Kakaes",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/the-ai-avalanche-continues-to-sweep-over-math-20261211",
+      "publishedAt": "2026-12-11",
+      "domain": "science",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Instead of making announcements, both OpenAI and Anthropic frequently and quietly update online code repositories with new proofs.",
+        "evidence": "On Wednesday, December 2, Anthropic found a counterexample that settled the so-called invariant subspace problem.",
+        "precision": "On December 4, OpenAI found a four-dimensional structure that’s equivalent to a sphere in one way, but not in another, disproving the smooth Poincaré conjecture in four dimensions.",
+        "interdisciplinary": "Then, on December 6, two mathematicians at Princeton University announced that an anonymous person had sent them 4.5 million lines of Lean code that proved the “resolution of singularities” in several mathematical contexts, settling one of the most fundamental questions in algebraic geometry.",
+        "longevity": "And a little past 6 p.m. EST on Monday, December 7, Levent Alpöge, the mathematician at Anthropic who obtained a proof of the Riemann hypothesis last month, announced a long series of other major results in number theory, including a proof of the famous (and controversial) “ abc conjecture ."
+      },
+      "curatorNote": "Quanta Magazine这篇记录AI在顶尖纯数学领域引发“雪崩式”突破的报道，堪称记录科学史转型时刻的里程碑文本。文章详尽梳理了AI模型在拓扑学、代数几何与数论（包括黎曼猜想、abc猜想与光滑庞加莱猜想）中连续攻克重大未解难题的真实过程，探讨了Lean代码形式化验证对传统数学共同体的冲击，兼具极高的学术见证价值与跨学科思想洞察。",
+      "excerpt": "Instead of making announcements, both OpenAI and Anthropic frequently and quietly update online code repositories with new proofs.",
+      "satireScene": "scientist:typewriter:lightning",
+      "readingMinutes": 10
+    },
+    {
+      "id": "2026-12-13-c1-asteriskmag-com",
+      "title": "Against “Against ‘Against Handover’”",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/against-against-against-handover",
+      "publishedAt": "2026-12-11",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.2,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "We should instead incorporate capable AIs into a permanent, multipolar liberal system, rather than ceding power to them.",
+        "evidence": "A wide range of thought leaders and industry insiders have flirted with handoffs, including Larry Page (the former CEO of Google), Richard Sutton (a pioneering AI researcher), and Tom Brown (the co-founder of Anthropic).",
+        "precision": "Most people do not think that, by enfranchising women in 1919, the United States thereby “handed off” control of the government to women.",
+        "interdisciplinary": "Ultimately, humanity will face a choice: Who should run the world? Should humans, with our feeble minds and selfish hearts, retain substantial control? Or should we instead “hand off” control over major political, economic, and geostrategic decisions to brilliant, wise AI philosopher kings?",
+        "longevity": "Circa the fall of 2026, they have begun to outperform the very best humans in at least some domains, like mathematics."
+      },
+      "curatorNote": "本文在人工智能治理哲学中展开了一场高难度的反向辩护，直面所谓“将决策权移交给AI哲人王”的技术神权思潮。作者以严密的政治哲学框架论证了自由民主制在超级智能时代的生存韧性，是罕见的兼具理论纵深与现实穿透力的智识杰作。",
+      "excerpt": "We are against handing off. We should instead incorporate capable AIs into a permanent, multipolar liberal system, rather than ceding power to them.",
+      "satireScene": "philosopher:blueprint:orbit",
+      "readingMinutes": 25
+    },
+    {
+      "id": "2026-12-13-c2-acoup-blog",
+      "title": "Fireside Friday, December 11, 2026 (On ‘Western Civilization’)",
+      "author": "Bret Devereaux",
+      "sourceName": "A Collection of Unmitigated Pedantry",
+      "sourceDomain": "acoup.blog",
+      "tier": "indie",
+      "url": "https://acoup.blog/2026/12/11/fireside-friday-december-11-2026-on-western-civilization",
+      "publishedAt": "2026-12-11",
+      "domain": "history",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The primary reason that I tend to put the term in scare quotes is not to express disagreement per se , but because the term has come to encompass so many different ideas that it is hard to know exactly how anyone is using it at any given moment – and indeed, smudging over those differences is a part of the motte-and-ba",
+        "evidence": "One can trace the shift from a wide variety of people in Late Antiquity regarding themselves as Romans, transformed through political fragmentation into the concept of ‘Christendom’ as a cultural unity (despite its political fragmentation).",
+        "precision": "Of course ‘European’ would hardly do for the emerging polities of the New World and Oceania, which shared political heritage with Europe but were notably not in Europe : the first recourse was racial (‘white civilization’) which could be neatly smudged into the more polite ‘western civilization.",
+        "interdisciplinary": "The ‘west’ in ‘western civilization’ of course implies an opposing ‘east’ which is generally situated in the discourse not in East Asia but rather in West Asia (that is, the Middle East) and the Islamic world.",
+        "longevity": "western civilization’ is the latest stop on an identity-formation train that has been rolling for a long time."
+      },
+      "curatorNote": "历史学家布雷特·德弗罗对“西方文明”这一概念进行了精湛的观念史解构。他沿着“罗马人-基督教世界-欧洲人-白色文明-西方文明”的词源与政治认同演进链条，清晰指出了该词汇在当代公共讨论中被当作“堡垒与避难所（motte-and-bailey）”策略滥用的本质。行文严谨、一手史学逻辑完备，是极具长期耐读度的历史理论佳作。",
+      "excerpt": "The primary reason that I tend to put the term in scare quotes is not to express disagreement per se , but because the term has come to encompass so many different ideas that it is hard to know exactly how anyone is using it at any given mo",
+      "satireScene": "historian:labyrinth:stairs",
+      "readingMinutes": 12
+    },
+    {
+      "id": "2026-12-13-c3-arstechnica-com",
+      "title": "For sale: Custom space program, ready to launch",
+      "author": "Sarah Scoles, Undark Magazine",
+      "sourceName": "Ars Technica",
+      "sourceDomain": "arstechnica.com",
+      "tier": "mainstream",
+      "url": "https://arstechnica.com/space/2026/12/for-sale-custom-space-program-ready-to-launch",
+      "publishedAt": "2026-12-12",
+      "domain": "tech",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "But after repeated requests from abroad, said Joe Morrison, the company’s vice president of remote sensing, Umbra opened a new business line called Mission Solutions, which allows countries to purchase so-called sovereign space capabilities.",
+        "evidence": "In the case of The Times’ reporting, Umbra’s satellites, looking at a Russian air base, saw that seven strategic bombers had turned to splats of ash.",
+        "precision": "Umbra operates radar satellites, with sensors that can cut through clouds and see through darkness, revealing information about what’s going on below at any hour, regardless of whether it’s a clear day or a cloud-filled one.",
+        "interdisciplinary": "What does that mean for geopolitics?",
+        "longevity": "That means countries, and other clients, can ask Umbra to build them a custom satellite constellation, so t"
+      },
+      "curatorNote": "本文揭示了商业航天与地缘政治重叠地带的一个关键演进：国家主权级空间侦察能力正在转变为可商业化采购的“即服务（as-a-Service）”产品。作者以Umbra等雷达成像卫星公司为切入点，剖析了中小型国家如何越过传统国家级航天工程，直接买断商业星座控制权。文章兼具深度商业调查与前沿地缘安全视野，结构完整且洞察深刻，符合自动入库标准。",
+      "excerpt": "But after repeated requests from abroad, said Joe Morrison, the company’s vice president of remote sensing, Umbra opened a new business line called Mission Solutions, which allows countries to purchase so-called sovereign space capabilities",
+      "satireScene": "bureaucrat:telescope:orbit",
+      "readingMinutes": 13
+    },
+    {
+      "id": "2026-12-13-c1-bis-org",
+      "title": "The term structure of dollar funding",
+      "author": "Cara Bordier",
+      "sourceName": "BIS Working Papers",
+      "sourceDomain": "bis.org",
+      "tier": "mainstream",
+      "url": "https://www.bis.org/publications/working-paper-1404-term-structure-dollar-funding",
+      "publishedAt": "2026-12-04",
+      "domain": "finance",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.5,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "We show that this premium depends on the maturity of the swap: it is about twice as large at one year as at one week, and in times of funding stress the pattern can reverse.",
+        "evidence": "We use daily settlement data from CLS covering a decade of FX swap positions and trading flows.",
+        "precision": "In the model, the slope of the term structure equals the price of this risk times the size of the dealers’ position.",
+        "interdisciplinary": "This maturity transformation could expose banks to large losses when the CIP term structure inverts.",
+        "longevity": "Borrowing dollars through the foreign exchange (FX) swap market carries a premium over borrowing them directly in money markets — the familiar deviation from covered interest parity (CIP)."
+      },
+      "curatorNote": "国际清算银行（BIS）重磅工作论文，基于十年CLS日度结算微观数据，深入解构美元外汇掉期市场的期限结构与交易商头寸错配，是理解全球离岸美元流动性与系统性风险的典范级实证研究。",
+      "excerpt": "We show that this premium depends on the maturity of the swap: it is about twice as large at one year as at one week.",
+      "satireScene": "banker:scales:orbit",
+      "readingMinutes": 3
+    }
+  ]
+}
