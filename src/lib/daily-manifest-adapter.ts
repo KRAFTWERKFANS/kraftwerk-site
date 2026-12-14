@@ -20,6 +20,17 @@ export interface DailyHeroArt {
   height?: number;
 }
 
+export interface DailyEntryCoverArt {
+  src: string;
+  originSrc?: string;
+  file?: string;
+  date?: string;
+  issue?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+}
+
 export interface DailyPickArt {
   src: string;
   originSrc?: string;
@@ -42,6 +53,7 @@ export interface DailyManifest {
   updatedAt?: string;
   source?: 'r2' | 'local';
   hero?: DailyHeroArt;
+  entryCover?: DailyEntryCoverArt;
   picks?: Record<string, DailyPickArt>;
   articleImages?: Array<DailyPickArt | undefined>;
   mural?: {
@@ -134,6 +146,9 @@ export function resolveManifestAssetUrl(
 
   return '';
 }
+
+const ENTRY_COVER_FILE_RE = /^entry-cover\.[a-z0-9]+$/i;
+const ENTRY_COVER_ALT_RE = /^entry-cover[-_]/i;
 
 function getBasename(filePath: string): string {
   const clean = filePath.split('?')[0].split('#')[0].trim();
@@ -305,6 +320,7 @@ export function adaptR2Manifest(
 
   if (isImagesArray) {
     let hero: DailyHeroArt | undefined;
+    let entryCover: DailyEntryCoverArt | undefined;
     const picks: Record<string, DailyPickArt> = {};
     const articleImages: Array<DailyPickArt | undefined> = [];
     const panels: Record<string, DailyMuralPanelArt> = {};
@@ -332,6 +348,26 @@ export function adaptR2Manifest(
       const explicitAlt = typeof entry.alt === 'string' && entry.alt.trim() ? entry.alt.trim() : undefined;
       const explicitCaption =
         typeof entry.caption === 'string' && entry.caption.trim() ? entry.caption.trim() : undefined;
+
+      if (ENTRY_COVER_ALT_RE.test(baseName)) {
+        continue;
+      }
+
+      if (kind === 'entry-cover' || ENTRY_COVER_FILE_RE.test(baseName)) {
+        const width = typeof entry.width === 'number' && entry.width > 0 ? entry.width : undefined;
+        const height = typeof entry.height === 'number' && entry.height > 0 ? entry.height : undefined;
+        entryCover = {
+          src,
+          ...(isAbsoluteHttpUrl(src) ? { originSrc: src } : {}),
+          ...(baseName || file ? { file: baseName || file } : {}),
+          ...(issueDate ? { date: issueDate } : {}),
+          ...(issue ? { issue } : {}),
+          alt: explicitAlt || '智站 · 入站封面',
+          ...(width ? { width } : {}),
+          ...(height ? { height } : {}),
+        };
+        continue;
+      }
 
       if (kind === 'hero' || (!kind && /^hero(?:[._-]|$)/i.test(baseName))) {
         const width = typeof entry.width === 'number' && entry.width > 0 ? entry.width : undefined;
@@ -427,6 +463,7 @@ export function adaptR2Manifest(
 
     const hasOwnContent =
       Boolean(hero) ||
+      Boolean(entryCover) ||
       Object.keys(picks).length > 0 ||
       articleImages.some(Boolean) ||
       Object.keys(panels).length > 0;
@@ -440,6 +477,7 @@ export function adaptR2Manifest(
       ...(updatedAt ? { updatedAt } : {}),
       source,
       ...(hero ? { hero } : {}),
+      ...(entryCover ? { entryCover } : {}),
       ...(Object.keys(picks).length > 0 ? { picks } : {}),
       ...(articleImages.some(Boolean) ? { articleImages } : {}),
       ...(Object.keys(panels).length > 0
@@ -538,8 +576,51 @@ export function adaptR2Manifest(
     }
   }
 
+  let entryCover: DailyEntryCoverArt | undefined;
+  if (obj.entryCover && typeof obj.entryCover === 'object' && !Array.isArray(obj.entryCover)) {
+    const rawCover = obj.entryCover as Record<string, unknown>;
+    const rawCoverFile = typeof rawCover.file === 'string' ? rawCover.file.trim() : '';
+    const rawCoverSrc = resolveManifestAssetUrl(
+      rawCover.src ?? rawCover.url,
+      rawCoverFile,
+      issueDate,
+      r2Base,
+      isRemote
+    );
+    const coverBase = getBasename(rawCoverFile || rawCoverSrc);
+    const coverBaseLower = coverBase.toLowerCase();
+    if (rawCoverSrc && !ENTRY_COVER_ALT_RE.test(coverBase) && !skipSet.has(coverBaseLower)) {
+      const bustVer = cacheBustMap.get(coverBaseLower);
+      const coverSrc = bustVer ? applyCacheBustVersion(rawCoverSrc, bustVer) : rawCoverSrc;
+      entryCover = {
+        src: coverSrc,
+        ...(isAbsoluteHttpUrl(coverSrc) ? { originSrc: coverSrc } : {}),
+        ...(coverBase ? { file: coverBase } : {}),
+        ...(typeof rawCover.date === 'string' && rawCover.date.trim()
+          ? { date: rawCover.date.trim() }
+          : issueDate
+            ? { date: issueDate }
+            : {}),
+        ...(typeof rawCover.issue === 'string' && rawCover.issue.trim()
+          ? { issue: rawCover.issue.trim() }
+          : issue
+            ? { issue }
+            : {}),
+        alt:
+          typeof rawCover.alt === 'string' && rawCover.alt.trim()
+            ? rawCover.alt.trim()
+            : '智站 · 入站封面',
+        ...(typeof rawCover.width === 'number' && rawCover.width > 0 ? { width: rawCover.width } : {}),
+        ...(typeof rawCover.height === 'number' && rawCover.height > 0 ? { height: rawCover.height } : {}),
+      };
+    }
+  }
+
   const hasOwnContent =
-    Boolean(hero) || Object.keys(picks).length > 0 || Object.keys(panels).length > 0;
+    Boolean(hero) ||
+    Boolean(entryCover) ||
+    Object.keys(picks).length > 0 ||
+    Object.keys(panels).length > 0;
   if (!hasOwnContent) return null;
 
   mergeFallbackMuralPanels(panels, context.fallbackMuralPanels);
@@ -550,6 +631,7 @@ export function adaptR2Manifest(
     ...(updatedAt ? { updatedAt } : {}),
     source,
     ...(hero ? { hero } : {}),
+    ...(entryCover ? { entryCover } : {}),
     ...(Object.keys(picks).length > 0 ? { picks } : {}),
     ...(articleImages.some(Boolean) ? { articleImages } : {}),
     ...(Object.keys(panels).length > 0

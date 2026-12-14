@@ -214,6 +214,107 @@ function updateCardHoverPreview(card: Element, nextSrc: string): void {
   }
 }
 
+export async function swapEntryCover(
+  coverEl: HTMLElement,
+  manifest: DailyManifest
+): Promise<boolean> {
+  if (!coverEl || !manifest?.entryCover?.src) return false;
+  const isDismissed = () =>
+    Boolean(
+      coverEl.hidden ||
+        (typeof document !== 'undefined' &&
+          document.documentElement?.classList?.contains('kw-entry-cover-dismissed'))
+    );
+  if (isDismissed()) return false;
+
+  const coverImg =
+    (coverEl.querySelector('img[data-entry-cover-img]') as HTMLImageElement | null) ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('kw-entry-cover-img') as HTMLImageElement | null)
+      : null);
+  if (!coverImg) return false;
+
+  const nextSrc = manifest.entryCover.src;
+  const nextOrigin = manifest.entryCover.originSrc || nextSrc;
+  if (
+    !shouldReplaceAssetSrc(
+      coverImg.getAttribute('src'),
+      nextSrc,
+      coverImg.getAttribute('data-r2-origin-src')
+    )
+  ) {
+    return false;
+  }
+
+  const loaded = await preloadImage(nextSrc);
+  if (!loaded.ok) return false;
+  if (isDismissed()) return false;
+
+  const prevSrc = coverImg.getAttribute('src') || '';
+  if (prevSrc && prevSrc !== nextSrc) {
+    coverImg.setAttribute('data-fallback-src', prevSrc);
+  }
+  coverImg.removeAttribute('data-fallback-applied');
+  coverImg.setAttribute('src', nextSrc);
+  if (/^https?:\/\//i.test(nextOrigin)) {
+    coverImg.setAttribute('data-r2-origin-src', nextOrigin);
+  }
+  const nextDate = manifest.entryCover.date || manifest.issueDate || '';
+  if (nextDate) {
+    coverImg.setAttribute('data-entry-cover-date', nextDate);
+    coverEl.setAttribute('data-entry-cover-date', nextDate);
+  }
+  if (manifest.source) {
+    coverEl.setAttribute('data-entry-cover-source', manifest.source);
+  }
+  if (manifest.entryCover.alt) {
+    coverImg.setAttribute('alt', manifest.entryCover.alt);
+  }
+  const nextW = manifest.entryCover.width || loaded.width;
+  const nextH = manifest.entryCover.height || loaded.height;
+  if (nextW > 0 && nextH > 0) {
+    coverImg.setAttribute('width', String(nextW));
+    coverImg.setAttribute('height', String(nextH));
+  }
+
+  const ambientEl =
+    (coverEl.querySelector('[data-entry-cover-ambient]') as HTMLElement | null) ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('kw-entry-cover-ambient') as HTMLElement | null)
+      : null);
+  if (ambientEl && ambientEl.style) {
+    ambientEl.style.backgroundImage = `url('${nextSrc.replace(/'/g, '%27')}')`;
+  }
+
+  const ambientWrap =
+    (coverEl.querySelector('#kw-entry-cover-ambient-wrap') as HTMLElement | null) ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('kw-entry-cover-ambient-wrap') as HTMLElement | null)
+      : null);
+  const frameEl =
+    (coverEl.querySelector('#kw-entry-cover-frame') as HTMLElement | null) ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('kw-entry-cover-frame') as HTMLElement | null)
+      : null);
+  const fallbackEl =
+    (coverEl.querySelector('#kw-entry-cover-fallback') as HTMLElement | null) ||
+    (typeof document !== 'undefined'
+      ? (document.getElementById('kw-entry-cover-fallback') as HTMLElement | null)
+      : null);
+
+  coverImg.hidden = false;
+  coverEl.classList?.remove('is-loading', 'is-fallback');
+  coverEl.classList?.add('is-loaded');
+  if (ambientWrap) ambientWrap.hidden = false;
+  if (frameEl) {
+    frameEl.classList?.remove('is-loading', 'is-fallback');
+    frameEl.classList?.add('is-loaded');
+  }
+  if (fallbackEl) fallbackEl.hidden = true;
+
+  return true;
+}
+
 async function swapHeroImage(
   heroFigureEl: HTMLElement,
   manifest: DailyManifest
@@ -463,13 +564,14 @@ export async function swapMuralPanels(
 export async function initDailyArtClient(): Promise<void> {
   if (typeof document === 'undefined') return;
 
+  const entryCoverEl = document.getElementById('kw-entry-cover');
   const heroFigureEl = document.getElementById('kw-cinema-hero');
   const railEl = document.getElementById('kw-mural-rail');
   const pinnedBox = document.querySelector('[data-edition-pinned="1"]');
   const todaySection = document.getElementById('today-edition');
   const hasPickCards = Boolean(document.querySelector('article[data-pick-id]'));
 
-  if (!heroFigureEl && !railEl && !hasPickCards) return;
+  if (!entryCoverEl && !heroFigureEl && !railEl && !hasPickCards) return;
 
   const railSync = railEl?.getAttribute('data-rail-sync') || '';
   const isPinned = Boolean(pinnedBox) || railSync === 'pinned';
@@ -525,6 +627,9 @@ export async function initDailyArtClient(): Promise<void> {
 
   if (liveManifest) {
     const tasks: Array<Promise<void>> = [];
+    if (entryCoverEl && liveManifest.entryCover && !isPinned) {
+      tasks.push(swapEntryCover(entryCoverEl, liveManifest).then(() => undefined));
+    }
     if (heroFigureEl && liveManifest.hero) {
       tasks.push(swapHeroImage(heroFigureEl, liveManifest));
     }

@@ -34,9 +34,18 @@ const DEFAULT_IMAGE_TIMEOUT_MS = 20000;
 const DEFAULT_CONCURRENCY = 6;
 
 const HERO_TARGET_WIDTH = 1600;
+const ENTRY_COVER_TARGET_WIDTH = 1080;
 const CARD_PANEL_TARGET_WIDTH = 760;
+const ENTRY_COVER_FILE_RE = /^entry-cover\.[a-z0-9]+$/i;
+const ENTRY_COVER_ALT_RE = /^entry-cover[-_]/i;
+const DEFAULT_ENTRY_COVER_DATE = '2026-12-10';
 const WEBP_OPTIONS = {
   quality: 80,
+  effort: 4,
+  smartSubsample: true,
+};
+const ENTRY_COVER_WEBP_OPTIONS = {
+  quality: 83,
   effort: 4,
   smartSubsample: true,
 };
@@ -183,7 +192,7 @@ function isValidImageMagic(buf) {
   return false;
 }
 
-function collectIssueDates(picksDir, publicDir) {
+function collectIssueDates(picksDir, publicDir, options = {}) {
   const dates = new Set();
   try {
     if (fs.existsSync(picksDir)) {
@@ -203,6 +212,23 @@ function collectIssueDates(picksDir, publicDir) {
   const latestDate = String(latestJson?.issueDate || latestJson?.date || '').trim();
   if (DATE_RE.test(latestDate)) {
     dates.add(latestDate);
+  }
+
+  const includeDynamicDefaults = options.includeEntryCoverDefaults ?? !options.fetchImpl;
+  if (includeDynamicDefaults) {
+    dates.add(DEFAULT_ENTRY_COVER_DATE);
+    const activeEditorialDate = new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10);
+    if (DATE_RE.test(activeEditorialDate)) {
+      dates.add(activeEditorialDate);
+    }
+  }
+
+  if (Array.isArray(options.extraDates)) {
+    for (const d of options.extraDates) {
+      if (typeof d === 'string' && DATE_RE.test(d.trim())) {
+        dates.add(d.trim());
+      }
+    }
   }
 
   return Array.from(dates).sort();
@@ -241,12 +267,15 @@ function extractCanonicalR2Items(raw, { date, r2Base, overrides, ignoreOverrides
     const baseName = getBasename(file || resolved);
     const baseNameLower = baseName.toLowerCase();
     if (!baseName || skipSet.has(baseNameLower)) return;
+    if (ENTRY_COVER_ALT_RE.test(baseName)) return;
 
     const ver = cacheBustMap.get(baseNameLower);
     const canonicalUrl = ver ? applyCacheBustVersion(resolved, ver) : resolved;
     const rawKind = String(explicitKind || '').trim().toLowerCase();
     let kind = 'article';
-    if (rawKind === 'hero' || (!rawKind && /^hero(?:[._-]|$)/i.test(baseName))) {
+    if (rawKind === 'entry-cover' || ENTRY_COVER_FILE_RE.test(baseName)) {
+      kind = 'entry-cover';
+    } else if (rawKind === 'hero' || (!rawKind && /^hero(?:[._-]|$)/i.test(baseName))) {
       kind = 'hero';
     } else if (
       rawKind === 'panel' ||
@@ -275,9 +304,12 @@ function extractCanonicalR2Items(raw, { date, r2Base, overrides, ignoreOverrides
     return items;
   }
 
-  // Legacy schema compatibility if an R2 manifest uses { hero, picks, mural }
+  // Legacy schema compatibility if an R2 manifest uses { hero, entryCover, picks, mural }
   if (raw.hero && typeof raw.hero === 'object') {
     pushItem(raw.hero.src ?? raw.hero.url, raw.hero.file, 'hero');
+  }
+  if (raw.entryCover && typeof raw.entryCover === 'object') {
+    pushItem(raw.entryCover.src ?? raw.entryCover.url, raw.entryCover.file, 'entry-cover');
   }
   if (raw.picks && typeof raw.picks === 'object') {
     for (const val of Object.values(raw.picks)) {
@@ -431,7 +463,7 @@ export async function optimizeR2Images(options = {}) {
     return empty;
   }
 
-  const dates = collectIssueDates(picksDir, publicDir);
+  const dates = collectIssueDates(picksDir, publicDir, options);
   if (dates.length === 0) {
     const empty = writeEmptyManifest(outDir, r2Base, 'no issue dates found');
     if (!silent) console.log('[r2-opt] No issue dates found — wrote empty _r2opt/manifest.json.');
@@ -463,14 +495,30 @@ export async function optimizeR2Images(options = {}) {
     }
   });
 
-  const itemMap = new Map();
+  const extractedByManifest = [];
+  let latestEntryCoverDate = '';
   for (const { date, raw } of manifestResults) {
     if (!raw) continue;
     const extracted = extractCanonicalR2Items(raw, { date, r2Base, overrides, ignoreOverrides });
+    extractedByManifest.push(...extracted);
     for (const item of extracted) {
-      if (!itemMap.has(item.canonicalUrl)) {
-        itemMap.set(item.canonicalUrl, item);
+      if (item.kind === 'entry-cover' && item.date > latestEntryCoverDate) {
+        latestEntryCoverDate = item.date;
       }
+    }
+  }
+
+  const itemMap = new Map();
+  for (const item of extractedByManifest) {
+    if (
+      item.kind === 'entry-cover' &&
+      item.date !== latestEntryCoverDate &&
+      item.date !== DEFAULT_ENTRY_COVER_DATE
+    ) {
+      continue;
+    }
+    if (!itemMap.has(item.canonicalUrl)) {
+      itemMap.set(item.canonicalUrl, item);
     }
   }
 
@@ -495,13 +543,19 @@ export async function optimizeR2Images(options = {}) {
   let optimizedBytesTotal = 0;
 
   const processed = await mapConcurrent(uniqueItems, concurrency, async (item) => {
-    const targetWidth = item.kind === 'hero' ? HERO_TARGET_WIDTH : CARD_PANEL_TARGET_WIDTH;
+    const targetWidth =
+      item.kind === 'hero'
+        ? HERO_TARGET_WIDTH
+        : item.kind === 'entry-cover'
+          ? ENTRY_COVER_TARGET_WIDTH
+          : CARD_PANEL_TARGET_WIDTH;
+    const webpOptions = item.kind === 'entry-cover' ? ENTRY_COVER_WEBP_OPTIONS : WEBP_OPTIONS;
     const cached = cacheEntries[item.canonicalUrl];
     const cachedBlobPath = cached?.blobRel ? path.join(cacheBlobsDir, cached.blobRel) : '';
     const hasUsableCache = Boolean(
       cached &&
         cached.targetWidth === targetWidth &&
-        cached.quality === WEBP_OPTIONS.quality &&
+        cached.quality === webpOptions.quality &&
         cached.fileName &&
         cachedBlobPath &&
         fs.existsSync(cachedBlobPath)
@@ -542,7 +596,7 @@ export async function optimizeR2Images(options = {}) {
         etag: meta.etag || '',
         lastModified: meta.lastModified || '',
         targetWidth,
-        quality: WEBP_OPTIONS.quality,
+        quality: webpOptions.quality,
         fileName,
         blobRel,
         entry,
@@ -600,7 +654,7 @@ export async function optimizeR2Images(options = {}) {
           withoutEnlargement: true,
           kernel: sharp.kernel.lanczos3,
         })
-        .webp(WEBP_OPTIONS)
+        .webp(webpOptions)
         .toBuffer({ resolveWithObject: true });
 
       return emitFromBuffer(webpBuf, {
@@ -687,10 +741,17 @@ export async function optimizeR2Images(options = {}) {
         `${formatMB(originalBytesTotal)} -> ${formatMB(optimizedBytesTotal)} (${ratio}x smaller, -${savedPct}%)`
     );
     const heroEntries = Object.values(entries).filter((e) => e.kind === 'hero');
-    const cardEntries = Object.values(entries).filter((e) => e.kind !== 'hero');
+    const entryCoverEntries = Object.values(entries).filter((e) => e.kind === 'entry-cover');
+    const cardEntries = Object.values(entries).filter((e) => e.kind !== 'hero' && e.kind !== 'entry-cover');
     if (heroEntries.length > 0) {
       const avgHero = Math.round(heroEntries.reduce((s, e) => s + e.bytes, 0) / heroEntries.length);
       console.log(`[r2-opt]   hero (${heroEntries.length}): avg ${formatKB(avgHero)} (target width ${HERO_TARGET_WIDTH}px)`);
+    }
+    if (entryCoverEntries.length > 0) {
+      const avgCover = Math.round(entryCoverEntries.reduce((s, e) => s + e.bytes, 0) / entryCoverEntries.length);
+      console.log(
+        `[r2-opt]   entry-cover (${entryCoverEntries.length}): avg ${formatKB(avgCover)} (target width ${ENTRY_COVER_TARGET_WIDTH}px, q=${ENTRY_COVER_WEBP_OPTIONS.quality})`
+      );
     }
     if (cardEntries.length > 0) {
       const avgCard = Math.round(cardEntries.reduce((s, e) => s + e.bytes, 0) / cardEntries.length);

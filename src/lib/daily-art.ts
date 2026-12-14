@@ -9,6 +9,7 @@ import {
   R2_DEFAULT_PUBLIC_BASE,
   type AdaptManifestContext,
   type AdaptPickRef,
+  type DailyEntryCoverArt,
   type DailyHeroArt,
   type DailyManifest,
   type DailyMuralPanelArt,
@@ -16,6 +17,7 @@ import {
   type MuralState,
   type R2OverridesConfig,
 } from './daily-manifest-adapter.ts';
+import { getActiveEditorialDate } from './editorial-date.ts';
 import { resolveHeroCaption } from './hero-poems.ts';
 
 export {
@@ -25,6 +27,7 @@ export {
   R2_DEFAULT_PUBLIC_BASE,
   type AdaptManifestContext,
   type AdaptPickRef,
+  type DailyEntryCoverArt,
   type DailyHeroArt,
   type DailyManifest,
   type DailyMuralPanelArt,
@@ -84,8 +87,29 @@ export interface ResolvedMuralPanelArt {
   source: 'r2-manifest' | 'panel-field' | 'mural-state' | 'issue-manifest' | 'latest-manifest';
 }
 
+export interface ResolveDailyEntryCoverOptions extends LoadDailyManifestOptions {
+  activeEditorialDate?: string;
+  maxLookbackDays?: number;
+}
+
+export interface ResolvedDailyEntryCover {
+  src: string;
+  originSrc: string;
+  fallbackSrc: string;
+  date: string;
+  issue?: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  source: 'r2-manifest' | 'local-manifest' | 'default-fallback';
+}
+
 export const EDIFICE_BACKFILL_R2_DATE = '2026-12-09';
+export const DEFAULT_ENTRY_COVER_R2_DATE = '2026-12-10';
+export const DEFAULT_ENTRY_COVER_R2_URL =
+  'https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp';
 const MAX_EDIFICE_INTERMEDIATE_DATES = 12;
+const DEFAULT_ENTRY_COVER_LOOKBACK_DAYS = 7;
 
 const DEFAULT_PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const DEFAULT_PICKS_DIR = path.resolve(process.cwd(), 'src', 'data', 'picks');
@@ -517,6 +541,18 @@ function finalizeManifestAssets(
     };
   }
 
+  let entryCover: DailyEntryCoverArt | undefined;
+  if (manifest.entryCover && isUsableAssetSrc(manifest.entryCover.src, publicDir)) {
+    const resolved = resolveOptimizedR2Asset(manifest.entryCover.src, publicDir);
+    entryCover = {
+      ...manifest.entryCover,
+      src: resolved.src,
+      ...(resolved.originSrc ? { originSrc: resolved.originSrc } : {}),
+      ...(resolved.width ? { width: resolved.width } : {}),
+      ...(resolved.height ? { height: resolved.height } : {}),
+    };
+  }
+
   const picks: Record<string, DailyPickArt> = {};
   if (manifest.picks) {
     for (const [key, entry] of Object.entries(manifest.picks)) {
@@ -561,6 +597,7 @@ function finalizeManifestAssets(
 
   const hasAny =
     Boolean(hero) ||
+    Boolean(entryCover) ||
     Object.keys(picks).length > 0 ||
     articleImages.some(Boolean) ||
     Object.keys(panels).length > 0;
@@ -569,6 +606,7 @@ function finalizeManifestAssets(
   return {
     ...manifest,
     hero,
+    ...(entryCover ? { entryCover } : { entryCover: undefined }),
     ...(Object.keys(picks).length > 0 ? { picks } : { picks: undefined }),
     ...(articleImages.some(Boolean) ? { articleImages } : { articleImages: undefined }),
     ...(Object.keys(panels).length > 0
@@ -805,6 +843,118 @@ export async function loadDailyManifest(
   }
 
   return null;
+}
+
+function collectEntryCoverCandidateDates(
+  issueDate?: string,
+  options: ResolveDailyEntryCoverOptions = {}
+): string[] {
+  const picksDir = getPicksDir(options);
+  const diskDates = findIssueDatesOnDisk(picksDir);
+  const cleanIssueDate = issueDate && DATE_RE.test(issueDate) ? issueDate : '';
+  const rawEditorial = options.activeEditorialDate ?? getActiveEditorialDate();
+  const editorialDate = rawEditorial && DATE_RE.test(rawEditorial) ? rawEditorial : '';
+  const maxLookback =
+    typeof options.maxLookbackDays === 'number' && Number.isFinite(options.maxLookbackDays) && options.maxLookbackDays >= 0
+      ? Math.floor(options.maxLookbackDays)
+      : DEFAULT_ENTRY_COVER_LOOKBACK_DAYS;
+
+  const candidates: string[] = [];
+  const push = (d: string | null | undefined) => {
+    if (d && DATE_RE.test(d) && !candidates.includes(d)) {
+      candidates.push(d);
+    }
+  };
+
+  // 1. Primary anchors newest-first (editorial rollover date vs issueDate)
+  const anchors = [editorialDate, cleanIssueDate]
+    .filter(Boolean)
+    .sort((a, b) => b.localeCompare(a));
+  for (const a of anchors) push(a);
+
+  // 2. Step backward day-by-day from the newest anchor (gracefully handles pre-20:00 404s like 2026-12-14 -> 2026-12-13)
+  const topAnchor = [anchors[0], diskDates[0]].filter(Boolean).sort((a, b) => b.localeCompare(a))[0] || '';
+  const lowerFloor =
+    cleanIssueDate && cleanIssueDate < DEFAULT_ENTRY_COVER_R2_DATE
+      ? cleanIssueDate
+      : DEFAULT_ENTRY_COVER_R2_DATE;
+  if (topAnchor) {
+    for (let delta = 1; delta <= maxLookback; delta += 1) {
+      const prev = shiftIsoDate(topAnchor, -delta);
+      if (!prev) break;
+      if (prev < lowerFloor) break;
+      push(prev);
+    }
+  }
+
+  // 3. Remaining recent disk issue dates down to default entry-cover start date
+  for (const d of diskDates) {
+    if (d < DEFAULT_ENTRY_COVER_R2_DATE) break;
+    push(d);
+  }
+
+  // 4. Guaranteed default entry-cover date
+  push(DEFAULT_ENTRY_COVER_R2_DATE);
+
+  return candidates;
+}
+
+/**
+ * Resolve the latest available daily entry-cover artwork across R2 manifests with multi-level fallback:
+ *   1. Candidate dates (active editorial date, issueDate, backward calendar steps, disk issue dates -> 2026-12-10)
+ *      preferring `_r2opt` same-origin optimized WebP while preserving canonical `originSrc`.
+ *   2. Guaranteed fallback to `DEFAULT_ENTRY_COVER_R2_URL` (preferring its `_r2opt` mirror when present).
+ */
+export async function resolveDailyEntryCover(
+  issueDate?: string,
+  options: ResolveDailyEntryCoverOptions = {}
+): Promise<ResolvedDailyEntryCover> {
+  const publicDir = getPublicDir(options);
+  const candidates = collectEntryCoverCandidateDates(issueDate, options);
+
+  for (const candidateDate of candidates) {
+    const manifest = await loadDailyManifest(candidateDate, {
+      ...options,
+      allowLatestFallback: false,
+    });
+    const ec = manifest?.entryCover;
+    if (ec && isUsableAssetSrc(ec.src, publicDir)) {
+      const resolvedSrc = toDailyArt(ec.src, { publicDir });
+      const originSrc =
+        ec.originSrc && isAbsoluteHttpUrl(ec.originSrc)
+          ? ec.originSrc
+          : isAbsoluteHttpUrl(resolvedSrc)
+            ? resolvedSrc
+            : DEFAULT_ENTRY_COVER_R2_URL;
+      const fallbackSrc =
+        resolvedSrc !== originSrc && isAbsoluteHttpUrl(originSrc)
+          ? originSrc
+          : DEFAULT_ENTRY_COVER_R2_URL;
+      return {
+        src: resolvedSrc,
+        originSrc,
+        fallbackSrc,
+        date: ec.date || manifest?.issueDate || candidateDate,
+        ...(ec.issue || manifest?.issue ? { issue: ec.issue || manifest?.issue } : {}),
+        alt: ec.alt || '智站 · 入站封面',
+        ...(typeof ec.width === 'number' && ec.width > 0 ? { width: ec.width } : {}),
+        ...(typeof ec.height === 'number' && ec.height > 0 ? { height: ec.height } : {}),
+        source: manifest?.source === 'r2' ? 'r2-manifest' : 'local-manifest',
+      };
+    }
+  }
+
+  const resolvedDefault = resolveOptimizedR2Asset(DEFAULT_ENTRY_COVER_R2_URL, publicDir);
+  return {
+    src: resolvedDefault.src,
+    originSrc: DEFAULT_ENTRY_COVER_R2_URL,
+    fallbackSrc: DEFAULT_ENTRY_COVER_R2_URL,
+    date: DEFAULT_ENTRY_COVER_R2_DATE,
+    alt: '智站 · 入站封面',
+    ...(resolvedDefault.width ? { width: resolvedDefault.width } : {}),
+    ...(resolvedDefault.height ? { height: resolvedDefault.height } : {}),
+    source: 'default-fallback',
+  };
 }
 
 /**

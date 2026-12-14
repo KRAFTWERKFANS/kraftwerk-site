@@ -381,6 +381,7 @@ heroFigureEl.setAttribute('aria-label', '每日剧照 (' + activeEditorialIso + 
 document.addEventListener('error', function (ev) {
 var t = ev.target;
 if (!t || t.tagName !== 'IMG') return;
+if (t.hasAttribute('data-entry-cover-img')) return;
 var fbSrc = t.getAttribute('data-fallback-src');
 if (fbSrc && !t.getAttribute('data-fallback-applied') && t.getAttribute('src') !== fbSrc) {
 t.setAttribute('data-fallback-applied', '1');
@@ -1271,6 +1272,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script is:inline>
 (function () {
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var ENTRY_COVER_FILE_RE = /^entry-cover\.[a-z0-9]+$/i;
+  var ENTRY_COVER_ALT_RE = /^entry-cover[-_]/i;
   var DEFAULT_R2_BASE = 'https://images.kraftwerk.site';
   function normBase(raw) {
     var s = typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
@@ -1400,6 +1403,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     if (isImages) {
       var hero = null;
+      var entryCover = null;
       var picks = {};
       var articleImages = [];
       var panels = {};
@@ -1415,6 +1419,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         if (skipSet[bnl]) continue;
         var src = bustMap[bnl] ? applyCacheBust(rawSrc, bustMap[bnl]) : rawSrc;
         var kind = String(e.kind || '').trim().toLowerCase();
+        if (ENTRY_COVER_ALT_RE.test(bn)) continue;
+        if (kind === 'entry-cover' || ENTRY_COVER_FILE_RE.test(bn)) {
+          entryCover = {
+            src: src,
+            originSrc: /^https?:\/\//i.test(src) ? src : '',
+            file: bn || f,
+            date: date,
+            issue: issue,
+            alt: (typeof e.alt === 'string' && e.alt.trim()) || '智站 · 入站封面',
+            width: typeof e.width === 'number' && e.width > 0 ? e.width : 0,
+            height: typeof e.height === 'number' && e.height > 0 ? e.height : 0
+          };
+          continue;
+        }
         if (kind === 'hero' || (!kind && /^hero(?:[._-]|$)/i.test(bn))) {
           var rawCap = typeof e.caption === 'string' ? e.caption.trim() : '';
           var validPoemCap = /^NO\.\s*\d+\s*·\s*\d{4}-\d{2}-\d{2}\s*—\s*.+/.test(rawCap) && !/(?:墨比斯清线|全景横幅|Ligne Claire|Panorama)/i.test(rawCap);
@@ -1449,15 +1467,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           if (pk) picks[pk] = art;
         }
       }
-      var hasAny = Boolean(hero) || Object.keys(picks).length > 0 || articleImages.some(Boolean) || Object.keys(panels).length > 0;
+      var hasAny = Boolean(hero) || Boolean(entryCover) || Object.keys(picks).length > 0 || articleImages.some(Boolean) || Object.keys(panels).length > 0;
       if (!hasAny) return null;
-      return { issueDate: date, issue: issue, source: 'r2', hero: hero, picks: picks, articleImages: articleImages, panels: panels };
+      return { issueDate: date, issue: issue, source: 'r2', hero: hero, entryCover: entryCover, picks: picks, articleImages: articleImages, panels: panels };
     }
     var lHero = raw.hero && raw.hero.src ? raw.hero : null;
+    var lCover = raw.entryCover && raw.entryCover.src ? raw.entryCover : null;
     var lPicks = raw.picks && typeof raw.picks === 'object' ? raw.picks : {};
     var lPanels = raw.mural && raw.mural.panels && typeof raw.mural.panels === 'object' ? raw.mural.panels : {};
-    if (!lHero && !Object.keys(lPicks).length && !Object.keys(lPanels).length) return null;
-    return { issueDate: date, issue: issue, source: 'local', hero: lHero, picks: lPicks, articleImages: [], panels: lPanels };
+    if (!lHero && !lCover && !Object.keys(lPicks).length && !Object.keys(lPanels).length) return null;
+    return { issueDate: date, issue: issue, source: 'local', hero: lHero, entryCover: lCover, picks: lPicks, articleImages: [], panels: lPanels };
   }
   function shouldReplace(cur, next, curOrigin) {
     if (!next) return false;
@@ -1511,6 +1530,44 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       delete obj.v;
       card.setAttribute('data-hover-preview', JSON.stringify(obj));
     } catch (e) {}
+  }
+  function swapEntryCover(coverEl, m) {
+    if (!coverEl || !m || !m.entryCover || !m.entryCover.src) return Promise.resolve();
+    function isDismissed() {
+      return Boolean(coverEl.hidden || document.documentElement.classList.contains('kw-entry-cover-dismissed'));
+    }
+    if (isDismissed()) return Promise.resolve();
+    var ci = coverEl.querySelector('img[data-entry-cover-img]') || document.getElementById('kw-entry-cover-img');
+    if (!ci) return Promise.resolve();
+    var nextSrc = m.entryCover.src;
+    var nextOrigin = m.entryCover.originSrc || nextSrc;
+    if (!shouldReplace(ci.getAttribute('src'), nextSrc, ci.getAttribute('data-r2-origin-src'))) return Promise.resolve();
+    return preload(nextSrc).then(function (res) {
+      if (!res.ok || isDismissed()) return;
+      var prevSrc = ci.getAttribute('src') || '';
+      if (prevSrc && prevSrc !== nextSrc) ci.setAttribute('data-fallback-src', prevSrc);
+      ci.removeAttribute('data-fallback-applied');
+      ci.setAttribute('src', nextSrc);
+      if (/^https?:\/\//i.test(nextOrigin)) ci.setAttribute('data-r2-origin-src', nextOrigin);
+      var nd = m.entryCover.date || m.issueDate || '';
+      if (nd) { ci.setAttribute('data-entry-cover-date', nd); coverEl.setAttribute('data-entry-cover-date', nd); }
+      if (m.source) coverEl.setAttribute('data-entry-cover-source', m.source);
+      if (m.entryCover.alt) ci.setAttribute('alt', m.entryCover.alt);
+      var w = m.entryCover.width || res.width;
+      var h = m.entryCover.height || res.height;
+      if (w > 0 && h > 0) { ci.setAttribute('width', String(w)); ci.setAttribute('height', String(h)); }
+      var amb = coverEl.querySelector('[data-entry-cover-ambient]') || document.getElementById('kw-entry-cover-ambient');
+      if (amb) amb.style.backgroundImage = "url('" + nextSrc.replace(/'/g, '%27') + "')";
+      var ambWrap = coverEl.querySelector('#kw-entry-cover-ambient-wrap') || document.getElementById('kw-entry-cover-ambient-wrap');
+      var frame = coverEl.querySelector('#kw-entry-cover-frame') || document.getElementById('kw-entry-cover-frame');
+      var fb = coverEl.querySelector('#kw-entry-cover-fallback') || document.getElementById('kw-entry-cover-fallback');
+      ci.hidden = false;
+      coverEl.classList.remove('is-loading', 'is-fallback');
+      coverEl.classList.add('is-loaded');
+      if (ambWrap) ambWrap.hidden = false;
+      if (frame) { frame.classList.remove('is-loading', 'is-fallback'); frame.classList.add('is-loaded'); }
+      if (fb) fb.hidden = true;
+    });
   }
   function swapHero(heroFig, m) {
     if (!m.hero || !m.hero.src) return Promise.resolve();
@@ -1664,12 +1721,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }));
   }
   function runDailyArtSync() {
+    var coverEl = document.getElementById('kw-entry-cover');
     var heroFig = document.getElementById('kw-cinema-hero');
     var railEl = document.getElementById('kw-mural-rail');
     var pinnedBox = document.querySelector('[data-edition-pinned="1"]');
     var todaySec = document.getElementById('today-edition');
     var hasCards = Boolean(document.querySelector('article[data-pick-id]'));
-    if (!heroFig && !railEl && !hasCards) return;
+    if (!coverEl && !heroFig && !railEl && !hasCards) return;
     var railSync = railEl ? railEl.getAttribute('data-rail-sync') || '' : '';
     var isPinned = Boolean(pinnedBox) || railSync === 'pinned';
     var rawDate = (pinnedBox && pinnedBox.getAttribute('data-edition-date')) ||
@@ -1720,6 +1778,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }).then(function (m) {
       if (!m) return;
       var tasks = [];
+      if (coverEl && m.entryCover && !isPinned) tasks.push(swapEntryCover(coverEl, m));
       if (heroFig && m.hero) tasks.push(swapHero(heroFig, m));
       if (hasCards) {
         var handled = new Set();
