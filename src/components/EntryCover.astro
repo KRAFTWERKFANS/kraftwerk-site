@@ -1,5 +1,29 @@
 ---
-const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-cover.webp';
+import { DEFAULT_ENTRY_COVER_R2_DATE, DEFAULT_ENTRY_COVER_R2_URL } from '../lib/daily-art';
+
+interface Props {
+  src?: string;
+  originSrc?: string;
+  fallbackSrc?: string;
+  date?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  source?: string;
+}
+
+const {
+  src = DEFAULT_ENTRY_COVER_R2_URL,
+  originSrc = DEFAULT_ENTRY_COVER_R2_URL,
+  fallbackSrc = DEFAULT_ENTRY_COVER_R2_URL,
+  date = DEFAULT_ENTRY_COVER_R2_DATE,
+  alt = '智站 · 入站封面',
+  width = 1344,
+  height = 1792,
+  source = 'default-fallback',
+} = Astro.props;
+
+const ambientBgUrl = src.replace(/'/g, '%27');
 ---
 
 <section
@@ -7,12 +31,15 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
   class="kw-entry-cover is-loading"
   aria-label="入站封面"
   data-entry-cover="second-world"
+  data-entry-cover-date={date}
+  data-entry-cover-source={source}
 >
   <div id="kw-entry-cover-ambient-wrap" class="kw-entry-cover-ambient-wrap" aria-hidden="true">
     <div
       id="kw-entry-cover-ambient"
       class="kw-entry-cover-ambient"
-      style={`background-image: url('${ENTRY_COVER_URL}');`}
+      data-entry-cover-ambient="1"
+      style={`background-image: url('${ambientBgUrl}');`}
     ></div>
   </div>
 
@@ -31,13 +58,17 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
       <img
         id="kw-entry-cover-img"
         class="kw-entry-cover-img"
-        src={ENTRY_COVER_URL}
-        alt="智站 · 入站封面"
-        width="1344"
-        height="1792"
+        src={src}
+        alt={alt}
+        width={String(width)}
+        height={String(height)}
         loading="eager"
         fetchpriority="high"
         decoding="async"
+        data-entry-cover-img="1"
+        data-r2-origin-src={originSrc}
+        data-entry-cover-date={date}
+        data-fallback-src={fallbackSrc}
       />
       <div
         id="kw-entry-cover-fallback"
@@ -92,10 +123,16 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
   }
 
   var ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
+  var ambient = document.getElementById('kw-entry-cover-ambient');
   var frame = document.getElementById('kw-entry-cover-frame');
   var img = document.getElementById('kw-entry-cover-img');
   var fallback = document.getElementById('kw-entry-cover-fallback');
   var closeBtn = document.getElementById('kw-entry-cover-close');
+
+  function setAmbientUrl(url) {
+    if (!ambient || !url) return;
+    ambient.style.backgroundImage = "url('" + String(url).replace(/'/g, '%27') + "')";
+  }
 
   function showImage() {
     if (!frame || !img) return;
@@ -119,15 +156,28 @@ const ENTRY_COVER_URL = 'https://images.kraftwerk.site/daily/2026-12-10/entry-co
     if (fallback) fallback.hidden = false;
   }
 
+  function handleImageError() {
+    if (!img) return;
+    var fbSrc = img.getAttribute('data-fallback-src') || '';
+    var curSrc = img.getAttribute('src') || '';
+    if (fbSrc && !img.getAttribute('data-fallback-applied') && curSrc !== fbSrc) {
+      img.setAttribute('data-fallback-applied', '1');
+      setAmbientUrl(fbSrc);
+      img.setAttribute('src', fbSrc);
+      return;
+    }
+    showFallback();
+  }
+
   if (img) {
     img.addEventListener('load', function () {
       if (img.naturalWidth > 0) showImage();
-      else showFallback();
+      else handleImageError();
     });
-    img.addEventListener('error', showFallback);
+    img.addEventListener('error', handleImageError);
     if (img.complete) {
       if (img.naturalWidth > 0) showImage();
-      else showFallback();
+      else handleImageError();
     }
   }
 

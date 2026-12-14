@@ -34,9 +34,12 @@ import { fileURLToPath } from 'node:url';
 import {
   adaptR2Manifest,
   clearDailyManifestCache,
+  DEFAULT_ENTRY_COVER_R2_DATE,
+  DEFAULT_ENTRY_COVER_R2_URL,
   getR2Overrides,
   getR2PublicBase,
   loadDailyManifest,
+  resolveDailyEntryCover,
   resolveDailyHero,
   resolveDailyMuralPanel,
   resolvePickIllustration,
@@ -47,6 +50,7 @@ import {
   computeCandidateDates,
   fetchManifestWithCorsDefense,
   shouldReplaceAssetSrc,
+  swapEntryCover,
   swapMuralPanels,
 } from '../src/lib/daily-art-client.ts';
 import { optimizeR2Images } from './optimize-r2-images.mjs';
@@ -1188,6 +1192,367 @@ await test('13. Client swapMuralPanels preserves 10 backfill 2026-12-09 panels w
       );
       assert.equal(figures.get(untouched)._img.getAttribute('alt'), `Original Alt ${untouched}`);
     }
+  } finally {
+    globalThis.Image = origImage;
+  }
+});
+
+await test('14. adaptR2Manifest extracts kind=entry-cover & exact entry-cover.<ext>, ignores entry-cover-alt.webp, and respects skipByDate/cacheBustByDate', () => {
+  const rawWithAlt = {
+    date: '2026-12-13',
+    issue: 'NO. 009',
+    images: [
+      { file: 'entry-cover-alt.webp', kind: 'entry-cover', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover-alt.webp' },
+      { file: 'entry-cover.webp', kind: 'entry-cover', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp' },
+      { file: 'entry-cover-alt.png', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover-alt.png' },
+      { file: 'hero.webp', kind: 'hero', url: 'https://images.kraftwerk.site/daily/2026-12-13/hero.webp' },
+    ],
+  };
+  const adapted = adaptR2Manifest(rawWithAlt, { date: '2026-12-13', source: 'r2' });
+  assert.ok(adapted?.entryCover, 'entryCover should be extracted');
+  assert.equal(adapted.entryCover.src, 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp');
+  assert.equal(adapted.entryCover.originSrc, 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp');
+  assert.equal(adapted.entryCover.file, 'entry-cover.webp');
+  assert.equal(adapted.entryCover.date, '2026-12-13');
+  assert.equal(adapted.entryCover.issue, 'NO. 009');
+
+  // Filename-only match without kind, while ignoring entry-cover-alt.webp
+  const onlyAlt = adaptR2Manifest(
+    {
+      date: '2026-12-13',
+      images: [
+        { file: 'entry-cover-alt.webp', kind: 'entry-cover', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover-alt.webp' },
+      ],
+    },
+    { date: '2026-12-13', source: 'r2' }
+  );
+  assert.equal(onlyAlt, null, 'manifest with only entry-cover-alt.webp must ignore alt and return null');
+
+  const filenameOnly = adaptR2Manifest(
+    {
+      date: '2026-12-13',
+      images: [{ file: 'entry-cover.webp', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp' }],
+    },
+    { date: '2026-12-13', source: 'r2' }
+  );
+  assert.equal(filenameOnly?.entryCover?.src, 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp');
+
+  // Respects cacheBustByDate & skipByDate
+  const busted = adaptR2Manifest(rawWithAlt, {
+    date: '2026-12-13',
+    source: 'r2',
+    overrides: { cacheBustByDate: { '2026-12-13': { 'entry-cover.webp': '20261213-2010' } } },
+  });
+  assert.equal(
+    busted?.entryCover?.src,
+    'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp?v=20261213-2010'
+  );
+  assert.equal(
+    busted?.entryCover?.originSrc,
+    'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp?v=20261213-2010'
+  );
+
+  const skipped = adaptR2Manifest(rawWithAlt, {
+    date: '2026-12-13',
+    source: 'r2',
+    overrides: { skipByDate: { '2026-12-13': ['entry-cover.webp'] } },
+  });
+  assert.equal(skipped?.entryCover, undefined, 'skipByDate must omit entry-cover.webp');
+  assert.ok(skipped?.hero, 'other images in same manifest must remain intact when entry-cover is skipped');
+});
+
+await test('15. resolveDailyEntryCover resolves newest date, falls back on 2026-12-14 404 -> 2026-12-13, maps _r2opt, optimizes 1080w & falls back offline to 2026-12-10', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kw-entry-cover-'));
+  try {
+    const pubDir = path.join(tmpDir, 'public');
+    const picksDir = path.join(tmpDir, 'picks');
+    const cacheDir = path.join(tmpDir, 'cache');
+    fs.mkdirSync(path.join(pubDir, 'daily'), { recursive: true });
+    fs.mkdirSync(picksDir, { recursive: true });
+    for (const d of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) {
+      fs.writeFileSync(path.join(picksDir, `${d}.json`), JSON.stringify({ date: d, picks: [] }));
+    }
+
+    const cover13Url = 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp';
+    const cover12Url = 'https://images.kraftwerk.site/daily/2026-12-12/entry-cover.webp';
+    const cover10Url = DEFAULT_ENTRY_COVER_R2_URL;
+
+    const rawCoverBuf = await sharp({
+      create: { width: 1344, height: 1792, channels: 3, background: { r: 247, g: 240, b: 228 } },
+    })
+      .webp({ quality: 95 })
+      .toBuffer();
+
+    const mockFetch = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/daily/2026-12-14/manifest.json')) return new Response('Not Found', { status: 404 });
+      if (u.endsWith('/daily/2026-12-13/manifest.json')) {
+        return new Response(
+          JSON.stringify({
+            date: '2026-12-13',
+            issue: 'NO. 009',
+            images: [
+              { file: 'entry-cover.webp', kind: 'entry-cover', url: cover13Url },
+              { file: 'entry-cover-alt.webp', kind: 'entry-cover', url: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover-alt.webp' },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.endsWith('/daily/2026-12-12/manifest.json')) {
+        return new Response(
+          JSON.stringify({
+            date: '2026-12-12',
+            issue: 'NO. 008',
+            images: [{ file: 'entry-cover.webp', kind: 'entry-cover', url: cover12Url }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.endsWith('/daily/2026-12-10/manifest.json')) {
+        return new Response(
+          JSON.stringify({
+            date: '2026-12-10',
+            issue: 'NO. 006',
+            images: [{ file: 'entry-cover.webp', kind: 'entry-cover', url: cover10Url }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.endsWith('/entry-cover.webp')) {
+        return new Response(rawCoverBuf, { status: 200, headers: { etag: '"etag-cover"' } });
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    // 1. Run optimizeR2Images -> optimizes ONLY latest (2026-12-13) + fallback (2026-12-10), skips 2026-12-12 & entry-cover-alt
+    const optRes = await optimizeR2Images({
+      rootDir: tmpDir,
+      publicDir: pubDir,
+      picksDir,
+      cacheDir,
+      r2Base: 'https://images.kraftwerk.site',
+      fetchImpl: mockFetch,
+      silent: true,
+    });
+    assert.equal(optRes.stats.optimizedCount, 2, 'only latest (2026-12-13) and fallback (2026-12-10) entry-covers should be optimized');
+    assert.ok(optRes.entries[cover13Url], '2026-12-13 entry-cover must be in _r2opt manifest');
+    assert.ok(optRes.entries[cover10Url], '2026-12-10 fallback entry-cover must be in _r2opt manifest');
+    assert.equal(optRes.entries[cover12Url], undefined, 'intermediate 2026-12-12 entry-cover should not bloat _r2opt');
+    assert.equal(optRes.entries[cover13Url].width, 1080, 'entry-cover must resize to 1080px width');
+    assert.equal(optRes.entries[cover13Url].height, 1440, 'entry-cover must preserve exact 3:4 aspect ratio (1080x1440)');
+
+    // 2. 2026-12-14 returns 404 -> automatically steps back to 2026-12-13 and uses same-origin _r2opt WebP
+    clearDailyManifestCache();
+    const resolved14 = await resolveDailyEntryCover('2026-12-14', {
+      publicDir: pubDir,
+      picksDir,
+      activeEditorialDate: '2026-12-14',
+      fetchImpl: mockFetch,
+    });
+    assert.equal(resolved14.date, '2026-12-13');
+    assert.equal(resolved14.source, 'r2-manifest');
+    assert.match(resolved14.src, /^\/_r2opt\/2026-12-13\/entry-cover-[0-9a-f]{8}\.webp$/);
+    assert.equal(resolved14.originSrc, cover13Url);
+    assert.equal(resolved14.fallbackSrc, cover13Url);
+
+    // 3. Skipping 2026-12-13 entry-cover falls back cleanly to 2026-12-12 R2 URL
+    clearDailyManifestCache();
+    const resolvedSkipped13 = await resolveDailyEntryCover('2026-12-13', {
+      publicDir: pubDir,
+      picksDir,
+      activeEditorialDate: '2026-12-13',
+      overrides: { skipByDate: { '2026-12-13': ['entry-cover.webp'] } },
+      fetchImpl: mockFetch,
+    });
+    assert.equal(resolvedSkipped13.date, '2026-12-12');
+    assert.equal(resolvedSkipped13.src, cover12Url);
+    assert.equal(resolvedSkipped13.originSrc, cover12Url);
+    assert.equal(resolvedSkipped13.fallbackSrc, DEFAULT_ENTRY_COVER_R2_URL);
+
+    // 4. All manifests 404 -> falls back to DEFAULT_ENTRY_COVER_R2_URL (using _r2opt mirror when present)
+    clearDailyManifestCache();
+    const resolvedAll404WithOpt = await resolveDailyEntryCover('2026-12-14', {
+      publicDir: pubDir,
+      picksDir,
+      activeEditorialDate: '2026-12-14',
+      fetchImpl: async () => new Response('Not Found', { status: 404 }),
+    });
+    assert.equal(resolvedAll404WithOpt.source, 'default-fallback');
+    assert.equal(resolvedAll404WithOpt.date, DEFAULT_ENTRY_COVER_R2_DATE);
+    assert.match(resolvedAll404WithOpt.src, /^\/_r2opt\/2026-12-10\/entry-cover-[0-9a-f]{8}\.webp$/);
+    assert.equal(resolvedAll404WithOpt.originSrc, DEFAULT_ENTRY_COVER_R2_URL);
+    assert.equal(resolvedAll404WithOpt.fallbackSrc, DEFAULT_ENTRY_COVER_R2_URL);
+
+    // 5. Mode C offline with no _r2opt -> direct DEFAULT_ENTRY_COVER_R2_URL
+    const emptyPub = path.join(tmpDir, 'empty-public');
+    fs.mkdirSync(emptyPub, { recursive: true });
+    clearDailyManifestCache();
+    const resolvedOffline = await resolveDailyEntryCover('2026-12-14', {
+      publicDir: emptyPub,
+      picksDir,
+      activeEditorialDate: '2026-12-14',
+      disableR2: true,
+    });
+    assert.equal(resolvedOffline.source, 'default-fallback');
+    assert.equal(resolvedOffline.date, DEFAULT_ENTRY_COVER_R2_DATE);
+    assert.equal(resolvedOffline.src, DEFAULT_ENTRY_COVER_R2_URL);
+    assert.equal(resolvedOffline.originSrc, DEFAULT_ENTRY_COVER_R2_URL);
+    assert.equal(resolvedOffline.fallbackSrc, DEFAULT_ENTRY_COVER_R2_URL);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    clearDailyManifestCache();
+  }
+});
+
+await test('16. Client swapEntryCover enforces anti-downgrade guard, atomically syncs img + ambient layer, preserves old image on load failure & respects dismissed state', async () => {
+  const makeMockNode = (attrs = {}) => {
+    const map = new Map(Object.entries(attrs));
+    const classes = new Set(['is-loaded']);
+    return {
+      hidden: false,
+      style: { backgroundImage: '' },
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+      getAttribute: (k) => (map.has(k) ? map.get(k) : null),
+      setAttribute: (k, v) => map.set(k, String(v)),
+      removeAttribute: (k) => map.delete(k),
+    };
+  };
+
+  const buildMockCoverDom = () => {
+    const img = makeMockNode({
+      src: '/_r2opt/2026-12-13/entry-cover-a1b2c3d4.webp',
+      'data-entry-cover-img': '1',
+      'data-r2-origin-src': 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp',
+      'data-entry-cover-date': '2026-12-13',
+      'data-fallback-src': 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp',
+      alt: '智站 · 入站封面',
+    });
+    const ambient = makeMockNode({ 'data-entry-cover-ambient': '1' });
+    ambient.style.backgroundImage = "url('/_r2opt/2026-12-13/entry-cover-a1b2c3d4.webp')";
+    const ambientWrap = makeMockNode({});
+    const frame = makeMockNode({});
+    const fallback = makeMockNode({});
+    fallback.hidden = true;
+    const coverEl = makeMockNode({
+      'data-entry-cover': 'second-world',
+      'data-entry-cover-date': '2026-12-13',
+      'data-entry-cover-source': 'r2-manifest',
+    });
+    coverEl.querySelector = (sel) => {
+      if (sel === 'img[data-entry-cover-img]') return img;
+      if (sel === '[data-entry-cover-ambient]') return ambient;
+      if (sel === '#kw-entry-cover-ambient-wrap') return ambientWrap;
+      if (sel === '#kw-entry-cover-frame') return frame;
+      if (sel === '#kw-entry-cover-fallback') return fallback;
+      return null;
+    };
+    return { coverEl, img, ambient, ambientWrap, frame, fallback };
+  };
+
+  const origImage = globalThis.Image;
+  let shouldFailPreload = false;
+  let preloadCalls = 0;
+  globalThis.Image = class MockCoverImage {
+    constructor() {
+      this.naturalWidth = shouldFailPreload ? 0 : 1344;
+      this.naturalHeight = shouldFailPreload ? 0 : 1792;
+      this.complete = false;
+    }
+    set src(_v) {
+      preloadCalls += 1;
+      queueMicrotask(() => {
+        if (shouldFailPreload) {
+          if (typeof this.onerror === 'function') this.onerror();
+        } else {
+          this.complete = true;
+          if (typeof this.onload === 'function') this.onload();
+        }
+      });
+    }
+  };
+
+  try {
+    // 1. Anti-downgrade guard: same canonical R2 URL skips swap and does NOT call preload
+    const dom1 = buildMockCoverDom();
+    const swappedSame = await swapEntryCover(dom1.coverEl, {
+      issueDate: '2026-12-13',
+      source: 'r2',
+      entryCover: {
+        src: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp',
+        originSrc: 'https://images.kraftwerk.site/daily/2026-12-13/entry-cover.webp',
+        date: '2026-12-13',
+      },
+    });
+    assert.equal(swappedSame, false, 'same R2 origin must skip swap to avoid downgrading _r2opt');
+    assert.equal(preloadCalls, 0, 'anti-downgrade guard must not waste a preload request');
+    assert.equal(dom1.img.getAttribute('src'), '/_r2opt/2026-12-13/entry-cover-a1b2c3d4.webp');
+
+    // 2. Newer date entry-cover (2026-12-14) atomically swaps img + ambient + data-* attrs
+    const swappedNew = await swapEntryCover(dom1.coverEl, {
+      issueDate: '2026-12-14',
+      source: 'r2',
+      entryCover: {
+        src: 'https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp',
+        originSrc: 'https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp',
+        date: '2026-12-14',
+        alt: '智站 · 入站封面',
+      },
+    });
+    assert.equal(swappedNew, true, 'newer entryCover must hot-swap');
+    assert.equal(preloadCalls, 1);
+    assert.equal(dom1.img.getAttribute('src'), 'https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp');
+    assert.equal(
+      dom1.img.getAttribute('data-r2-origin-src'),
+      'https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp'
+    );
+    assert.equal(dom1.img.getAttribute('data-entry-cover-date'), '2026-12-14');
+    assert.equal(dom1.coverEl.getAttribute('data-entry-cover-date'), '2026-12-14');
+    assert.equal(
+      dom1.ambient.style.backgroundImage,
+      "url('https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp')",
+      'ambient watercolor layer must stay atomically synced with main cover'
+    );
+
+    // 3. Preload failure / 404 silently retains old cover & ambient layer
+    shouldFailPreload = true;
+    const swappedFail = await swapEntryCover(dom1.coverEl, {
+      issueDate: '2026-12-15',
+      source: 'r2',
+      entryCover: {
+        src: 'https://images.kraftwerk.site/daily/2026-12-15/entry-cover.webp',
+        originSrc: 'https://images.kraftwerk.site/daily/2026-12-15/entry-cover.webp',
+        date: '2026-12-15',
+      },
+    });
+    assert.equal(swappedFail, false, 'failed preload must abort swap silently');
+    assert.equal(dom1.img.getAttribute('src'), 'https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp');
+    assert.equal(
+      dom1.ambient.style.backgroundImage,
+      "url('https://images.kraftwerk.site/daily/2026-12-14/entry-cover.webp')"
+    );
+
+    // 4. Dismissed cover must NEVER be unhidden or swapped
+    shouldFailPreload = false;
+    const domDismissed = buildMockCoverDom();
+    domDismissed.coverEl.hidden = true;
+    const callsBefore = preloadCalls;
+    const swappedDismissed = await swapEntryCover(domDismissed.coverEl, {
+      issueDate: '2026-12-15',
+      source: 'r2',
+      entryCover: {
+        src: 'https://images.kraftwerk.site/daily/2026-12-15/entry-cover.webp',
+        originSrc: 'https://images.kraftwerk.site/daily/2026-12-15/entry-cover.webp',
+        date: '2026-12-15',
+      },
+    });
+    assert.equal(swappedDismissed, false, 'dismissed EntryCover must not hot-swap');
+    assert.equal(preloadCalls, callsBefore, 'dismissed EntryCover must not trigger preload');
+    assert.equal(domDismissed.coverEl.hidden, true, 'dismissed EntryCover must remain hidden');
   } finally {
     globalThis.Image = origImage;
   }

@@ -17,6 +17,7 @@ import {
   getR2Overrides,
   getR2PublicBase,
   isAbsoluteHttpUrl,
+  resolveDailyEntryCover,
   resolveDailyHero,
   resolvePickIllustration,
 } from '../lib/daily-art';
@@ -47,7 +48,10 @@ const homepagePosts = (await getCollection('writing', ({ data }) => !data.draft 
 );
 
 const latestIssue = getLatestPickIssue();
-const dailyHero = await resolveDailyHero(latestIssue, true);
+const [dailyHero, dailyEntryCover] = await Promise.all([
+  resolveDailyHero(latestIssue, true),
+  resolveDailyEntryCover(latestIssue?.date),
+]);
 const isR2Hero = Boolean(dailyHero?.originSrc || (dailyHero?.src && isAbsoluteHttpUrl(dailyHero.src)));
 const dailyHeroWidth = dailyHero?.width || (isR2Hero ? 2352 : 1946);
 const dailyHeroHeight = dailyHero?.height || (isR2Hero ? 1008 : 810);
@@ -164,7 +168,17 @@ function estimateMinutes(body: string | undefined): number {
     )
   }
 
-  <EntryCover slot="entry-cover" />
+  <EntryCover
+    slot="entry-cover"
+    src={dailyEntryCover.src}
+    originSrc={dailyEntryCover.originSrc}
+    fallbackSrc={dailyEntryCover.fallbackSrc}
+    date={dailyEntryCover.date}
+    alt={dailyEntryCover.alt}
+    width={dailyEntryCover.width}
+    height={dailyEntryCover.height}
+    source={dailyEntryCover.source}
+  />
 
   {/* B1. Homepage Grand Newspaper Masthead */}
   <section class="kw-stitch-masthead" aria-label="刊头信息">
