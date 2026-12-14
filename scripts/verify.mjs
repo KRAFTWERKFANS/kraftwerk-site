@@ -130,6 +130,7 @@ import {
   isMechanicalHeroCaption,
   resolveHeroCaption,
 } from '../src/lib/hero-poems.ts';
+import { STARGATE_TRIBUTES } from '../src/lib/stargate-tributes.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -776,47 +777,33 @@ function verifyDistBuild() {
     );
   }
 
-  // Homepage dynamic audit: non-blocking Second World EntryCover (zero blocking 4K modal), header search,
-  // reading duration filter (no 9.0-9.4/9.5+), inline 5D bars (0 460px hover popover), unified dynamic count line, hidden stale guestbook
+  // Homepage dynamic audit: Stargate 3D slit-scan EntryCover (zero legacy blocking 4K modal, zero iframe/CDN/Google Fonts),
+  // header search, reading duration filter (no 9.0-9.4/9.5+), inline 5D bars (0 460px hover popover), unified dynamic count line, hidden stale guestbook
   const indexNoScriptsAudit = indexHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
   const entryCoverPos = indexHtml.indexOf('id="kw-entry-cover"');
   const headerTagPos = indexHtml.indexOf('<header');
-  const entryCoverImgTagMatch = indexHtml.match(/<img\b[^>]*id="kw-entry-cover-img"[^>]*>/i);
-  const entryCoverImgTag = entryCoverImgTagMatch ? entryCoverImgTagMatch[0] : '';
-  const entryCoverSrcMatch = entryCoverImgTag.match(/\bsrc="([^"]+)"/i);
-  const entryCoverSrc = entryCoverSrcMatch ? entryCoverSrcMatch[1] : '';
-  const entryCoverOriginMatch = entryCoverImgTag.match(/\bdata-r2-origin-src="([^"]+)"/i);
-  const entryCoverOrigin = entryCoverOriginMatch ? entryCoverOriginMatch[1] : '';
-  const entryCoverDateMatch = entryCoverImgTag.match(/\bdata-entry-cover-date="(\d{4}-\d{2}-\d{2})"/i);
-  const entryCoverAmbientMatch = indexHtml.match(/<div\b[^>]*id="kw-entry-cover-ambient"[^>]*>/i);
-  const entryCoverAmbientTag = entryCoverAmbientMatch ? entryCoverAmbientMatch[0] : '';
-  const validEntryCoverSrc =
-    /^\/_r2opt\/\d{4}-\d{2}-\d{2}\/entry-cover-[0-9a-f]{8}\.webp$/i.test(entryCoverSrc) ||
-    /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?[^"]*)?$/i.test(entryCoverSrc);
-  const validEntryCoverOrigin =
-    /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?[^"]*)?$/i.test(entryCoverOrigin);
-  const entryCoverAmbientSynced =
-    Boolean(entryCoverSrc) &&
-    entryCoverAmbientTag.includes('data-entry-cover-ambient="1"') &&
-    entryCoverAmbientTag.includes(`url('${entryCoverSrc}')`);
-  const hasSecondWorldEntryCover =
+  const entryCoverSectionMatch = indexHtml.match(/<section\b[^>]*id="kw-entry-cover"[\s\S]*?<\/section>/i);
+  const entryCoverSectionHtml = entryCoverSectionMatch ? entryCoverSectionMatch[0] : '';
+  const hasStargateEntryCover =
     entryCoverPos > 0 &&
     headerTagPos > entryCoverPos &&
-    indexHtml.includes('data-entry-cover="second-world"') &&
-    entryCoverImgTag.includes('data-entry-cover-img="1"') &&
-    validEntryCoverSrc &&
-    validEntryCoverOrigin &&
-    Boolean(entryCoverDateMatch) &&
-    entryCoverAmbientSynced &&
-    indexHtml.includes('alt="智站 · 入站封面"') &&
-    !indexHtml.includes('id="kw-entry-cover-enter"') &&
-    !indexHtml.includes('kw-entry-cover-cta') &&
-    !indexHtml.includes('kw-entry-cover-actions') &&
-    !indexHtml.includes('进入今日精选') &&
-    indexHtml.includes('id="kw-entry-cover-close"') &&
-    indexHtml.includes('aria-label="收起入站封面"') &&
-    indexHtml.includes('入站封面加载中') &&
-    indexHtml.includes('role="status"') &&
+    indexHtml.includes('data-entry-cover="stargate"') &&
+    indexHtml.includes('data-tribute-count="125"') &&
+    entryCoverSectionHtml.includes('id="stargate-canvas"') &&
+    entryCoverSectionHtml.includes('KRAFTWERK.SITE // HUMANITY ARCHIVE') &&
+    entryCoverSectionHtml.includes('id="tribute-name"') &&
+    entryCoverSectionHtml.includes('id="tribute-role"') &&
+    entryCoverSectionHtml.includes('id="enter-site-btn"') &&
+    entryCoverSectionHtml.includes('ENTER THE VOID') &&
+    !entryCoverSectionHtml.includes('智站') &&
+    !/BE WISE UP/i.test(entryCoverSectionHtml) &&
+    !entryCoverSectionHtml.includes('<header') &&
+    !entryCoverSectionHtml.includes('<iframe') &&
+    !indexHtml.includes('id="arrival-overlay"') &&
+    !indexHtml.includes('id="warp-flash"') &&
+    !indexHtml.includes('REPLAY STARGATE') &&
+    !indexHtml.includes('fonts.googleapis.com') &&
+    !indexHtml.includes('Material+Symbols') &&
     indexHtml.includes('kw_entry_cover_dismissed_date') &&
     indexHtml.includes('kw-entry-cover-dismissed') &&
     indexHtml.includes('preview_cover=1') &&
@@ -835,7 +822,7 @@ function verifyDistBuild() {
     indexHtml.includes(`Curated ${snap.latestIssue.issueNumber}`) &&
     indexHtml.includes(snap.latestIssue.date) &&
     !indexHtml.includes('不含上方') &&
-    hasSecondWorldEntryCover &&
+    hasStargateEntryCover &&
     !indexHtml.includes('kw-cover-open') &&
     !indexHtml.includes('kw-cover-lock') &&
     !indexHtml.includes('今日封面') &&
@@ -897,10 +884,10 @@ function verifyDistBuild() {
 
   if (hasItem32Homepage) {
     pass(
-      `Homepage audit verified: Second World in-flow EntryCover before header, ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
+      `Homepage audit verified: Stargate EntryCover before header, ${snap.latestIssue.issueNumber} · ${snap.latestIssue.date}, Stitch masthead + 21:9 hero, SoundCalendarStrip before today-edition, 0 nine-domain tiles & 0 duplicate dateline links, duration filters, 8.0-10.0 inline 5D bars`
     );
   } else {
-    fail('Homepage markup audit', 'Missing expected elements, invalid Second World EntryCover markup, or legacy blocking modal/hover-popover/nine-domains/order mismatch on dist/index.html');
+    fail('Homepage markup audit', 'Missing expected elements, invalid Stargate EntryCover markup, or legacy blocking modal/hover-popover/nine-domains/order mismatch on dist/index.html');
   }
 
   // V10 404.html presence & design consistency (prevents Cloudflare Pages silent 200 SPA fallback)
@@ -1358,42 +1345,73 @@ async function verify4kCovers() {
     );
   }
 
-  // Verify Second World in-flow EntryCover contract (non-blocking, dynamic R2/_r2opt 3:4 cover, synced ambient layer, zero Google placeholder, dismiss-on-click Beijing date)
+  // Verify Stargate EntryCover static contract + exact 125-person HUMANITY ARCHIVE tribute list
   const snap = loadDynamicSiteSnapshot();
   const indexHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   const entryCoverCss = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
-  const staticCoverImgMatch = indexHtml.match(/<img\b[^>]*id="kw-entry-cover-img"[^>]*>/i);
-  const staticCoverImgTag = staticCoverImgMatch ? staticCoverImgMatch[0] : '';
-  const staticCoverSrc = (staticCoverImgTag.match(/\bsrc="([^"]+)"/i) || [])[1] || '';
-  const staticCoverOrigin = (staticCoverImgTag.match(/\bdata-r2-origin-src="([^"]+)"/i) || [])[1] || '';
-  const staticCoverAmbientTag = (indexHtml.match(/<div\b[^>]*id="kw-entry-cover-ambient"[^>]*>/i) || [])[0] || '';
+  const tributeCountOk = STARGATE_TRIBUTES.length === 125;
+  const firstEntryOk =
+    STARGATE_TRIBUTES[0]?.[0] === 'IMHOTEP' &&
+    STARGATE_TRIBUTES[0]?.[1] === 'ARCHITECTURE & MEDICINE · c. 2650 BC';
+  const lastEntryOk =
+    STARGATE_TRIBUTES[124]?.[0] === 'MALALA YOUSAFZAI' &&
+    STARGATE_TRIBUTES[124]?.[1] === 'EDUCATION RIGHTS · 1997-';
+  const keyNamesOk = [
+    ['LEONARDO DA VINCI', 'ART & SCIENCE · 1452-1519'],
+    ['WOLFGANG AMADEUS MOZART', 'MUSIC · 1756-1791'],
+    ['SANTIAGO RAMON Y CAJAL', 'NEUROSCIENCE · 1852-1934'],
+    ['ALAN TURING', 'COMPUTATION & CRYPTOGRAPHY · 1912-1954'],
+    ['EMMANUELLE CHARPENTIER', 'CRISPR GENE EDITING · 1968-'],
+  ].every(([n, r]) => STARGATE_TRIBUTES.some(([tn, tr]) => tn === n && tr === r));
+  const noForbiddenTributeCopy = STARGATE_TRIBUTES.every(
+    ([n, r]) =>
+      !n.includes('|') &&
+      !r.includes('|') &&
+      !r.includes('~') &&
+      !n.includes('\n') &&
+      !r.includes('\n') &&
+      !/智站|BE WISE UP/i.test(`${n} ${r}`)
+  );
+  const all125EmbeddedInDist = STARGATE_TRIBUTES.every(([n, r]) =>
+    indexHtml.includes(`${n}|${r.replace(/ · /g, '~')}`)
+  );
   const validEntryCover =
+    tributeCountOk &&
+    firstEntryOk &&
+    lastEntryOk &&
+    keyNamesOk &&
+    noForbiddenTributeCopy &&
+    all125EmbeddedInDist &&
     indexHtml.includes('id="kw-entry-cover"') &&
-    indexHtml.includes('data-entry-cover="second-world"') &&
-    staticCoverImgTag.includes('data-entry-cover-img="1"') &&
-    (/^\/_r2opt\/\d{4}-\d{2}-\d{2}\/entry-cover-[0-9a-f]{8}\.webp$/i.test(staticCoverSrc) ||
-      /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?[^"]*)?$/i.test(staticCoverSrc)) &&
-    /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?[^"]*)?$/i.test(staticCoverOrigin) &&
-    staticCoverAmbientTag.includes('data-entry-cover-ambient="1"') &&
-    staticCoverAmbientTag.includes(`url('${staticCoverSrc}')`) &&
-    indexHtml.includes('入站封面加载中') &&
+    indexHtml.includes('data-entry-cover="stargate"') &&
+    indexHtml.includes('id="stargate-canvas"') &&
+    indexHtml.includes('KRAFTWERK.SITE // HUMANITY ARCHIVE') &&
+    indexHtml.includes('ENTER THE VOID') &&
+    !indexHtml.includes('id="arrival-overlay"') &&
+    !indexHtml.includes('id="warp-flash"') &&
     indexHtml.includes('kw_entry_cover_dismissed_date') &&
     indexHtml.includes('kw-entry-cover-dismissed') &&
-    !/lh3\.googleusercontent\.com|googleusercontent\.com/i.test(indexHtml) &&
+    !/lh3\.googleusercontent\.com|googleusercontent\.com|fonts\.googleapis\.com|Material\+Symbols/i.test(indexHtml) &&
     !indexHtml.includes('kw-cover-open') &&
     !indexHtml.includes('kw-cover-lock') &&
     !indexHtml.includes('今日封面') &&
     !indexHtml.includes('重看今日封面') &&
-    entryCoverCss.includes('.kw-entry-cover-frame') &&
-    entryCoverCss.includes('aspect-ratio: 3 / 4;') &&
-    entryCoverCss.includes('max-height: none;');
+    entryCoverCss.includes('.kw-stargate-canvas') &&
+    entryCoverCss.includes('.stargate-scrim') &&
+    entryCoverCss.includes('.tribute-flicker') &&
+    entryCoverCss.includes('.kw-stargate-footer') &&
+    entryCoverCss.includes('safe-area-inset-bottom') &&
+    entryCoverCss.includes('prefers-reduced-motion');
   if (validEntryCover) {
     pass(
-      'Second World EntryCover static audit verified: dynamic in-flow 3:4 R2/_r2opt cover, synced ambient layer, zero blocking modal, zero Google placeholder, dismiss-on-click daily localStorage & fallback copy',
-      `src=${staticCoverSrc}, origin=${staticCoverOrigin}`
+      'Stargate EntryCover static audit verified: 125/125 HUMANITY ARCHIVE tributes embedded verbatim, 4-plane canvas, slim gradient footer, zero external fonts/CDN, zero arrival/warp-flash, daily localStorage & reduced-motion CSS',
+      `tributes=${STARGATE_TRIBUTES.length}, first=${STARGATE_TRIBUTES[0][0]}, last=${STARGATE_TRIBUTES[124][0]}`
     );
   } else {
-    fail('Second World EntryCover static audit', 'Missing required EntryCover markup/CSS or legacy blocking modal residue detected in dist/index.html');
+    fail(
+      'Stargate EntryCover static audit',
+      `count=${STARGATE_TRIBUTES.length}, firstOk=${firstEntryOk}, lastOk=${lastEntryOk}, keyNamesOk=${keyNamesOk}, all125Embedded=${all125EmbeddedInDist}`
+    );
   }
 
   // Verify active Daily Hero & Mural PNG assets dynamically from public/daily/latest.json
@@ -4338,12 +4356,16 @@ async function verifyHeadlessBrowser() {
         hasTodayPill: Boolean(todayPill && todayPill.textContent.trim() === '今日'),
         todayPillBg: todayPillCs ? todayPillCs.backgroundColor : '',
         hasHeroScrim: Boolean(heroScrim && getComputedStyle(heroScrim).backgroundImage.includes('linear-gradient')),
-        hasEntryCoverOverlay: Boolean(
-          (document.getElementById('kw-entry-cover') && getComputedStyle(document.getElementById('kw-entry-cover')).position === 'fixed') ||
+        hasLegacyCoverModal: Boolean(
           document.documentElement.classList.contains('kw-cover-open') ||
           document.body.classList.contains('kw-cover-lock')
         ),
-        bodyOverflowInitial: getComputedStyle(document.body).overflow,
+        hasStargateCoverActive: Boolean(
+          document.getElementById('kw-entry-cover') &&
+          document.getElementById('kw-entry-cover').getAttribute('data-entry-cover') === 'stargate' &&
+          getComputedStyle(document.getElementById('kw-entry-cover')).position === 'fixed' &&
+          document.documentElement.classList.contains('kw-entry-cover-active')
+        ),
         muralEraCount: eras.length,
         muralTickCount: ticks.length,
         allErasValid,
@@ -4386,8 +4408,8 @@ async function verifyHeadlessBrowser() {
     })()`);
 
     assert.equal(expanded.title, '智站-Be wise up');
-    assert.equal(expanded.hasEntryCoverOverlay, false, 'Homepage must NEVER render or activate blocking 4K entry cover');
-    assert.notEqual(expanded.bodyOverflowInitial, 'hidden', 'Homepage body must not be scroll-locked on initial load');
+    assert.equal(expanded.hasLegacyCoverModal, false, 'Homepage must NEVER render legacy kw-cover-open/kw-cover-lock modal');
+    assert.equal(expanded.hasStargateCoverActive, true, 'Homepage must activate fullscreen Stargate EntryCover on fresh visit');
     assert.ok(expanded.mastheadFontSize >= 56, `Grand Masthead "智站" desktop font-size expected >=56px (target 72px), got ${expanded.mastheadFontSize}px`);
     assert.equal(expanded.hasTodayPill, true, 'Grand Masthead must show Vermilion "今日" pill');
     assert.equal(expanded.hasHeroScrim, true, 'Full-bleed Hero must have dark gradient scrim for caption readability');
@@ -5002,10 +5024,11 @@ async function verifyHeadlessBrowser() {
       const mastheadDateline = (document.getElementById('kw-masthead-dateline')?.textContent || '').trim();
       const hasExcludedParens = (document.body.textContent || '').includes('不含上方');
       const coverEl = document.getElementById('kw-entry-cover');
-      const hasBlockingEntryCover = Boolean(
-        (coverEl && getComputedStyle(coverEl).position === 'fixed') ||
+      const hasLegacyBlockingCover = Boolean(
         document.documentElement.classList.contains('kw-cover-open') ||
-        document.body.classList.contains('kw-cover-lock')
+        document.body.classList.contains('kw-cover-lock') ||
+        !coverEl ||
+        coverEl.getAttribute('data-entry-cover') !== 'stargate'
       );
       const calToday = document.querySelector('#kw-cal-grid .kw-cal-day.is-today')?.textContent || '';
       const todayCards = document.querySelectorAll('#kw-today-stream .kw-bento-pick').length;
@@ -5195,7 +5218,7 @@ async function verifyHeadlessBrowser() {
         vinylDate,
         mastheadDateline,
         hasExcludedParens,
-        hasBlockingEntryCover,
+        hasLegacyBlockingCover,
         calTodayValid: /^\\d{1,2}$/.test(calToday),
         todayCards,
         scale8to10Ok,
@@ -5251,7 +5274,7 @@ async function verifyHeadlessBrowser() {
     assert.equal(item32Res.cinemaHasDarkGradient, true, 'Hero must have dark linear-gradient scrim');
     assert.match(item32Res.cinemaDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(item32Res.vinylDate, /^\d{4}-\d{2}-\d{2}$/);
-    assert.equal(item32Res.hasBlockingEntryCover, false, 'Zero blocking fixed-position EntryCover modal allowed');
+    assert.equal(item32Res.hasLegacyBlockingCover, false, 'Zero legacy blocking modal allowed; Stargate EntryCover must be present');
     assert.equal(item32Res.hasExcludedParens, false, 'Zero "不含上方" duplicate parentheses allowed');
     assert.ok(item32Res.mastheadDateline.includes(snap.latestIssue.issueNumber) && item32Res.mastheadDateline.includes(snap.latestIssue.date), `Masthead dateline missing issue/date: "${item32Res.mastheadDateline}"`);
     assert.equal(item32Res.todayCards, snap.shownCount, `Today’s Edition must show min(5, latestIssue.picks.length)=${snap.shownCount}, got ${item32Res.todayCards}`);
@@ -5609,9 +5632,9 @@ async function verifyHeadlessBrowser() {
       };
     })()`);
 
-    assert.equal(iphoneRes.hasCover, true, 'iPhone 390x844 revisit before clicking dismiss must keep EntryCover visible');
+    assert.equal(iphoneRes.hasCover, true, 'iPhone 390x844 revisit before clicking ENTER THE VOID must keep Stargate EntryCover visible');
     assert.equal(iphoneRes.hasBlockingModal, false, 'iPhone 390x844 must never render legacy blocking kw-cover-open modal');
-    assert.notEqual(iphoneRes.bodyOverflow, 'hidden', 'iPhone 390x844 body must never be scroll-locked');
+    assert.equal(iphoneRes.bodyOverflow, 'hidden', 'iPhone 390x844 body must stay scroll-locked while Stargate EntryCover is active');
     assert.ok(
       iphoneRes.searchHeight >= 34 && iphoneRes.searchHeight <= 56,
       `iPhone 390x844 header search box height must be 34-56px, got ${iphoneRes.searchHeight}px`
@@ -5757,14 +5780,20 @@ async function verifyHeadlessBrowser() {
       `${firstHomeBaseScore.toFixed(2)}->${hydrateCheck.score} (${hydrateCheck.btn})`
     );
 
-    // Second World EntryCover Dual-State Headless Chrome Audit:
-    // State A: Unintercepted REAL live R2 WebP (daily/2026-12-10/entry-cover.webp) across 1920/1440/768/375 Light & Dark + top-right × only (0 bottom CTA) + Once-per-day Beijing date
-    // State B: CDP Fetch HTTP 404 interception -> clean paper placeholder + "入站封面加载中", zero broken icon, 0 JS runtime errors
+    // Stargate EntryCover Comprehensive Headless Chrome Audit:
+    // 1. Multi-viewport (1440x900, 768x1024, 375x812, 320x568): fullscreen canvas with neon pixels,
+    //    header hidden behind z-index 999, 440ms tribute switching + synced button color, slim gradient footer
+    //    with zero left text & only ENTER THE VOID, zero arrival-overlay / warp-flash / external fonts / overflow.
+    // 2. Exhaustive 125-person mobile overflow check at 375x812 & 320x568.
+    // 3. Click ENTER THE VOID -> hyper-warp + fade-out in ~0.8-1.2s -> unlocks scroll & reveals full homepage,
+    //    writes kw_entry_cover_dismissed_date, reload hides pre-paint (0 flicker), ?preview_cover=1 re-shows.
+    // 4. prefers-reduced-motion: reduce (static frame, unshuffled IMHOTEP, no 440ms cut, button still exits cleanly).
+    // 5. visibilitychange pause & resume behavior.
     const coverViewports = [
-      { name: '1920x1080', width: 1920, height: 1080, mobile: false },
       { name: '1440x900', width: 1440, height: 900, mobile: false },
       { name: '768x1024', width: 768, height: 1024, mobile: false },
       { name: '375x812', width: 375, height: 812, mobile: true },
+      { name: '320x568', width: 320, height: 568, mobile: true },
     ];
     const vpSummaries = [];
     for (const vp of coverViewports) {
@@ -5775,179 +5804,175 @@ async function verifyHeadlessBrowser() {
         mobile: vp.mobile,
       });
       await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
-      await new Promise((r) => setTimeout(r, 550));
+      await new Promise((r) => setTimeout(r, 250));
       const vpRes = await cdp.evaluate(`(async () => {
         const cover = document.getElementById('kw-entry-cover');
-        const ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
-        const ambient = document.getElementById('kw-entry-cover-ambient');
-        const frame = document.getElementById('kw-entry-cover-frame');
-        const img = document.getElementById('kw-entry-cover-img');
-        const fallback = document.getElementById('kw-entry-cover-fallback');
-        const ctaCount = document.querySelectorAll('#kw-entry-cover-enter, .kw-entry-cover-cta, .kw-entry-cover-actions').length;
-        const hasEnterCopy = Boolean(cover && (cover.textContent || '').includes('进入今日精选'));
-        const closeBtns = document.querySelectorAll('#kw-entry-cover-close');
-        const closeBtn = closeBtns[0] || null;
-        if (img && (!img.complete || img.naturalWidth === 0)) {
-          await new Promise((res) => {
-            img.addEventListener('load', res, { once: true });
-            img.addEventListener('error', res, { once: true });
-            setTimeout(res, 10000);
-          });
+        const canvas = document.getElementById('stargate-canvas');
+        const lockup = document.getElementById('entrance-lockup');
+        const nameEl = document.getElementById('tribute-name');
+        const roleEl = document.getElementById('tribute-role');
+        const footer = cover ? cover.querySelector('.kw-stargate-footer') : null;
+        const enterBtn = document.getElementById('enter-site-btn');
+        const coverCs = cover ? getComputedStyle(cover) : null;
+        const footerCs = footer ? getComputedStyle(footer) : null;
+        const coverRect = cover ? cover.getBoundingClientRect() : null;
+        const canvasRect = canvas ? canvas.getBoundingClientRect() : null;
+        const btnRect = enterBtn ? enterBtn.getBoundingClientRect() : null;
+
+        // Verify canvas actually drew non-background neon corridor pixels
+        let neonPixelCount = 0;
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
+          const ctx = canvas.getContext('2d');
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          for (let p = 0; p < imgData.length; p += 160) {
+            const r = imgData[p], g = imgData[p + 1], b = imgData[p + 2];
+            if (Math.abs(r - 15) + Math.abs(g - 13) + Math.abs(b - 19) > 35) neonPixelCount++;
+          }
         }
-        await new Promise((r) => setTimeout(r, 320));
-        document.documentElement.setAttribute('data-theme', 'light');
-        await new Promise((r) => setTimeout(r, 80));
-        const coverCsLight = getComputedStyle(cover);
-        const frameCsLight = getComputedStyle(frame);
-        const imgCsLight = getComputedStyle(img);
-        const ambWrapCs = ambientWrap ? getComputedStyle(ambientWrap) : null;
-        const ambCsLight = ambient ? getComputedStyle(ambient) : null;
-        const coverBgLight = coverCsLight.backgroundColor;
-        const coverRect = cover.getBoundingClientRect();
-        const frameBorderLight = frameCsLight.borderTopWidth;
-        const frameShadowLight = frameCsLight.boxShadow;
-        const frameRadiusLight = frameCsLight.borderTopLeftRadius;
-        const frameMaxHeight = frameCsLight.maxHeight;
-        const imgMaskLight = imgCsLight.maskImage || imgCsLight.webkitMaskImage || '';
-        const ambMask = ambWrapCs ? (ambWrapCs.maskImage || ambWrapCs.webkitMaskImage || '') : '';
-        const ambFilterLight = ambCsLight ? ambCsLight.filter : '';
-        const ambOpacityLight = ambCsLight ? parseFloat(ambCsLight.opacity || '0') : 0;
-        const coverPosition = coverCsLight.position;
-        const frameRect = frame.getBoundingClientRect();
-        const imgRect = img.getBoundingClientRect();
-        const closeRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
-        const overflowLight = document.documentElement.scrollWidth - window.innerWidth;
+
+        // Verify site header is completely covered by Stargate cover
+        const topLeftHit = document.elementFromPoint(Math.min(100, window.innerWidth - 10), 24);
+        const headerCovered = Boolean(topLeftHit && cover && cover.contains(topLeftHit));
+
+        // Observe 440ms tribute switching & button color synchronization over ~1.1s
+        const samples = [];
+        for (let k = 0; k < 4; k++) {
+          samples.push({
+            name: (nameEl?.textContent || '').trim(),
+            role: (roleEl?.textContent || '').trim(),
+            nameColor: nameEl ? getComputedStyle(nameEl).color : '',
+            btnBg: enterBtn ? getComputedStyle(enterBtn).backgroundColor : '',
+          });
+          if (k < 3) await new Promise((r) => setTimeout(r, 470));
+        }
+
+        const uniqueNames = Array.from(new Set(samples.map((s) => s.name).filter(Boolean)));
+        const colorSyncedAll = samples.every((s) => s.nameColor && s.btnBg && s.nameColor === s.btnBg);
+        const footerText = (footer?.textContent || '').replace(/\\s+/g, ' ').trim();
+        const coverText = (cover?.textContent || '');
+        const overflowX = document.documentElement.scrollWidth - window.innerWidth;
         const headerGithubCount = document.querySelectorAll('header a[href*="github.com"], header #header-github-link').length;
-        const footerGithubCount = document.querySelectorAll('footer a[href*="github.com"]').length;
         const pageGithubCount = document.querySelectorAll('a[href*="github.com"]').length;
-
-        document.documentElement.setAttribute('data-theme', 'dark');
-        await new Promise((r) => setTimeout(r, 120));
-        const coverCsDark = getComputedStyle(cover);
-        const frameCsDark = getComputedStyle(frame);
-        const imgCsDark = getComputedStyle(img);
-        const ambCsDark = ambient ? getComputedStyle(ambient) : null;
-        const coverBgDark = coverCsDark.backgroundColor;
-        const darkBorder = frameCsDark.borderTopWidth;
-        const darkShadow = frameCsDark.boxShadow;
-        const darkRadius = frameCsDark.borderTopLeftRadius;
-        const darkBg = frameCsDark.backgroundColor;
-        const darkImgFilter = imgCsDark.filter;
-        const ambFilterDark = ambCsDark ? ambCsDark.filter : '';
-        const ambOpacityDark = ambCsDark ? parseFloat(ambCsDark.opacity || '0') : 0;
-        const overflowDark = document.documentElement.scrollWidth - window.innerWidth;
-        document.documentElement.removeAttribute('data-theme');
-
         const hero = document.getElementById('kw-cinema-img');
         const heroRect = hero ? hero.getBoundingClientRect() : null;
+
         return {
-          position: coverPosition,
-          coverH: Math.round(coverRect.height * 100) / 100,
-          coverBgLight,
-          coverBgDark,
-          frameBorderLight,
-          frameShadowLight,
-          frameRadiusLight,
-          frameMaxHeight,
-          imgMaskLight,
-          ambMask,
-          ambFilterLight,
-          ambOpacityLight,
-          ambFilterDark,
-          ambOpacityDark,
-          headerGithubCount,
-          footerGithubCount,
-          pageGithubCount,
-          ctaCount,
-          hasEnterCopy,
-          closeBtnCount: closeBtns.length,
-          imgSrcAttr: img ? (img.getAttribute('src') || '') : '',
-          imgOriginSrc: img ? (img.getAttribute('data-r2-origin-src') || '') : '',
-          imgCoverDate: img ? (img.getAttribute('data-entry-cover-date') || '') : '',
-          ambientBgImage: ambient ? (ambient.style.backgroundImage || getComputedStyle(ambient).backgroundImage || '') : '',
-          naturalWidth: img ? img.naturalWidth : 0,
-          naturalHeight: img ? img.naturalHeight : 0,
-          imgLoaded: Boolean(img && img.complete && img.naturalWidth >= 600 && img.naturalHeight >= 800 && Math.abs(img.naturalWidth / img.naturalHeight - 0.75) <= 0.02 && !img.hidden),
-          fallbackHidden: Boolean(fallback && (fallback.hidden || getComputedStyle(fallback).display === 'none')),
-          frameW: Math.round(frameRect.width * 100) / 100,
-          frameH: Math.round(frameRect.height * 100) / 100,
-          frameBottom: Math.round(frameRect.bottom),
-          ratio: frameRect.height > 0 ? frameRect.width / frameRect.height : 0,
-          imgRatio: imgRect.height > 0 ? imgRect.width / imgRect.height : 0,
-          closeAboveFrame: Boolean(closeRect && closeRect.bottom <= frameRect.top + 1),
-          closeNoOverlap: Boolean(
-            closeRect &&
-            (closeRect.bottom <= frameRect.top + 1 || closeRect.left >= frameRect.right - 1)
+          position: coverCs?.position || '',
+          zIndex: coverCs?.zIndex || '',
+          coverW: coverRect ? Math.round(coverRect.width) : 0,
+          coverH: coverRect ? Math.round(coverRect.height) : 0,
+          canvasW: canvas ? canvas.width : 0,
+          canvasH: canvas ? canvas.height : 0,
+          canvasCssW: canvasRect ? Math.round(canvasRect.width) : 0,
+          canvasCssH: canvasRect ? Math.round(canvasRect.height) : 0,
+          neonPixelCount,
+          headerCovered,
+          eyebrowOk: Boolean(lockup && (lockup.textContent || '').includes('KRAFTWERK.SITE // HUMANITY ARCHIVE')),
+          hasForbiddenBrand: /智站|BE WISE UP/i.test(coverText),
+          hasArrivalOverlay: Boolean(document.getElementById('arrival-overlay')),
+          hasWarpFlash: Boolean(document.getElementById('warp-flash')),
+          uniqueNameCount: uniqueNames.length,
+          sampleNames: uniqueNames,
+          colorSyncedAll,
+          footerBgImage: footerCs?.backgroundImage || '',
+          footerBgColor: footerCs?.backgroundColor || '',
+          footerBorderTop: footerCs?.borderTopWidth || '',
+          footerPointerEvents: footerCs?.pointerEvents || '',
+          footerChildCount: footer ? footer.children.length : -1,
+          footerText,
+          btnPointerEvents: enterBtn ? getComputedStyle(enterBtn).pointerEvents : '',
+          btnClickableInViewport: Boolean(
+            btnRect && btnRect.width >= 100 && btnRect.height >= 32 &&
+            btnRect.right <= window.innerWidth + 1 && btnRect.bottom <= window.innerHeight + 1
           ),
-          darkBorder,
-          darkShadow,
-          darkRadius,
-          darkBg,
-          darkImgFilter,
+          headerGithubCount,
+          pageGithubCount,
           heroRatio: heroRect && heroRect.height > 0 ? heroRect.width / heroRect.height : 0,
-          overflowLight,
-          overflowDark,
+          overflowX,
           errors: window.__kwErrors || [],
         };
       })()`);
-      assert.notEqual(vpRes.position, 'fixed', `${vp.name}: EntryCover must not be position:fixed`);
+
+      assert.equal(vpRes.position, 'fixed', `${vp.name}: Stargate cover must be position:fixed`);
+      assert.equal(Number(vpRes.zIndex), 999, `${vp.name}: Stargate cover z-index must be 999`);
+      assert.ok(vpRes.coverW >= vp.width - 1 && vpRes.coverH >= vp.height - 1, `${vp.name}: Stargate cover must fill viewport, got ${vpRes.coverW}x${vpRes.coverH}`);
+      assert.ok(vpRes.canvasW >= vp.width && vpRes.canvasH >= vp.height, `${vp.name}: #stargate-canvas must have non-zero pixel dimensions, got ${vpRes.canvasW}x${vpRes.canvasH}`);
+      assert.ok(vpRes.neonPixelCount > 20, `${vp.name}: #stargate-canvas must render visible slit-scan neon corridor pixels (got ${vpRes.neonPixelCount})`);
+      assert.equal(vpRes.headerCovered, true, `${vp.name}: Site top header must be completely covered while Stargate cover is active`);
+      assert.equal(vpRes.eyebrowOk, true, `${vp.name}: Missing KRAFTWERK.SITE // HUMANITY ARCHIVE eyebrow`);
+      assert.equal(vpRes.hasForbiddenBrand, false, `${vp.name}: Stargate cover must never show 智站 or BE WISE UP`);
+      assert.equal(vpRes.hasArrivalOverlay, false, `${vp.name}: Must not include #arrival-overlay`);
+      assert.equal(vpRes.hasWarpFlash, false, `${vp.name}: Must not include #warp-flash`);
+      assert.ok(vpRes.uniqueNameCount >= 3, `${vp.name}: Expected rapid 440ms switching across >=3 distinct tributes, got ${JSON.stringify(vpRes.sampleNames)}`);
+      assert.equal(vpRes.colorSyncedAll, true, `${vp.name}: ENTER THE VOID button color must track current tribute color`);
+      assert.ok(vpRes.footerBgImage.includes('linear-gradient'), `${vp.name}: Footer must use bottom-to-top gradient overlay, got ${vpRes.footerBgImage}`);
+      assert.equal(vpRes.footerBgColor, 'rgba(0, 0, 0, 0)', `${vp.name}: Footer must not have solid black background color`);
+      assert.equal(vpRes.footerBorderTop, '0px', `${vp.name}: Footer must not have top border cutting across tunnel`);
+      assert.equal(vpRes.footerPointerEvents, 'none', `${vp.name}: Footer wrapper must have pointer-events:none`);
+      assert.equal(vpRes.footerChildCount, 1, `${vp.name}: Footer must have exactly 1 element (ENTER THE VOID button, zero left text)`);
+      assert.equal(vpRes.footerText, 'ENTER THE VOID', `${vp.name}: Footer text must strictly be "ENTER THE VOID", got "${vpRes.footerText}"`);
+      assert.equal(vpRes.btnPointerEvents, 'auto', `${vp.name}: ENTER THE VOID button must have pointer-events:auto`);
+      assert.equal(vpRes.btnClickableInViewport, true, `${vp.name}: ENTER THE VOID button must fit cleanly inside viewport`);
       assert.equal(vpRes.headerGithubCount, 0, `${vp.name}: Header must contain 0 GitHub links`);
-      assert.equal(vpRes.footerGithubCount, 0, `${vp.name}: Footer must contain 0 GitHub links`);
       assert.equal(vpRes.pageGithubCount, 0, `${vp.name}: Whole homepage must contain 0 GitHub links`);
-      assert.equal(vpRes.ctaCount, 0, `${vp.name}: EntryCover must contain 0 bottom CTA buttons`);
-      assert.equal(vpRes.hasEnterCopy, false, `${vp.name}: EntryCover must not contain "进入今日精选" text`);
-      assert.equal(vpRes.closeBtnCount, 1, `${vp.name}: EntryCover must retain exactly 1 top-right close button ×`);
-      assert.ok(vpRes.coverH >= vp.height - 1, `${vp.name}: EntryCover must fill viewport height (>=${vp.height}px), got ${vpRes.coverH}px`);
-      assert.equal(vpRes.imgLoaded, true, `${vp.name}: Live R2/_r2opt 3:4 WebP must load cleanly (got ${vpRes.naturalWidth}x${vpRes.naturalHeight})`);
-      assert.ok(
-        /^\/_r2opt\/\d{4}-\d{2}-\d{2}\/entry-cover-[0-9a-f]{8}\.webp$/i.test(vpRes.imgSrcAttr) ||
-          /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?.*)?$/i.test(vpRes.imgSrcAttr),
-        `${vp.name}: EntryCover img src must point to dynamic _r2opt or R2 entry-cover.webp (got ${vpRes.imgSrcAttr})`
-      );
-      assert.match(
-        vpRes.imgOriginSrc,
-        /^https:\/\/images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp(?:\?.*)?$/i,
-        `${vp.name}: EntryCover data-r2-origin-src must point to canonical R2 entry-cover.webp`
-      );
-      assert.ok(
-        vpRes.ambientBgImage.includes(vpRes.imgSrcAttr),
-        `${vp.name}: EntryCover ambient layer must stay synced with active cover src (${vpRes.imgSrcAttr}), got ${vpRes.ambientBgImage}`
-      );
-      assert.equal(vpRes.fallbackHidden, true, `${vp.name}: Fallback text must hide once image loads`);
-      assert.ok(Math.abs(vpRes.ratio - 0.75) <= 0.01, `${vp.name}: Frame aspect ratio expected 0.75, got ${vpRes.ratio.toFixed(4)}`);
-      assert.ok(Math.abs(vpRes.imgRatio - 0.75) <= 0.01, `${vp.name}: Img aspect ratio expected 0.75, got ${vpRes.imgRatio.toFixed(4)}`);
-      assert.equal(vpRes.frameMaxHeight, 'none', `${vp.name}: Frame must not set max-height clipping`);
-      assert.equal(vpRes.coverBgLight, 'rgb(247, 240, 228)', `${vp.name}: Cover light background must be sampled ivory #F7F0E4`);
-      assert.equal(vpRes.coverBgDark, 'rgb(22, 20, 18)', `${vp.name}: Cover dark background must be #161412`);
-      assert.equal(vpRes.frameBorderLight, '0px', `${vp.name}: Light mode poster must have 0 border`);
-      assert.equal(vpRes.frameShadowLight, 'none', `${vp.name}: Light mode poster must have 0 box-shadow`);
-      assert.ok(vpRes.imgMaskLight.includes('linear-gradient'), `${vp.name}: EntryCover poster must apply feathered linear-gradient mask-image`);
-      assert.ok(vpRes.ambMask.includes('radial-gradient'), `${vp.name}: EntryCover ambient layer must apply radial-gradient fade mask`);
-      assert.ok(vpRes.ambFilterLight.includes('blur(') && vpRes.ambOpacityLight >= 0.15, `${vp.name}: Light mode ambient watercolor glow must be blurred & visible (filter=${vpRes.ambFilterLight}, op=${vpRes.ambOpacityLight})`);
-      assert.ok(vpRes.ambFilterDark.includes('blur(') && vpRes.ambOpacityDark >= 0.12, `${vp.name}: Dark mode ambient watercolor glow must be blurred & visible (filter=${vpRes.ambFilterDark}, op=${vpRes.ambOpacityDark})`);
-      if (vp.mobile) {
-        assert.ok(Math.abs(vpRes.frameW - vp.width) <= 1, `${vp.name}: Mobile poster width must fill viewport (${vp.width}px), got ${vpRes.frameW}px`);
-        assert.equal(vpRes.closeAboveFrame, true, `${vp.name}: Mobile close button must sit above poster without overlapping`);
-      } else {
-        assert.ok(vpRes.frameBottom <= vp.height + 2, `${vp.name}: Desktop/tablet poster must fit inside viewport (${vp.height}px), got bottom=${vpRes.frameBottom}px`);
-        assert.ok(vpRes.frameH > 840, `${vp.name}: Desktop/tablet poster height must maximize viewport space (>840px), got ${vpRes.frameH}px`);
-        assert.equal(vpRes.frameRadiusLight, '18px', `${vp.name}: Desktop/tablet light frame must use 18px soft corner radius`);
-        assert.equal(vpRes.darkRadius, '18px', `${vp.name}: Desktop/tablet dark frame must use 18px soft corner radius`);
-        assert.equal(vpRes.closeNoOverlap, true, `${vp.name}: Desktop/tablet close button must not overlap poster`);
-      }
-      assert.equal(vpRes.darkBorder, '0px', `${vp.name}: Dark mode frame must use soft warm glow instead of hard 1px border`);
-      assert.ok(vpRes.darkShadow.includes('247, 240, 228'), `${vp.name}: Dark mode frame must have soft warm ivory glow box-shadow, got ${vpRes.darkShadow}`);
-      assert.equal(vpRes.darkBg, 'rgb(247, 240, 228)', `${vp.name}: Dark mode frame must have #F7F0E4 warm ivory paper backing`);
-      assert.equal(vpRes.darkImgFilter, 'none', `${vp.name}: Dark mode poster must NEVER invert/filter`);
-      assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
-      assert.ok(vpRes.overflowLight <= 0 && vpRes.overflowDark <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowLight}/${vpRes.overflowDark})`);
+      assert.ok(Math.abs(vpRes.heroRatio - 21 / 9) <= 0.12, `${vp.name}: Underlying Daily Hero 21:9 ratio must remain intact, got ${vpRes.heroRatio.toFixed(3)}`);
+      assert.ok(vpRes.overflowX <= 0, `${vp.name}: Horizontal overflow detected (${vpRes.overflowX}px)`);
       assert.equal(vpRes.errors.length, 0, `${vp.name}: Runtime errors: ${JSON.stringify(vpRes.errors)}`);
-      vpSummaries.push(`${vp.name}(coverH=${vpRes.coverH},frame=${vpRes.frameW}x${vpRes.frameH},r=${vpRes.ratio.toFixed(4)},amb=${vpRes.ambOpacityLight.toFixed(2)}/${vpRes.ambOpacityDark.toFixed(2)})`);
+
+      // Exhaustive 125-name mobile overflow audit on 375px and 320px viewports
+      if (vp.mobile) {
+        const all125Payload = JSON.stringify(STARGATE_TRIBUTES);
+        const mobile125Res = await cdp.evaluate(`(() => {
+          const tributes = ${all125Payload};
+          const fonts = [
+            'Georgia,serif','"Times New Roman",serif','"Courier New",monospace','Impact,sans-serif',
+            'Arial Black,sans-serif','system-ui,sans-serif','Verdana,sans-serif','"Trebuchet MS",sans-serif',
+            '"Palatino Linotype",serif','"Book Antiqua",serif','Garamond,serif','"Lucida Console",monospace',
+            '"Franklin Gothic Medium",sans-serif','"Century Gothic",sans-serif','Futura,sans-serif','Optima,sans-serif',
+            '"Gill Sans",sans-serif','"Avenir Next",sans-serif','Baskerville,serif','Didot,serif',
+            '"American Typewriter",serif','"Andale Mono",monospace','Helvetica,sans-serif','"Segoe UI",sans-serif'
+          ];
+          const weights = [200,300,400,600,700,800,900];
+          const spaces = ['-.02em','0em','.04em','.08em','.14em','.22em'];
+          const nm = document.getElementById('tribute-name');
+          const rl = document.getElementById('tribute-role');
+          const overflows = [];
+          for (let i = 0; i < tributes.length; i++) {
+            const [name, role] = tributes[i];
+            nm.textContent = name;
+            nm.style.fontFamily = fonts[i % fonts.length];
+            nm.style.fontWeight = String(weights[Math.floor(i / fonts.length) % weights.length]);
+            nm.style.fontStyle = i % 5 === 3 ? 'italic' : 'normal';
+            nm.style.setProperty('--tribute-ls', spaces[i % spaces.length]);
+            nm.style.textTransform = i % 7 === 4 ? 'lowercase' : 'uppercase';
+            nm.classList.toggle('is-long', name.length > 18);
+            nm.classList.toggle('is-medium', name.length > 14 && name.length <= 18);
+            nm.style.transform = 'translate(3px, 2px)';
+            rl.textContent = role;
+            const docOverflow = document.documentElement.scrollWidth - window.innerWidth;
+            const r = nm.getBoundingClientRect();
+            const textClip = nm.scrollWidth - nm.clientWidth;
+            if (docOverflow > 0 || textClip > 1 || r.left < -1 || r.right > window.innerWidth + 1) {
+              overflows.push({ name, docOverflow, textClip, left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth });
+            }
+          }
+          return { checked: tributes.length, overflows };
+        })()`);
+        assert.equal(mobile125Res.checked, 125);
+        assert.equal(
+          mobile125Res.overflows.length,
+          0,
+          `${vp.name}: Mobile 125-name overflow check failed on: ${JSON.stringify(mobile125Res.overflows.slice(0, 5))}`
+        );
+      }
+
+      vpSummaries.push(`${vp.name}(canvas=${vpRes.canvasW}x${vpRes.canvasH},names=${vpRes.uniqueNameCount},px=${vpRes.neonPixelCount})`);
     }
 
     // Test interactions on 1440x900:
-    // 1. Legacy key kw_entry_cover_seen_date does NOT hide cover; first load does NOT auto-write dismissed key; direct reload still shows cover.
-    // 2. Clicking top-right × immediately collapses & writes kw_entry_cover_dismissed_date; reload hides with 0 flicker; ?preview_cover=1 overrides.
+    // 1. Legacy key kw_entry_cover_seen_date does NOT hide cover; passive reload keeps cover visible.
+    // 2. Clicking ENTER THE VOID triggers hyper-warp + fade-out in ~0.8-1.2s, unlocks scroll, writes kw_entry_cover_dismissed_date.
+    // 3. Reload after clicking ENTER THE VOID hides pre-paint (0 flicker); ?preview_cover=1 overrides.
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.evaluate(`(() => {
       const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
@@ -5955,125 +5980,175 @@ async function verifyHeadlessBrowser() {
       localStorage.setItem('kw_entry_cover_seen_date', bjToday);
     })()`);
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-    await new Promise((r) => setTimeout(r, 550));
+    await new Promise((r) => setTimeout(r, 450));
     const firstVisitCheck = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
       return {
-        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400),
+        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height >= 800),
         dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
         legacyVal: localStorage.getItem('kw_entry_cover_seen_date'),
       };
     })()`);
-    assert.equal(firstVisitCheck.visible, true, 'Legacy kw_entry_cover_seen_date must NOT hide the new full-screen EntryCover');
-    assert.equal(firstVisitCheck.dismissedVal, null, 'Opening page without clicking × must NOT write kw_entry_cover_dismissed_date');
+    assert.equal(firstVisitCheck.visible, true, 'Legacy kw_entry_cover_seen_date must NOT hide Stargate EntryCover');
+    assert.equal(firstVisitCheck.dismissedVal, null, 'Opening page without clicking ENTER THE VOID must NOT write kw_entry_cover_dismissed_date');
     assert.equal(firstVisitCheck.legacyVal, null, 'Legacy kw_entry_cover_seen_date should be cleaned up on load');
 
-    // Direct reload without clicking × -> cover must STILL remain visible
+    // Direct reload without clicking ENTER THE VOID -> cover must STILL remain visible
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 450));
     const afterPassiveReload = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
       return {
-        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height > 400),
+        visible: Boolean(cover && getComputedStyle(cover).display !== 'none' && cover.getBoundingClientRect().height >= 800),
         dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
       };
     })()`);
-    assert.equal(afterPassiveReload.visible, true, 'Refreshing without clicking × must keep EntryCover visible');
+    assert.equal(afterPassiveReload.visible, true, 'Refreshing without clicking ENTER THE VOID must keep Stargate EntryCover visible');
     assert.equal(afterPassiveReload.dismissedVal, null, 'Passive reload must NOT write kw_entry_cover_dismissed_date');
 
-    // Click top-right × -> immediately collapses & persists dismissed date -> reload stays hidden (0 flicker)
-    const closeClickRes = await cdp.evaluate(`(async () => {
+    // Click ENTER THE VOID -> hyper-warp + fade-out in ~0.8-1.2s -> hides cover, unlocks scroll, exposes full homepage
+    const enterClickRes = await cdp.evaluate(`(async () => {
       const cover = document.getElementById('kw-entry-cover');
+      const btn = document.getElementById('enter-site-btn');
       const bjToday = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
-      const visibleBeforeClose = Boolean(cover && getComputedStyle(cover).display !== 'none');
-      document.getElementById('kw-entry-cover-close').click();
-      await new Promise((r) => setTimeout(r, 80));
+      const t0 = performance.now();
+      btn.click();
+      await new Promise((r) => setTimeout(r, 120));
+      const warpingState = cover.getAttribute('data-stargate-state');
+      const btnDisabledDuringWarp = btn.disabled;
+      const stillVisibleMidWarp = !cover.hidden && getComputedStyle(cover).display !== 'none';
+      const deadline = Date.now() + 2500;
+      while (Date.now() < deadline && !cover.hidden) {
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      const elapsedMs = Math.round(performance.now() - t0);
+      const headerHit = document.elementFromPoint(100, 24);
+      const headerVisible = Boolean(document.querySelector('header.lw-header') && headerHit && !cover.contains(headerHit));
       return {
         bjToday,
-        visibleBeforeClose,
-        hiddenAfterClose: Boolean(getComputedStyle(cover).display === 'none' && cover.hidden),
+        warpingState,
+        btnDisabledDuringWarp,
+        stillVisibleMidWarp,
+        elapsedMs,
+        hiddenAfterExit: Boolean(cover.hidden && getComputedStyle(cover).display === 'none'),
+        hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
+        hasActiveClass: document.documentElement.classList.contains('kw-entry-cover-active'),
+        bodyOverflowAfter: getComputedStyle(document.body).overflow,
         dismissedVal: localStorage.getItem('kw_entry_cover_dismissed_date'),
+        headerVisible,
+        hasHero: Boolean(document.getElementById('kw-cinema-hero')),
+        hasToday: Boolean(document.getElementById('today-edition')),
+        hasMural: Boolean(document.getElementById('kw-mural-rail')),
+        hasArchive: Boolean(document.getElementById('latest')),
+        errors: window.__kwErrors || [],
       };
     })()`);
-    assert.equal(closeClickRes.visibleBeforeClose, true, 'EntryCover must be visible before clicking ×');
-    assert.equal(closeClickRes.hiddenAfterClose, true, 'Clicking × must immediately collapse EntryCover');
-    assert.equal(closeClickRes.dismissedVal, closeClickRes.bjToday, 'Clicking × must persist today Beijing date in kw_entry_cover_dismissed_date');
+    assert.equal(enterClickRes.warpingState, 'warping', 'Clicking ENTER THE VOID must enter warping state');
+    assert.equal(enterClickRes.btnDisabledDuringWarp, true, 'Button must disable during hyper-warp to prevent double-click');
+    assert.equal(enterClickRes.stillVisibleMidWarp, true, 'Cover must remain visible while accelerating before fade completes');
+    assert.ok(
+      enterClickRes.elapsedMs >= 800 && enterClickRes.elapsedMs <= 1250,
+      `Hyper-warp + fade-out duration must be within 800-1250ms, got ${enterClickRes.elapsedMs}ms`
+    );
+    assert.equal(enterClickRes.hiddenAfterExit, true, 'Cover must hide after warp fade-out finishes');
+    assert.equal(enterClickRes.hasDismissClass, true, 'Exit must add kw-entry-cover-dismissed');
+    assert.equal(enterClickRes.hasActiveClass, false, 'Exit must remove kw-entry-cover-active');
+    assert.notEqual(enterClickRes.bodyOverflowAfter, 'hidden', 'Page scroll must unlock after fade-out');
+    assert.equal(enterClickRes.dismissedVal, enterClickRes.bjToday, 'Exit must persist Beijing today in kw_entry_cover_dismissed_date');
+    assert.equal(enterClickRes.headerVisible, true, 'Site header must be visible and unblocked after exit');
+    assert.equal(enterClickRes.hasHero && enterClickRes.hasToday && enterClickRes.hasMural && enterClickRes.hasArchive, true, 'Full homepage sections must be intact after exit');
+    assert.equal(enterClickRes.errors.length, 0, `Exit runtime errors: ${JSON.stringify(enterClickRes.errors)}`);
 
+    // Reload after exit -> hidden pre-paint, early exit (zero animation)
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-    await new Promise((r) => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, 350));
     const afterCloseReload = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
       return {
         hasDismissClass: document.documentElement.classList.contains('kw-entry-cover-dismissed'),
+        hasActiveClass: document.documentElement.classList.contains('kw-entry-cover-active'),
         display: cover ? getComputedStyle(cover).display : 'missing',
+        state: cover ? cover.getAttribute('data-stargate-state') : '',
       };
     })()`);
-    assert.equal(afterCloseReload.hasDismissClass, true, 'Reload after clicking × must set kw-entry-cover-dismissed before paint');
-    assert.equal(afterCloseReload.display, 'none', 'Reload after clicking × must keep EntryCover hidden');
+    assert.equal(afterCloseReload.hasDismissClass, true, 'Reload after clicking ENTER THE VOID must set kw-entry-cover-dismissed pre-paint');
+    assert.equal(afterCloseReload.hasActiveClass, false, 'Reload after dismissal must not lock page scroll');
+    assert.equal(afterCloseReload.display, 'none', 'Reload after dismissal must keep EntryCover hidden');
+    assert.equal(afterCloseReload.state, 'dismissed', 'Reload after dismissal must early-exit script in dismissed state');
 
-    // Enable CDP Fetch HTTP 404 interception with cache disabled -> State B (404 fallback verification)
-    await cdp.send('Network.enable');
-    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-    const onRequestPaused404 = async (ev) => {
-      try {
-        const reqUrl = ev.request?.url || '';
-        if (/\/_r2opt\/\d{4}-\d{2}-\d{2}\/entry-cover-[0-9a-f]{8}\.webp/i.test(reqUrl) || /images\.kraftwerk\.site\/daily\/\d{4}-\d{2}-\d{2}\/entry-cover\.webp/i.test(reqUrl)) {
-          await cdp.send('Fetch.fulfillRequest', {
-            requestId: ev.requestId,
-            responseCode: 404,
-            responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }],
-            body: Buffer.from('Not Found').toString('base64'),
-          });
-        } else {
-          await cdp.send('Fetch.continueRequest', { requestId: ev.requestId });
-        }
-      } catch {}
-    };
-    cdp.on('Fetch.requestPaused', onRequestPaused404);
-    await cdp.send('Fetch.enable', {
-      patterns: [
-        { urlPattern: '*/_r2opt/*/entry-cover*.webp*' },
-        { urlPattern: '*images.kraftwerk.site/daily/*/entry-cover.webp*' },
-      ],
-    });
-
+    // ?preview_cover=1 overrides dismissed localStorage
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
-    await new Promise((r) => setTimeout(r, 900));
-    const stateBRes = await cdp.evaluate(`(async () => {
+    await new Promise((r) => setTimeout(r, 350));
+    const previewOverrideRes = await cdp.evaluate(`(() => {
       const cover = document.getElementById('kw-entry-cover');
-      const img = document.getElementById('kw-entry-cover-img');
-      const fallback = document.getElementById('kw-entry-cover-fallback');
-      const frame = document.getElementById('kw-entry-cover-frame');
-      const ambientWrap = document.getElementById('kw-entry-cover-ambient-wrap');
-      const deadline = Date.now() + 5000;
-      while (Date.now() < deadline && cover && !cover.classList.contains('is-fallback') && !cover.classList.contains('is-loaded')) {
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      await new Promise((r) => setTimeout(r, 100));
-      const frameRect = frame.getBoundingClientRect();
       return {
-        imgHidden: Boolean(img.hidden || getComputedStyle(img).display === 'none'),
-        ambientHidden: Boolean(ambientWrap && (ambientWrap.hidden || getComputedStyle(ambientWrap).display === 'none')),
-        fallbackVisible: Boolean(fallback && !fallback.hidden && getComputedStyle(fallback).display !== 'none'),
-        fallbackText: (fallback?.textContent || '').trim(),
-        fallbackRole: fallback?.getAttribute('role') || '',
-        ratio: frameRect.height > 0 ? frameRect.width / frameRect.height : 0,
-        errors: window.__kwErrors || [],
+        visible: Boolean(cover && !cover.hidden && getComputedStyle(cover).display !== 'none'),
+        state: cover ? cover.getAttribute('data-stargate-state') : '',
       };
     })()`);
-    await cdp.send('Fetch.disable');
-    cdp.off('Fetch.requestPaused', onRequestPaused404);
-    await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
-    assert.equal(stateBRes.imgHidden, true, 'State B (404 fallback): broken <img> must be hidden (zero broken icon)');
-    assert.equal(stateBRes.ambientHidden, true, 'State B (404 fallback): ambient watercolor layer must hide when cover fails');
-    assert.equal(stateBRes.fallbackVisible, true, 'State B (404 fallback): clean paper fallback must be visible');
-    assert.equal(stateBRes.fallbackText, '入站封面加载中', 'State B (404 fallback): fallback copy must be 入站封面加载中');
-    assert.equal(stateBRes.fallbackRole, 'status', 'State B (404 fallback): fallback must have role="status"');
-    assert.ok(Math.abs(stateBRes.ratio - 0.75) <= 0.01, `State B (404 fallback): placeholder ratio expected 0.75, got ${stateBRes.ratio.toFixed(4)}`);
-    assert.equal(stateBRes.errors.length, 0, `State B (404 fallback): JS runtime errors: ${JSON.stringify(stateBRes.errors)}`);
+    assert.equal(previewOverrideRes.visible, true, '?preview_cover=1 must force Stargate EntryCover visible');
+    assert.equal(previewOverrideRes.state, 'active', '?preview_cover=1 must activate Stargate animation');
+
+    // visibilitychange pause/resume check
+    const visRes = await cdp.evaluate(`(async () => {
+      const cover = document.getElementById('kw-entry-cover');
+      const nm = document.getElementById('tribute-name');
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const pausedState = cover.getAttribute('data-stargate-state');
+      const nameAtPause = nm.textContent;
+      await new Promise((r) => setTimeout(r, 650));
+      const nameStillPaused = nm.textContent;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const resumedState = cover.getAttribute('data-stargate-state');
+      await new Promise((r) => setTimeout(r, 600));
+      const nameAfterResume = nm.textContent;
+      return { pausedState, stayedFrozen: nameAtPause === nameStillPaused, resumedState, changedAfterResume: nameAfterResume !== nameStillPaused };
+    })()`);
+    assert.equal(visRes.pausedState, 'paused', 'visibilitychange hidden must pause Stargate cover');
+    assert.equal(visRes.stayedFrozen, true, 'Tribute name must not advance while tab is hidden');
+    assert.equal(visRes.resumedState, 'active', 'visibilitychange visible must resume Stargate cover');
+    assert.equal(visRes.changedAfterResume, true, 'Tribute name must resume advancing after tab becomes visible');
+
+    // prefers-reduced-motion: reduce check
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?preview_cover=1` });
+    await new Promise((r) => setTimeout(r, 300));
+    const reducedRes = await cdp.evaluate(`(async () => {
+      const cover = document.getElementById('kw-entry-cover');
+      const nm = document.getElementById('tribute-name');
+      const btn = document.getElementById('enter-site-btn');
+      const firstName = (nm?.textContent || '').trim();
+      const hasFlickerClass = nm ? nm.classList.contains('tribute-flicker') : true;
+      await new Promise((r) => setTimeout(r, 650));
+      const afterWaitName = (nm?.textContent || '').trim();
+      const t0 = performance.now();
+      btn.click();
+      const deadline = Date.now() + 1200;
+      while (Date.now() < deadline && !cover.hidden) {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      return {
+        firstName,
+        hasFlickerClass,
+        stayedStatic: firstName === afterWaitName,
+        exitedCleanly: Boolean(cover.hidden),
+        exitMs: Math.round(performance.now() - t0),
+      };
+    })()`);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+    assert.equal(reducedRes.firstName, 'IMHOTEP', 'prefers-reduced-motion must not shuffle list (first must be IMHOTEP)');
+    assert.equal(reducedRes.hasFlickerClass, false, 'prefers-reduced-motion must not apply tribute-flicker');
+    assert.equal(reducedRes.stayedStatic, true, 'prefers-reduced-motion must not auto-cut every 440ms');
+    assert.equal(reducedRes.exitedCleanly, true, 'prefers-reduced-motion ENTER THE VOID button must still exit cleanly');
+    assert.ok(reducedRes.exitMs >= 180 && reducedRes.exitMs <= 600, `prefers-reduced-motion exit expected ~250ms, got ${reducedRes.exitMs}ms`);
+
     pass(
-      'Headless Chrome Second World EntryCover dual-state E2E verified (State A live R2 3:4 1920/1440/768/375 Light/Dark + 0 CTA + Close/Once-per-day + State B 404 fallback, 0 JS errors)',
-      `${vpSummaries.join(', ')} | StateB="${stateBRes.fallbackText}"(r=${stateBRes.ratio.toFixed(4)},imgHidden=${stateBRes.imgHidden})`
+      'Headless Chrome Stargate EntryCover full E2E verified (1440/768/375/320 + 125/125 mobile 0-overflow + 440ms tribute/color sync + slim gradient footer + ~1s hyper-warp exit + once-per-day + visibility pause + reduced-motion, 0 JS errors)',
+      `${vpSummaries.join(', ')} | warpExit=${enterClickRes.elapsedMs}ms | reducedExit=${reducedRes.exitMs}ms`
     );
   } catch (err) {
     fail('Headless Chrome audit', String(err?.message || err));
