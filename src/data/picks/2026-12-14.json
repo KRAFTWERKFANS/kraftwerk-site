@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-14",
+  "mode": "daily",
+  "issueNumber": "NO. 010",
+  "editionTitle": "NO. 010 · 2026-12-14 精选新刊（4 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 4 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 4 篇（新篇 2 篇 · 经典重读 2 篇，深度媒体 2 篇 / 独立博客 2 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 4 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-14T12:00:42.985Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 110,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 4,
+  "liveAddedCount": 0,
+  "addedCount": 4,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 2,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "history": 2,
+    "science": 2
+  },
+  "historyRail": {
+    "issueNumber": "NO. 010",
+    "date": "2026-12-14",
+    "themeTitle": "形骸消长与存续之械",
+    "subtitle": "自古典城邦建构至意识与免疫的漫长度量",
+    "generatedBy": "gemini:gemini-3.8-flash",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "430 BC",
+        "title": "城邦病象与修昔底德纪事",
+        "description": "伯罗奔尼撒战火下的雅典大瘟疫，撕碎神性叙事，迫使历史学家将政治解体与肉身溃烂置于同一理性框架审视。",
+        "scene": "historian:scales:clouds",
+        "alt": "钢笔水彩插画：头戴橄榄枝的希腊史学家在厚重雨云下单脚站立，试图用生锈的天平称量一枚剥开的蒜头与半截石柱。",
+        "relatedDomain": "history",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "360 BC",
+        "title": "柏拉图形相与几何原质",
+        "description": "雅典学园在泥土中划下纯粹多面体，坚信万物的生长节律与解剖形态皆是对永恒数学空间的低维投射。",
+        "scene": "philosopher:mirror:stars",
+        "alt": "钢笔水彩插画：白袍哲学家手持八角铜镜对准星空，镜中倒映出的却不是群星，而是一颗漂浮在虚空中的十二面体西瓜。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-03",
+        "year": "1347",
+        "title": "隔离法案与航路封检",
+        "description": "威尼斯议会对入港帆船施加四十日滞留令，现代公共卫生防线自地中海的黑死病账册与隔离锚地中成形。",
+        "scene": "captain:clipper:bubbles",
+        "alt": "钢笔水彩插画：面容威严的威尼斯船长立于甲板，战战兢兢地用单筒望远镜观察一只裹挟着大蒜气味的彩色肥皂泡徐徐靠近。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1688",
+        "title": "劳合社日志与浮存奠基",
+        "description": "泰晤士河畔的咖啡馆将远洋海难折算为跨期契约，闲置的浮存资金在此转化为现代资本主义最初的承保机件。",
+        "scene": "banker:hourglass:clockwork",
+        "alt": "钢笔水彩插画：身着丝绒长袍的精算师端坐巨大发条基座上，将沉重的沙漏倒转，漏下的细沙瞬间变作细小的黄铜齿轮。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-05",
+        "year": "1796",
+        "title": "牛痘接种与活体防御",
+        "description": "詹纳于乡村挤奶女工手背辨识出交叉庇护，以受控的局部侵袭换取整副有机体的绝对免疫屏障。",
+        "scene": "alchemist:teapot:floating-hand",
+        "alt": "钢笔水彩插画：炼金术士打扮的乡村医师从冒烟的青花瓷茶壶中斟出乳白液体，半空一只无主手掌正握着羽毛笔在虚空写下收据。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-06",
+        "year": "1854",
+        "title": "雅典卫城的新古典辩诘",
+        "description": "新独立王国的首都建筑群在纸上展开争执：究竟该重返拜占庭穹顶的昏暗祷词，抑或皈依帕特农神庙的冷酷白石。",
+        "scene": "scholar:pedestal:birds",
+        "alt": "钢笔水彩插画：年轻学者端立于破损的多立克柱基座上高声宣讲，一群白鸽正从容不迫地将几块拜占庭碎砖叼进他的礼帽里。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-07",
+        "year": "1928",
+        "title": "青霉真菌与抑制光环",
+        "description": "圣玛丽医院弃置的培养皿边缘，菌丝释放出消解细菌细胞壁的化学信号，拉开人工防御素抗衡裂殖生殖的序幕。",
+        "scene": "physicist:prism:spotlight",
+        "alt": "钢笔水彩插画：聚光灯下一位实验室学者透过玻璃三棱镜观察霉菌培养皿，折射出的七彩光谱将墙角的挂钟染成了斑驳的墨绿。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-08",
+        "year": "1967",
+        "title": "环形接种与零和围剿",
+        "description": "世卫组织抛弃昂贵的全民覆盖幻想，凭借两叉针与现场围堵战术，以极微预算在第三世界斩断天花传染链。",
+        "scene": "bureaucrat:globe:paper-planes",
+        "alt": "钢笔水彩插画：神情冷峻的联合国专员手抚斑驳地球仪，数架折痕锐利的白纸飞机正绕着索马里沙漠的经纬线缓慢巡航。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-09",
+        "year": "1970",
+        "title": "长期浮存与去中心堡垒",
+        "description": "内布拉斯加平原上崛起的再保险帝国，将保费利差锁入永久资本机器，在周期喧嚣外冷眼构筑护城河。",
+        "scene": "detective:typewriter:stairs",
+        "alt": "钢笔水彩插画：风衣侦探坐在悬空木楼梯中央敲打打字机，吐出的长长打字纸带像瀑布般垂落在空荡荡的铁皮保险柜里。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-10",
+        "year": "1980",
+        "title": "古老灾厄的官方销账",
+        "description": "索马里最后一例自然天花被载入档案，人类史首次彻底从物种记忆中抹除一种吞噬亿万生命的烈性病毒。",
+        "scene": "rover:scales:birds",
+        "alt": "钢笔水彩插画：戴单片眼镜的戏剧导演猛力拉开朱红天鹅绒幕布，帷幕背后空无一物，唯有一道发光的轨道环无声旋转。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-11",
+        "year": "2010",
+        "title": "耐药暗礁与管线撤退",
+        "description": "最后防线抗生素被明令闲置，按量收费的商业范式全面坍塌，药企资本纷纷转向慢性病与抗癌赛道避险。",
+        "scene": "robot:trolley:rain-umbrella",
+        "alt": "钢笔水彩插画：一台老旧的发条履带机器人在淅沥冷雨中推着装满发光安瓿的小手推车，打着一把漏骨的黑伞默默走向死胡同。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "纯粹觉知与形态场跃迁",
+        "description": "当自我叙事于神经电位暴风中溶解，极简意识依然在无主体之境注视着跨维度的生物发育构型。",
+        "scene": "reader:arch-library:curtain",
+        "alt": "钢笔水彩插画：无脸阅读者坐在无限延伸的拱券回廊尽头翻阅无字白书，其头顶的帷幔后探出一排正在同步呼吸的发光神经触须。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "430 BC",
+        "title": "城邦病象与修昔底德纪事",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "伯罗奔尼撒战火下的雅典大瘟疫，撕碎神性叙事，迫使历史学家将政治解体与肉身溃烂置于同一理性框架审视。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：头戴橄榄枝的希腊史学家在厚重雨云下单脚站立，试图用生锈的天平称量一枚剥开的蒜头与半截石柱。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "360 BC",
+        "title": "柏拉图形相与几何原质",
+        "caption": "360 BC · 柏拉图形相与几何原质",
+        "description": "雅典学园在泥土中划下纯粹多面体，坚信万物的生长节律与解剖形态皆是对永恒数学空间的低维投射。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：白袍哲学家手持八角铜镜对准星空，镜中倒映出的却不是群星，而是一颗漂浮在虚空中的十二面体西瓜。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1347",
+        "title": "隔离法案与航路封检",
+        "caption": "1347 · 隔离法案与航路封检",
+        "description": "威尼斯议会对入港帆船施加四十日滞留令，现代公共卫生防线自地中海的黑死病账册与隔离锚地中成形。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：面容威严的威尼斯船长立于甲板，战战兢兢地用单筒望远镜观察一只裹挟着大蒜气味的彩色肥皂泡徐徐靠近。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1688",
+        "title": "劳合社日志与浮存奠基",
+        "caption": "1688 · 劳合社日志与浮存奠基",
+        "description": "泰晤士河畔的咖啡馆将远洋海难折算为跨期契约，闲置的浮存资金在此转化为现代资本主义最初的承保机件。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：身着丝绒长袍的精算师端坐巨大发条基座上，将沉重的沙漏倒转，漏下的细沙瞬间变作细小的黄铜齿轮。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1796",
+        "title": "牛痘接种与活体防御",
+        "caption": "1796 · 牛痘接种与活体防御",
+        "description": "詹纳于乡村挤奶女工手背辨识出交叉庇护，以受控的局部侵袭换取整副有机体的绝对免疫屏障。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：炼金术士打扮的乡村医师从冒烟的青花瓷茶壶中斟出乳白液体，半空一只无主手掌正握着羽毛笔在虚空写下收据。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1854",
+        "title": "雅典卫城的新古典辩诘",
+        "caption": "1854 · 雅典卫城的新古典辩诘",
+        "description": "新独立王国的首都建筑群在纸上展开争执：究竟该重返拜占庭穹顶的昏暗祷词，抑或皈依帕特农神庙的冷酷白石。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：年轻学者端立于破损的多立克柱基座上高声宣讲，一群白鸽正从容不迫地将几块拜占庭碎砖叼进他的礼帽里。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1928",
+        "title": "青霉真菌与抑制光环",
+        "caption": "1928 · 青霉真菌与抑制光环",
+        "description": "圣玛丽医院弃置的培养皿边缘，菌丝释放出消解细菌细胞壁的化学信号，拉开人工防御素抗衡裂殖生殖的序幕。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：聚光灯下一位实验室学者透过玻璃三棱镜观察霉菌培养皿，折射出的七彩光谱将墙角的挂钟染成了斑驳的墨绿。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1967",
+        "title": "环形接种与零和围剿",
+        "caption": "1967 · 环形接种与零和围剿",
+        "description": "世卫组织抛弃昂贵的全民覆盖幻想，凭借两叉针与现场围堵战术，以极微预算在第三世界斩断天花传染链。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：神情冷峻的联合国专员手抚斑驳地球仪，数架折痕锐利的白纸飞机正绕着索马里沙漠的经纬线缓慢巡航。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "1970",
+        "title": "长期浮存与去中心堡垒",
+        "caption": "1970 · 长期浮存与去中心堡垒",
+        "description": "内布拉斯加平原上崛起的再保险帝国，将保费利差锁入永久资本机器，在周期喧嚣外冷眼构筑护城河。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：风衣侦探坐在悬空木楼梯中央敲打打字机，吐出的长长打字纸带像瀑布般垂落在空荡荡的铁皮保险柜里。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "1980",
+        "title": "古老灾厄的官方销账",
+        "caption": "1980 · 古老灾厄的官方销账",
+        "description": "索马里最后一例自然天花被载入档案，人类史首次彻底从物种记忆中抹除一种吞噬亿万生命的烈性病毒。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：戴单片眼镜的戏剧导演猛力拉开朱红天鹅绒幕布，帷幕背后空无一物，唯有一道发光的轨道环无声旋转。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2010",
+        "title": "耐药暗礁与管线撤退",
+        "caption": "2010 · 耐药暗礁与管线撤退",
+        "description": "最后防线抗生素被明令闲置，按量收费的商业范式全面坍塌，药企资本纷纷转向慢性病与抗癌赛道避险。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一台老旧的发条履带机器人在淅沥冷雨中推着装满发光安瓿的小手推车，打着一把漏骨的黑伞默默走向死胡同。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-14T12:00:42.985Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "纯粹觉知与形态场跃迁",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "当自我叙事于神经电位暴风中溶解，极简意识依然在无主体之境注视着跨维度的生物发育构型。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：无脸阅读者坐在无限延伸的拱券回廊尽头翻阅无字白书，其头顶的帷幔后探出一排正在同步呼吸的发光神经触须。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-14-c1-thepsmiths-com",
+      "title": "REVIEW: Aztecs, by Inga Clendinnen",
+      "author": "John Psmith",
+      "sourceName": "Mr. and Mrs. Psmith's Bookshelf",
+      "sourceDomain": "thepsmiths.com",
+      "tier": "indie",
+      "url": "https://www.thepsmiths.com/p/review-aztecs-by-inga-clendinnen",
+      "publishedAt": "2026-08-31",
+      "domain": "history",
+      "score": 9.36,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.3,
+        "precision": 9.4,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "But after reading Inga Clendinnen’s book I find I no longer have any interest in these questions, because all of my thought is bent towards another one: “Why didn’t God destroy the Aztecs sooner?",
+        "evidence": "The Valley of Mexico has a dangerously irregular growing season, lacks crucial minerals, and is frequently subject to earthquakes, volcanoes, drought, and destructive floods.",
+        "precision": "Unlike the organic maze of alleyways that characterized most Spanish cities, Tenochtitlan’s public gardens and temple districts and grand processional ways were a product of the sort of high modernist urban planning that Europe wouldn’t really see until Haussmann’s Paris in the 19th century.",
+        "interdisciplinary": "Despite such circumstances, hostile to any sort of economic surplus or capital accumulation , the Aztecs (or more properly, as they called themselves, the ‘Mexica’) managed to create and maintain a complex social order which astonished the Spaniards with its state-run economic guilds, fine gradations of social hierarch",
+        "longevity": "The soldiers who followed Cortés on the one hand described it as so ethereal it seemed the three causeways joining it to the mainland were anchors without which it might float away, but on the other hand were overawed by the towering height and hallucinatory bulk of the Great Pyramid topped with its twin temples to Hui"
+      },
+      "curatorNote": "Mr. and Mrs. Psmith 针对 Inga Clendinnen 经典阿兹特克专著撰写的深度历史长篇书评。作者完全跳出了“欧洲殖民胜出”的陈词滥调，以令人屏息的修辞精度、城市规划比较与社会学视角，剖析了特诺奇蒂特兰不可思议的工程奇迹与深层残酷机制的矛盾统合。论证层层推进，极具冲击力与经典耐读度，高分直接入库。",
+      "excerpt": "Unlike the organic maze of alleyways that characterized most Spanish cities, Tenochtitlan’s public gardens and temple districts and grand processional ways were a product of the sort of high modernist urban planning that Europe wouldn’t rea",
+      "satireScene": "historian:typewriter:stairs",
+      "readingMinutes": 45
+    },
+    {
+      "id": "2026-12-14-c1-asteriskmag-com",
+      "title": "In Search of the Universal Language",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/in-search-of-the-universal-language",
+      "publishedAt": "2026-11-30",
+      "domain": "science",
+      "score": 9.35,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.5,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "In small, almost imperceptible ways, whether you live in San Francisco or Shanghai, Oxford or the South Pacific, you are living in the world that John Wilkins forged.",
+        "evidence": "John Wilkins (1614–1672), attributed to John Greenhill c. 1670. Courtesy Wikimedia Commons.",
+        "precision": "If you have heard of him, it's probably via either a minor essay from the early 1940s by Jorge Luis Borges or a dense history of classificatory systems often prescribed as part of a postgraduate course in librarianship and information studies.",
+        "interdisciplinary": "You owe a considerable debt to John Wilkins every time you visit a library or consult a scientific journal.",
+        "longevity": "In fact, there is a case to be made that in terms of sheer impact on modernity, John Wilkins’ writings about language and meaning formed one of the most important bodies of work to come out of 17th-century England"
+      },
+      "curatorNote": "一篇兼具知识考古学与思想史厚度的杰作。文章通过重审17世纪主教约翰·威尔金斯的“全人类语言”与分类体系宏愿，精妙串联起现代图书馆学、信息检索乃至大语言模型的底层基因，展现了经典科学思想史的永恒魅力。",
+      "excerpt": "You owe a considerable debt to John Wilkins every time you visit a library or consult a scientific journal.",
+      "satireScene": "historian:blueprint:stairs",
+      "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-14-c1-quantamagazine-org",
+      "title": "What Can We Learn From the Absurdity of Boltzmann Brains?",
+      "author": "Stephen Ornes",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207",
+      "publishedAt": "2026-12-07",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Avoiding that conclusion can offer a useful theoretical measuring stick.",
+        "evidence": "This state of maximum entropy is known as heat death, and it would be natural to consider it the end of everything.",
+        "precision": "Our understanding of the second law is based on statistics and probability, so it leaves open the possibility of a random quantum fluctuation.",
+        "interdisciplinary": "In some leading cosmological models — which otherwise account for big questions about the origin and fate of everything — there’s a much higher probability that you, right now, are one of these brains, rather than an observant person living somewhere in an evolving, expanding universe.",
+        "longevity": "Time will have lost all meaning."
+      },
+      "curatorNote": "Quanta Magazine 对物理学史上著名极端的“玻尔兹曼大脑 paradox”的深刻研判。文章从热力学第二定律与极大熵增（热寂）出发，指出随机量子涨落推导出“观者更有可能是无体大脑”的荒谬结论。作者并未停留在哲学噱头，而是将这一悖论作为检验宇宙学与统计力学模型自洽性的“理论标尺”。逻辑推导严丝合缝，兼具思想深度与终极耐读价值。",
+      "excerpt": "Our understanding of the second law is based on statistics and probability, so it leaves open the possibility of a random quantum fluctuation.",
+      "satireScene": "philosopher:hourglass:stars",
+      "readingMinutes": 13
+    },
+    {
+      "id": "2026-12-14-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Tudor Trade War",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-tudor-trade-war",
+      "publishedAt": "2026-01-12",
+      "domain": "history",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.7,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Where we last left off, I argued that England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced than has commonly been assumed, and even",
+        "evidence": "This spurious pretender to the English throne — the grandson of a Welsh knight who had married Henry VI’s French mother, and the great-grandson, on his mother’s side, of Henry VI’s grandfather’s illegitimate half-brother, whose line had been explicitly barred from the succession by Parliament — became Henry VII, the fi",
+        "precision": "As I hinted last time, the labour laws — having already been downright dystopian — were soon to become especially biting.",
+        "interdisciplinary": "Some historians have assumed they were resurrected, rather than continued, after England had descended into on-and-off strife — a period usually known as the Wars of the Roses, but better termed the Cousins’ Wars.",
+        "longevity": "We can see, given this on-and-off chaos, why many historians have assumed that t"
+      },
+      "curatorNote": "重构都铎王朝早期劳工管制与贸易冲突的经济史杰作。打破了以往黑死病后劳工法规执行不力以及玫瑰战争打断法制连续性的传统史学范式，用极其精湛严密的制度史料挖掘证明国家对劳动力市场的深度干预。无可争议的入库之选。",
+      "excerpt": "England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced",
+      "satireScene": "historian:hourglass:orbit",
+      "readingMinutes": 43
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-13",
-  "latestCoverDate": "2026-12-13",
-  "latestEditionNumber": "NO. 009",
-  "updatedAt": "2026-12-13T12:00:43.122Z",
+  "latestDate": "2026-12-14",
+  "latestCoverDate": "2026-12-14",
+  "latestEditionNumber": "NO. 010",
+  "updatedAt": "2026-12-14T12:00:42.985Z",
   "editions": [
+    "2026-12-14",
     "2026-12-13",
     "2026-12-12",
     "2026-12-11",
@@ -15,17 +16,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 44,
+  "totalPicks": 48,
   "recentCoverIds": [
+    "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927",
     "joni-mitchell",
     "the-seventh-seal",
     "woodstock-1969",
-    "aphex-twin",
-    "paris-texas"
+    "aphex-twin"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -70,7 +71,11 @@
     "https://asteriskmag.com/issues/16/against-against-against-handover",
     "https://acoup.blog/2026/12/11/fireside-friday-december-11-2026-on-western-civilization",
     "https://arstechnica.com/space/2026/12/for-sale-custom-space-program-ready-to-launch",
-    "https://www.bis.org/publications/working-paper-1404-term-structure-dollar-funding"
+    "https://www.bis.org/publications/working-paper-1404-term-structure-dollar-funding",
+    "https://www.thepsmiths.com/p/review-aztecs-by-inga-clendinnen",
+    "https://asteriskmag.com/issues/16/in-search-of-the-universal-language",
+    "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207",
+    "https://www.ageofinvention.xyz/p/age-of-invention-tudor-trade-war"
   ],
   "picks": [
     {
@@ -545,6 +550,66 @@
       "readingMinutes": 20
     },
     {
+      "id": "2026-12-14-c1-thepsmiths-com",
+      "title": "REVIEW: Aztecs, by Inga Clendinnen",
+      "author": "John Psmith",
+      "sourceName": "Mr. and Mrs. Psmith's Bookshelf",
+      "sourceDomain": "thepsmiths.com",
+      "tier": "indie",
+      "url": "https://www.thepsmiths.com/p/review-aztecs-by-inga-clendinnen",
+      "publishedAt": "2026-08-31",
+      "domain": "history",
+      "score": 9.36,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.3,
+        "precision": 9.4,
+        "interdisciplinary": 9.2,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "But after reading Inga Clendinnen’s book I find I no longer have any interest in these questions, because all of my thought is bent towards another one: “Why didn’t God destroy the Aztecs sooner?",
+        "evidence": "The Valley of Mexico has a dangerously irregular growing season, lacks crucial minerals, and is frequently subject to earthquakes, volcanoes, drought, and destructive floods.",
+        "precision": "Unlike the organic maze of alleyways that characterized most Spanish cities, Tenochtitlan’s public gardens and temple districts and grand processional ways were a product of the sort of high modernist urban planning that Europe wouldn’t really see until Haussmann’s Paris in the 19th century.",
+        "interdisciplinary": "Despite such circumstances, hostile to any sort of economic surplus or capital accumulation , the Aztecs (or more properly, as they called themselves, the ‘Mexica’) managed to create and maintain a complex social order which astonished the Spaniards with its state-run economic guilds, fine gradations of social hierarch",
+        "longevity": "The soldiers who followed Cortés on the one hand described it as so ethereal it seemed the three causeways joining it to the mainland were anchors without which it might float away, but on the other hand were overawed by the towering height and hallucinatory bulk of the Great Pyramid topped with its twin temples to Hui"
+      },
+      "curatorNote": "Mr. and Mrs. Psmith 针对 Inga Clendinnen 经典阿兹特克专著撰写的深度历史长篇书评。作者完全跳出了“欧洲殖民胜出”的陈词滥调，以令人屏息的修辞精度、城市规划比较与社会学视角，剖析了特诺奇蒂特兰不可思议的工程奇迹与深层残酷机制的矛盾统合。论证层层推进，极具冲击力与经典耐读度，高分直接入库。",
+      "excerpt": "Unlike the organic maze of alleyways that characterized most Spanish cities, Tenochtitlan’s public gardens and temple districts and grand processional ways were a product of the sort of high modernist urban planning that Europe wouldn’t rea",
+      "satireScene": "historian:typewriter:stairs",
+      "readingMinutes": 45
+    },
+    {
+      "id": "2026-12-14-c1-asteriskmag-com",
+      "title": "In Search of the Universal Language",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/in-search-of-the-universal-language",
+      "publishedAt": "2026-11-30",
+      "domain": "science",
+      "score": 9.35,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.5,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "In small, almost imperceptible ways, whether you live in San Francisco or Shanghai, Oxford or the South Pacific, you are living in the world that John Wilkins forged.",
+        "evidence": "John Wilkins (1614–1672), attributed to John Greenhill c. 1670. Courtesy Wikimedia Commons.",
+        "precision": "If you have heard of him, it's probably via either a minor essay from the early 1940s by Jorge Luis Borges or a dense history of classificatory systems often prescribed as part of a postgraduate course in librarianship and information studies.",
+        "interdisciplinary": "You owe a considerable debt to John Wilkins every time you visit a library or consult a scientific journal.",
+        "longevity": "In fact, there is a case to be made that in terms of sheer impact on modernity, John Wilkins’ writings about language and meaning formed one of the most important bodies of work to come out of 17th-century England"
+      },
+      "curatorNote": "一篇兼具知识考古学与思想史厚度的杰作。文章通过重审17世纪主教约翰·威尔金斯的“全人类语言”与分类体系宏愿，精妙串联起现代图书馆学、信息检索乃至大语言模型的底层基因，展现了经典科学思想史的永恒魅力。",
+      "excerpt": "You owe a considerable debt to John Wilkins every time you visit a library or consult a scientific journal.",
+      "satireScene": "historian:blueprint:stairs",
+      "readingMinutes": 20
+    },
+    {
       "id": "2026-12-13-c1-quantamagazine-org",
       "title": "The AI Avalanche Continues to Sweep Over Math",
       "author": "Konstantin Kakaes",
@@ -829,6 +894,36 @@
       "excerpt": "Abundance requires supportive transportation policy, and such a policy must be grounded in the fundamental purpose of transportation: connecting people with the destinations they value.",
       "satireScene": "historian:labyrinth:orbit",
       "readingMinutes": 18
+    },
+    {
+      "id": "2026-12-14-c1-quantamagazine-org",
+      "title": "What Can We Learn From the Absurdity of Boltzmann Brains?",
+      "author": "Stephen Ornes",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207",
+      "publishedAt": "2026-12-07",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Avoiding that conclusion can offer a useful theoretical measuring stick.",
+        "evidence": "This state of maximum entropy is known as heat death, and it would be natural to consider it the end of everything.",
+        "precision": "Our understanding of the second law is based on statistics and probability, so it leaves open the possibility of a random quantum fluctuation.",
+        "interdisciplinary": "In some leading cosmological models — which otherwise account for big questions about the origin and fate of everything — there’s a much higher probability that you, right now, are one of these brains, rather than an observant person living somewhere in an evolving, expanding universe.",
+        "longevity": "Time will have lost all meaning."
+      },
+      "curatorNote": "Quanta Magazine 对物理学史上著名极端的“玻尔兹曼大脑 paradox”的深刻研判。文章从热力学第二定律与极大熵增（热寂）出发，指出随机量子涨落推导出“观者更有可能是无体大脑”的荒谬结论。作者并未停留在哲学噱头，而是将这一悖论作为检验宇宙学与统计力学模型自洽性的“理论标尺”。逻辑推导严丝合缝，兼具思想深度与终极耐读价值。",
+      "excerpt": "Our understanding of the second law is based on statistics and probability, so it leaves open the possibility of a random quantum fluctuation.",
+      "satireScene": "philosopher:hourglass:stars",
+      "readingMinutes": 13
     },
     {
       "id": "2026-12-10-c1-scholars-stage-org",
@@ -1159,6 +1254,36 @@
       "excerpt": "We show that this premium depends on the maturity of the swap: it is about twice as large at one year as at one week.",
       "satireScene": "banker:scales:orbit",
       "readingMinutes": 3
+    },
+    {
+      "id": "2026-12-14-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Tudor Trade War",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-tudor-trade-war",
+      "publishedAt": "2026-01-12",
+      "domain": "history",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.7,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "Where we last left off, I argued that England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced than has commonly been assumed, and even",
+        "evidence": "This spurious pretender to the English throne — the grandson of a Welsh knight who had married Henry VI’s French mother, and the great-grandson, on his mother’s side, of Henry VI’s grandfather’s illegitimate half-brother, whose line had been explicitly barred from the succession by Parliament — became Henry VII, the fi",
+        "precision": "As I hinted last time, the labour laws — having already been downright dystopian — were soon to become especially biting.",
+        "interdisciplinary": "Some historians have assumed they were resurrected, rather than continued, after England had descended into on-and-off strife — a period usually known as the Wars of the Roses, but better termed the Cousins’ Wars.",
+        "longevity": "We can see, given this on-and-off chaos, why many historians have assumed that t"
+      },
+      "curatorNote": "重构都铎王朝早期劳工管制与贸易冲突的经济史杰作。打破了以往黑死病后劳工法规执行不力以及玫瑰战争打断法制连续性的传统史学范式，用极其精湛严密的制度史料挖掘证明国家对劳动力市场的深度干预。无可争议的入库之选。",
+      "excerpt": "England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced",
+      "satireScene": "historian:hourglass:orbit",
+      "readingMinutes": 43
     },
     {
       "id": "2026-12-08-c2-edge-org",
