@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-14",
-  "latestCoverDate": "2026-12-14",
-  "latestEditionNumber": "NO. 010",
-  "updatedAt": "2026-12-14T12:00:42.985Z",
+  "latestDate": "2026-12-15",
+  "latestCoverDate": "2026-12-15",
+  "latestEditionNumber": "NO. 011",
+  "updatedAt": "2026-12-15T12:00:43.273Z",
   "editions": [
+    "2026-12-15",
     "2026-12-14",
     "2026-12-13",
     "2026-12-12",
@@ -16,17 +17,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 48,
+  "totalPicks": 53,
   "recentCoverIds": [
+    "berlin-wall-1989",
     "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927",
     "joni-mitchell",
     "the-seventh-seal",
-    "woodstock-1969",
-    "aphex-twin"
+    "woodstock-1969"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -75,7 +76,12 @@
     "https://www.thepsmiths.com/p/review-aztecs-by-inga-clendinnen",
     "https://asteriskmag.com/issues/16/in-search-of-the-universal-language",
     "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207",
-    "https://www.ageofinvention.xyz/p/age-of-invention-tudor-trade-war"
+    "https://www.ageofinvention.xyz/p/age-of-invention-tudor-trade-war",
+    "https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214",
+    "https://www.niskanencenter.org/from-the-garden-state-a-case-study-on-how-mandatory-real-time-employment-separation-reporting-can-improve-efficiency-reliability-and-impact-of-state-ui-systems",
+    "https://washingtonmonthly.com/2026/12/13/the-revolution-of-2028",
+    "https://www.programmablemutter.com/p/silicon-valley-got-just-what-it-wanted",
+    "https://www.construction-physics.com/p/the-structure-of-technological-search"
   ],
   "picks": [
     {
@@ -580,6 +586,66 @@
       "readingMinutes": 45
     },
     {
+      "id": "2026-12-15-c1-quantamagazine-org",
+      "title": "A Protein-Folding Expert Would Like a Word With Mathematicians",
+      "author": "Claire L. Evans",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214",
+      "publishedAt": "2026-12-14",
+      "domain": "science",
+      "score": 9.35,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "In some ways, he lived through what mathematicians are experiencing in 2026.",
+        "evidence": "Two years later, DeepMind returned with AlphaFold2. This time, the AI system’s predictions were over 90% accurate, leading the field’s leaders to declare the protein-folding problem all but solved.",
+        "precision": "He and his team of structural biologists at Columbia University used computational techniques to predict the shape any given protein might take, from its molecular code alone.",
+        "interdisciplinary": "In a viral blog post written shortly after the 2018 conference where AlphaFold was unveiled, AlQuraishi observed that “we the people who have bet their careers on trying to obsolete crystallographers are now worried about getting obsoleted ourselves.",
+        "longevity": "In the span of only a few years, the DeepMind team had dispatched a multigenerational problem, opened up new avenues in biology and medicine, fundamentally changed our understanding of life, and made computational protein-folding researchers like AlQuraishi, ost"
+      },
+      "curatorNote": "Quanta Magazine 对蛋白质折叠专家 Mohammed AlQuraishi 的深度访谈。文章以结构生物学面对 AlphaFold 冲击的范式转移为参照系，跨学科探讨了 AI 对数学等传统科研范式的异化与重塑。一手认知体验极强，推理严密且具深刻的科学哲学延展性，符合智站自动收录标准（> 9.2）。",
+      "excerpt": "In a viral blog post written shortly after the 2018 conference where AlphaFold was unveiled, AlQuraishi observed that “we the people who have bet their careers on trying to obsolete crystallographers are now worried about getting obsoleted ",
+      "satireScene": "scientist:telescope:stars",
+      "readingMinutes": 12
+    },
+    {
+      "id": "2026-12-15-c1-niskanencenter-org",
+      "title": "From the Garden State, a case study on how mandatory, real-time employment-separation reporting can improve efficiency, reliability and impact of state UI systems",
+      "author": "Jacob Mitchell",
+      "sourceName": "Niskanen Center",
+      "sourceDomain": "niskanencenter.org",
+      "tier": "mainstream",
+      "url": "https://www.niskanencenter.org/from-the-garden-state-a-case-study-on-how-mandatory-real-time-employment-separation-reporting-can-improve-efficiency-reliability-and-impact-of-state-ui-systems",
+      "publishedAt": "2026-12-14",
+      "domain": "politics",
+      "score": 9.35,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.6,
+        "precision": 9.4,
+        "interdisciplinary": 8.8,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "It is the first universal record of job loss anywhere in the country, and it reaches the separations that Worker Adjustment and Retraining Notification (WARN) notices and unemployment (UI) claims never capture.",
+        "evidence": "Inside the box were 7,119 pages of federal unemployment regulations, the red tape that had hampered the state’s ability to help workers who had lost their jobs in the pandemic.",
+        "precision": "The enduring lesson for other states is that even after such a law is passed, the hardest and most consequential work is turning that statutory intent into a system that actually fulfills its promise.",
+        "interdisciplinary": "Enacted in July 2023, the law requires all employers in the state, regardless of size, to electronically report job-separation data in real time.",
+        "longevity": "The data unlocks possible worker-centered use cases well beyond the claims processing purpose it was built for."
+      },
+      "curatorNote": "这是一份极其详实的公共政策与行政机制案例研究。文章以新泽西州推行全美首个“强制实时离职报告系统”为核心，深入拆解了从法案通过到数字基础设施重构的全过程。文章不仅提供了丰富的一手证据与法规细节，还为应对未来的结构性失业治理提供了可迁移的制度样本，具有极高的耐读度与权威性。",
+      "excerpt": "The enduring lesson for other states is that even after such a law is passed, the hardest and most consequential work is turning that statutory intent into a system that actually fulfills its promise.",
+      "satireScene": "historian:vending:curtain",
+      "readingMinutes": 39
+    },
+    {
       "id": "2026-12-14-c1-asteriskmag-com",
       "title": "In Search of the Universal Language",
       "author": "Asterisk Magazine",
@@ -668,6 +734,36 @@
       "excerpt": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript...",
       "satireScene": "scientist:telescope:lightning",
       "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-15-c1-washingtonmonthly-com",
+      "title": "The Revolution of 2028?",
+      "author": "Barry C. Lynn",
+      "sourceName": "Washington Monthly",
+      "sourceDomain": "washingtonmonthly.com",
+      "tier": "mainstream",
+      "url": "https://washingtonmonthly.com/2026/12/13/the-revolution-of-2028",
+      "publishedAt": "2026-12-13",
+      "domain": "politics",
+      "score": 9.33,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.1,
+        "interdisciplinary": 9.3,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Yet in reality, in America, London’s nightmare scenario did not come to pass. Instead, in the election of 1912, middle-class businesspeople and professionals, in alliance with farmers and much of organized labor, rallied around a revolutionary program, the New Freedom",
+        "evidence": "In February 1908, Jack London published The Iron Heel , a novel in which an oligarchy of industrialists impose a dictatorship in the United States and a decades-long war is started by the working class to establish a socialist regime.",
+        "precision": "London then details how, in the run-up to the elections of 1912, his fictional oligarchs deliver a “death thrust” to this middle class by engineering a great financial panic",
+        "interdisciplinary": "In the 1940s he wrote that London, with his hardscrabble life, had a far more realistic understanding than most book Marxists of “how the possessing class would behave when once they were seriously menaced.",
+        "longevity": "Not only had they lived through a devastating crash in October 1907 that had played out much as London described. But many had lost faith that the Sherman Antitrust Act would ever prove sufficient to break the power of the corporations"
+      },
+      "curatorNote": "Barry C. Lynn通过杰克·伦敦1908年反乌托邦小说《铁蹄》与1907年金融恐慌的历史互对照，构建了一个跨越文学预言、政治经济学与反垄断法律史的宏大框架。文章摆脱了简单的新闻评论，直接深入到美国资本主义制度演进的底层结构逻辑中。一手材料与历史证据极其深刻，直接自动录取。",
+      "excerpt": "Instead, in the election of 1912, middle-class businesspeople and professionals, in alliance with farmers and much of organized labor, rallied around a revolutionary program, the New Freedom...",
+      "satireScene": "director:scales:stairs",
+      "readingMinutes": 32
     },
     {
       "id": "2026-12-12-c1-asimov-press",
@@ -1076,6 +1172,36 @@
       "readingMinutes": 13
     },
     {
+      "id": "2026-12-15-c2-programmablemutter-com",
+      "title": "Silicon Valley got just what it wanted on Jensen",
+      "author": "Henry Farrell",
+      "sourceName": "Programmable Mutter",
+      "sourceDomain": "programmablemutter.com",
+      "tier": "indie",
+      "url": "https://www.programmablemutter.com/p/silicon-valley-got-just-what-it-wanted",
+      "publishedAt": "2026-11-24",
+      "domain": "politics",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Huang’s reinstatement marks the merging of the Trump administration’s lawlessness with Silicon Valley’s detestation for accountability, in a moment where there is massive popular resentment of how politicians and tech executives are putting themselves above the law.",
+        "evidence": "Paul Graham, the founder of the enormously influential start-up incubator, YCombinator announced that “he has never known the tech world to be more unanimous about anything than they are about Jensen Huang. Everyone in tech thinks the board has made a huge mistake. Except the board. But they are not in tech.",
+        "precision": "Nvidia’s board members unanimously decided to reinstate Huang as CEO, after “input from senior levels of the United States government.",
+        "interdisciplinary": "Silicon Valley’s approach to accountability is older and more complicated. As a rule, CEOs do not particularly like accountability or corporate governance, which gets in the way of their doing the things they want to do, but they are usually obliged to put up with it.",
+        "longevity": "Silicon Valley may soon deeply regret its Pyrrhic victory."
+      },
+      "curatorNote": "Henry Farrell 将政经分析工具引入硅谷治理体系，通过黄仁勋复职事件，深刻剖析了硅谷“创始人崇拜”文化与行政极权政治的同构与合流。行文极其凝练严密，对企业治理、政治权力与公众问责之间的博弈给出了长效分析模型。达到智站自动收录标准（> 9.2）。",
+      "excerpt": "Huang’s reinstatement marks the merging of the Trump administration’s lawlessness with Silicon Valley’s detestation for accountability, in a moment where there is massive popular resentment of how politicians and tech executives are putting",
+      "satireScene": "bureaucrat:pedestal:spotlight",
+      "readingMinutes": 7
+    },
+    {
       "id": "2026-12-12-c1-sapiens-org",
       "title": "Unearthing What Archaeologists Can and Cannot Know",
       "author": "Julia Granato",
@@ -1104,6 +1230,36 @@
       "excerpt": "Archaeologists, in particular, should create space for both evidence and imagination, which may open a door to alternate worlds—such as one in which a dog’s meaning transcends your conceptions.",
       "satireScene": "scientist:telescope:stars",
       "readingMinutes": 7
+    },
+    {
+      "id": "2026-12-15-c1-construction-physics-com",
+      "title": "The Structure of Technological Search",
+      "author": "Brian Potter",
+      "sourceName": "Construction Physics",
+      "sourceDomain": "construction-physics.com",
+      "tier": "indie",
+      "url": "https://www.construction-physics.com/p/the-structure-of-technological-search",
+      "publishedAt": "2026-12-10",
+      "domain": "tech",
+      "score": 9.26,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 9,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "In several recent essays , as well as my Progress Conference talk , we’ve considered various angles on what I call “ technological search ” — looking at the process of creating some new technology as a search problem, a problem that’s efficiently solved by gathering information to narrow down the space of possible opti",
+        "evidence": "Whittle’s invention can be traced to his 1928 college thesis “ Future Developments in Aircraft Design ,” where he noted that it would be difficult to push propeller-driven airplanes to very high speeds and very high altitudes, and he speculated on various other engine types that might succeed.",
+        "precision": "At the front of the engine was a centrifugal compressor, which sucked in air from the atmosphere and then pressurized it.",
+        "interdisciplinary": "Today I want to look a little bit closer at how, in practice, this sort of search is structured.",
+        "longevity": "Technology trees The jet engine is one of the many inventions that have been invented multiple times , but its most famous inventor is probably British engineer and aviator Frank Whittle."
+      },
+      "curatorNote": "Brian Potter 在本文中将复杂技术的演进建构为经典的“技术搜寻（Technological Search）”问题，以喷气发动机和弗兰克·惠特的历史案例为底层主线，层层剥离技术树的分形结构。文章兼具极强的工程还原度与经济学、演化论上的跨界启发，是剖析人类创新本质的标杆级硬核长文。",
+      "excerpt": "looking at the process of creating some new technology as a search problem, a problem that’s efficiently solved by gathering information to narrow down the space of possible options.",
+      "satireScene": "scientist:blueprint:orbit",
+      "readingMinutes": 16
     },
     {
       "id": "2026-12-11-c2-oneusefulthing-org",
