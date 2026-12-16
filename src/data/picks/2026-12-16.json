@@ -1,0 +1,354 @@
+{
+  "date": "2026-12-16",
+  "mode": "daily",
+  "issueNumber": "NO. 012",
+  "editionTitle": "NO. 012 · 2026-12-16 精选新刊（2 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 2 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 2 篇（新篇 2 篇 · 经典重读 0 篇，深度媒体 0 篇 / 独立博客 2 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 2 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-16T12:00:43.168Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 111,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 2,
+  "liveAddedCount": 0,
+  "addedCount": 2,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 0,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "politics": 1,
+    "science": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 012",
+    "date": "2026-12-16",
+    "themeTitle": "凝固智能与长时段演进史",
+    "subtitle": "从古典制度比较至全球公共卫生工程的百年序列",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典制度初萌",
+        "description": "古希腊城邦与早期建筑叙事在废墟中确立秩序，为后世文明提供长时段比较与政治实验的原始实验室。",
+        "scene": "philosopher:pedestal:stairs",
+        "alt": "钢笔水彩插画：一位古代哲学家站在大理石基座上，身旁是通向云端的阶梯与飘落的纸飞机。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1200",
+        "title": "经院文献编纂",
+        "description": "中世纪手抄本与大学萌芽将人类文化转化为可传承的自我演绎史诗，奠定系统理性的认知基础。",
+        "scene": "detective:miniature:spotlight",
+        "alt": "钢笔水彩插画：学者在浩瀚的拱形图书馆内翻阅巨型手卷，头顶悬挂着缓缓旋转的金色光斑。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1789",
+        "title": "资本浮存萌芽",
+        "description": "近代金融与保险制度在欧罗巴大陆悄然诞生，开创了利用长期资本配置与风险对冲的新型治理体系。",
+        "scene": "director:telescope:stars",
+        "alt": "钢笔水彩插画：严谨的银行家正专注调平复古天平，旁边散落着长满青苔的铜币与微型地球仪。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1854",
+        "title": "雅典砖石争鸣",
+        "description": "新古典主义与拜占庭传统在报端展开匿名辩论，折射出近代国族想象在建筑空间中的激烈撕裂。",
+        "scene": "historian:teapot:clockwork",
+        "alt": "钢笔水彩插画：建筑师手持图纸迷失在错综复杂的教堂模型迷宫中，头顶飘过几朵雨云。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1910",
+        "title": "抗生素防线立",
+        "description": "现代药理学初探微观边界，然而“最后防线药物必须少用”的公共卫生准则已暗伏商业模式的结构性悖论。",
+        "scene": "goose:globe:rain-umbrella",
+        "alt": "钢笔水彩插画：医师端坐在摆满试剂的桌前，铜质茶壶喷出的蒸气在空中幻化成微小的细菌剪影。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1945",
+        "title": "长效资本机器",
+        "description": "伯克希尔式去中心化治理将浮存金机制推向极致，脱离短期价格波动的工业资本配置范式正式成型。",
+        "scene": "bureaucrat:trolley:clockwork",
+        "alt": "钢笔水彩插画：冷静的审计员推着装满财务账册的手推车，车轮由精密的黄铜齿轮咬合驱动。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1977",
+        "title": "天花彻底根除",
+        "description": "人类凭借分叉针与环形免疫战术，在预算紧缺与冷战夹缝中完成史上最伟大的公共卫生工程。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：远洋船长撑着雨伞在疫苗冷藏舱旁校准航线，海面上浮动着闪烁的冰块。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "1995",
+        "title": "意识断裂瞬间",
+        "description": "癫痫发作触发自我叙事的彻底瓦解，心智哲学家借此切入极简意识状态与纯粹觉察的边界深渊。",
+        "scene": "detective:mirror:floating-hand",
+        "alt": "钢笔水彩插画：侦探凝视着破裂的穿衣镜，镜中伸出一只悬浮的手掌正剥离虚构的自我记忆。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "2008",
+        "title": "发育形态空间",
+        "description": "生物学与物理学交叉探索柏拉图式形态空间，行为智能开始被视为超越局部物理因果的数学结构映射。",
+        "scene": "physicist:prism:spotlight",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射聚光灯，地面投射出色彩斑斓的生物形态数学拓扑图。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2018",
+        "title": "算法自我演绎",
+        "description": "AI代理跨越简单随机鹦鹉的定性，演变为人类文化的自我演绎史诗与高度凝固的分布式智能网络。",
+        "scene": "musician:gramophone:birds",
+        "alt": "钢笔水彩插画：音乐家坐在老式留声机旁，喇叭里飞出一群由二进制乐谱化作的机械飞鸟。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "制度比较实验",
+        "description": "古典学与现代政治经济学在数字洪流中交汇，学者们利用长时段历史数据重新校准人类文明的复原力。",
+        "scene": "historian:globe:stars",
+        "alt": "钢笔水彩插画：历史学家戴着厚重眼镜拨动星图地球仪，身旁环绕着微缩的古代罗马石柱。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "凝固智能终章",
+        "description": "站在科学工程与意识哲学的交汇点上，当代文明正审视由代码、生物与资本共同编织而成的全新历史态势。",
+        "scene": "robot:typewriter:orbit",
+        "alt": "钢笔水彩插画：赛博机器人端坐于复古打字机前敲击文字，身后悬挂着环绕行星轨道的巨型沙漏。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典制度初萌",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊城邦与早期建筑叙事在废墟中确立秩序，为后世文明提供长时段比较与政治实验的原始实验室。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位古代哲学家站在大理石基座上，身旁是通向云端的阶梯与飘落的纸飞机。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1200",
+        "title": "经院文献编纂",
+        "caption": "1200 · 经院文献编纂",
+        "description": "中世纪手抄本与大学萌芽将人类文化转化为可传承的自我演绎史诗，奠定系统理性的认知基础。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：学者在浩瀚的拱形图书馆内翻阅巨型手卷，头顶悬挂着缓缓旋转的金色光斑。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1789",
+        "title": "资本浮存萌芽",
+        "caption": "1789 · 资本浮存萌芽",
+        "description": "近代金融与保险制度在欧罗巴大陆悄然诞生，开创了利用长期资本配置与风险对冲的新型治理体系。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：严谨的银行家正专注调平复古天平，旁边散落着长满青苔的铜币与微型地球仪。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1854",
+        "title": "雅典砖石争鸣",
+        "caption": "1854 · 雅典砖石争鸣",
+        "description": "新古典主义与拜占庭传统在报端展开匿名辩论，折射出近代国族想象在建筑空间中的激烈撕裂。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：建筑师手持图纸迷失在错综复杂的教堂模型迷宫中，头顶飘过几朵雨云。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1910",
+        "title": "抗生素防线立",
+        "caption": "1910 · 抗生素防线立",
+        "description": "现代药理学初探微观边界，然而“最后防线药物必须少用”的公共卫生准则已暗伏商业模式的结构性悖论。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：医师端坐在摆满试剂的桌前，铜质茶壶喷出的蒸气在空中幻化成微小的细菌剪影。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1945",
+        "title": "长效资本机器",
+        "caption": "1945 · 长效资本机器",
+        "description": "伯克希尔式去中心化治理将浮存金机制推向极致，脱离短期价格波动的工业资本配置范式正式成型。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：冷静的审计员推着装满财务账册的手推车，车轮由精密的黄铜齿轮咬合驱动。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1977",
+        "title": "天花彻底根除",
+        "caption": "1977 · 天花彻底根除",
+        "description": "人类凭借分叉针与环形免疫战术，在预算紧缺与冷战夹缝中完成史上最伟大的公共卫生工程。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：远洋船长撑着雨伞在疫苗冷藏舱旁校准航线，海面上浮动着闪烁的冰块。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1995",
+        "title": "意识断裂瞬间",
+        "caption": "1995 · 意识断裂瞬间",
+        "description": "癫痫发作触发自我叙事的彻底瓦解，心智哲学家借此切入极简意识状态与纯粹觉察的边界深渊。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：侦探凝视着破裂的穿衣镜，镜中伸出一只悬浮的手掌正剥离虚构的自我记忆。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2008",
+        "title": "发育形态空间",
+        "caption": "2008 · 发育形态空间",
+        "description": "生物学与物理学交叉探索柏拉图式形态空间，行为智能开始被视为超越局部物理因果的数学结构映射。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射聚光灯，地面投射出色彩斑斓的生物形态数学拓扑图。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2018",
+        "title": "算法自我演绎",
+        "caption": "2018 · 算法自我演绎",
+        "description": "AI代理跨越简单随机鹦鹉的定性，演变为人类文化的自我演绎史诗与高度凝固的分布式智能网络。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：音乐家坐在老式留声机旁，喇叭里飞出一群由二进制乐谱化作的机械飞鸟。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "制度比较实验",
+        "caption": "2024 · 制度比较实验",
+        "description": "古典学与现代政治经济学在数字洪流中交汇，学者们利用长时段历史数据重新校准人类文明的复原力。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：历史学家戴着厚重眼镜拨动星图地球仪，身旁环绕着微缩的古代罗马石柱。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-16T12:00:43.168Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "凝固智能终章",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在科学工程与意识哲学的交汇点上，当代文明正审视由代码、生物与资本共同编织而成的全新历史态势。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：赛博机器人端坐于复古打字机前敲击文字，身后悬挂着环绕行星轨道的巨型沙漏。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-16-c1-programmablemutter-com",
+      "title": "AI agents are self-enacting storybooks of human culture",
+      "author": "Cosma Shalizi",
+      "sourceName": "Programmable Mutter",
+      "sourceDomain": "programmablemutter.com",
+      "tier": "indie",
+      "url": "https://www.programmablemutter.com/p/ai-agents-are-frozen-knowledge-given",
+      "publishedAt": "2026-11-16",
+      "domain": "politics",
+      "score": 9.49,
+      "breakdown": {
+        "originality": 9.8,
+        "evidence": 9.3,
+        "precision": 9.6,
+        "interdisciplinary": 9.7,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "Modern AI is neither god nor mechanical bird. It is best understood as a technological version of the Homeric songs that inspired Alexander’s conquests",
+        "evidence": "Jacques Barzun’s “The House of Intellect”, from 1959, distinguished between intellect, or frozen knowledge, and the restless, ever-changing human intelligence that produced it.",
+        "precision": "Humans used organised writing to fix the accumulated cultural knowledge of humanity in place, organising the treasures of the intellect in libraries and museums.",
+        "interdisciplinary": "Today’s artificial-intelligence enthusiasts predict that the machine gods are coming to transform the world, doing everything that humans can, only better.",
+        "longevity": "AI agents are self-enacting storybooks of human culture"
+      },
+      "curatorNote": "政治学学者 Cosma Shalizi 等人撰写的反直觉 AI 政治经济学/文化理论宗师之作。文章打破了“神化 AGI”与“随机鹦鹉”的二元对立，创造性地将现代 AI 代理定位为人类文化的“自我演绎史诗”与“凝固智能（Intellect）的动态激活器”。通过融合巴尔赞的智识理论、荷马史诗的史学隐喻与大模型的计算本质，提供了开创性的认知框架，系极罕见的典藏级文献，自动高分入库。 [证据硬校验降档：longevity 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.6）]",
+      "excerpt": "Modern AI is neither god nor mechanical bird. It is best understood as a technological version of the Homeric songs that inspired Alexander’s conquests...",
+      "satireScene": "philosopher:typewriter:stars",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-16-c2-theseedsofscience-pub",
+      "title": "The Best of Science Blogging: November 2026",
+      "author": "Seeds of Science",
+      "sourceName": "Seeds of Science",
+      "sourceDomain": "theseedsofscience.pub",
+      "tier": "indie",
+      "url": "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november",
+      "publishedAt": "2026-12-04",
+      "domain": "science",
+      "score": 9.38,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.3,
+        "interdisciplinary": 9.4,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "There is no shortage of promising discoveries. There is a shortage - actually a total absence - of discoveries that survive the journey from laboratory to clinic.",
+        "evidence": "A chef can taste when a sauce has gone wrong. A model has no way to tell biology from experimental drift, so it latches onto the strongest signal it can find, and an unmeasured change in temperature or nutrient batch can masquerade as a discovery.",
+        "precision": "Eight years of building a robot-run wet lab for AI drug discovery, in which the binding problem turned out to be not the models but metrology: a robot throwing plates across the deck, a faulty USB port burning a hole through a lid, and a camera driver quietly shifting every image by one frame.",
+        "interdisciplinary": "Getting Data to Grow in a Dish by Daphne Koller & Max Salick of Deep Phenotype",
+        "longevity": "The former director of the NIMH on why half a century and billions of dollars spent hunting psychiatry’s blood test has produced nothing a clinician can use — and why the field’s best existing predictors were never biomarkers in first place."
+      },
+      "curatorNote": "Seeds of Science 发布的元科学与前沿科学写作综述。文中汇聚了前 NIMH 主任 Thomas Insel 对精神病学半世纪生物标志物困局的根本性反思，以及 Daphne Koller 团队对 AI 药物研发中“测量学与物理湿实验噪声 masking 算法发现”的底层剖析。一手实证、跨学科融通与极其严密的概念澄清，使其成为直击科学范式转型的思想长程文献，高分自动收录。 [证据硬校验降档：longevity 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.5）]",
+      "excerpt": "A model has no way to tell biology from experimental drift, so it latches onto the strongest signal it can find...",
+      "satireScene": "scientist:labyrinth:spotlight",
+      "readingMinutes": 10
+    }
+  ]
+}

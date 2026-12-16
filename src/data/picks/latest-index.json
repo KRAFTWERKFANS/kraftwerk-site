@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-15",
-  "latestCoverDate": "2026-12-15",
-  "latestEditionNumber": "NO. 011",
-  "updatedAt": "2026-12-15T12:00:43.273Z",
+  "latestDate": "2026-12-16",
+  "latestCoverDate": "2026-12-16",
+  "latestEditionNumber": "NO. 012",
+  "updatedAt": "2026-12-16T12:00:43.168Z",
   "editions": [
+    "2026-12-16",
     "2026-12-15",
     "2026-12-14",
     "2026-12-13",
@@ -17,17 +18,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 53,
+  "totalPicks": 55,
   "recentCoverIds": [
+    "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927",
     "joni-mitchell",
-    "the-seventh-seal",
-    "woodstock-1969"
+    "the-seventh-seal"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -81,7 +82,9 @@
     "https://www.niskanencenter.org/from-the-garden-state-a-case-study-on-how-mandatory-real-time-employment-separation-reporting-can-improve-efficiency-reliability-and-impact-of-state-ui-systems",
     "https://washingtonmonthly.com/2026/12/13/the-revolution-of-2028",
     "https://www.programmablemutter.com/p/silicon-valley-got-just-what-it-wanted",
-    "https://www.construction-physics.com/p/the-structure-of-technological-search"
+    "https://www.construction-physics.com/p/the-structure-of-technological-search",
+    "https://www.programmablemutter.com/p/ai-agents-are-frozen-knowledge-given",
+    "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november"
   ],
   "picks": [
     {
@@ -307,6 +310,36 @@
       "score": 9.52
     },
     {
+      "id": "2026-12-16-c1-programmablemutter-com",
+      "title": "AI agents are self-enacting storybooks of human culture",
+      "author": "Cosma Shalizi",
+      "sourceName": "Programmable Mutter",
+      "sourceDomain": "programmablemutter.com",
+      "tier": "indie",
+      "url": "https://www.programmablemutter.com/p/ai-agents-are-frozen-knowledge-given",
+      "publishedAt": "2026-11-16",
+      "domain": "politics",
+      "score": 9.49,
+      "breakdown": {
+        "originality": 9.8,
+        "evidence": 9.3,
+        "precision": 9.6,
+        "interdisciplinary": 9.7,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "Modern AI is neither god nor mechanical bird. It is best understood as a technological version of the Homeric songs that inspired Alexander’s conquests",
+        "evidence": "Jacques Barzun’s “The House of Intellect”, from 1959, distinguished between intellect, or frozen knowledge, and the restless, ever-changing human intelligence that produced it.",
+        "precision": "Humans used organised writing to fix the accumulated cultural knowledge of humanity in place, organising the treasures of the intellect in libraries and museums.",
+        "interdisciplinary": "Today’s artificial-intelligence enthusiasts predict that the machine gods are coming to transform the world, doing everything that humans can, only better.",
+        "longevity": "AI agents are self-enacting storybooks of human culture"
+      },
+      "curatorNote": "政治学学者 Cosma Shalizi 等人撰写的反直觉 AI 政治经济学/文化理论宗师之作。文章打破了“神化 AGI”与“随机鹦鹉”的二元对立，创造性地将现代 AI 代理定位为人类文化的“自我演绎史诗”与“凝固智能（Intellect）的动态激活器”。通过融合巴尔赞的智识理论、荷马史诗的史学隐喻与大模型的计算本质，提供了开创性的认知框架，系极罕见的典藏级文献，自动高分入库。 [证据硬校验降档：longevity 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.6）]",
+      "excerpt": "Modern AI is neither god nor mechanical bird. It is best understood as a technological version of the Homeric songs that inspired Alexander’s conquests...",
+      "satireScene": "philosopher:typewriter:stars",
+      "readingMinutes": 6
+    },
+    {
       "id": "2026-12-09-c1-ageofinvention-xyz",
       "title": "Age of Invention: Salt Syndicate, Part I",
       "author": "Anton Howes",
@@ -501,6 +534,36 @@
       "excerpt": "Combined arms is one of those concepts that gets name-checked a lot in treatments of historical armies, but is far more rarely defined and discussed in detail, yet the devil is in the details.",
       "satireScene": "historian:blueprint:spotlight",
       "readingMinutes": 26
+    },
+    {
+      "id": "2026-12-16-c2-theseedsofscience-pub",
+      "title": "The Best of Science Blogging: November 2026",
+      "author": "Seeds of Science",
+      "sourceName": "Seeds of Science",
+      "sourceDomain": "theseedsofscience.pub",
+      "tier": "indie",
+      "url": "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november",
+      "publishedAt": "2026-12-04",
+      "domain": "science",
+      "score": 9.38,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.6,
+        "precision": 9.3,
+        "interdisciplinary": 9.4,
+        "longevity": 8.9
+      },
+      "quotes": {
+        "originality": "There is no shortage of promising discoveries. There is a shortage - actually a total absence - of discoveries that survive the journey from laboratory to clinic.",
+        "evidence": "A chef can taste when a sauce has gone wrong. A model has no way to tell biology from experimental drift, so it latches onto the strongest signal it can find, and an unmeasured change in temperature or nutrient batch can masquerade as a discovery.",
+        "precision": "Eight years of building a robot-run wet lab for AI drug discovery, in which the binding problem turned out to be not the models but metrology: a robot throwing plates across the deck, a faulty USB port burning a hole through a lid, and a camera driver quietly shifting every image by one frame.",
+        "interdisciplinary": "Getting Data to Grow in a Dish by Daphne Koller & Max Salick of Deep Phenotype",
+        "longevity": "The former director of the NIMH on why half a century and billions of dollars spent hunting psychiatry’s blood test has produced nothing a clinician can use — and why the field’s best existing predictors were never biomarkers in first place."
+      },
+      "curatorNote": "Seeds of Science 发布的元科学与前沿科学写作综述。文中汇聚了前 NIMH 主任 Thomas Insel 对精神病学半世纪生物标志物困局的根本性反思，以及 Daphne Koller 团队对 AI 药物研发中“测量学与物理湿实验噪声 masking 算法发现”的底层剖析。一手实证、跨学科融通与极其严密的概念澄清，使其成为直击科学范式转型的思想长程文献，高分自动收录。 [证据硬校验降档：longevity 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.5）]",
+      "excerpt": "A model has no way to tell biology from experimental drift, so it latches onto the strongest signal it can find...",
+      "satireScene": "scientist:labyrinth:spotlight",
+      "readingMinutes": 10
     },
     {
       "id": "2026-12-06-10-bfi-org-uk",
