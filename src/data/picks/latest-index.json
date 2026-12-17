@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-16",
-  "latestCoverDate": "2026-12-16",
-  "latestEditionNumber": "NO. 012",
-  "updatedAt": "2026-12-16T12:00:43.168Z",
+  "latestDate": "2026-12-17",
+  "latestCoverDate": "2026-12-17",
+  "latestEditionNumber": "NO. 013",
+  "updatedAt": "2026-12-17T12:00:43.136Z",
   "editions": [
+    "2026-12-17",
     "2026-12-16",
     "2026-12-15",
     "2026-12-14",
@@ -18,17 +19,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 55,
+  "totalPicks": 58,
   "recentCoverIds": [
+    "the-strokes",
     "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
     "in-the-mood-for-love",
     "solvay-conference-1927",
-    "joni-mitchell",
-    "the-seventh-seal"
+    "joni-mitchell"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -84,7 +85,10 @@
     "https://www.programmablemutter.com/p/silicon-valley-got-just-what-it-wanted",
     "https://www.construction-physics.com/p/the-structure-of-technological-search",
     "https://www.programmablemutter.com/p/ai-agents-are-frozen-knowledge-given",
-    "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november"
+    "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november",
+    "https://www.worksinprogress.news/p/will-we-ever-love-modern-architecture",
+    "https://www.themarginalian.org/2026/12/15/dragonfly",
+    "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value"
   ],
   "picks": [
     {
@@ -859,6 +863,36 @@
       "readingMinutes": 17
     },
     {
+      "id": "2026-12-17-c1-worksinprogress-news",
+      "title": "Our buildings really have grown uglier",
+      "author": "Samuel Hughes",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/will-we-ever-love-modern-architecture",
+      "publishedAt": "2026-12-16",
+      "domain": "history",
+      "score": 9.32,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Pugin wrote an extremely influential book called Contrasts , in which he juxtaposed ‘the noble edifices of the Middle Ages’ against ‘the present decay of taste’.",
+        "evidence": "Gustave Doré’s engravings of London portray its terraced streets and brick railway viaducts – so celebrated today – as relentlessly grim and alienating.",
+        "precision": "The critic John Ruskin thought that post-Renaissance European architecture was ‘utterly devoid of all life, virtue, honorableness, or power of doing good’.",
+        "interdisciplinary": "In France, medieval architecture was influentially championed by the novelist Victor Hugo, with the curious twist that he believed it to have been introduced by the Germanic barbarians.",
+        "longevity": "Architectural writing from the past is often full of surprises."
+      },
+      "curatorNote": "发表于《Works in Progress》的杰出长文。作者通过对19世纪皮金（Pugin）、罗斯金（Ruskin）、雨果等关键文献与历史版画的细致考掘，颠覆了当代人对“现代建筑审美退化”的单向怀旧假象，揭示出审美偏好与城市化焦虑的历史相对性与认知偏见。一手史料丰沛，行文沉稳凝练，具备极高的耐读度与思想穿透力，全票推荐自动入库。",
+      "excerpt": "Gustave Doré’s engravings of London portray its terraced streets and brick railway viaducts – so celebrated today – as relentlessly grim and alienating.",
+      "satireScene": "historian:blueprint:orbit",
+      "readingMinutes": 21
+    },
+    {
       "id": "2026-12-07-09-plato-stanford-edu",
       "title": "Alfred Schutz",
       "author": "Michael Barber",
@@ -933,6 +967,36 @@
       "excerpt": "In North and Weingast’s account, the institution of a parliament - which limited the power of the government to confiscate property - made property rights more secure, and allowed people to lend money to the sovereign.",
       "satireScene": "bureaucrat:scales:clouds",
       "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-17-c1-themarginalian-org",
+      "title": "How to Be a Dragonfly: Notes on Living Through Transformation",
+      "author": "Maria Popova",
+      "sourceName": "The Marginalian",
+      "sourceDomain": "themarginalian.org",
+      "tier": "indie",
+      "url": "https://www.themarginalian.org/2026/12/15/dragonfly",
+      "publishedAt": "2026-12-16",
+      "domain": "consciousness",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.3,
+        "interdisciplinary": 9.2,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "This is the paradox of transformation: When it is most profound, it is most imperceptible, for the former self is dismantled so incrementally yet so completely that it leaves no perceiving faculty, no one to imagine the reconfigured being on the other side.",
+        "evidence": "His larval skin, his carapace, tightened as it had numerous times in the years he’d lived in this depth. He’d expanded and grown, thriving on mosquito larvae and minnows he skewered with the “killer lip” he launched from the front of his face.1 Since hatching three years ago, he’d molted eight times, each larger self e",
+        "precision": "True transformation is therefore the supreme act of unselfing . It cannot be willed, for the will is the servant of the self. It cannot be forestalled, for it has a will of its own.",
+        "interdisciplinary": "Hardly anything illustrates this better than the Vampire Problem thought experiment , except one thing: nature itself, in the living metaphor of the dragonfly.",
+        "longevity": "Just like that, the difference in degree that we call growth suddenly breaks into a difference in kind — a transformation:"
+      },
+      "curatorNote": "玛丽亚·波波娃将蜻蜓稚虫（水蛒）蜕变为成虫的生物学过程，升华为一场关于“自我消解”（unselfing）与主观意识演化的现象学思考。文章借由哲学的吸血鬼思想实验与精确的生物学描写，揭示了真正深层的范式转换是不可逆且无法由旧自我意图所预知控制的。概念边界极其清晰，文字具备质感与长期价值。",
+      "excerpt": "This is the paradox of transformation: When it is most profound, it is most imperceptible, for the former self is dismantled so incrementally yet so completely that it leaves no perceiving faculty...",
+      "satireScene": "philosopher:telescope:orbit",
+      "readingMinutes": 4
     },
     {
       "id": "2026-12-13-c1-asteriskmag-com",
@@ -1503,6 +1567,36 @@
       "excerpt": "England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced",
       "satireScene": "historian:hourglass:orbit",
       "readingMinutes": 43
+    },
+    {
+      "id": "2026-12-17-c1-qualiacomputing-com",
+      "title": "Expression, Support, and Perseverance: Building Up to a Theory of Value",
+      "author": "algekalipso",
+      "sourceName": "Qualia Computing",
+      "sourceDomain": "qualiacomputing.com",
+      "tier": "indie",
+      "url": "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value",
+      "publishedAt": "2026-11-26",
+      "domain": "consciousness",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 8.9,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of value (everything that keeps those conditions stable, including things that only e",
+        "evidence": "Taking seriously the field-topology picture Chris Percy and I me explored (not as an official stance, but because it satisfies constraints most theories of consciousness ignore), a being is a topological pocket of a physical field, the intensity of an experience goes with field amplitude, its content goes with the fiel",
+        "precision": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of value (everything that keeps those conditions stable, including things that only e",
+        "interdisciplinary": "Recent EEG data on 5-MeO-DMT fit the amplitude part, and the rest gives testable predictions.",
+        "longevity": "This is why I’m agnostic about hedonium. An algorithm can help value persevere without using being and becoming at all."
+      },
+      "curatorNote": "Qualia Computing 出品的重磅意识现象学与价值本体论长篇力作。文章切入通用人工智能（AI）意识伦理的混乱流行论述，提出了将价值拆分为“表达-支持-持久化”的三元拓扑理论模型，并引入场拓扑物理学与脑电图实证数据尝试量化体验强度。论证极其深邃，具有打破常识框架的决定性洞察，达成自动入库（>9.2）。 [证据硬校验降档：evidence 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.3）]",
+      "excerpt": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of va",
+      "satireScene": "philosopher:blueprint:stars",
+      "readingMinutes": 28
     },
     {
       "id": "2026-12-08-c2-edge-org",

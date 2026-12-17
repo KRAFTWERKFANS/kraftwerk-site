@@ -1,0 +1,384 @@
+{
+  "date": "2026-12-17",
+  "mode": "daily",
+  "issueNumber": "NO. 013",
+  "editionTitle": "NO. 013 · 2026-12-17 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 3 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 2 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-17T12:00:43.136Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 104,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "history": 1,
+    "consciousness": 2
+  },
+  "historyRail": {
+    "issueNumber": "NO. 013",
+    "date": "2026-12-17",
+    "themeTitle": "人类制度与觉察的历史长卷",
+    "subtitle": "从古典长时段比较实验室到智能化时代的自我演绎史诗",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典制度启蒙",
+        "description": "古典世界的真正价值在于作为人类前现代制度的长时段比较实验室，在剥离现代意识形态符号后显露其本原结构。",
+        "scene": "philosopher:pedestal:clouds",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家站在高耸的石质基座上，脚下却漂浮着几朵荒诞的彩色云彩。",
+        "relatedDomain": "tech",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1200",
+        "title": "修道院古典复兴",
+        "description": "中世纪抄写室与修道院通过对古典文献的反复审视与诠释，在经院哲学的严密逻辑中为后世留存了跨时空的思想薪火。",
+        "scene": "scholar:arch-library:rain-umbrella",
+        "alt": "钢笔水彩插画：一位中世纪学者在浩瀚的拱形大图书馆内整理羊皮卷，头顶却莫名撑着一把细雨伞。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1543",
+        "title": "形式解剖转向",
+        "description": "自然哲学家开始以切片和透视的方式解构物质世界的形态空间，在局部因果与整体数学结构之间寻找最初的桥梁。",
+        "scene": "physicist:prism:stars",
+        "alt": "钢笔水彩插画：一位中世纪物理学家手持奇异的光学三棱镜，身旁无数微小的星体正绕着他盘旋。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1687",
+        "title": "物理因果秩序",
+        "description": "绝对时空与力学定律的确立使人类得以用数学公式锚定物质运动，奠定了近代科学理性不可动摇的宏大唯物图景。",
+        "scene": "captain:globe:orbit",
+        "alt": "钢笔水彩插画：一位身穿航海制服的船长正凝视着地球仪，而地球仪外圈环绕着几道发光的机械轨道。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-05",
+        "year": "1854",
+        "title": "雅典建筑之辩",
+        "description": "新旧教堂在纸面上激烈争吵，折射出近代国家在拜占庭传统与新古典主义国族想象之间的深层建筑焦虑与文化分裂。",
+        "scene": "bureaucrat:trolley:birds",
+        "alt": "钢笔水彩插画：一位古板的政府官员推着装满古典建筑图纸的手推车，几只戴礼帽的鸟在车顶争吵。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-06",
+        "year": "1910",
+        "title": "保险浮存契约",
+        "description": "现代金融通过保险浮存金机制与长期资本配置纪律，将零散的社会风险织入不可逆的资本积累与信用网络之中。",
+        "scene": "banker:scales:spotlight",
+        "alt": "钢笔水彩插画：一位精瘦的银行家手持黄铜天平，一束耀眼的剧场聚光灯死死打在他紧锁的眉头上。",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战役",
+        "description": "人类历史上最伟大的公共卫生工程在绝境中通过环形接种策略与分叉针创新，以极低成本彻底根除了肆虐千年的天花。",
+        "scene": "robot:pedestal:floating-hand",
+        "alt": "钢笔水彩插画：一位穿着白大褂的炼金术士正聚精会神地操作疫苗针剂，窗外飞进来无数纸飞机。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "1995",
+        "title": "抗生素防线失守",
+        "description": "当耐药菌威胁不断攀升，大型药企却因按量计费的商业模式与审慎监管死结而系统性撤出研发，留下脆弱的医药防线。",
+        "scene": "director:hourglass:paper-planes",
+        "alt": "钢笔水彩插画：一位身穿风衣的侦探正用老式显微镜观察细菌，显微镜的底座却是一堆吱呀作响的齿轮。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2010",
+        "title": "纯粹觉察断裂",
+        "description": "当自我感在神经现象学的极限边缘彻底瓦解，纯粹觉察依然独立存在，强力挑战了传统认知科学对自我叙事的单一还原。",
+        "scene": "reader:hourglass:floating-hand",
+        "alt": "钢笔水彩插画：一位读书人正全神贯注地凝视一本无字书，身旁悬浮着一只凭空出现并指向虚空的透明手掌。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2020",
+        "title": "生物形态密码",
+        "description": "发育生物学与物理学前沿重新审视柏拉图形态空间，揭示出生物系统与智能行为并非单纯还原论的机械产物。",
+        "scene": "rover:labyrinth:bubbles",
+        "alt": "钢笔水彩插画：一台火星探测车正艰难地驶入一座由基因图谱构成的精密迷宫，周围飘满五彩的肥皂泡。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "文化自我演绎",
+        "description": "现代AI代理超越了二元对立的简单神话，成为人类文化的自我演绎史诗与凝结着历史记忆的活态智能容器。",
+        "scene": "robot:typewriter:stairs",
+        "alt": "钢笔水彩插画：一台复古打字机前坐着一个机械机器人，它打出的纸带正一级一级地向上铺成通天台阶。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "制度与智能终局",
+        "description": "站在长时段历史的终点回望，从根除天花到AI时代的自我演绎，人类文明始终在制度创新与自我意识的边缘穿行。",
+        "scene": "judge-cat:satellite:curtain",
+        "alt": "钢笔水彩插画：一只戴着法官假发的威严大肥猫端坐审判席上，头顶悬挂着一颗微型人造卫星和一重厚重的红天鹅绒帷幕。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典制度启蒙",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古典世界的真正价值在于作为人类前现代制度的长时段比较实验室，在剥离现代意识形态符号后显露其本原结构。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家站在高耸的石质基座上，脚下却漂浮着几朵荒诞的彩色云彩。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1200",
+        "title": "修道院古典复兴",
+        "caption": "1200 · 修道院古典复兴",
+        "description": "中世纪抄写室与修道院通过对古典文献的反复审视与诠释，在经院哲学的严密逻辑中为后世留存了跨时空的思想薪火。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：一位中世纪学者在浩瀚的拱形大图书馆内整理羊皮卷，头顶却莫名撑着一把细雨伞。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1543",
+        "title": "形式解剖转向",
+        "caption": "1543 · 形式解剖转向",
+        "description": "自然哲学家开始以切片和透视的方式解构物质世界的形态空间，在局部因果与整体数学结构之间寻找最初的桥梁。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：一位中世纪物理学家手持奇异的光学三棱镜，身旁无数微小的星体正绕着他盘旋。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1687",
+        "title": "物理因果秩序",
+        "caption": "1687 · 物理因果秩序",
+        "description": "绝对时空与力学定律的确立使人类得以用数学公式锚定物质运动，奠定了近代科学理性不可动摇的宏大唯物图景。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位身穿航海制服的船长正凝视着地球仪，而地球仪外圈环绕着几道发光的机械轨道。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1854",
+        "title": "雅典建筑之辩",
+        "caption": "1854 · 雅典建筑之辩",
+        "description": "新旧教堂在纸面上激烈争吵，折射出近代国家在拜占庭传统与新古典主义国族想象之间的深层建筑焦虑与文化分裂。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：一位古板的政府官员推着装满古典建筑图纸的手推车，几只戴礼帽的鸟在车顶争吵。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1910",
+        "title": "保险浮存契约",
+        "caption": "1910 · 保险浮存契约",
+        "description": "现代金融通过保险浮存金机制与长期资本配置纪律，将零散的社会风险织入不可逆的资本积累与信用网络之中。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位精瘦的银行家手持黄铜天平，一束耀眼的剧场聚光灯死死打在他紧锁的眉头上。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战役",
+        "caption": "1977 · 环形免疫战役",
+        "description": "人类历史上最伟大的公共卫生工程在绝境中通过环形接种策略与分叉针创新，以极低成本彻底根除了肆虐千年的天花。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一位穿着白大褂的炼金术士正聚精会神地操作疫苗针剂，窗外飞进来无数纸飞机。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1995",
+        "title": "抗生素防线失守",
+        "caption": "1995 · 抗生素防线失守",
+        "description": "当耐药菌威胁不断攀升，大型药企却因按量计费的商业模式与审慎监管死结而系统性撤出研发，留下脆弱的医药防线。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：一位身穿风衣的侦探正用老式显微镜观察细菌，显微镜的底座却是一堆吱呀作响的齿轮。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2010",
+        "title": "纯粹觉察断裂",
+        "caption": "2010 · 纯粹觉察断裂",
+        "description": "当自我感在神经现象学的极限边缘彻底瓦解，纯粹觉察依然独立存在，强力挑战了传统认知科学对自我叙事的单一还原。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一位读书人正全神贯注地凝视一本无字书，身旁悬浮着一只凭空出现并指向虚空的透明手掌。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2020",
+        "title": "生物形态密码",
+        "caption": "2020 · 生物形态密码",
+        "description": "发育生物学与物理学前沿重新审视柏拉图形态空间，揭示出生物系统与智能行为并非单纯还原论的机械产物。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：一台火星探测车正艰难地驶入一座由基因图谱构成的精密迷宫，周围飘满五彩的肥皂泡。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "文化自我演绎",
+        "caption": "2024 · 文化自我演绎",
+        "description": "现代AI代理超越了二元对立的简单神话，成为人类文化的自我演绎史诗与凝结着历史记忆的活态智能容器。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一台复古打字机前坐着一个机械机器人，它打出的纸带正一级一级地向上铺成通天台阶。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-17T12:00:43.136Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "制度与智能终局",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在长时段历史的终点回望，从根除天花到AI时代的自我演绎，人类文明始终在制度创新与自我意识的边缘穿行。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：一只戴着法官假发的威严大肥猫端坐审判席上，头顶悬挂着一颗微型人造卫星和一重厚重的红天鹅绒帷幕。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-17-c1-worksinprogress-news",
+      "title": "Our buildings really have grown uglier",
+      "author": "Samuel Hughes",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/will-we-ever-love-modern-architecture",
+      "publishedAt": "2026-12-16",
+      "domain": "history",
+      "score": 9.32,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 9.3,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Pugin wrote an extremely influential book called Contrasts , in which he juxtaposed ‘the noble edifices of the Middle Ages’ against ‘the present decay of taste’.",
+        "evidence": "Gustave Doré’s engravings of London portray its terraced streets and brick railway viaducts – so celebrated today – as relentlessly grim and alienating.",
+        "precision": "The critic John Ruskin thought that post-Renaissance European architecture was ‘utterly devoid of all life, virtue, honorableness, or power of doing good’.",
+        "interdisciplinary": "In France, medieval architecture was influentially championed by the novelist Victor Hugo, with the curious twist that he believed it to have been introduced by the Germanic barbarians.",
+        "longevity": "Architectural writing from the past is often full of surprises."
+      },
+      "curatorNote": "发表于《Works in Progress》的杰出长文。作者通过对19世纪皮金（Pugin）、罗斯金（Ruskin）、雨果等关键文献与历史版画的细致考掘，颠覆了当代人对“现代建筑审美退化”的单向怀旧假象，揭示出审美偏好与城市化焦虑的历史相对性与认知偏见。一手史料丰沛，行文沉稳凝练，具备极高的耐读度与思想穿透力，全票推荐自动入库。",
+      "excerpt": "Gustave Doré’s engravings of London portray its terraced streets and brick railway viaducts – so celebrated today – as relentlessly grim and alienating.",
+      "satireScene": "historian:blueprint:orbit",
+      "readingMinutes": 21
+    },
+    {
+      "id": "2026-12-17-c1-themarginalian-org",
+      "title": "How to Be a Dragonfly: Notes on Living Through Transformation",
+      "author": "Maria Popova",
+      "sourceName": "The Marginalian",
+      "sourceDomain": "themarginalian.org",
+      "tier": "indie",
+      "url": "https://www.themarginalian.org/2026/12/15/dragonfly",
+      "publishedAt": "2026-12-16",
+      "domain": "consciousness",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.1,
+        "precision": 9.3,
+        "interdisciplinary": 9.2,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "This is the paradox of transformation: When it is most profound, it is most imperceptible, for the former self is dismantled so incrementally yet so completely that it leaves no perceiving faculty, no one to imagine the reconfigured being on the other side.",
+        "evidence": "His larval skin, his carapace, tightened as it had numerous times in the years he’d lived in this depth. He’d expanded and grown, thriving on mosquito larvae and minnows he skewered with the “killer lip” he launched from the front of his face.1 Since hatching three years ago, he’d molted eight times, each larger self e",
+        "precision": "True transformation is therefore the supreme act of unselfing . It cannot be willed, for the will is the servant of the self. It cannot be forestalled, for it has a will of its own.",
+        "interdisciplinary": "Hardly anything illustrates this better than the Vampire Problem thought experiment , except one thing: nature itself, in the living metaphor of the dragonfly.",
+        "longevity": "Just like that, the difference in degree that we call growth suddenly breaks into a difference in kind — a transformation:"
+      },
+      "curatorNote": "玛丽亚·波波娃将蜻蜓稚虫（水蛒）蜕变为成虫的生物学过程，升华为一场关于“自我消解”（unselfing）与主观意识演化的现象学思考。文章借由哲学的吸血鬼思想实验与精确的生物学描写，揭示了真正深层的范式转换是不可逆且无法由旧自我意图所预知控制的。概念边界极其清晰，文字具备质感与长期价值。",
+      "excerpt": "This is the paradox of transformation: When it is most profound, it is most imperceptible, for the former self is dismantled so incrementally yet so completely that it leaves no perceiving faculty...",
+      "satireScene": "philosopher:telescope:orbit",
+      "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-17-c1-qualiacomputing-com",
+      "title": "Expression, Support, and Perseverance: Building Up to a Theory of Value",
+      "author": "algekalipso",
+      "sourceName": "Qualia Computing",
+      "sourceDomain": "qualiacomputing.com",
+      "tier": "indie",
+      "url": "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value",
+      "publishedAt": "2026-11-26",
+      "domain": "consciousness",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 8.9,
+        "precision": 9.1,
+        "interdisciplinary": 9.2,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of value (everything that keeps those conditions stable, including things that only e",
+        "evidence": "Taking seriously the field-topology picture Chris Percy and I me explored (not as an official stance, but because it satisfies constraints most theories of consciousness ignore), a being is a topological pocket of a physical field, the intensity of an experience goes with field amplitude, its content goes with the fiel",
+        "precision": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of value (everything that keeps those conditions stable, including things that only e",
+        "interdisciplinary": "Recent EEG data on 5-MeO-DMT fit the amplitude part, and the rest gives testable predictions.",
+        "longevity": "This is why I’m agnostic about hedonium. An algorithm can help value persevere without using being and becoming at all."
+      },
+      "curatorNote": "Qualia Computing 出品的重磅意识现象学与价值本体论长篇力作。文章切入通用人工智能（AI）意识伦理的混乱流行论述，提出了将价值拆分为“表达-支持-持久化”的三元拓扑理论模型，并引入场拓扑物理学与脑电图实证数据尝试量化体验强度。论证极其深邃，具有打破常识框架的决定性洞察，达成自动入库（>9.2）。 [证据硬校验降档：evidence 缺少有效原文引用（引用句子未在送审正文中命中），硬封顶至 8.9（原评 9.3）]",
+      "excerpt": "My proposal is to separate three things: the expression of value (it happens in experience, and value has a shape), the support of value (the other experiences that create the conditions for valuable experiences), and the perseverance of va",
+      "satireScene": "philosopher:blueprint:stars",
+      "readingMinutes": 28
+    }
+  ]
+}
