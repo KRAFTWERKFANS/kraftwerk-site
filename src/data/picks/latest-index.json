@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-17",
-  "latestCoverDate": "2026-12-17",
-  "latestEditionNumber": "NO. 013",
-  "updatedAt": "2026-12-17T12:00:43.136Z",
+  "latestDate": "2026-12-18",
+  "latestCoverDate": "2026-12-18",
+  "latestEditionNumber": "NO. 014",
+  "updatedAt": "2026-12-18T12:00:43.060Z",
   "editions": [
+    "2026-12-18",
     "2026-12-17",
     "2026-12-16",
     "2026-12-15",
@@ -19,17 +20,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 58,
+  "totalPicks": 61,
   "recentCoverIds": [
+    "woodstock-1969",
     "the-strokes",
     "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
     "in-the-mood-for-love",
-    "solvay-conference-1927",
-    "joni-mitchell"
+    "solvay-conference-1927"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -88,7 +89,10 @@
     "https://www.theseedsofscience.pub/p/the-best-of-science-blogging-november",
     "https://www.worksinprogress.news/p/will-we-ever-love-modern-architecture",
     "https://www.themarginalian.org/2026/12/15/dragonfly",
-    "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value"
+    "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value",
+    "https://asteriskmag.com/issues/16/the-optimal-amount-of-coercion-is-non-zero",
+    "https://yufree.cn/cn/2026/12/15/casmi-2026",
+    "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel"
   ],
   "picks": [
     {
@@ -289,6 +293,36 @@
       "readingMinutes": 19,
       "satireScene": "banker:hourglass:spotlight",
       "score": 9.54
+    },
+    {
+      "id": "2026-12-18-c1-asteriskmag-com",
+      "title": "The Optimal Amount of Coercion Is Non-Zero",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/the-optimal-amount-of-coercion-is-non-zero",
+      "publishedAt": "2026-12-14",
+      "domain": "science",
+      "score": 9.52,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.7,
+        "precision": 9.4,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Sufferers, roughly between the ages of 7 and 17, were also sometimes called apatiska , or the apathetic.",
+        "evidence": "Between roughly 2003 and 2005, cases rose to 424.",
+        "precision": "The kids often underwent a battery of medical tests, but the results showed nothing unusual.",
+        "interdisciplinary": "Often, you’d see children who lived in close proximity — siblings, for example — develop resignation syndrome one after the other, as if they’d shared a cup and then caught the other’s cold.",
+        "longevity": "Eventually unresponsive to the point of becoming bed-bound and requiring tube-feeding, the boy recovered when his family was granted permanent residency."
+      },
+      "curatorNote": "这是一篇堪称非虚构写作典范的深度调查长文。文章以瑞典难民儿童中发生的神秘“放弃综合征”（Resignation Syndrome）为切口，跨越精神病学、社会学、移民政策与文化心理学，严密解构了“社会文化性疾病”如何通过制度强制与群体期待被建构与消除。文章兼具极高的一手临床观察细节与反直觉的政治哲学思考，展现出罕见的学术穿透力与持久的典藏价值。",
+      "excerpt": "Sufferers, roughly between the ages of 7 and 17, were also sometimes called apatiska , or the apathetic.",
+      "satireScene": "scientist:labyrinth:stars",
+      "readingMinutes": 24
     },
     {
       "id": "2026-12-07-01-henrikkarlsson-xyz",
@@ -741,6 +775,36 @@
       "excerpt": "You owe a considerable debt to John Wilkins every time you visit a library or consult a scientific journal.",
       "satireScene": "historian:blueprint:stairs",
       "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-18-c2-yufree-cn",
+      "title": "CASMI 2026 回顾",
+      "author": "于淼",
+      "sourceName": "于淼的独立博客",
+      "sourceDomain": "yufree.cn",
+      "tier": "indie",
+      "url": "https://yufree.cn/cn/2026/12/15/casmi-2026",
+      "publishedAt": "2026-12-15",
+      "domain": "psychology",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.5,
+        "interdisciplinary": 9.1,
+        "longevity": 8.8
+      },
+      "quotes": {
+        "originality": "我的双轨实验设计与离线验证框架 为了避免在噪音偏大的 Public LB 上盲目调榜，我在整个赛程中主动并行维护了两套彻底解耦的技术路线与一组独立物理探针，累计沉淀了 171 次已计分提交：",
+        "evidence": "2026 年，由天然产物 AI 制药公司 Enveda 与竞赛社区联合主办的 Enveda CASMI 2026 首次登上 Kaggle，成为史上规模最大、工程约束最严格的一届质谱分子结构鉴定公开赛：",
+        "precision": "评测指标：Top-25 MRR on InChIKey-14 每条未知质谱允许按置信度从高到低提交最多 25 个候选 SMILES 结构，评测时会标准化为二维连接层哈希 InChIKey-14（即考查骨架与原子连通性是否正确，不惩罚三维立体构型差异）。",
+        "interdisciplinary": "在药物发现、天然产物化学、非靶向代谢组学和环境毒理分析中，液相色谱-高分辨串联质谱是最核心的未知物探测仪器。",
+        "longevity": "全榜 Shake-Up 解剖：一场精准收割“公榜分布假设”的洗牌 榜单呈现出四条冷峻的规律："
+      },
+      "curatorNote": "作者于淼以参赛者身份解构了 CASMI 2026 质谱分子鉴定 Kaggle 竞赛。文章远非普通复盘，而是深入串联质谱（LC-MS/MS）碎片反推分子的底层化学机制，详尽剖析了 Class 1–3 难度分级、交叉验证过拟合以及榜单大洗牌（Shake-Up）背后的统计学规律。行文极度硬核且逻辑严密，是将计算化学、机器学习与数据分析实验方法论融会贯通的佳作。",
+      "excerpt": "在药物发现、天然产物化学、非靶向代谢组学和环境毒理分析中，液相色谱-高分辨串联质谱是最核心的未知物探测仪器。",
+      "satireScene": "robot:blueprint:lightning",
+      "readingMinutes": 21
     },
     {
       "id": "2026-12-13-c1-quantamagazine-org",
@@ -1567,6 +1631,36 @@
       "excerpt": "England’s labour laws following the Black Death — maximum wage rates, compulsory employment, minimum contract lengths, restrictions on apprenticing outside of agriculture, and strict limits on everyone’s movement — were much better enforced",
       "satireScene": "historian:hourglass:orbit",
       "readingMinutes": 43
+    },
+    {
+      "id": "2026-12-18-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Joel Mokyr's Nobel",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel",
+      "publishedAt": "2025-10-13",
+      "domain": "history",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 8.5
+      },
+      "quotes": {
+        "originality": "Whereas most of the public, and even many historians, think of the causes of modern economic growth – the beginnings of the Industrial Revolution – as being rooted in material factors, like conquest, colonialism, or coal, Mokyr tirelessly argued that it was rooted in ideas, in the intellectual entrepreneurship of figur",
+        "evidence": "His is history accessible to the layman, though rigorously applying the insights of economics.",
+        "precision": "Over the past few decades, journal editors and peer-reviewers have increasingly insisted that papers must present large datasets that have been treated using complex statistical methods in order to make even the mildest claims about what caused what.",
+        "interdisciplinary": "Britain, he argued, through its scientific and literary societies, and its penchant for publications and sharing ideas, was the site of a world-changing Industrial Enlightenment – the place where progress was thought possible, and then became real.",
+        "longevity": "Among today’s winners of the Nobel prize in Economics 1 is Joel Mokyr, the professor at Northwestern whose name is indelibly associated with the primacy of innovation to modern economic growth"
+      },
+      "curatorNote": "评述经济史学家 Joel Mokyr 荣获诺贝尔奖的杰作。文章极具洞察力地解构了 Mokyr 的核心贡献——颠覆唯物质论（煤炭、殖民），将工业革命归因于思想与“实用知识”的积累（工业启蒙）。行文精准克制，反思了当代经济学过度计量化而忽视定性历史研究的弊端，属于罕见的高质量学术思想评述，直接入库。",
+      "excerpt": "Whereas most of the public, and even many historians, think of the causes of modern economic growth... as being rooted in material factors, like conquest, colonialism, or coal, Mokyr tirelessly argued that it was rooted in ideas...",
+      "satireScene": "historian:typewriter:lightning",
+      "readingMinutes": 4
     },
     {
       "id": "2026-12-17-c1-qualiacomputing-com",

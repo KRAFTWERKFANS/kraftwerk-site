@@ -1,0 +1,385 @@
+{
+  "date": "2026-12-18",
+  "mode": "daily",
+  "issueNumber": "NO. 014",
+  "editionTitle": "NO. 014 · 2026-12-18 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 2 篇 · 经典重读 1 篇，深度媒体 1 篇 / 独立博客 2 篇，覆盖 3 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-18T12:00:43.060Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 76,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "science": 1,
+    "psychology": 1,
+    "history": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 014",
+    "date": "2026-12-18",
+    "themeTitle": "仪器、语法与心智疆界",
+    "subtitle": "本期聚焦历史、艺术音乐、科学等九大板块脉络 · 从星盘齿轮、解剖图谱到形式系统与静默觉察",
+    "generatedBy": "fallback-llm-error",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "150 BC",
+        "title": "安提基特拉机械",
+        "description": "青铜齿轮以精密齿比推演日月交食，证明古典工匠已将天体运行转译为机械算法。",
+        "scene": "alchemist:hourglass:clockwork",
+        "alt": "钢笔水彩插画：炼金术士调试古代青铜齿轮与沙漏的素描",
+        "relatedDomain": "tech",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1543",
+        "title": "人体构造图谱",
+        "description": "实证解剖取代千年教条，版画工匠与医学家合力重绘了人类对自身肉身的认知。",
+        "scene": "scholar:mirror:spotlight",
+        "alt": "钢笔水彩插画：学者在聚光灯下端详镜中图谱的素描",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1654",
+        "title": "概率通信",
+        "description": "围绕一局未竟赌局的书信往来催生了概率论，不确定性首次被纳入严格数学推理。",
+        "scene": "banker:labyrinth:paper-planes",
+        "alt": "钢笔水彩插画：银行家在纸飞机间推演迷宫概率的素描",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1751",
+        "title": "百科全书与工艺",
+        "description": "启蒙编者走入铁匠铺与织坊绘制精密铜版，将沉默的手工技艺抬升为公共知识。",
+        "scene": "historian:typewriter:birds",
+        "alt": "钢笔水彩插画：史学家与飞鸟校对百科手稿的素描",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-05",
+        "year": "1843",
+        "title": "分析机札记",
+        "description": "在通用计算机诞生前一个世纪，数学家已预见符号引擎既可推演方程亦可编织乐章。",
+        "scene": "musician:satellite:orbit",
+        "alt": "钢笔水彩插画：乐师与轨道机械符号装置共鸣的素描",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-06",
+        "year": "1890",
+        "title": "意识流与心理学原理",
+        "description": "威廉·詹姆斯把主观经验比作连绵川流，为现代心理学奠定了现象与机制并重的传统。",
+        "scene": "philosopher:clipper:clouds",
+        "alt": "钢笔水彩插画：哲人乘轻帆驶过漂浮云朵的幽默素描",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-07",
+        "year": "1931",
+        "title": "不完备定理",
+        "description": "形式公理体系被证明无法自证其全部真命题，人类理性由此看清机械推演的固有边界。",
+        "scene": "physicist:pedestal:stairs",
+        "alt": "钢笔水彩插画：物理学家沿无限阶梯攀上底座的素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "1950",
+        "title": "模仿游戏与智能",
+        "description": "图灵以对话测试绕开玄学争论，把“机器能否思考”转化为可检验的工程与哲学命题。",
+        "scene": "robot:teapot:curtain",
+        "alt": "钢笔水彩插画：复古机器人在剧场幕布前优雅斟茶的素描",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "1962",
+        "title": "科学革命的结构",
+        "description": "库恩揭示常规科学在范式与反常之间跃迁，科学史自此摆脱了单调线性累积的幻觉。",
+        "scene": "detective:telescope:stars",
+        "alt": "钢笔水彩插画：侦探借望远镜在星海中搜寻反常线索的素描",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "1974",
+        "title": "成为蝙蝠是何体验",
+        "description": "心智哲学家以蝙蝠的回声定位发问，指出纯粹客观物理描述仍难以穷尽第一人称感受。",
+        "scene": "goose:mirror:bubbles",
+        "alt": "钢笔水彩插画：礼帽鹅对镜审视漂浮感官气泡的荒诞素描",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-11",
+        "year": "1995",
+        "title": "超文本与开放小网",
+        "description": "个人主页、博客与友情链接编织出无需许可即可发声的早期互联网，滋养了独立写作。",
+        "scene": "director:globe:rain-umbrella",
+        "alt": "钢笔水彩插画：导演撑伞连接地球仪节点的奇趣素描",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "工具理性之外的凝视",
+        "description": "当自动化生成日益廉价，真正稀缺的是经过时间检验的实证观察与诚实的第一人称思索。",
+        "scene": "reader:arch-library:stars",
+        "alt": "钢笔水彩插画：星光拱门图书馆中静读沉思的素描",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "150 BC",
+        "title": "安提基特拉机械",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "青铜齿轮以精密齿比推演日月交食，证明古典工匠已将天体运行转译为机械算法。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：炼金术士调试古代青铜齿轮与沙漏的素描",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1543",
+        "title": "人体构造图谱",
+        "caption": "1543 · 人体构造图谱",
+        "description": "实证解剖取代千年教条，版画工匠与医学家合力重绘了人类对自身肉身的认知。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：学者在聚光灯下端详镜中图谱的素描",
+        "seed": 20260002,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1654",
+        "title": "概率通信",
+        "caption": "1654 · 概率通信",
+        "description": "围绕一局未竟赌局的书信往来催生了概率论，不确定性首次被纳入严格数学推理。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：银行家在纸飞机间推演迷宫概率的素描",
+        "seed": 20260003,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1751",
+        "title": "百科全书与工艺",
+        "caption": "1751 · 百科全书与工艺",
+        "description": "启蒙编者走入铁匠铺与织坊绘制精密铜版，将沉默的手工技艺抬升为公共知识。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：史学家与飞鸟校对百科手稿的素描",
+        "seed": 20260004,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1843",
+        "title": "分析机札记",
+        "caption": "1843 · 分析机札记",
+        "description": "在通用计算机诞生前一个世纪，数学家已预见符号引擎既可推演方程亦可编织乐章。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：乐师与轨道机械符号装置共鸣的素描",
+        "seed": 20260005,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1890",
+        "title": "意识流与心理学原理",
+        "caption": "1890 · 意识流与心理学原理",
+        "description": "威廉·詹姆斯把主观经验比作连绵川流，为现代心理学奠定了现象与机制并重的传统。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：哲人乘轻帆驶过漂浮云朵的幽默素描",
+        "seed": 20260006,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1931",
+        "title": "不完备定理",
+        "caption": "1931 · 不完备定理",
+        "description": "形式公理体系被证明无法自证其全部真命题，人类理性由此看清机械推演的固有边界。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：物理学家沿无限阶梯攀上底座的素描",
+        "seed": 20260007,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1950",
+        "title": "模仿游戏与智能",
+        "caption": "1950 · 模仿游戏与智能",
+        "description": "图灵以对话测试绕开玄学争论，把“机器能否思考”转化为可检验的工程与哲学命题。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：复古机器人在剧场幕布前优雅斟茶的素描",
+        "seed": 20260008,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "1962",
+        "title": "科学革命的结构",
+        "caption": "1962 · 科学革命的结构",
+        "description": "库恩揭示常规科学在范式与反常之间跃迁，科学史自此摆脱了单调线性累积的幻觉。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：侦探借望远镜在星海中搜寻反常线索的素描",
+        "seed": 20260009,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "1974",
+        "title": "成为蝙蝠是何体验",
+        "caption": "1974 · 成为蝙蝠是何体验",
+        "description": "心智哲学家以蝙蝠的回声定位发问，指出纯粹客观物理描述仍难以穷尽第一人称感受。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：礼帽鹅对镜审视漂浮感官气泡的荒诞素描",
+        "seed": 20260010,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "1995",
+        "title": "超文本与开放小网",
+        "caption": "1995 · 超文本与开放小网",
+        "description": "个人主页、博客与友情链接编织出无需许可即可发声的早期互联网，滋养了独立写作。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：导演撑伞连接地球仪节点的奇趣素描",
+        "seed": 20260011,
+        "updatedAt": "2026-12-18T12:00:43.060Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "工具理性之外的凝视",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "当自动化生成日益廉价，真正稀缺的是经过时间检验的实证观察与诚实的第一人称思索。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：星光拱门图书馆中静读沉思的素描",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-18-c1-asteriskmag-com",
+      "title": "The Optimal Amount of Coercion Is Non-Zero",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/the-optimal-amount-of-coercion-is-non-zero",
+      "publishedAt": "2026-12-14",
+      "domain": "science",
+      "score": 9.52,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.7,
+        "precision": 9.4,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Sufferers, roughly between the ages of 7 and 17, were also sometimes called apatiska , or the apathetic.",
+        "evidence": "Between roughly 2003 and 2005, cases rose to 424.",
+        "precision": "The kids often underwent a battery of medical tests, but the results showed nothing unusual.",
+        "interdisciplinary": "Often, you’d see children who lived in close proximity — siblings, for example — develop resignation syndrome one after the other, as if they’d shared a cup and then caught the other’s cold.",
+        "longevity": "Eventually unresponsive to the point of becoming bed-bound and requiring tube-feeding, the boy recovered when his family was granted permanent residency."
+      },
+      "curatorNote": "这是一篇堪称非虚构写作典范的深度调查长文。文章以瑞典难民儿童中发生的神秘“放弃综合征”（Resignation Syndrome）为切口，跨越精神病学、社会学、移民政策与文化心理学，严密解构了“社会文化性疾病”如何通过制度强制与群体期待被建构与消除。文章兼具极高的一手临床观察细节与反直觉的政治哲学思考，展现出罕见的学术穿透力与持久的典藏价值。",
+      "excerpt": "Sufferers, roughly between the ages of 7 and 17, were also sometimes called apatiska , or the apathetic.",
+      "satireScene": "scientist:labyrinth:stars",
+      "readingMinutes": 24
+    },
+    {
+      "id": "2026-12-18-c2-yufree-cn",
+      "title": "CASMI 2026 回顾",
+      "author": "于淼",
+      "sourceName": "于淼的独立博客",
+      "sourceDomain": "yufree.cn",
+      "tier": "indie",
+      "url": "https://yufree.cn/cn/2026/12/15/casmi-2026",
+      "publishedAt": "2026-12-15",
+      "domain": "psychology",
+      "score": 9.34,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.5,
+        "interdisciplinary": 9.1,
+        "longevity": 8.8
+      },
+      "quotes": {
+        "originality": "我的双轨实验设计与离线验证框架 为了避免在噪音偏大的 Public LB 上盲目调榜，我在整个赛程中主动并行维护了两套彻底解耦的技术路线与一组独立物理探针，累计沉淀了 171 次已计分提交：",
+        "evidence": "2026 年，由天然产物 AI 制药公司 Enveda 与竞赛社区联合主办的 Enveda CASMI 2026 首次登上 Kaggle，成为史上规模最大、工程约束最严格的一届质谱分子结构鉴定公开赛：",
+        "precision": "评测指标：Top-25 MRR on InChIKey-14 每条未知质谱允许按置信度从高到低提交最多 25 个候选 SMILES 结构，评测时会标准化为二维连接层哈希 InChIKey-14（即考查骨架与原子连通性是否正确，不惩罚三维立体构型差异）。",
+        "interdisciplinary": "在药物发现、天然产物化学、非靶向代谢组学和环境毒理分析中，液相色谱-高分辨串联质谱是最核心的未知物探测仪器。",
+        "longevity": "全榜 Shake-Up 解剖：一场精准收割“公榜分布假设”的洗牌 榜单呈现出四条冷峻的规律："
+      },
+      "curatorNote": "作者于淼以参赛者身份解构了 CASMI 2026 质谱分子鉴定 Kaggle 竞赛。文章远非普通复盘，而是深入串联质谱（LC-MS/MS）碎片反推分子的底层化学机制，详尽剖析了 Class 1–3 难度分级、交叉验证过拟合以及榜单大洗牌（Shake-Up）背后的统计学规律。行文极度硬核且逻辑严密，是将计算化学、机器学习与数据分析实验方法论融会贯通的佳作。",
+      "excerpt": "在药物发现、天然产物化学、非靶向代谢组学和环境毒理分析中，液相色谱-高分辨串联质谱是最核心的未知物探测仪器。",
+      "satireScene": "robot:blueprint:lightning",
+      "readingMinutes": 21
+    },
+    {
+      "id": "2026-12-18-c1-ageofinvention-xyz",
+      "title": "Age of Invention: Joel Mokyr's Nobel",
+      "author": "Anton Howes",
+      "sourceName": "Age of Invention",
+      "sourceDomain": "ageofinvention.xyz",
+      "tier": "indie",
+      "url": "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel",
+      "publishedAt": "2025-10-13",
+      "domain": "history",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 8.5
+      },
+      "quotes": {
+        "originality": "Whereas most of the public, and even many historians, think of the causes of modern economic growth – the beginnings of the Industrial Revolution – as being rooted in material factors, like conquest, colonialism, or coal, Mokyr tirelessly argued that it was rooted in ideas, in the intellectual entrepreneurship of figur",
+        "evidence": "His is history accessible to the layman, though rigorously applying the insights of economics.",
+        "precision": "Over the past few decades, journal editors and peer-reviewers have increasingly insisted that papers must present large datasets that have been treated using complex statistical methods in order to make even the mildest claims about what caused what.",
+        "interdisciplinary": "Britain, he argued, through its scientific and literary societies, and its penchant for publications and sharing ideas, was the site of a world-changing Industrial Enlightenment – the place where progress was thought possible, and then became real.",
+        "longevity": "Among today’s winners of the Nobel prize in Economics 1 is Joel Mokyr, the professor at Northwestern whose name is indelibly associated with the primacy of innovation to modern economic growth"
+      },
+      "curatorNote": "评述经济史学家 Joel Mokyr 荣获诺贝尔奖的杰作。文章极具洞察力地解构了 Mokyr 的核心贡献——颠覆唯物质论（煤炭、殖民），将工业革命归因于思想与“实用知识”的积累（工业启蒙）。行文精准克制，反思了当代经济学过度计量化而忽视定性历史研究的弊端，属于罕见的高质量学术思想评述，直接入库。",
+      "excerpt": "Whereas most of the public, and even many historians, think of the causes of modern economic growth... as being rooted in material factors, like conquest, colonialism, or coal, Mokyr tirelessly argued that it was rooted in ideas...",
+      "satireScene": "historian:typewriter:lightning",
+      "readingMinutes": 4
+    }
+  ]
+}
