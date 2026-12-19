@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-18",
-  "latestCoverDate": "2026-12-18",
-  "latestEditionNumber": "NO. 014",
-  "updatedAt": "2026-12-18T12:00:43.060Z",
+  "latestDate": "2026-12-19",
+  "latestCoverDate": "2026-12-19",
+  "latestEditionNumber": "NO. 015",
+  "updatedAt": "2026-12-19T12:00:43.041Z",
   "editions": [
+    "2026-12-19",
     "2026-12-18",
     "2026-12-17",
     "2026-12-16",
@@ -20,17 +21,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 61,
+  "totalPicks": 62,
   "recentCoverIds": [
+    "the-seventh-seal",
     "woodstock-1969",
     "the-strokes",
     "paris-texas",
     "berlin-wall-1989",
     "kraftwerk",
-    "in-the-mood-for-love",
-    "solvay-conference-1927"
+    "in-the-mood-for-love"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -92,7 +93,8 @@
     "https://qualiacomputing.com/2026/11/26/expression-support-and-perseverance-building-up-to-a-theory-of-value",
     "https://asteriskmag.com/issues/16/the-optimal-amount-of-coercion-is-non-zero",
     "https://yufree.cn/cn/2026/12/15/casmi-2026",
-    "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel"
+    "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel",
+    "https://www.quantamagazine.org/why-does-nature-rhyme-20261218"
   ],
   "picks": [
     {
@@ -1331,6 +1333,36 @@
       "excerpt": "Such a shocking result would surely at least somewhat decrease the interest in building scalable quantum computers (though, contrary to a common misconception, P=BQP wouldn’t eliminate all superpolynomial quantum advantages, in particular f",
       "satireScene": "scientist:scales:lightning",
       "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-19-c1-quantamagazine-org",
+      "title": "Why Does Nature Rhyme?",
+      "author": "Natalie Wolchover",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/why-does-nature-rhyme-20261218",
+      "publishedAt": "2026-12-18",
+      "domain": "science",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "I’ve long puzzled over the way equations from different areas of physics can often take the same form, even though they describe unrelated phenomena or objects of vastly different scales.",
+        "evidence": "In 1950, physicists devised an equation to describe the onset of superconductivity, the lossless flow of electricity, at low temperatures. Then, in the 1960s, came the equation to describe the Higgs mechanism",
+        "precision": "With a blizzard of calculations, Feynman showed how an electrostatic equation also describes the flow of heat and the distortion of a membrane and other things.",
+        "interdisciplinary": "Equations from disparate parts of physics can closely resemble one another. The reason for this spans coincidence, universal truth, and human nature.",
+        "longevity": "In 1905, the French mathematician Henri Poincaré marveled at physics theories that were seemingly “copied one from the other; they are mutually illuminating"
+      },
+      "curatorNote": "Natalie Wolchover在Quanta Magazine撰文，探究物理学中不同领域方程惊人相似的深层原因。文章跨越经典引力、超导与希格斯机制，融汇数学结构、历史回溯与物理本质，展现了基础科学探索的高阶审美。",
+      "excerpt": "Equations from disparate parts of physics can closely resemble one another. The reason for this spans coincidence, universal truth, and human nature.",
+      "satireScene": "philosopher:labyrinth:orbit",
+      "readingMinutes": 9
     },
     {
       "id": "2026-12-13-c3-arstechnica-com",

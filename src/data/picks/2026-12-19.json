@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-19",
+  "mode": "daily",
+  "issueNumber": "NO. 015",
+  "editionTitle": "NO. 015 · 2026-12-19 精选新刊（1 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 1 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 0 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-19T12:00:43.041Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 61,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 1,
+  "liveAddedCount": 0,
+  "addedCount": 1,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 0
+  },
+  "domainDistribution": {
+    "science": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 015",
+    "date": "2026-12-19",
+    "themeTitle": "跨越长时段的历史纵轴与意识回溯",
+    "subtitle": "从天花根除的公共卫生奇迹到人工智能作为人类文化自我演绎的史诗编年",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典诸堂纸上争鸣",
+        "description": "报端匿名讽刺对话揭示拜占庭传统与新古典主义之间深层的建筑焦虑与国族想象。",
+        "scene": "philosopher:prism:clouds",
+        "alt": "钢笔水彩插画：一位严肃的哲学家手持三棱镜站在云端，俯视下方争吵的希腊教堂微缩模型。",
+        "relatedDomain": "art-music",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1912",
+        "title": "古典作为比较实验室",
+        "description": "古希腊罗马文献不应沦为意识形态象牙塔，而是人类前现代制度长时段演化的对照空间。",
+        "scene": "historian:arch-library:birds",
+        "alt": "钢笔水彩插画：历史学家在宏大拱形图书馆内翻阅巨册，几只飞鸟从敞开的天窗掠过。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1945",
+        "title": "浮存金与资本纪律",
+        "description": "去中心化治理结构与长期资本配置纪律铸成现代企业史上罕见的超长续航商业机器。",
+        "scene": "banker:scales:spotlight",
+        "alt": "钢笔水彩插画：银行家在聚光灯下用古老的天平称量一摞厚重的保险合同与浮存金账本。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1967",
+        "title": "分叉针与冷战协作",
+        "description": "在物资匮乏与冷战夹缝中，跨国疫苗调度与现场战术革新彻底改写了人类疾病图景。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：大船船长在细雨撑伞护送下，将一箱冷冻疫苗运上飞剪船甲板。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-05",
+        "year": "1978",
+        "title": "环形免疫的现场战术",
+        "description": "无需死角式全民接种，通过对感染源周边进行精准阻断实现人类史上最伟大的公共卫生工程。",
+        "scene": "detective:labyrinth:clockwork",
+        "alt": "钢笔水彩插画：侦探在巨大的齿轮迷宫中抽丝剥茧，用红线标注环形追踪的传染源路径。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-06",
+        "year": "1988",
+        "title": "抗生素产业的结构死结",
+        "description": "最后防线药物必须少用与按量计费商业模式之间存在不可调和的公共卫生准则悖论。",
+        "scene": "alchemist:trolley:paper-planes",
+        "alt": "钢笔水彩插画：炼金术士推着装满失效药剂的推车，任凭几只纸飞机在实验室头顶盘旋。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1995",
+        "title": "自我叙事与纯粹觉察",
+        "description": "癫痫发作带来的自我感彻底瓦解，撕裂了日常意识与纯粹觉察边界的神经现象学谜题。",
+        "scene": "reader:mirror:floating-hand",
+        "alt": "钢笔水彩插画：静坐的读者凝视着破碎的镜面，一只奇异的浮动手掌在空气中虚悬。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "2008",
+        "title": "柏拉图形态空间假说",
+        "description": "生物体与智能系统行为究竟还原于局部物理因果，还是指向某种超脱局部的数学结构。",
+        "scene": "physicist:telescope:stars",
+        "alt": "钢笔水彩插画：物理学家手持天文望远镜仰望星空，望远镜筒内透出生物发育的形态学几何图。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-09",
+        "year": "2018",
+        "title": "抗生素防线的溃退",
+        "description": "在耐药菌威胁攀升之际，大型药企系统性撤出研发，凸显资本驱动与人类生存底线的断裂。",
+        "scene": "bureaucrat:typewriter:curtain",
+        "alt": "钢笔水彩插画：老派官僚在半拉开的沉重天鹅绒窗帘后疯狂敲击复古打字机。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2022",
+        "title": "凝固智能与文化回声",
+        "description": "超越神化AGI与随机鹦鹉的二元对立，当代计算代理实为人类浩瀚文化的自我演绎史诗。",
+        "scene": "scholar:pedestal:bubbles",
+        "alt": "钢笔水彩插画：长袍学者站在高高的石质基座上，周围升起无数包裹着微型代码的五彩气泡。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "算法机制的政治经济",
+        "description": "当文化文本被封装为自动演绎代理，政治学开始重新审视代码与人类集体记忆的深层重构。",
+        "scene": "musician:gramophone:stairs",
+        "alt": "钢笔水彩插画：音乐家坐在通往地下深处的盘旋石阶上调试一台巨型老式留声机。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "长时段历史的终极镜像",
+        "description": "从古代史料到当代算法代理，人类在不断追问自身意识边界与制度存续可能性的长河中前行。",
+        "scene": "robot:globe:orbit",
+        "alt": "钢笔水彩插画：一个温和的古典机械机器人双手轻轻托起发光的地球，一颗微型卫星正沿完美轨道环绕。",
+        "relatedDomain": "politics",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典诸堂纸上争鸣",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "报端匿名讽刺对话揭示拜占庭传统与新古典主义之间深层的建筑焦虑与国族想象。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严肃的哲学家手持三棱镜站在云端，俯视下方争吵的希腊教堂微缩模型。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1912",
+        "title": "古典作为比较实验室",
+        "caption": "1912 · 古典作为比较实验室",
+        "description": "古希腊罗马文献不应沦为意识形态象牙塔，而是人类前现代制度长时段演化的对照空间。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：历史学家在宏大拱形图书馆内翻阅巨册，几只飞鸟从敞开的天窗掠过。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1945",
+        "title": "浮存金与资本纪律",
+        "caption": "1945 · 浮存金与资本纪律",
+        "description": "去中心化治理结构与长期资本配置纪律铸成现代企业史上罕见的超长续航商业机器。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：银行家在聚光灯下用古老的天平称量一摞厚重的保险合同与浮存金账本。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1967",
+        "title": "分叉针与冷战协作",
+        "caption": "1967 · 分叉针与冷战协作",
+        "description": "在物资匮乏与冷战夹缝中，跨国疫苗调度与现场战术革新彻底改写了人类疾病图景。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：大船船长在细雨撑伞护送下，将一箱冷冻疫苗运上飞剪船甲板。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1978",
+        "title": "环形免疫的现场战术",
+        "caption": "1978 · 环形免疫的现场战术",
+        "description": "无需死角式全民接种，通过对感染源周边进行精准阻断实现人类史上最伟大的公共卫生工程。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：侦探在巨大的齿轮迷宫中抽丝剥茧，用红线标注环形追踪的传染源路径。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1988",
+        "title": "抗生素产业的结构死结",
+        "caption": "1988 · 抗生素产业的结构死结",
+        "description": "最后防线药物必须少用与按量计费商业模式之间存在不可调和的公共卫生准则悖论。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：炼金术士推着装满失效药剂的推车，任凭几只纸飞机在实验室头顶盘旋。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1995",
+        "title": "自我叙事与纯粹觉察",
+        "caption": "1995 · 自我叙事与纯粹觉察",
+        "description": "癫痫发作带来的自我感彻底瓦解，撕裂了日常意识与纯粹觉察边界的神经现象学谜题。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：静坐的读者凝视着破碎的镜面，一只奇异的浮动手掌在空气中虚悬。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2008",
+        "title": "柏拉图形态空间假说",
+        "caption": "2008 · 柏拉图形态空间假说",
+        "description": "生物体与智能系统行为究竟还原于局部物理因果，还是指向某种超脱局部的数学结构。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：物理学家手持天文望远镜仰望星空，望远镜筒内透出生物发育的形态学几何图。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2018",
+        "title": "抗生素防线的溃退",
+        "caption": "2018 · 抗生素防线的溃退",
+        "description": "在耐药菌威胁攀升之际，大型药企系统性撤出研发，凸显资本驱动与人类生存底线的断裂。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：老派官僚在半拉开的沉重天鹅绒窗帘后疯狂敲击复古打字机。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2022",
+        "title": "凝固智能与文化回声",
+        "caption": "2022 · 凝固智能与文化回声",
+        "description": "超越神化AGI与随机鹦鹉的二元对立，当代计算代理实为人类浩瀚文化的自我演绎史诗。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：长袍学者站在高高的石质基座上，周围升起无数包裹着微型代码的五彩气泡。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "算法机制的政治经济",
+        "caption": "2024 · 算法机制的政治经济",
+        "description": "当文化文本被封装为自动演绎代理，政治学开始重新审视代码与人类集体记忆的深层重构。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：音乐家坐在通往地下深处的盘旋石阶上调试一台巨型老式留声机。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-19T12:00:43.041Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "长时段历史的终极镜像",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "从古代史料到当代算法代理，人类在不断追问自身意识边界与制度存续可能性的长河中前行。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：一个温和的古典机械机器人双手轻轻托起发光的地球，一颗微型卫星正沿完美轨道环绕。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-19-c1-quantamagazine-org",
+      "title": "Why Does Nature Rhyme?",
+      "author": "Natalie Wolchover",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/why-does-nature-rhyme-20261218",
+      "publishedAt": "2026-12-18",
+      "domain": "science",
+      "score": 9.27,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9,
+        "interdisciplinary": 9.5,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "I’ve long puzzled over the way equations from different areas of physics can often take the same form, even though they describe unrelated phenomena or objects of vastly different scales.",
+        "evidence": "In 1950, physicists devised an equation to describe the onset of superconductivity, the lossless flow of electricity, at low temperatures. Then, in the 1960s, came the equation to describe the Higgs mechanism",
+        "precision": "With a blizzard of calculations, Feynman showed how an electrostatic equation also describes the flow of heat and the distortion of a membrane and other things.",
+        "interdisciplinary": "Equations from disparate parts of physics can closely resemble one another. The reason for this spans coincidence, universal truth, and human nature.",
+        "longevity": "In 1905, the French mathematician Henri Poincaré marveled at physics theories that were seemingly “copied one from the other; they are mutually illuminating"
+      },
+      "curatorNote": "Natalie Wolchover在Quanta Magazine撰文，探究物理学中不同领域方程惊人相似的深层原因。文章跨越经典引力、超导与希格斯机制，融汇数学结构、历史回溯与物理本质，展现了基础科学探索的高阶审美。",
+      "excerpt": "Equations from disparate parts of physics can closely resemble one another. The reason for this spans coincidence, universal truth, and human nature.",
+      "satireScene": "philosopher:labyrinth:orbit",
+      "readingMinutes": 9
+    }
+  ]
+}
