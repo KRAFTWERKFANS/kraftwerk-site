@@ -1,0 +1,383 @@
+{
+  "date": "2026-12-20",
+  "mode": "daily",
+  "issueNumber": "NO. 016",
+  "editionTitle": "NO. 016 · 2026-12-20 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 3 篇 · 经典重读 0 篇，深度媒体 2 篇 / 独立博客 1 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-20T12:00:42.984Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 120,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 2,
+    "indie": 1
+  },
+  "domainDistribution": {
+    "science": 3
+  },
+  "historyRail": {
+    "issueNumber": "NO. 016",
+    "date": "2026-12-20",
+    "themeTitle": "人类知识与制度演化史",
+    "subtitle": "从古典形态空间到现代抗疫宏大工程的时序长卷",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典形态空间的初现",
+        "description": "古希腊哲人通过对自然秩序的仰望，将生物演化与智能行为追溯至超越物理局部的纯粹数学结构。",
+        "scene": "philosopher:prism:clouds",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家手持三棱镜凝视天空，头顶浮动着形态各异的几何云彩。",
+        "relatedDomain": "politics",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1200",
+        "title": "修道院古典文献封存",
+        "description": "中世纪学者在孤灯下抄录前代经典，使古典世界成为人类探索前现代制度长时段变迁的比较实验室。",
+        "scene": "scholar:arch-library:stairs",
+        "alt": "钢笔水彩插画：一位中世纪学者站在高耸的文献拱顶前，脚下的木质阶梯延伸至无尽的黑暗之中。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-03",
+        "year": "1550",
+        "title": "炼金术与微观物质隐秘",
+        "description": "早期自然哲学家在密室中试验药剂，试图解开物质转化与生命治愈之间深奥而危险的因果密码。",
+        "scene": "alchemist:teapot:bubbles",
+        "alt": "钢笔水彩插画：一位蓄须的炼金术士正聚精会神地看着冒着彩色泡泡的古怪茶壶。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1854",
+        "title": "雅典诸教堂纸面争鸣",
+        "description": "近代报端刊载的讽刺对话中，拜占庭传统与新古典主义在国族想象的建筑焦虑里激烈交锋。",
+        "scene": "musician:pedestal:spotlight",
+        "alt": "钢笔水彩插画：一位身穿燕尾服的音乐家站在空旷的石雕基座上，一束强烈的聚光灯打在他孤傲的脸上。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-05",
+        "year": "1900",
+        "title": "长期资本纪律的建立",
+        "description": "早期金融家通过浮存金机制与去中心化治理，将商业资本铸造成超越短期市场波动的长效机器。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：一位老派银行家手持精密天平，桌面上散落着错综复杂的黄铜发条齿轮。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-06",
+        "year": "1950",
+        "title": "分叉针与战术疫苗革新",
+        "description": "公共卫生先驱在冷战夹缝中跨国调度物资，以现场环形免疫战术彻底扭转人类与传染病的百年战局。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一位身披雨衣的船长在暴风雨中紧握舵轮，头顶撑着一把漏雨的古典雨伞。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-07",
+        "year": "1975",
+        "title": "抗生素产业防线滞后",
+        "description": "面对耐药菌威胁的持续攀升，大型药企因商业模式的结构性死结而系统性撤出新药研发。",
+        "scene": "bureaucrat:trolley:paper-planes",
+        "alt": "钢笔水彩插画：一位不苟言笑的官僚推着装满文件的手推车，几只纸飞机从档案堆里凌空飞出。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "1990",
+        "title": "自我叙事与意识断裂",
+        "description": "心智哲学家深入极简意识状态的边界，剖析自我解体时纯粹觉察与叙事归属的惊悚断裂感。",
+        "scene": "reader:mirror:floating-hand",
+        "alt": "钢笔水彩插画：一位读书人坐在镜子前，一只凭空浮现的手正轻轻触碰他的额头。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2010",
+        "title": "生物形态空间的计算模拟",
+        "description": "发育生物学家借助前沿计算手段，在数字空间重现超越局部物理因果的生物智能演化路径。",
+        "scene": "physicist:telescope:orbit",
+        "alt": "钢笔水彩插画：一位物理学家用长筒望远镜观察微观粒子，镜筒周围环绕着微型星际轨道。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-10",
+        "year": "2020",
+        "title": "动物法庭对秩序的审视",
+        "description": "当代思想者置身于高度复杂的社会治理网络中，以动物般的直觉审视现代体制的荒诞边界。",
+        "scene": "judge-cat:labyrinth:birds",
+        "alt": "钢笔水彩插画：一只戴着法官假发的肥猫正襟危坐，俯瞰着一座纸糊的巨型迷宫，几只小鸟在它耳边盘旋。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "人类文化的自我演绎史诗",
+        "description": "现代智能代理不再是简单的随机鹦鹉，而是作为凝固智能深度演绎人类文化积淀的自我史诗。",
+        "scene": "robot:typewriter:stars",
+        "alt": "钢笔水彩插画：一个复古造型的机械机器人正用老式打字机疯狂敲击，打出的纸带化作满天星光。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的数字长卷交汇",
+        "description": "我们在瞬息万变的智能时代回望历史长河，以严谨的博物学精神继续书写人类理性的当下坐标。",
+        "scene": "historian:globe:curtain",
+        "alt": "钢笔水彩插画：一位老历史学家站在巨大的地球仪旁，缓缓拉开一扇沉重的丝绒舞台大幕。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典形态空间的初现",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊哲人通过对自然秩序的仰望，将生物演化与智能行为追溯至超越物理局部的纯粹数学结构。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家手持三棱镜凝视天空，头顶浮动着形态各异的几何云彩。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1200",
+        "title": "修道院古典文献封存",
+        "caption": "1200 · 修道院古典文献封存",
+        "description": "中世纪学者在孤灯下抄录前代经典，使古典世界成为人类探索前现代制度长时段变迁的比较实验室。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：一位中世纪学者站在高耸的文献拱顶前，脚下的木质阶梯延伸至无尽的黑暗之中。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1550",
+        "title": "炼金术与微观物质隐秘",
+        "caption": "1550 · 炼金术与微观物质隐秘",
+        "description": "早期自然哲学家在密室中试验药剂，试图解开物质转化与生命治愈之间深奥而危险的因果密码。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：一位蓄须的炼金术士正聚精会神地看着冒着彩色泡泡的古怪茶壶。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1854",
+        "title": "雅典诸教堂纸面争鸣",
+        "caption": "1854 · 雅典诸教堂纸面争鸣",
+        "description": "近代报端刊载的讽刺对话中，拜占庭传统与新古典主义在国族想象的建筑焦虑里激烈交锋。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位身穿燕尾服的音乐家站在空旷的石雕基座上，一束强烈的聚光灯打在他孤傲的脸上。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1900",
+        "title": "长期资本纪律的建立",
+        "caption": "1900 · 长期资本纪律的建立",
+        "description": "早期金融家通过浮存金机制与去中心化治理，将商业资本铸造成超越短期市场波动的长效机器。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：一位老派银行家手持精密天平，桌面上散落着错综复杂的黄铜发条齿轮。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1950",
+        "title": "分叉针与战术疫苗革新",
+        "caption": "1950 · 分叉针与战术疫苗革新",
+        "description": "公共卫生先驱在冷战夹缝中跨国调度物资，以现场环形免疫战术彻底扭转人类与传染病的百年战局。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位身披雨衣的船长在暴风雨中紧握舵轮，头顶撑着一把漏雨的古典雨伞。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1975",
+        "title": "抗生素产业防线滞后",
+        "caption": "1975 · 抗生素产业防线滞后",
+        "description": "面对耐药菌威胁的持续攀升，大型药企因商业模式的结构性死结而系统性撤出新药研发。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一位不苟言笑的官僚推着装满文件的手推车，几只纸飞机从档案堆里凌空飞出。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1990",
+        "title": "自我叙事与意识断裂",
+        "caption": "1990 · 自我叙事与意识断裂",
+        "description": "心智哲学家深入极简意识状态的边界，剖析自我解体时纯粹觉察与叙事归属的惊悚断裂感。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：一位读书人坐在镜子前，一只凭空浮现的手正轻轻触碰他的额头。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2010",
+        "title": "生物形态空间的计算模拟",
+        "caption": "2010 · 生物形态空间的计算模拟",
+        "description": "发育生物学家借助前沿计算手段，在数字空间重现超越局部物理因果的生物智能演化路径。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一位物理学家用长筒望远镜观察微观粒子，镜筒周围环绕着微型星际轨道。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2020",
+        "title": "动物法庭对秩序的审视",
+        "caption": "2020 · 动物法庭对秩序的审视",
+        "description": "当代思想者置身于高度复杂的社会治理网络中，以动物般的直觉审视现代体制的荒诞边界。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：一只戴着法官假发的肥猫正襟危坐，俯瞰着一座纸糊的巨型迷宫，几只小鸟在它耳边盘旋。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "人类文化的自我演绎史诗",
+        "caption": "2024 · 人类文化的自我演绎史诗",
+        "description": "现代智能代理不再是简单的随机鹦鹉，而是作为凝固智能深度演绎人类文化积淀的自我史诗。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一个复古造型的机械机器人正用老式打字机疯狂敲击，打出的纸带化作满天星光。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-20T12:00:42.984Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的数字长卷交汇",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "我们在瞬息万变的智能时代回望历史长河，以严谨的博物学精神继续书写人类理性的当下坐标。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：一位老历史学家站在巨大的地球仪旁，缓缓拉开一扇沉重的丝绒舞台大幕。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-20-c1-worksinprogress-news",
+      "title": "Why won’t California burn?",
+      "author": "Works in Progress",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/why-wont-california-burn",
+      "publishedAt": "2026-12-18",
+      "domain": "science",
+      "score": 9.43,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.2,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Over the years, Newsom has repeated the claim many times. But when I spoke to McCovey and the Hillmans, they were more concerned with a different culprit: the US Forest Service.",
+        "evidence": "Before CA-KNF-007035 was contained, it had killed two people, burned 245.7 square miles, and destroyed 440 buildings, including most of the small town of Happy Camp.",
+        "precision": "Forest fires in California now burn ten times as much land per year as they did in 1985, and the annual economic loss from wildfire in the state has been estimated at more than $100 billion.",
+        "interdisciplinary": "I was accompanying Kathy McCovey and Erin and Leeon Hillman – Happy Camp residents and members of the Karuk nation, whose homeland the fire had burned across.",
+        "longevity": "Often called the father of American forestry, Pinchot was a friend and admirer of Pres"
+      },
+      "curatorNote": "这是一篇典范级的科学与公共政策特稿。作者结合现场田野调查、原住民（Karuk 族人）传统生态知识与林业历史档案，有力地挑战了将加州大火全盘归咎于单维气候变化的政治流行叙事。文章指出美国森林管理局早期的绝对灭火政策与对行政权力的过度集中，才是导致森林燃料堆积的底层机制。行文凝练且具备极强的跨学科启发性，毫无悬念入选。",
+      "excerpt": "Over the years, Newsom has repeated the claim many times. But when I spoke to McCovey and the Hillmans, they were more concerned with a different culprit: the US Forest Service.",
+      "satireScene": "scientist:hourglass:rain",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-20-c1-quantamagazine-org",
+      "title": "These Asteroids Are Spinning So Fast, They Should Self-Destruct. Why Don’t They?",
+      "author": "Robin George Andrews",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
+      "publishedAt": "2026-12-16",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 8.9,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "Newly discovered ‘superfast rotators’ are challenging what scientists assumed about the makeup of asteroids.",
+        "evidence": "After looking through some of the earliest images taken by the Vera C. Rubin Observatory, Vavilov and his colleagues found 66 asteroids spinning much faster than once every 2.2 hours.",
+        "precision": "Any larger than that, and the immense rotational forces acting on them would tear them apart.",
+        "interdisciplinary": "Imagine spinning pizza dough around with your hands: Whirl too fast, and dough will splatter across the walls. The same is thought to be true of most asteroids.",
+        "longevity": "The observations suggest we need new theories to explain the structures of these mysterious solar system bodies."
+      },
+      "curatorNote": "Robin George Andrews在Quanta Magazine发表的天体物理深度长文，探讨了Vera C. Rubin天文台发现的超高速旋转小行星。文章通过生动的物理类比与前沿观测数据，挑战了传统的行星科学力学假设，是一篇兼具硬核证据与完美可读性的典范科学报道。",
+      "excerpt": "Newly discovered ‘superfast rotators’ are challenging what scientists assumed about the makeup of asteroids.",
+      "satireScene": "scientist:telescope:orbit",
+      "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-20-c1-johncarlosbaez-wordpress-com",
+      "title": "New Number Theory Results",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results",
+      "publishedAt": "2026-12-13",
+      "domain": "science",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The proof seems to use a new theory called ‘ arithmetic tensor geometry ’.",
+        "evidence": "The proof has now been verified using Lean: you can see the verification process here .",
+        "precision": "Suppose are numbers such that no nontrivial rational linear combination of them vanishes.",
+        "interdisciplinary": "As if that weren’t enough, it seems arithmetic tensor geometry also lies behind OpenAI’s proof of the abc conjecture —a big number theory conjecture that destroyed Mochizuki’s reputation when he insistently claimed to have proved it but failed to convince the world.",
+        "longevity": "Like many mathematicians, I have wondered about some of these questions for decades, never expecting much progress."
+      },
+      "curatorNote": "约翰·拜兹（John Baez）评述OpenAI利用AI与Lean形式化验证攻克数论核心猜想（如Schanuel猜想与abc猜想）的突破，展示了算术张量几何在现代数学史上的震撼冲击。",
+      "excerpt": "The proof has now been verified using Lean: you can see the verification process here .",
+      "satireScene": "scientist:scales:lightning",
+      "readingMinutes": 4
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-19",
-  "latestCoverDate": "2026-12-19",
-  "latestEditionNumber": "NO. 015",
-  "updatedAt": "2026-12-19T12:00:43.041Z",
+  "latestDate": "2026-12-20",
+  "latestCoverDate": "2026-12-20",
+  "latestEditionNumber": "NO. 016",
+  "updatedAt": "2026-12-20T12:00:42.984Z",
   "editions": [
+    "2026-12-20",
     "2026-12-19",
     "2026-12-18",
     "2026-12-17",
@@ -21,17 +22,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 62,
+  "totalPicks": 65,
   "recentCoverIds": [
+    "aphex-twin",
     "the-seventh-seal",
     "woodstock-1969",
     "the-strokes",
     "paris-texas",
     "berlin-wall-1989",
-    "kraftwerk",
-    "in-the-mood-for-love"
+    "kraftwerk"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -94,7 +95,10 @@
     "https://asteriskmag.com/issues/16/the-optimal-amount-of-coercion-is-non-zero",
     "https://yufree.cn/cn/2026/12/15/casmi-2026",
     "https://www.ageofinvention.xyz/p/age-of-invention-joel-mokyrs-nobel",
-    "https://www.quantamagazine.org/why-does-nature-rhyme-20261218"
+    "https://www.quantamagazine.org/why-does-nature-rhyme-20261218",
+    "https://www.worksinprogress.news/p/why-wont-california-burn",
+    "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
+    "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results"
   ],
   "picks": [
     {
@@ -461,6 +465,36 @@
       "satireScene": "bureaucrat:scales:rain",
       "sourceDomain": "propublica.org",
       "score": 9.46
+    },
+    {
+      "id": "2026-12-20-c1-worksinprogress-news",
+      "title": "Why won’t California burn?",
+      "author": "Works in Progress",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/why-wont-california-burn",
+      "publishedAt": "2026-12-18",
+      "domain": "science",
+      "score": 9.43,
+      "breakdown": {
+        "originality": 9.6,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.2,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "Over the years, Newsom has repeated the claim many times. But when I spoke to McCovey and the Hillmans, they were more concerned with a different culprit: the US Forest Service.",
+        "evidence": "Before CA-KNF-007035 was contained, it had killed two people, burned 245.7 square miles, and destroyed 440 buildings, including most of the small town of Happy Camp.",
+        "precision": "Forest fires in California now burn ten times as much land per year as they did in 1985, and the annual economic loss from wildfire in the state has been estimated at more than $100 billion.",
+        "interdisciplinary": "I was accompanying Kathy McCovey and Erin and Leeon Hillman – Happy Camp residents and members of the Karuk nation, whose homeland the fire had burned across.",
+        "longevity": "Often called the father of American forestry, Pinchot was a friend and admirer of Pres"
+      },
+      "curatorNote": "这是一篇典范级的科学与公共政策特稿。作者结合现场田野调查、原住民（Karuk 族人）传统生态知识与林业历史档案，有力地挑战了将加州大火全盘归咎于单维气候变化的政治流行叙事。文章指出美国森林管理局早期的绝对灭火政策与对行政权力的过度集中，才是导致森林燃料堆积的底层机制。行文凝练且具备极强的跨学科启发性，毫无悬念入选。",
+      "excerpt": "Over the years, Newsom has repeated the claim many times. But when I spoke to McCovey and the Hillmans, they were more concerned with a different culprit: the US Forest Service.",
+      "satireScene": "scientist:hourglass:rain",
+      "readingMinutes": 6
     },
     {
       "id": "2026-12-11-c1-acoup-blog",
@@ -1035,6 +1069,36 @@
       "readingMinutes": 8
     },
     {
+      "id": "2026-12-20-c1-quantamagazine-org",
+      "title": "These Asteroids Are Spinning So Fast, They Should Self-Destruct. Why Don’t They?",
+      "author": "Robin George Andrews",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
+      "publishedAt": "2026-12-16",
+      "domain": "science",
+      "score": 9.29,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 8.9,
+        "longevity": 9.1
+      },
+      "quotes": {
+        "originality": "Newly discovered ‘superfast rotators’ are challenging what scientists assumed about the makeup of asteroids.",
+        "evidence": "After looking through some of the earliest images taken by the Vera C. Rubin Observatory, Vavilov and his colleagues found 66 asteroids spinning much faster than once every 2.2 hours.",
+        "precision": "Any larger than that, and the immense rotational forces acting on them would tear them apart.",
+        "interdisciplinary": "Imagine spinning pizza dough around with your hands: Whirl too fast, and dough will splatter across the walls. The same is thought to be true of most asteroids.",
+        "longevity": "The observations suggest we need new theories to explain the structures of these mysterious solar system bodies."
+      },
+      "curatorNote": "Robin George Andrews在Quanta Magazine发表的天体物理深度长文，探讨了Vera C. Rubin天文台发现的超高速旋转小行星。文章通过生动的物理类比与前沿观测数据，挑战了传统的行星科学力学假设，是一篇兼具硬核证据与完美可读性的典范科学报道。",
+      "excerpt": "Newly discovered ‘superfast rotators’ are challenging what scientists assumed about the makeup of asteroids.",
+      "satireScene": "scientist:telescope:orbit",
+      "readingMinutes": 9
+    },
+    {
       "id": "2026-12-17-c1-themarginalian-org",
       "title": "How to Be a Dragonfly: Notes on Living Through Transformation",
       "author": "Maria Popova",
@@ -1573,6 +1637,36 @@
       "excerpt": "This case of Karl seeing his cat's features in human faces and vice versa demonstrates that individual features can be pulled from memory and influence our ongoing perception.",
       "satireScene": "cat:mirror:orbit",
       "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-20-c1-johncarlosbaez-wordpress-com",
+      "title": "New Number Theory Results",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results",
+      "publishedAt": "2026-12-13",
+      "domain": "science",
+      "score": 9.23,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The proof seems to use a new theory called ‘ arithmetic tensor geometry ’.",
+        "evidence": "The proof has now been verified using Lean: you can see the verification process here .",
+        "precision": "Suppose are numbers such that no nontrivial rational linear combination of them vanishes.",
+        "interdisciplinary": "As if that weren’t enough, it seems arithmetic tensor geometry also lies behind OpenAI’s proof of the abc conjecture —a big number theory conjecture that destroyed Mochizuki’s reputation when he insistently claimed to have proved it but failed to convince the world.",
+        "longevity": "Like many mathematicians, I have wondered about some of these questions for decades, never expecting much progress."
+      },
+      "curatorNote": "约翰·拜兹（John Baez）评述OpenAI利用AI与Lean形式化验证攻克数论核心猜想（如Schanuel猜想与abc猜想）的突破，展示了算术张量几何在现代数学史上的震撼冲击。",
+      "excerpt": "The proof has now been verified using Lean: you can see the verification process here .",
+      "satireScene": "scientist:scales:lightning",
+      "readingMinutes": 4
     },
     {
       "id": "2026-12-10-c1-quantamagazine-org",
