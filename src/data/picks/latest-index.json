@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-20",
-  "latestCoverDate": "2026-12-20",
-  "latestEditionNumber": "NO. 016",
-  "updatedAt": "2026-12-20T12:00:42.984Z",
+  "latestDate": "2026-12-21",
+  "latestCoverDate": "2026-12-21",
+  "latestEditionNumber": "NO. 017",
+  "updatedAt": "2026-12-21T12:00:43.108Z",
   "editions": [
+    "2026-12-21",
     "2026-12-20",
     "2026-12-19",
     "2026-12-18",
@@ -22,17 +23,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 65,
+  "totalPicks": 66,
   "recentCoverIds": [
+    "apollo-11-earthrise",
     "aphex-twin",
     "the-seventh-seal",
     "woodstock-1969",
     "the-strokes",
     "paris-texas",
-    "berlin-wall-1989",
-    "kraftwerk"
+    "berlin-wall-1989"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -98,7 +99,8 @@
     "https://www.quantamagazine.org/why-does-nature-rhyme-20261218",
     "https://www.worksinprogress.news/p/why-wont-california-burn",
     "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
-    "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results"
+    "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results",
+    "https://www.experimental-history.com/p/we-need-more-goat-sacrifices"
   ],
   "picks": [
     {
@@ -1067,6 +1069,36 @@
       "excerpt": "In North and Weingast’s account, the institution of a parliament - which limited the power of the government to confiscate property - made property rights more secure, and allowed people to lend money to the sovereign.",
       "satireScene": "bureaucrat:scales:clouds",
       "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-21-c1-experimental-history-com",
+      "title": "We need more goat sacrifices",
+      "author": "Adam Mastroianni",
+      "sourceName": "Experimental History",
+      "sourceDomain": "experimental-history.com",
+      "tier": "indie",
+      "url": "https://www.experimental-history.com/p/we-need-more-goat-sacrifices",
+      "publishedAt": "2026-11-10",
+      "domain": "psychology",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "The point of this ritual is not to signal our obeisance to the gods (although if any of them want to stop by and help us out, that would be cool), but to remind ourselves that we know nothing.",
+        "evidence": "As far as we can tell, those grants did nothing . Universities that hired a Chief Diversity Officer between 2001 and 2019 did not end up with more diverse students, faculties, or administrators .",
+        "precision": "This is procedurally-induced humility, which is desperately necessary, because an alarming number of our best-intentioned interventions do not work .",
+        "interdisciplinary": "Researchers developed four different messages that were supposed to convince parents to vaccinate their kids. None of the messages worked, and one of them accidentally made parents more likely to believe that vaccines cause autism .",
+        "longevity": "Before anybody enacts a major social policy or launches any philanthropic programs, they should sacrifice a goat."
+      },
+      "curatorNote": "这是一篇兼具讽刺艺术与严谨实证批判的杰作。作者通过盘点大量政策失效的随机对照试验（RCT）数据，强力呼吁推行一种“程序性虚心”。文章文风犀利、逻辑严密，对盲目干预主义构成了毁灭性的元认知打击。",
+      "excerpt": "The point of this ritual is not to signal our obeisance to the gods (although if any of them want to stop by and help us out, that would be cool), but to remind ourselves that we know nothing.",
+      "satireScene": "philosopher:cage:lightning",
+      "readingMinutes": 17
     },
     {
       "id": "2026-12-20-c1-quantamagazine-org",

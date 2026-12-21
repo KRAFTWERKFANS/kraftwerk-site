@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-21",
+  "mode": "daily",
+  "issueNumber": "NO. 017",
+  "editionTitle": "NO. 017 · 2026-12-21 精选新刊（1 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 0 篇 · 经典重读 1 篇，深度媒体 0 篇 / 独立博客 1 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-21T12:00:43.108Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 95,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 1,
+  "liveAddedCount": 0,
+  "addedCount": 1,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 0,
+    "indie": 1
+  },
+  "domainDistribution": {
+    "psychology": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 017",
+    "date": "2026-12-21",
+    "themeTitle": "人类制度演进长时段回溯史",
+    "subtitle": "从古典实验场到智能叙事代理的宏观物质与观念变迁史",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "800 BC",
+        "title": "古典精神实验室",
+        "description": "古典世界的思想实验与政治建构，作为人类前现代制度演进的天然实验室，为后世文明奠定长时段比较的基础。",
+        "scene": "philosopher:pedestal:stairs",
+        "alt": "钢笔水彩插画：一位神情肃穆的哲学家站在高台石阶上，身旁悬浮着旋转的楼梯与微型云朵。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "300 BC",
+        "title": "牺牲与虚心干预",
+        "description": "面对复杂系统与盲目干预主义，古代社会的仪式化克制与程序性虚心，构成了对人类权力的最初元认知打击。",
+        "scene": "alchemist:prism:rain-umbrella",
+        "alt": "钢笔水彩插画：炼金术士手持三棱镜仰望天空，一把破旧的雨伞正在接住从虚空中落下的彩色雨滴。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1200",
+        "title": "建筑焦虑与记忆",
+        "description": "城市石块与立面之间的无声辩论，折射出不同文化传统在国族想象与历史断层深处的建筑学焦虑。",
+        "scene": "scholar:labyrinth:spotlight",
+        "alt": "钢笔水彩插画：学者手拿微型建筑模型行走在巨大迷宫中央，一束强烈的聚光灯从穹顶直射而下。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1650",
+        "title": "自我感解离边界",
+        "description": "当自我叙事在大脑的物理断裂中瞬间消逝，纯粹觉察的边缘开始显现，揭示出意识与实体的震颤边界。",
+        "scene": "reader:mirror:floating-hand",
+        "alt": "钢笔水彩插画：孤独的阅读者凝视着破碎的镜子，一只透明的漂浮手掌正轻轻触摸镜面边缘。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1854",
+        "title": "公共卫生的前夜",
+        "description": "在预算匮乏的夹缝中，人类开始依靠现场战术革新探索抗击瘟疫的路径，开启近代公共卫生的伟大征程。",
+        "scene": "captain:clipper:birds",
+        "alt": "钢笔水彩插画：老船长手握望远镜站在帆船甲板上，数只纸折的小鸟正围绕着桅杆盘旋飞行。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1900",
+        "title": "浮存金与资本机器",
+        "description": "保险浮存金机制与去中心化治理结构的结合，铸就了现代金融史上不可复制的长期资本配置商业机器。",
+        "scene": "banker:trolley:clockwork",
+        "alt": "钢笔水彩插画：严肃的银行家推着装满齿轮的小推车，精致的钟表发条在车轮旁不断咬合运转。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1950",
+        "title": "根除天花的战役",
+        "description": "凭借分叉针、冻干疫苗与环形免疫的现场战术发明，人类最终以极低成本完成了历史上最伟大的公共卫生工程。",
+        "scene": "physicist:telescope:orbit",
+        "alt": "钢笔水彩插画：物理学家通过巨大的黄铜望远镜观测星空，微型药丸正沿着椭圆轨道缓缓运行。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "1970",
+        "title": "抗生素产业悖论",
+        "description": "面对耐药菌威胁的严峻攀升，由于商业模式的结构性死结，大型药企最终系统性地撤出了关键药物的研发。",
+        "scene": "judge-cat:scales:paper-planes",
+        "alt": "钢笔水彩插画：戴着法官帽的猫咪端坐在天平两侧，几架纸飞机正悠闲地从天平上方滑翔而过。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "1990",
+        "title": "柏拉图形态空间",
+        "description": "发育生物学与物理学前沿的交汇，促使人类重新审视生物智能的行为究竟源于局部因果还是宏观数学结构。",
+        "scene": "rover:satellite:stars",
+        "alt": "钢笔水彩插画：小型探测车停在荒凉沙丘上，头顶的微型卫星正向璀璨的星空发射加密光束。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2010",
+        "title": "自我感知的解剖",
+        "description": "神经现象学与心智哲学对极简意识状态的深入解剖，彻底厘清了日常叙事与深层觉察之间的微妙鸿沟。",
+        "scene": "detective:hourglass:bubbles",
+        "alt": "钢笔水彩插画：身穿风衣的侦探正用放大镜观察一个倒置的沙漏，彩色气泡从沙漏细腰处不断涌出。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2020",
+        "title": "凝固智能与史诗",
+        "description": "超越神化与贬低的二元对立，现代智能代理被重新确认为人类集体文化的自我演绎史诗与凝固技术结晶。",
+        "scene": "bureaucrat:typewriter:curtain",
+        "alt": "钢笔水彩插画：一丝不苟的文官正在敲击复古打字机，一重厚重的剧院丝绒帷幕正在其身后缓缓拉开。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的虚心纪元",
+        "description": "站在复杂系统干预与智能演进的十字路口，当代社会正以程序性的虚心审视自身前行的全部历史遗产。",
+        "scene": "director:miniature:stars",
+        "alt": "钢笔水彩插画：年迈的历史学家手持羽毛笔俯瞰地球仪，无数闪烁的光点在球体表面不断明灭交替。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "800 BC",
+        "title": "古典精神实验室",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古典世界的思想实验与政治建构，作为人类前现代制度演进的天然实验室，为后世文明奠定长时段比较的基础。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位神情肃穆的哲学家站在高台石阶上，身旁悬浮着旋转的楼梯与微型云朵。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "300 BC",
+        "title": "牺牲与虚心干预",
+        "caption": "300 BC · 牺牲与虚心干预",
+        "description": "面对复杂系统与盲目干预主义，古代社会的仪式化克制与程序性虚心，构成了对人类权力的最初元认知打击。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：炼金术士手持三棱镜仰望天空，一把破旧的雨伞正在接住从虚空中落下的彩色雨滴。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1200",
+        "title": "建筑焦虑与记忆",
+        "caption": "1200 · 建筑焦虑与记忆",
+        "description": "城市石块与立面之间的无声辩论，折射出不同文化传统在国族想象与历史断层深处的建筑学焦虑。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：学者手拿微型建筑模型行走在巨大迷宫中央，一束强烈的聚光灯从穹顶直射而下。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1650",
+        "title": "自我感解离边界",
+        "caption": "1650 · 自我感解离边界",
+        "description": "当自我叙事在大脑的物理断裂中瞬间消逝，纯粹觉察的边缘开始显现，揭示出意识与实体的震颤边界。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：孤独的阅读者凝视着破碎的镜子，一只透明的漂浮手掌正轻轻触摸镜面边缘。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1854",
+        "title": "公共卫生的前夜",
+        "caption": "1854 · 公共卫生的前夜",
+        "description": "在预算匮乏的夹缝中，人类开始依靠现场战术革新探索抗击瘟疫的路径，开启近代公共卫生的伟大征程。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：老船长手握望远镜站在帆船甲板上，数只纸折的小鸟正围绕着桅杆盘旋飞行。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1900",
+        "title": "浮存金与资本机器",
+        "caption": "1900 · 浮存金与资本机器",
+        "description": "保险浮存金机制与去中心化治理结构的结合，铸就了现代金融史上不可复制的长期资本配置商业机器。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：严肃的银行家推着装满齿轮的小推车，精致的钟表发条在车轮旁不断咬合运转。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1950",
+        "title": "根除天花的战役",
+        "caption": "1950 · 根除天花的战役",
+        "description": "凭借分叉针、冻干疫苗与环形免疫的现场战术发明，人类最终以极低成本完成了历史上最伟大的公共卫生工程。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：物理学家通过巨大的黄铜望远镜观测星空，微型药丸正沿着椭圆轨道缓缓运行。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1970",
+        "title": "抗生素产业悖论",
+        "caption": "1970 · 抗生素产业悖论",
+        "description": "面对耐药菌威胁的严峻攀升，由于商业模式的结构性死结，大型药企最终系统性地撤出了关键药物的研发。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：戴着法官帽的猫咪端坐在天平两侧，几架纸飞机正悠闲地从天平上方滑翔而过。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "1990",
+        "title": "柏拉图形态空间",
+        "caption": "1990 · 柏拉图形态空间",
+        "description": "发育生物学与物理学前沿的交汇，促使人类重新审视生物智能的行为究竟源于局部因果还是宏观数学结构。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：小型探测车停在荒凉沙丘上，头顶的微型卫星正向璀璨的星空发射加密光束。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2010",
+        "title": "自我感知的解剖",
+        "caption": "2010 · 自我感知的解剖",
+        "description": "神经现象学与心智哲学对极简意识状态的深入解剖，彻底厘清了日常叙事与深层觉察之间的微妙鸿沟。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：身穿风衣的侦探正用放大镜观察一个倒置的沙漏，彩色气泡从沙漏细腰处不断涌出。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2020",
+        "title": "凝固智能与史诗",
+        "caption": "2020 · 凝固智能与史诗",
+        "description": "超越神化与贬低的二元对立，现代智能代理被重新确认为人类集体文化的自我演绎史诗与凝固技术结晶。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一丝不苟的文官正在敲击复古打字机，一重厚重的剧院丝绒帷幕正在其身后缓缓拉开。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-21T12:00:43.108Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的虚心纪元",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在复杂系统干预与智能演进的十字路口，当代社会正以程序性的虚心审视自身前行的全部历史遗产。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：年迈的历史学家手持羽毛笔俯瞰地球仪，无数闪烁的光点在球体表面不断明灭交替。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-21-c1-experimental-history-com",
+      "title": "We need more goat sacrifices",
+      "author": "Adam Mastroianni",
+      "sourceName": "Experimental History",
+      "sourceDomain": "experimental-history.com",
+      "tier": "indie",
+      "url": "https://www.experimental-history.com/p/we-need-more-goat-sacrifices",
+      "publishedAt": "2026-11-10",
+      "domain": "psychology",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.3,
+        "evidence": 9.5,
+        "precision": 9.2,
+        "interdisciplinary": 9,
+        "longevity": 9.4
+      },
+      "quotes": {
+        "originality": "The point of this ritual is not to signal our obeisance to the gods (although if any of them want to stop by and help us out, that would be cool), but to remind ourselves that we know nothing.",
+        "evidence": "As far as we can tell, those grants did nothing . Universities that hired a Chief Diversity Officer between 2001 and 2019 did not end up with more diverse students, faculties, or administrators .",
+        "precision": "This is procedurally-induced humility, which is desperately necessary, because an alarming number of our best-intentioned interventions do not work .",
+        "interdisciplinary": "Researchers developed four different messages that were supposed to convince parents to vaccinate their kids. None of the messages worked, and one of them accidentally made parents more likely to believe that vaccines cause autism .",
+        "longevity": "Before anybody enacts a major social policy or launches any philanthropic programs, they should sacrifice a goat."
+      },
+      "curatorNote": "这是一篇兼具讽刺艺术与严谨实证批判的杰作。作者通过盘点大量政策失效的随机对照试验（RCT）数据，强力呼吁推行一种“程序性虚心”。文章文风犀利、逻辑严密，对盲目干预主义构成了毁灭性的元认知打击。",
+      "excerpt": "The point of this ritual is not to signal our obeisance to the gods (although if any of them want to stop by and help us out, that would be cool), but to remind ourselves that we know nothing.",
+      "satireScene": "philosopher:cage:lightning",
+      "readingMinutes": 17
+    }
+  ]
+}
