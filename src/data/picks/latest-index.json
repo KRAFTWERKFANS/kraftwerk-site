@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-21",
-  "latestCoverDate": "2026-12-21",
-  "latestEditionNumber": "NO. 017",
-  "updatedAt": "2026-12-21T12:00:43.108Z",
+  "latestDate": "2026-12-22",
+  "latestCoverDate": "2026-12-22",
+  "latestEditionNumber": "NO. 018",
+  "updatedAt": "2026-12-22T12:00:43.078Z",
   "editions": [
+    "2026-12-22",
     "2026-12-21",
     "2026-12-20",
     "2026-12-19",
@@ -23,17 +24,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 66,
+  "totalPicks": 69,
   "recentCoverIds": [
+    "in-the-mood-for-love",
     "apollo-11-earthrise",
     "aphex-twin",
     "the-seventh-seal",
     "woodstock-1969",
     "the-strokes",
-    "paris-texas",
-    "berlin-wall-1989"
+    "paris-texas"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -100,7 +101,10 @@
     "https://www.worksinprogress.news/p/why-wont-california-burn",
     "https://www.quantamagazine.org/these-asteroids-are-spinning-so-fast-they-should-self-destruct-why-dont-they-20261216",
     "https://johncarlosbaez.wordpress.com/2026/12/13/new-number-theory-results",
-    "https://www.experimental-history.com/p/we-need-more-goat-sacrifices"
+    "https://www.experimental-history.com/p/we-need-more-goat-sacrifices",
+    "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
+    "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
+    "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china"
   ],
   "picks": [
     {
@@ -1341,6 +1345,66 @@
       "readingMinutes": 9
     },
     {
+      "id": "2026-12-22-c1-quantamagazine-org",
+      "title": "Disproof of a Flagship Hypothesis Leaves Computer Scientists Reeling",
+      "author": "Erica Klarreich",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
+      "publishedAt": "2026-12-21",
+      "domain": "science",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "The news is one of the most shocking of the recent flood of AI-derived math and computer science discoveries.",
+        "evidence": "On October 21, the theoretical computer scientist Ryan Williams of the Massachusetts Institute of Technology emailed four prominent colleagues and asked them to entertain a hypothetical",
+        "precision": "OpenAI had refuted a bedrock assumption about how quickly computer algorithms can solve problems, known as the exponential time hypothesis (ETH).",
+        "interdisciplinary": "An AI model showed that 3SAT — a foundational problem involving on/off switches — is easier than anticipated.",
+        "longevity": "The result, which deals with a question closely related to the famous “P versus NP” problem, has upended core assumptions about how hard computational problems really are."
+      },
+      "curatorNote": "这是一篇极其震撼的科学长文，详细记录了AI模型如何颠覆理论计算机科学中关于指数时间假设（ETH）的百年基石。文章深入浅出地剖析了计算复杂性理论的范式剧变，展现了顶尖科学新闻对划时代突破的敏锐捕捉与严密追踪。",
+      "excerpt": "The disproof confounded decades of work on understanding the difficulty of computational problems.",
+      "satireScene": "scientist:labyrinth:spotlight",
+      "readingMinutes": 13
+    },
+    {
+      "id": "2026-12-22-c1-blog-apaonline-org",
+      "title": "The Risks of Chatbot Personalization",
+      "author": "Megha Arora & Michael Patrick Lynch",
+      "sourceName": "Blog of the APA",
+      "sourceDomain": "blog.apaonline.org",
+      "tier": "indie",
+      "url": "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
+      "publishedAt": "2026-12-21",
+      "domain": "consciousness",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.1,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Not all personalized information is passively personalized, of course.",
+        "evidence": "One systematic review screened 3,524 publications and identified 66 studies of chatbots that adapt their responses to users’ personalities, linguistic styles, behaviors, and personas.",
+        "precision": "Lynch & Kim call this phenomenon passive personalization .",
+        "interdisciplinary": "In August 2024, OpenAI disclosed that something very close to this had happened while it was testing GPT-4o’s voice capabilities.",
+        "longevity": "Conversational AI increasingly personalizes its responses."
+      },
+      "curatorNote": "本篇论文级长文深刻剖析了对话式AI“被动个性化”所引发的认知哲学与本体论风险。文章引入一手文献与理论框架，论证了当系统镜像化用户的语言习惯与认知偏误时，如何隐蔽地侵蚀人类主观经验与知识确证机制。严密、深刻且具备极高耐读度。",
+      "excerpt": "Conversational AI increasingly personalizes its responses. One systematic review screened 3,524 publications and identified 66 studies of chatbots that adapt their responses to users' personalities, linguistic styles, behaviors, and persona",
+      "satireScene": "philosopher:mirror:orbit",
+      "readingMinutes": 8
+    },
+    {
       "id": "2026-12-10-c1-asteriskmag-com",
       "title": "Dead Poet Society",
       "author": "Asterisk Magazine",
@@ -1639,6 +1703,36 @@
       "excerpt": "But the laudable intentions of Kirk and State did not automatically translate into results, and in the eighteenth century literacy rates among men were hardly different to those of England, which lacked any such purposeful system of educati",
       "satireScene": "historian:telescope:stars",
       "readingMinutes": 14
+    },
+    {
+      "id": "2026-12-22-c1-lesswrong-com",
+      "title": "Are Alibaba's B300s in China?",
+      "author": "agg",
+      "sourceName": "LessWrong (Curated)",
+      "sourceDomain": "lesswrong.com",
+      "tier": "indie",
+      "url": "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china",
+      "publishedAt": "2026-12-19",
+      "domain": "tech",
+      "score": 9.24,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.7,
+        "longevity": 9
+      },
+      "quotes": {
+        "originality": "Now, if you open a September 28 th PyTorch profile trace and decompress it, you’ll see the following deviceProperties : \"schemaVersion\": 1, \"deviceProperties\": [ { \"id\": 0, \"name\": \"NVIDIA L20D\", \"totalGlobalMem\": 287428771840 , \"computeMajor\": 10 , \"computeMinor\": 3 , \"maxThreadsPerBlock\": 1024, \"maxThreadsPerMultipro",
+        "evidence": "Which says, literally, “the experimental machines are 144/145 in the same cluster, each with 8×B300. The machine name L20D does not represent an L20 GPU.",
+        "precision": "The total memory is 287.4 GB (a B300 has 288 GB).",
+        "interdisciplinary": "Beyond that, computeMajor and computeMinor encode the “compute capability” of the chip—in this case, 10.3—which, according to NVIDIA 🏛 , corresponds to the B300 series: But, turns out my deep forensics were unnecessary.",
+        "longevity": "Ok, great, so L20Ds are B300s."
+      },
+      "curatorNote": "罕见的一手开源数字取证杰作。作者通过解构阿里巴巴开源代码库中的PyTorch配置文件、性能追踪记录及注释文档，精确穿透了芯片出口管制下的“脱敏”重命名把戏，铁证如山地还原出所谓L20D实为顶配B300 SXM6计算卡。技术逻辑天衣无缝，证据链闭环极强，不仅构成了全球算力地缘政治博弈的关键物证，也展现了高水准的开源逆向审计技艺。",
+      "excerpt": "Which says, literally, “the experimental machines are 144/145 in the same cluster, each with 8×B300. The machine name L20D does not represent an L20 GPU.”",
+      "satireScene": "detective:blueprint:spotlight",
+      "readingMinutes": 5
     },
     {
       "id": "2026-12-10-c1-sciencedaily-com",

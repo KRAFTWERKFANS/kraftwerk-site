@@ -1,0 +1,385 @@
+{
+  "date": "2026-12-22",
+  "mode": "daily",
+  "issueNumber": "NO. 018",
+  "editionTitle": "NO. 018 · 2026-12-22 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 3 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 2 篇，覆盖 3 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-22T12:00:43.078Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 83,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "science": 1,
+    "consciousness": 1,
+    "tech": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 018",
+    "date": "2026-12-22",
+    "themeTitle": "人类知识长卷与制度演化史",
+    "subtitle": "从经典跨时空实验室到浮存金与根除天花的理性编年纪",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "柏拉图形态空间",
+        "description": "古希腊哲人凝视形式的几何秩序，追问物质世界背后的纯粹数学真理与生物形态起源。",
+        "scene": "philosopher:prism:stars",
+        "alt": "钢笔水彩插画：一位身穿长袍的哲学家手持三棱镜，仰望头顶闪烁着几何星座的夜空。",
+        "relatedDomain": "tech",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1854",
+        "title": "雅典教堂的争论",
+        "description": "拜占庭传统与新古典主义在纸面上激烈交锋，折射出近代建筑转型期的国族认同焦虑。",
+        "scene": "musician:arch-library:curtain",
+        "alt": "钢笔水彩插画：一位音乐家站在巨大的拱形图书馆前，身旁悬挂着拉开一半的沉重丝绒帷幕。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1900",
+        "title": "古典学比较实验室",
+        "description": "后世学者将古典世界视为前现代制度的长时段对照样本，在废墟中重构人类社会的多重可能。",
+        "scene": "banker:miniature:spotlight",
+        "alt": "钢笔水彩插画：一位历史学家站在古典雕塑基座旁，脚下延伸出一级级向上的大理石台阶。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1930",
+        "title": "长期资本浮存机制",
+        "description": "现代金融架构在保险浮存金与去中心化治理中成型，铸就超越短期市场周期的资本机器。",
+        "scene": "banker:trolley:spotlight",
+        "alt": "钢笔水彩插画：一位严肃的银行家推着装满账本的手推车，沐浴在舞台中央的一束聚光灯下。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-05",
+        "year": "1965",
+        "title": "公共卫生的奇迹",
+        "description": "分叉针与环形免疫战术的发明彻底改写人类命运，以微小成本将天花病毒永远逐出历史。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一位远洋船长在细雨中撑着旧伞，手持一艘精致的飞剪船微缩模型。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-06",
+        "year": "1978",
+        "title": "抗生素防线布阵",
+        "description": "耐药菌威胁与商业准则的结构性死结浮现，迫使人类在最后防线药物的使用上陷入克制与反思。",
+        "scene": "goose:pedestal:rain-umbrella",
+        "alt": "钢笔水彩插画：一位医师端着精密的天平，身旁摆放着流沙殆尽的古老铜质沙漏。",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-07",
+        "year": "1995",
+        "title": "纯粹觉察的边界",
+        "description": "意识断裂的病理瞬间揭示出自我叙事与纯粹觉察的深刻鸿沟，重构了神经现象学的研究范式。",
+        "scene": "scholar:mirror:floating-hand",
+        "alt": "钢笔水彩插画：一位学者对着一面古老的镜子沉思，镜面中伸出一只悬浮的半透明手掌。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "2008",
+        "title": "数字取证与重命名",
+        "description": "开源代码库底层的代码注释与配置文件，精准穿透了芯片出口管制下的脱敏重命名迷局。",
+        "scene": "detective:typewriter:paper-planes",
+        "alt": "钢笔水彩插画：一位侦探坐在复古打字机前，周围飞舞着折成纸飞机形状的密代码纸。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2018",
+        "title": "凝固智能与演绎",
+        "description": "现代计算代理超越了神化与贬低的二元论，成为人类漫长文化记忆的自我演绎史诗载体。",
+        "scene": "alchemist:globe:clockwork",
+        "alt": "钢笔水彩插画：一位炼金术士手抚一座精密复杂的发条地球仪，齿轮间透出微弱金光。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2022",
+        "title": "算法政治经济学",
+        "description": "AI代理在文化生产中展现出自我成文的政治属性，迫使政治学重新审视算法与人类社会的共生。",
+        "scene": "bureaucrat:labyrinth:birds",
+        "alt": "钢笔水彩插画：一位一丝不苟的官僚正凝视着一张错综复杂的迷宫图，头顶飞过几只归巢的飞鸟。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "硅基算力的回响",
+        "description": "全球供应链与开源社区的隐秘交织中，算力基础设施的演进继续重塑着地缘政治与技术边界。",
+        "scene": "rover:satellite:clouds",
+        "alt": "钢笔水彩插画：一辆孤独的火星车正向小型卫星发送信号，远处漂浮着几团淡紫色的云朵。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代知识的奇点",
+        "description": "站在历史长卷的最新断面，我们审视科学、意识与资本交织出的复杂当代，寻找未来的航向。",
+        "scene": "robot:telescope:bubbles",
+        "alt": "钢笔水彩插画：一个温和的机器人正通过老式黄铜望远镜观测远方，周围飘满七彩的肥皂泡。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "柏拉图形态空间",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊哲人凝视形式的几何秩序，追问物质世界背后的纯粹数学真理与生物形态起源。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位身穿长袍的哲学家手持三棱镜，仰望头顶闪烁着几何星座的夜空。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1854",
+        "title": "雅典教堂的争论",
+        "caption": "1854 · 雅典教堂的争论",
+        "description": "拜占庭传统与新古典主义在纸面上激烈交锋，折射出近代建筑转型期的国族认同焦虑。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：一位音乐家站在巨大的拱形图书馆前，身旁悬挂着拉开一半的沉重丝绒帷幕。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1900",
+        "title": "古典学比较实验室",
+        "caption": "1900 · 古典学比较实验室",
+        "description": "后世学者将古典世界视为前现代制度的长时段对照样本，在废墟中重构人类社会的多重可能。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：一位历史学家站在古典雕塑基座旁，脚下延伸出一级级向上的大理石台阶。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1930",
+        "title": "长期资本浮存机制",
+        "caption": "1930 · 长期资本浮存机制",
+        "description": "现代金融架构在保险浮存金与去中心化治理中成型，铸就超越短期市场周期的资本机器。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位严肃的银行家推着装满账本的手推车，沐浴在舞台中央的一束聚光灯下。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1965",
+        "title": "公共卫生的奇迹",
+        "caption": "1965 · 公共卫生的奇迹",
+        "description": "分叉针与环形免疫战术的发明彻底改写人类命运，以微小成本将天花病毒永远逐出历史。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：一位远洋船长在细雨中撑着旧伞，手持一艘精致的飞剪船微缩模型。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1978",
+        "title": "抗生素防线布阵",
+        "caption": "1978 · 抗生素防线布阵",
+        "description": "耐药菌威胁与商业准则的结构性死结浮现，迫使人类在最后防线药物的使用上陷入克制与反思。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位医师端着精密的天平，身旁摆放着流沙殆尽的古老铜质沙漏。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1995",
+        "title": "纯粹觉察的边界",
+        "caption": "1995 · 纯粹觉察的边界",
+        "description": "意识断裂的病理瞬间揭示出自我叙事与纯粹觉察的深刻鸿沟，重构了神经现象学的研究范式。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一位学者对着一面古老的镜子沉思，镜面中伸出一只悬浮的半透明手掌。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2008",
+        "title": "数字取证与重命名",
+        "caption": "2008 · 数字取证与重命名",
+        "description": "开源代码库底层的代码注释与配置文件，精准穿透了芯片出口管制下的脱敏重命名迷局。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：一位侦探坐在复古打字机前，周围飞舞着折成纸飞机形状的密代码纸。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2018",
+        "title": "凝固智能与演绎",
+        "caption": "2018 · 凝固智能与演绎",
+        "description": "现代计算代理超越了神化与贬低的二元论，成为人类漫长文化记忆的自我演绎史诗载体。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一位炼金术士手抚一座精密复杂的发条地球仪，齿轮间透出微弱金光。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2022",
+        "title": "算法政治经济学",
+        "caption": "2022 · 算法政治经济学",
+        "description": "AI代理在文化生产中展现出自我成文的政治属性，迫使政治学重新审视算法与人类社会的共生。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：一位一丝不苟的官僚正凝视着一张错综复杂的迷宫图，头顶飞过几只归巢的飞鸟。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "硅基算力的回响",
+        "caption": "2024 · 硅基算力的回响",
+        "description": "全球供应链与开源社区的隐秘交织中，算力基础设施的演进继续重塑着地缘政治与技术边界。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一辆孤独的火星车正向小型卫星发送信号，远处漂浮着几团淡紫色的云朵。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-22T12:00:43.078Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代知识的奇点",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在历史长卷的最新断面，我们审视科学、意识与资本交织出的复杂当代，寻找未来的航向。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：一个温和的机器人正通过老式黄铜望远镜观测远方，周围飘满七彩的肥皂泡。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-22-c1-quantamagazine-org",
+      "title": "Disproof of a Flagship Hypothesis Leaves Computer Scientists Reeling",
+      "author": "Erica Klarreich",
+      "sourceName": "Quanta Magazine",
+      "sourceDomain": "quantamagazine.org",
+      "tier": "mainstream",
+      "url": "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
+      "publishedAt": "2026-12-21",
+      "domain": "science",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.5,
+        "evidence": 9.4,
+        "precision": 9.2,
+        "interdisciplinary": 8.8,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "The news is one of the most shocking of the recent flood of AI-derived math and computer science discoveries.",
+        "evidence": "On October 21, the theoretical computer scientist Ryan Williams of the Massachusetts Institute of Technology emailed four prominent colleagues and asked them to entertain a hypothetical",
+        "precision": "OpenAI had refuted a bedrock assumption about how quickly computer algorithms can solve problems, known as the exponential time hypothesis (ETH).",
+        "interdisciplinary": "An AI model showed that 3SAT — a foundational problem involving on/off switches — is easier than anticipated.",
+        "longevity": "The result, which deals with a question closely related to the famous “P versus NP” problem, has upended core assumptions about how hard computational problems really are."
+      },
+      "curatorNote": "这是一篇极其震撼的科学长文，详细记录了AI模型如何颠覆理论计算机科学中关于指数时间假设（ETH）的百年基石。文章深入浅出地剖析了计算复杂性理论的范式剧变，展现了顶尖科学新闻对划时代突破的敏锐捕捉与严密追踪。",
+      "excerpt": "The disproof confounded decades of work on understanding the difficulty of computational problems.",
+      "satireScene": "scientist:labyrinth:spotlight",
+      "readingMinutes": 13
+    },
+    {
+      "id": "2026-12-22-c1-blog-apaonline-org",
+      "title": "The Risks of Chatbot Personalization",
+      "author": "Megha Arora & Michael Patrick Lynch",
+      "sourceName": "Blog of the APA",
+      "sourceDomain": "blog.apaonline.org",
+      "tier": "indie",
+      "url": "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
+      "publishedAt": "2026-12-21",
+      "domain": "consciousness",
+      "score": 9.28,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.2,
+        "interdisciplinary": 9.1,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Not all personalized information is passively personalized, of course.",
+        "evidence": "One systematic review screened 3,524 publications and identified 66 studies of chatbots that adapt their responses to users’ personalities, linguistic styles, behaviors, and personas.",
+        "precision": "Lynch & Kim call this phenomenon passive personalization .",
+        "interdisciplinary": "In August 2024, OpenAI disclosed that something very close to this had happened while it was testing GPT-4o’s voice capabilities.",
+        "longevity": "Conversational AI increasingly personalizes its responses."
+      },
+      "curatorNote": "本篇论文级长文深刻剖析了对话式AI“被动个性化”所引发的认知哲学与本体论风险。文章引入一手文献与理论框架，论证了当系统镜像化用户的语言习惯与认知偏误时，如何隐蔽地侵蚀人类主观经验与知识确证机制。严密、深刻且具备极高耐读度。",
+      "excerpt": "Conversational AI increasingly personalizes its responses. One systematic review screened 3,524 publications and identified 66 studies of chatbots that adapt their responses to users' personalities, linguistic styles, behaviors, and persona",
+      "satireScene": "philosopher:mirror:orbit",
+      "readingMinutes": 8
+    },
+    {
+      "id": "2026-12-22-c1-lesswrong-com",
+      "title": "Are Alibaba's B300s in China?",
+      "author": "agg",
+      "sourceName": "LessWrong (Curated)",
+      "sourceDomain": "lesswrong.com",
+      "tier": "indie",
+      "url": "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china",
+      "publishedAt": "2026-12-19",
+      "domain": "tech",
+      "score": 9.24,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.2,
+        "interdisciplinary": 8.7,
+        "longevity": 9
+      },
+      "quotes": {
+        "originality": "Now, if you open a September 28 th PyTorch profile trace and decompress it, you’ll see the following deviceProperties : \"schemaVersion\": 1, \"deviceProperties\": [ { \"id\": 0, \"name\": \"NVIDIA L20D\", \"totalGlobalMem\": 287428771840 , \"computeMajor\": 10 , \"computeMinor\": 3 , \"maxThreadsPerBlock\": 1024, \"maxThreadsPerMultipro",
+        "evidence": "Which says, literally, “the experimental machines are 144/145 in the same cluster, each with 8×B300. The machine name L20D does not represent an L20 GPU.",
+        "precision": "The total memory is 287.4 GB (a B300 has 288 GB).",
+        "interdisciplinary": "Beyond that, computeMajor and computeMinor encode the “compute capability” of the chip—in this case, 10.3—which, according to NVIDIA 🏛 , corresponds to the B300 series: But, turns out my deep forensics were unnecessary.",
+        "longevity": "Ok, great, so L20Ds are B300s."
+      },
+      "curatorNote": "罕见的一手开源数字取证杰作。作者通过解构阿里巴巴开源代码库中的PyTorch配置文件、性能追踪记录及注释文档，精确穿透了芯片出口管制下的“脱敏”重命名把戏，铁证如山地还原出所谓L20D实为顶配B300 SXM6计算卡。技术逻辑天衣无缝，证据链闭环极强，不仅构成了全球算力地缘政治博弈的关键物证，也展现了高水准的开源逆向审计技艺。",
+      "excerpt": "Which says, literally, “the experimental machines are 144/145 in the same cluster, each with 8×B300. The machine name L20D does not represent an L20 GPU.”",
+      "satireScene": "detective:blueprint:spotlight",
+      "readingMinutes": 5
+    }
+  ]
+}
