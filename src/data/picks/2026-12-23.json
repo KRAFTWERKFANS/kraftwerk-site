@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-23",
+  "mode": "daily",
+  "issueNumber": "NO. 019",
+  "editionTitle": "NO. 019 · 2026-12-23 精选新刊（1 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 1 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 0 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-23T12:00:42.993Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 70,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 1,
+  "liveAddedCount": 0,
+  "addedCount": 1,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 0
+  },
+  "domainDistribution": {
+    "history": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 019",
+    "date": "2026-12-23",
+    "themeTitle": "人类文明记忆与制度考古的长时段回溯",
+    "subtitle": "从古代古典学实验室、天花根除战役到智能文化演绎的十二个历史断面",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典教堂纸面争鸣",
+        "description": "近代希腊报端匿名讽刺对话揭示拜占庭传统与新古典主义国族想象之间的建筑焦虑。",
+        "scene": "scholar:labyrinth:clouds",
+        "alt": "钢笔水彩插画：一位严谨的学者手持图纸站在错综复杂的建筑迷宫中，头顶上方飘过几朵孤单的雨云。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1910",
+        "title": "古典世界的对照实验室",
+        "description": "古代史长时段比较研究为人类前现代制度演化提供了不可替代的思想解剖切片。",
+        "scene": "philosopher:pedestal:orbit",
+        "alt": "钢笔水彩插画：哲学家伫立于古典石柱雕成的基座之上，身侧悬浮着微缩的星体运行轨道。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1945",
+        "title": "长效资本配置纪律",
+        "description": "保险浮存金机制与去中心化治理结构铸就了超越短期市场波动的商业实体。",
+        "scene": "banker:scales:curtain",
+        "alt": "钢笔水彩插画：老练的银行家正襟危坐，面前的黄铜天平平衡着徐徐拉开的沉重剧场帷幕。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1967",
+        "title": "环形免疫战术革新",
+        "description": "分叉针发明与冷战夹缝中的跨国疫苗调度共同开启了人类公共卫生史的伟大转折。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：航海长在风雨交加的甲板上撑着油纸伞，指挥满载医疗物资的飞剪船破浪前行。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1978",
+        "title": "双十亿美元根除天花",
+        "description": "精准的局部战术替代无死角全民接种，完成了人类历史上绝无仅有的低成本公共卫生奇迹。",
+        "scene": "physicist:prism:stars",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射出耀眼光谱，背景中是闪烁着微弱光芒的远古星群。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1992",
+        "title": "抗生素防线产业悖论",
+        "description": "最后防线药物必须少用与按量计费商业模式之间存在着无法调和的结构性死结。",
+        "scene": "judge-cat:scales:paper-planes",
+        "alt": "钢笔水彩插画：神情严肃的法官猫正审阅案卷，几架折纸飞机从高高堆起的法典旁凌空飞过。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "2005",
+        "title": "自我叙事与纯粹觉察",
+        "description": "极简意识状态下的亲历切入解剖了自我解体瞬间纯粹觉察依然存在的颤动边界。",
+        "scene": "reader:mirror:bubbles",
+        "alt": "钢笔水彩插画：静思的读者凝视一面泛着涟漪的古老镜子，五彩的肥皂泡在空气中无声破裂。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "2014",
+        "title": "柏拉图形态空间假说",
+        "description": "发育生物学与物理学前沿正在重新审视生物体行为背后独立于物质的数学结构。",
+        "scene": "alchemist:hourglass:floating-hand",
+        "alt": "钢笔水彩插画：炼金术士注视着沙漏中逆流的细沙，一只半透明的漂浮手掌在虚空中轻轻引导。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "2019",
+        "title": "凝固智能与文化演绎",
+        "description": "现代智能代理超越了神化与贬抑的二元对立，成为人类文化自我演进的凝固史诗。",
+        "scene": "director:gramophone:stairs",
+        "alt": "钢笔水彩插画：戏剧导演坐在旋转的留声机旁，聆听着一台通往云端的无限循环木质楼梯。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2022",
+        "title": "跨学科方法的长时段复盘",
+        "description": "将现代数据流与历史学长时段档案相交织，构筑出理解人类复杂集体行为的新坐标。",
+        "scene": "historian:arch-library:clockwork",
+        "alt": "钢笔水彩插画：老历史学家站在无垠的穹顶藏书馆内，巨型发条齿轮在古籍书架间缓缓咬合。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "复杂适应系统的边界",
+        "description": "从细胞发育到跨国资本网络，人类文明在失序与秩序的夹缝中不断重构其生存韧性。",
+        "scene": "rover:globe:spotlight",
+        "alt": "钢笔水彩插画：孤独的探测车停驻在巨大的地球仪表面，一束炽热的聚光灯精准锁定其车轮。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的历史档案",
+        "description": "站在当下复杂的十字路口，我们将持续搜集、辨析并守护那些关乎人类命运的微小断面。",
+        "scene": "robot:typewriter:birds",
+        "alt": "钢笔水彩插画：造型古朴的机械机器人正用老式打字机敲击无字长卷，窗外一群飞鸟掠过黎明。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "1854",
+        "title": "雅典教堂纸面争鸣",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "近代希腊报端匿名讽刺对话揭示拜占庭传统与新古典主义国族想象之间的建筑焦虑。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严谨的学者手持图纸站在错综复杂的建筑迷宫中，头顶上方飘过几朵孤单的雨云。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1910",
+        "title": "古典世界的对照实验室",
+        "caption": "1910 · 古典世界的对照实验室",
+        "description": "古代史长时段比较研究为人类前现代制度演化提供了不可替代的思想解剖切片。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：哲学家伫立于古典石柱雕成的基座之上，身侧悬浮着微缩的星体运行轨道。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1945",
+        "title": "长效资本配置纪律",
+        "caption": "1945 · 长效资本配置纪律",
+        "description": "保险浮存金机制与去中心化治理结构铸就了超越短期市场波动的商业实体。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：老练的银行家正襟危坐，面前的黄铜天平平衡着徐徐拉开的沉重剧场帷幕。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1967",
+        "title": "环形免疫战术革新",
+        "caption": "1967 · 环形免疫战术革新",
+        "description": "分叉针发明与冷战夹缝中的跨国疫苗调度共同开启了人类公共卫生史的伟大转折。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：航海长在风雨交加的甲板上撑着油纸伞，指挥满载医疗物资的飞剪船破浪前行。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1978",
+        "title": "双十亿美元根除天花",
+        "caption": "1978 · 双十亿美元根除天花",
+        "description": "精准的局部战术替代无死角全民接种，完成了人类历史上绝无仅有的低成本公共卫生奇迹。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：物理学家手握三棱镜折射出耀眼光谱，背景中是闪烁着微弱光芒的远古星群。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1992",
+        "title": "抗生素防线产业悖论",
+        "caption": "1992 · 抗生素防线产业悖论",
+        "description": "最后防线药物必须少用与按量计费商业模式之间存在着无法调和的结构性死结。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：神情严肃的法官猫正审阅案卷，几架折纸飞机从高高堆起的法典旁凌空飞过。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "2005",
+        "title": "自我叙事与纯粹觉察",
+        "caption": "2005 · 自我叙事与纯粹觉察",
+        "description": "极简意识状态下的亲历切入解剖了自我解体瞬间纯粹觉察依然存在的颤动边界。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：静思的读者凝视一面泛着涟漪的古老镜子，五彩的肥皂泡在空气中无声破裂。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2014",
+        "title": "柏拉图形态空间假说",
+        "caption": "2014 · 柏拉图形态空间假说",
+        "description": "发育生物学与物理学前沿正在重新审视生物体行为背后独立于物质的数学结构。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：炼金术士注视着沙漏中逆流的细沙，一只半透明的漂浮手掌在虚空中轻轻引导。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2019",
+        "title": "凝固智能与文化演绎",
+        "caption": "2019 · 凝固智能与文化演绎",
+        "description": "现代智能代理超越了神化与贬抑的二元对立，成为人类文化自我演进的凝固史诗。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：戏剧导演坐在旋转的留声机旁，聆听着一台通往云端的无限循环木质楼梯。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2022",
+        "title": "跨学科方法的长时段复盘",
+        "caption": "2022 · 跨学科方法的长时段复盘",
+        "description": "将现代数据流与历史学长时段档案相交织，构筑出理解人类复杂集体行为的新坐标。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：老历史学家站在无垠的穹顶藏书馆内，巨型发条齿轮在古籍书架间缓缓咬合。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "复杂适应系统的边界",
+        "caption": "2024 · 复杂适应系统的边界",
+        "description": "从细胞发育到跨国资本网络，人类文明在失序与秩序的夹缝中不断重构其生存韧性。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：孤独的探测车停驻在巨大的地球仪表面，一束炽热的聚光灯精准锁定其车轮。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-23T12:00:42.993Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "未完成的历史档案",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在当下复杂的十字路口，我们将持续搜集、辨析并守护那些关乎人类命运的微小断面。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：造型古朴的机械机器人正用老式打字机敲击无字长卷，窗外一群飞鸟掠过黎明。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-23-c1-laphamsquarterly-org",
+      "title": "Hymns of the Republic",
+      "author": "Lapham's Quarterly",
+      "sourceName": "Lapham's Quarterly",
+      "sourceDomain": "laphamsquarterly.org",
+      "tier": "mainstream",
+      "url": "https://www.laphamsquarterly.org/roundtable/hymns-republic",
+      "publishedAt": "2026-12-22",
+      "domain": "history",
+      "score": 9.33,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The martial drumming, the soldier’s singing, the lyrics about martyred Brown, all reverberated in Howe’s skull when she placed her head on the downy, white cotton pillows of the Willard Hotel in a room whose window faced the White House.",
+        "evidence": "The soldiers amended the lyrics so that they sang of how “John Brown’s body lies a-moldering in the grave,” though his “soul is marching on.",
+        "precision": "The reference was both to the abolitionist hero executed by Virginia a year before the Civil War broke out, and a good-natured Scottish-born member of the battalion who was teased for having the same name.",
+        "interdisciplinary": "The melody may have come from the gospel shouts of the enslaved on a Georgia plantation. Or it could have derived from a more profane source, an English sea shanty that borrowed its tune from a Swedish drinking song.",
+        "longevity": "John Brown’s Body,” as it came to be known, was somehow both vulgar and righteous, sacred and profane."
+      },
+      "curatorNote": "《Lapham's Quarterly》对美国南北战争时期经典圣歌《共和国战歌》演变史的史诗级考据。文章从佐治亚种植园赞美诗、瑞典饮酒歌与英国水手号子追溯曲调演变，再到麻省步兵团将废奴先烈约翰·布朗与同名普通士兵的调侃结合，最终记录了朱莉娅·沃德·豪在华盛顿冷雨夜将粗鄙俗曲升华为崇高史诗的过程。一手档案扎实，叙事极为精彩，展现了极高的历史写作示范性。",
+      "excerpt": "“John Brown’s Body,” as it came to be known, was somehow both vulgar and righteous, sacred and profane.",
+      "satireScene": "historian:typewriter:stairs",
+      "readingMinutes": 7
+    }
+  ]
+}

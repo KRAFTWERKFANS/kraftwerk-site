@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-22",
-  "latestCoverDate": "2026-12-22",
-  "latestEditionNumber": "NO. 018",
-  "updatedAt": "2026-12-22T12:00:43.078Z",
+  "latestDate": "2026-12-23",
+  "latestCoverDate": "2026-12-23",
+  "latestEditionNumber": "NO. 019",
+  "updatedAt": "2026-12-23T12:00:42.993Z",
   "editions": [
+    "2026-12-23",
     "2026-12-22",
     "2026-12-21",
     "2026-12-20",
@@ -24,17 +25,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 69,
+  "totalPicks": 70,
   "recentCoverIds": [
+    "kraftwerk",
     "in-the-mood-for-love",
     "apollo-11-earthrise",
     "aphex-twin",
     "the-seventh-seal",
     "woodstock-1969",
-    "the-strokes",
-    "paris-texas"
+    "the-strokes"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -104,7 +105,8 @@
     "https://www.experimental-history.com/p/we-need-more-goat-sacrifices",
     "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
     "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
-    "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china"
+    "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china",
+    "https://www.laphamsquarterly.org/roundtable/hymns-republic"
   ],
   "picks": [
     {
@@ -907,6 +909,36 @@
       "excerpt": "One, by Levent Alpöge working with Claude, exists mainly as 17 million lines of Lean code. The other, by Alessandro Masullo, is a 940-page human-written manuscript...",
       "satireScene": "scientist:telescope:lightning",
       "readingMinutes": 9
+    },
+    {
+      "id": "2026-12-23-c1-laphamsquarterly-org",
+      "title": "Hymns of the Republic",
+      "author": "Lapham's Quarterly",
+      "sourceName": "Lapham's Quarterly",
+      "sourceDomain": "laphamsquarterly.org",
+      "tier": "mainstream",
+      "url": "https://www.laphamsquarterly.org/roundtable/hymns-republic",
+      "publishedAt": "2026-12-22",
+      "domain": "history",
+      "score": 9.33,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The martial drumming, the soldier’s singing, the lyrics about martyred Brown, all reverberated in Howe’s skull when she placed her head on the downy, white cotton pillows of the Willard Hotel in a room whose window faced the White House.",
+        "evidence": "The soldiers amended the lyrics so that they sang of how “John Brown’s body lies a-moldering in the grave,” though his “soul is marching on.",
+        "precision": "The reference was both to the abolitionist hero executed by Virginia a year before the Civil War broke out, and a good-natured Scottish-born member of the battalion who was teased for having the same name.",
+        "interdisciplinary": "The melody may have come from the gospel shouts of the enslaved on a Georgia plantation. Or it could have derived from a more profane source, an English sea shanty that borrowed its tune from a Swedish drinking song.",
+        "longevity": "John Brown’s Body,” as it came to be known, was somehow both vulgar and righteous, sacred and profane."
+      },
+      "curatorNote": "《Lapham's Quarterly》对美国南北战争时期经典圣歌《共和国战歌》演变史的史诗级考据。文章从佐治亚种植园赞美诗、瑞典饮酒歌与英国水手号子追溯曲调演变，再到麻省步兵团将废奴先烈约翰·布朗与同名普通士兵的调侃结合，最终记录了朱莉娅·沃德·豪在华盛顿冷雨夜将粗鄙俗曲升华为崇高史诗的过程。一手档案扎实，叙事极为精彩，展现了极高的历史写作示范性。",
+      "excerpt": "“John Brown’s Body,” as it came to be known, was somehow both vulgar and righteous, sacred and profane.",
+      "satireScene": "historian:typewriter:stairs",
+      "readingMinutes": 7
     },
     {
       "id": "2026-12-15-c1-washingtonmonthly-com",
