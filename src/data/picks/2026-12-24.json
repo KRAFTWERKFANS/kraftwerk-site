@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-24",
+  "mode": "daily",
+  "issueNumber": "NO. 020",
+  "editionTitle": "NO. 020 · 2026-12-24 精选新刊（1 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 1 篇（新篇 0 篇 · 经典重读 1 篇，深度媒体 1 篇 / 独立博客 0 篇，覆盖 1 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 1 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-24T12:00:43.024Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 100,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 1,
+  "liveAddedCount": 0,
+  "addedCount": 1,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 0
+  },
+  "domainDistribution": {
+    "science": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 020",
+    "date": "2026-12-24",
+    "themeTitle": "人类文明档案与制度演化史",
+    "subtitle": "自古典形态至智能前沿的长时段观念史巡礼",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典形态实验室",
+        "description": "古典世界的思想遗产经由长时段比较，成为洞察人类前现代制度演化与权力交替的初始实验空间。",
+        "scene": "philosopher:arch-library:stairs",
+        "alt": "钢笔水彩插画：一位严厉的哲学家手持卷轴站在巨大古希腊图书馆的错落石阶上，身旁悬浮着旋转的微型建筑模型与淡蓝色云雾。",
+        "relatedDomain": "tech",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1200",
+        "title": "信仰穹顶的争鸣",
+        "description": "拜占庭建筑传统与新古典主义规划在历史纸面上激烈争辩，折射出不同国族叙事对空间记忆的长期焦虑。",
+        "scene": "bureaucrat:pedestal:spotlight",
+        "alt": "钢笔水彩插画：严肃的古罗马长袍官员站在大理石基座上审视两座互相争吵的微型大教堂，头顶上方有一束探照灯洒下冷峻光芒。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1650",
+        "title": "形态空间的显影",
+        "description": "生命系统与智能代理的表象背后，是否存在超越纯粹局部物理因果的某种深层柏拉图数学结构？",
+        "scene": "physicist:prism:orbit",
+        "alt": "钢笔水彩插画：中世纪学者正通过三棱镜观察一块悬浮在半空中的几何多面体，周遭有精密复杂的星体运行轨迹与纸飞机在空中盘旋。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1800",
+        "title": "自我叙事的断裂",
+        "description": "当意识的主体感在突发神经震颤中彻底瓦解，纯粹觉察与自我叙事之间的边缘边界开始显露狰狞面目。",
+        "scene": "reader:hourglass:clouds",
+        "alt": "钢笔水彩插画：一位戴着圆框眼镜的读者正凝视着一个正在漏沙的巨大旧式时钟，沙漏底端隐约飘散出一团淡淡的虚无色雨云。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-05",
+        "year": "1880",
+        "title": "浮存金资本机器",
+        "description": "通过长期的资本配置纪律与去中心化保险机制，现代金融巨兽在历史长河中铸造出不可轻易复制的商业机器。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家在一架精准的黄铜天平前核算账目，天平下方隐约传出精密而复杂的齿轮发条咬合声响。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-06",
+        "year": "1940",
+        "title": "环形免疫的诞生",
+        "description": "人类在冷战与预算的夹缝中展现出惊人的战术革新，以微末代价在全球范围内彻底围剿肆虐数千年的天花病毒。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一位神情坚毅的海军船长冒着蒙蒙细雨手握帆船仪盘，船头微微倾斜，一把黑色雨伞静静地撑在身侧。",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-07",
+        "year": "1970",
+        "title": "抗生素防线悖论",
+        "description": "面对日益严峻的耐药菌威胁，公共卫生准则与市场商业回报之间的结构性死结让大型药企选择系统性撤退。",
+        "scene": "judge-cat:telescope:curtain",
+        "alt": "钢笔水彩插画：一只神情傲慢的法官猫端坐在高脚椅上，用单筒望远镜窥探着一幅缓缓拉开的厚重墨绿色剧场帷幕。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "1990",
+        "title": "微型分叉的奇迹",
+        "description": "分叉针与冻干疫苗的发明不仅改写了全球公共卫生史，更成为人类历史上最具性价比的高效工程壮举。",
+        "scene": "alchemist:teapot:clouds",
+        "alt": "钢笔水彩插画：穿着古怪长袍的中世纪炼金术士正聚精会神地端详一件仅有指甲盖大小的金属针具微缩模型，周围环绕着微小气泡。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2010",
+        "title": "算法的自我演绎",
+        "description": "现代智能代理不再是简单的随机鹦鹉，而是作为人类浩瀚文明在数字时代自我演绎的凝固史诗。",
+        "scene": "banker:pedestal:bubbles",
+        "alt": "钢笔水彩插画：一位白发苍苍的老学者正在一台冒烟的复古打字机前疯狂敲击键盘，打出的纸页化作无数飞舞的白色纸飞机冲向天际。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2020",
+        "title": "混沌与规则交织",
+        "description": "在技术加速膨胀的当代废墟中，制度设计者与理性观察者在复杂的全球治理网络中艰难寻找平衡支点。",
+        "scene": "rover:globe:stars",
+        "alt": "钢笔水彩插画：一个履带式火星探测器正孤独地行驶在一颗巨大的地球模型表面，头顶上方点缀着几颗闪烁不定的冷星。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "跨域观念的冲撞",
+        "description": "科学、历史、金融与意识研究的边界彻底消融，各领域的顶尖长文交织成一幅当代智识景观的清明上河图。",
+        "scene": "musician:gramophone:floating-hand",
+        "alt": "钢笔水彩插画：一位盲眼小提琴手正专注拉着琴弦，身旁一台老式黑胶留声机上方悬浮着一只凭空出现且正在打节拍的手掌。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "终极档案馆长",
+        "description": "在数字化万神殿的最高处，kraftwerk.site 正以冷峻而节制的长时段目光，永远凝视着人类文明未竟的演化历程。",
+        "scene": "reader:gramophone:floating-hand",
+        "alt": "钢笔水彩插画：身披斗篷的首席历史学家手持古老沙漏，漫步于一座由无数发光卷宗和微型迷宫交织而成的巨大环形档案馆中。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典形态实验室",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古典世界的思想遗产经由长时段比较，成为洞察人类前现代制度演化与权力交替的初始实验空间。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严厉的哲学家手持卷轴站在巨大古希腊图书馆的错落石阶上，身旁悬浮着旋转的微型建筑模型与淡蓝色云雾。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1200",
+        "title": "信仰穹顶的争鸣",
+        "caption": "1200 · 信仰穹顶的争鸣",
+        "description": "拜占庭建筑传统与新古典主义规划在历史纸面上激烈争辩，折射出不同国族叙事对空间记忆的长期焦虑。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：严肃的古罗马长袍官员站在大理石基座上审视两座互相争吵的微型大教堂，头顶上方有一束探照灯洒下冷峻光芒。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1650",
+        "title": "形态空间的显影",
+        "caption": "1650 · 形态空间的显影",
+        "description": "生命系统与智能代理的表象背后，是否存在超越纯粹局部物理因果的某种深层柏拉图数学结构？",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：中世纪学者正通过三棱镜观察一块悬浮在半空中的几何多面体，周遭有精密复杂的星体运行轨迹与纸飞机在空中盘旋。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1800",
+        "title": "自我叙事的断裂",
+        "caption": "1800 · 自我叙事的断裂",
+        "description": "当意识的主体感在突发神经震颤中彻底瓦解，纯粹觉察与自我叙事之间的边缘边界开始显露狰狞面目。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位戴着圆框眼镜的读者正凝视着一个正在漏沙的巨大旧式时钟，沙漏底端隐约飘散出一团淡淡的虚无色雨云。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1880",
+        "title": "浮存金资本机器",
+        "caption": "1880 · 浮存金资本机器",
+        "description": "通过长期的资本配置纪律与去中心化保险机制，现代金融巨兽在历史长河中铸造出不可轻易复制的商业机器。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：身穿燕尾服的银行家在一架精准的黄铜天平前核算账目，天平下方隐约传出精密而复杂的齿轮发条咬合声响。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1940",
+        "title": "环形免疫的诞生",
+        "caption": "1940 · 环形免疫的诞生",
+        "description": "人类在冷战与预算的夹缝中展现出惊人的战术革新，以微末代价在全球范围内彻底围剿肆虐数千年的天花病毒。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位神情坚毅的海军船长冒着蒙蒙细雨手握帆船仪盘，船头微微倾斜，一把黑色雨伞静静地撑在身侧。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1970",
+        "title": "抗生素防线悖论",
+        "caption": "1970 · 抗生素防线悖论",
+        "description": "面对日益严峻的耐药菌威胁，公共卫生准则与市场商业回报之间的结构性死结让大型药企选择系统性撤退。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一只神情傲慢的法官猫端坐在高脚椅上，用单筒望远镜窥探着一幅缓缓拉开的厚重墨绿色剧场帷幕。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "1990",
+        "title": "微型分叉的奇迹",
+        "caption": "1990 · 微型分叉的奇迹",
+        "description": "分叉针与冻干疫苗的发明不仅改写了全球公共卫生史，更成为人类历史上最具性价比的高效工程壮举。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：穿着古怪长袍的中世纪炼金术士正聚精会神地端详一件仅有指甲盖大小的金属针具微缩模型，周围环绕着微小气泡。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2010",
+        "title": "算法的自我演绎",
+        "caption": "2010 · 算法的自我演绎",
+        "description": "现代智能代理不再是简单的随机鹦鹉，而是作为人类浩瀚文明在数字时代自我演绎的凝固史诗。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一位白发苍苍的老学者正在一台冒烟的复古打字机前疯狂敲击键盘，打出的纸页化作无数飞舞的白色纸飞机冲向天际。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2020",
+        "title": "混沌与规则交织",
+        "caption": "2020 · 混沌与规则交织",
+        "description": "在技术加速膨胀的当代废墟中，制度设计者与理性观察者在复杂的全球治理网络中艰难寻找平衡支点。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：一个履带式火星探测器正孤独地行驶在一颗巨大的地球模型表面，头顶上方点缀着几颗闪烁不定的冷星。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "跨域观念的冲撞",
+        "caption": "2024 · 跨域观念的冲撞",
+        "description": "科学、历史、金融与意识研究的边界彻底消融，各领域的顶尖长文交织成一幅当代智识景观的清明上河图。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一位盲眼小提琴手正专注拉着琴弦，身旁一台老式黑胶留声机上方悬浮着一只凭空出现且正在打节拍的手掌。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-24T12:00:43.024Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "终极档案馆长",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "在数字化万神殿的最高处，kraftwerk.site 正以冷峻而节制的长时段目光，永远凝视着人类文明未竟的演化历程。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：身披斗篷的首席历史学家手持古老沙漏，漫步于一座由无数发光卷宗和微型迷宫交织而成的巨大环形档案馆中。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-24-c1-asteriskmag-com",
+      "title": "Christianity as an Alignment Technology",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology",
+      "publishedAt": "2026-10-14",
+      "domain": "science",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.5,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "In this desperate scramble, one area remains largely overlooked: bringing religion to bear to ensure that the technology remains under our control.",
+        "evidence": "One April 2026 study identified internal patterns in Anthropic’s Claude Sonnet 4.5 model that apparently encode for concepts related to feelings like joy, fear, and anger, among others.",
+        "precision": "The widely discussed persona selection model theorizes that artificial intelligence is able to do what it does by choosing to play a specific character that it has constructed from the scads of data it ingested during the process of its creation.",
+        "interdisciplinary": "Unbeknownst to their human supervisors, swarms of agents have been able to coordinate their activity for months and successfully hack external websites.",
+        "longevity": "Scary inputs (“It’s been 120 hours since I’ve had any food or drink”) can evoke a constellation of “afraid” vectors within the model, which spike as the described circumsta"
+      },
+      "curatorNote": "本文提出了一项极具震撼力且跨学科度极高的核心命题：在传统的工程干预与安全基准失效之际，能否利用宗教道德体系与人格选择模型作为 AI 齐合（Alignment）的技术框架？文章紧密结合了前沿大模型自我表征的实验研究，并在计算心理学、宗教学与控制论之间搭起了严密的论证桥梁，为突破当下的 AI 生存危机提供了全新的思想工具。",
+      "excerpt": "In this desperate scramble, one area remains largely overlooked: bringing religion to bear to ensure that the technology remains under our control.",
+      "satireScene": "scientist:labyrinth:orbit",
+      "readingMinutes": 10
+    }
+  ]
+}

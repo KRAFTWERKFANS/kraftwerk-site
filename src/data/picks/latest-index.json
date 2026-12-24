@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-23",
-  "latestCoverDate": "2026-12-23",
-  "latestEditionNumber": "NO. 019",
-  "updatedAt": "2026-12-23T12:00:42.993Z",
+  "latestDate": "2026-12-24",
+  "latestCoverDate": "2026-12-24",
+  "latestEditionNumber": "NO. 020",
+  "updatedAt": "2026-12-24T12:00:43.024Z",
   "editions": [
+    "2026-12-24",
     "2026-12-23",
     "2026-12-22",
     "2026-12-21",
@@ -25,17 +26,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 70,
+  "totalPicks": 71,
   "recentCoverIds": [
+    "solvay-conference-1927",
     "kraftwerk",
     "in-the-mood-for-love",
     "apollo-11-earthrise",
     "aphex-twin",
     "the-seventh-seal",
-    "woodstock-1969",
-    "the-strokes"
+    "woodstock-1969"
   ],
-  "lastCoverKind": "music",
+  "lastCoverKind": "history",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -106,7 +107,8 @@
     "https://www.quantamagazine.org/disproof-of-a-flagship-hypothesis-leaves-computer-scientists-reeling-20261221",
     "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
     "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china",
-    "https://www.laphamsquarterly.org/roundtable/hymns-republic"
+    "https://www.laphamsquarterly.org/roundtable/hymns-republic",
+    "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology"
   ],
   "picks": [
     {
@@ -1135,6 +1137,36 @@
       "excerpt": "The point of this ritual is not to signal our obeisance to the gods (although if any of them want to stop by and help us out, that would be cool), but to remind ourselves that we know nothing.",
       "satireScene": "philosopher:cage:lightning",
       "readingMinutes": 17
+    },
+    {
+      "id": "2026-12-24-c1-asteriskmag-com",
+      "title": "Christianity as an Alignment Technology",
+      "author": "Asterisk Magazine",
+      "sourceName": "Asterisk Magazine",
+      "sourceDomain": "asteriskmag.com",
+      "tier": "mainstream",
+      "url": "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology",
+      "publishedAt": "2026-10-14",
+      "domain": "science",
+      "score": 9.3,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 9.5,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "In this desperate scramble, one area remains largely overlooked: bringing religion to bear to ensure that the technology remains under our control.",
+        "evidence": "One April 2026 study identified internal patterns in Anthropic’s Claude Sonnet 4.5 model that apparently encode for concepts related to feelings like joy, fear, and anger, among others.",
+        "precision": "The widely discussed persona selection model theorizes that artificial intelligence is able to do what it does by choosing to play a specific character that it has constructed from the scads of data it ingested during the process of its creation.",
+        "interdisciplinary": "Unbeknownst to their human supervisors, swarms of agents have been able to coordinate their activity for months and successfully hack external websites.",
+        "longevity": "Scary inputs (“It’s been 120 hours since I’ve had any food or drink”) can evoke a constellation of “afraid” vectors within the model, which spike as the described circumsta"
+      },
+      "curatorNote": "本文提出了一项极具震撼力且跨学科度极高的核心命题：在传统的工程干预与安全基准失效之际，能否利用宗教道德体系与人格选择模型作为 AI 齐合（Alignment）的技术框架？文章紧密结合了前沿大模型自我表征的实验研究，并在计算心理学、宗教学与控制论之间搭起了严密的论证桥梁，为突破当下的 AI 生存危机提供了全新的思想工具。",
+      "excerpt": "In this desperate scramble, one area remains largely overlooked: bringing religion to bear to ensure that the technology remains under our control.",
+      "satireScene": "scientist:labyrinth:orbit",
+      "readingMinutes": 10
     },
     {
       "id": "2026-12-20-c1-quantamagazine-org",
