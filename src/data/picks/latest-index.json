@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-24",
-  "latestCoverDate": "2026-12-24",
-  "latestEditionNumber": "NO. 020",
-  "updatedAt": "2026-12-24T12:00:43.024Z",
+  "latestDate": "2026-12-25",
+  "latestCoverDate": "2026-12-25",
+  "latestEditionNumber": "NO. 021",
+  "updatedAt": "2026-12-25T12:00:43.003Z",
   "editions": [
+    "2026-12-25",
     "2026-12-24",
     "2026-12-23",
     "2026-12-22",
@@ -26,17 +27,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 71,
+  "totalPicks": 74,
   "recentCoverIds": [
+    "paris-texas",
     "solvay-conference-1927",
     "kraftwerk",
     "in-the-mood-for-love",
     "apollo-11-earthrise",
     "aphex-twin",
-    "the-seventh-seal",
-    "woodstock-1969"
+    "the-seventh-seal"
   ],
-  "lastCoverKind": "history",
+  "lastCoverKind": "film",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -108,7 +109,10 @@
     "https://blog.apaonline.org/2026/12/21/the-risks-of-chatbot-personalization",
     "https://www.lesswrong.com/posts/HEDCE4bbWJymkg4yv/are-alibaba-s-b300s-in-china",
     "https://www.laphamsquarterly.org/roundtable/hymns-republic",
-    "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology"
+    "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology",
+    "https://www.worksinprogress.news/p/why-does-england-have-green-belts",
+    "https://crookedtimber.org/2026/12/21/the-neo-australian-school-of-economics",
+    "https://johncarlosbaez.wordpress.com/2026/12/20/shelves-and-the-infinite-2"
   ],
   "picks": [
     {
@@ -1977,6 +1981,96 @@
       "excerpt": "Whereas most of the public, and even many historians, think of the causes of modern economic growth... as being rooted in material factors, like conquest, colonialism, or coal, Mokyr tirelessly argued that it was rooted in ideas...",
       "satireScene": "historian:typewriter:lightning",
       "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-25-c1-worksinprogress-news",
+      "title": "Why does England have green belts?",
+      "author": "Samuel Hughes",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/why-does-england-have-green-belts",
+      "publishedAt": "2026-12-23",
+      "domain": "science",
+      "score": 9.22,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Although other countries practice some urban containment, the green belts of England are unique in their constrictiveness.",
+        "evidence": "Paris, Rome, Warsaw, and Madrid are all several times larger in surface area than they were in 1945; even Cardiff, Dublin, Edinburgh and Glasgow have grown quite a lot.",
+        "precision": "There is no evidence that English people care more about the countryside than other Europeans except the fact of green belting, which this putatively exceptional love is invoked to explain.",
+        "interdisciplinary": "In the nineteenth century, Britain developed huge rings of railway suburbs around its major cities , giving its cities a ‘starfish’ shape as the suburbs grew out around railway stations.",
+        "longevity": "Due to its green belt, London’s urban area still stops today roughly where it stopped in 1939."
+      },
+      "curatorNote": "这是一篇杰出的历史地理学与城市经济学交叉研究。作者针对英国独特且极为严苛的“绿带（Green Belts）”政策展开追问，破除了“英国人更爱乡村”或“人口密度过高”的常规迷思，提出了基于19世纪铁路郊区化发展与社会阶层隔离的原创历史解释。论文推论严密、一手比较证据丰富、耐读度极高，符合智站自动收录标准。",
+      "excerpt": "One of England’s strangest features is its ‘green belts’. Surrounding sixteen of the country’s major cities, these are large areas in which development is banned.",
+      "satireScene": "historian:blueprint:stairs",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-25-c2-crookedtimber-org",
+      "title": "The neo-Australian school of economics",
+      "author": "John Q",
+      "sourceName": "Crooked Timber",
+      "sourceDomain": "crookedtimber.org",
+      "tier": "indie",
+      "url": "https://crookedtimber.org/2026/12/21/the-neo-australian-school-of-economics",
+      "publishedAt": "2026-12-21",
+      "domain": "politics",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The distinctive elements in Australian economic thought and policy before about 1950 were labourist in industrial relations, statist and developmentalist in microeconomic policy, Keynesian or proto-Keynesian in macroeconomic policy and protectionist in trade policy.",
+        "evidence": "Most notably, the Brigden Commission defended tariff protection for labour-intensive industries, arguing that it would raise the equilibrium wage and therefore encourage population growth .",
+        "precision": "Extensive public ownership of enterprise also attracted attention from American observers who contrasted Australia, where the government owned the railways, with America “where the railways own the government”.",
+        "interdisciplinary": "This “Australian case for protection” was later formalised as the Stolper-Samuelson theorem .",
+        "longevity": "But Australian policy was mostly, as French writer Albert Metin described it, Socialism without Doctrines ."
+      },
+      "curatorNote": "知名经济学家 John Quiggin 响应学术挑战所作的深厚思想史论述。文章重新梳理了20世纪中叶前“新澳大利亚学派”的核心理论框架：包含劳工主义、国家发展主义、早期的凯恩斯主义及保护主义，并将其与经典的斯托尔珀-萨缪尔森定理及当下美国对人口增长与再工业化的讨论相勾连。文章一手文献引证扎实，历史洞察深刻，是一幅重估历史政策遗产的学术杰作。",
+      "excerpt": "First, “neo-Australian” implies a revival of earlier Australian thought, displaced by the currently dominant mainstream consensus.",
+      "satireScene": "historian:typewriter:lightning",
+      "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-25-c1-johncarlosbaez-wordpress-com",
+      "title": "Shelves and the Infinite",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/12/20/shelves-and-the-infinite-2",
+      "publishedAt": "2026-12-20",
+      "domain": "science",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 8.8,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "Here’s an example. A shelf is a set with a binary operation that distributes over itself: There are many examples, the simplest being any group, where we define Shelves have a nice connection to knot theory [C]",
+        "evidence": "It was first noticed by the logician Richard Laver [L92,L95], and then developed further by Dougherty and others [D93,D96].",
+        "precision": "It may not look like it, but the numbers in this sequence approach infinity… if we assume an extra axiom, which goes beyond the usual axioms of set theory.",
+        "interdisciplinary": "This is a great example of how large cardinals can have consequences for finitary mathematics.",
+        "longevity": "Infinity is a very strange concept. Like alien spores floating down from the sky, large infinities can come down and contaminate the study of questions about ordinary finite numbers!"
+      },
+      "curatorNote": "John Baez再次展现了其将高深数学与集合论奇观娓娓道来的大师级功底。本文从代数结构“架（Shelves）”出发，惊险地连结了纽结理论、大基数公理与超乎想象的巨大有限数，是兼具严谨性与美感的数学科普典范。",
+      "excerpt": "Infinity is a very strange concept. Like alien spores floating down from the sky, large infinities can come down and contaminate the study of questions about ordinary finite numbers!",
+      "satireScene": "philosopher:scales:lightning",
+      "readingMinutes": 6
     },
     {
       "id": "2026-12-17-c1-qualiacomputing-com",

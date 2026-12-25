@@ -1,0 +1,384 @@
+{
+  "date": "2026-12-25",
+  "mode": "daily",
+  "issueNumber": "NO. 021",
+  "editionTitle": "NO. 021 · 2026-12-25 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 3 篇 · 经典重读 0 篇，深度媒体 1 篇 / 独立博客 2 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-25T12:00:43.003Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 128,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 1,
+    "indie": 2
+  },
+  "domainDistribution": {
+    "science": 2,
+    "politics": 1
+  },
+  "historyRail": {
+    "issueNumber": "NO. 021",
+    "date": "2026-12-25",
+    "themeTitle": "人类文明与理性的长时段档案",
+    "subtitle": "自古典制度实验至算法演绎的十二纪元回溯",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典比较实验",
+        "description": "古希腊城邦的石头殿堂与制度萌芽，构成了人类理解社会组织最初的前现代思想实验室。",
+        "scene": "scholar:pedestal:stairs",
+        "alt": "钢笔水彩插画：一位严谨的学者站在大理石台阶旁，审视一座漂浮在云梯之上的微型古典神庙。",
+        "relatedDomain": "tech",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "1200",
+        "title": "形态空间之谜",
+        "description": "中世纪经院哲学家在羊皮纸上辨析普遍与殊相，直面生物形态与物理因果深处的形而上学边界。",
+        "scene": "historian:trolley:clouds",
+        "alt": "钢笔水彩插画：一位中世纪哲学家手持三棱镜，凝视着一块在复杂迷宫中折射出奇异星光的柏拉图多面体。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-03",
+        "year": "1650",
+        "title": "浮存金与资本",
+        "description": "早期大西洋航路与海上保险萌芽，奠定了日后跨越世纪的长期资本配置纪律与商业机器。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：一位一丝不苟的银行家正在精密的黄铜齿轮天平上称量一堆发光的航海契约文件。",
+        "relatedDomain": "finance"
+      },
+      {
+        "id": "era-04",
+        "year": "1854",
+        "title": "砖石间的争辩",
+        "description": "近代雅典的纸面上演着新旧建筑的激烈对白，折射出拜占庭传统与新古典国族想象的深层焦虑。",
+        "scene": "detective:pedestal:orbit",
+        "alt": "钢笔水彩插画：一位建筑师坐在垂下重重帷幕的桌前，看着两尊正在争吵的粗陶茶壶喷出建筑图纸。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-05",
+        "year": "1905",
+        "title": "国家发展主义",
+        "description": "新澳大利亚学派在南半球重构劳工主义与保护主义，探索工业化浪潮中的宏观经济统筹路径。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一位神情坚定的船长撑着黑色雨伞，立于一艘满载图纸的帆船模型甲板上抵御风雨。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-06",
+        "year": "1940",
+        "title": "抗生素的悖论",
+        "description": "现代药理学攻坚杀菌利器，却在商业模式与公共卫生准则的结构性死结中面临最后防线的考验。",
+        "scene": "physicist:trolley:spotlight",
+        "alt": "钢笔水彩插画：一位物理学家推着装满发光试剂的手推车，孤零零地站在聚光灯照射的精密铁轨尽头。",
+        "relatedDomain": "psychology"
+      },
+      {
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战役",
+        "description": "凭借分叉针发明与冷战夹缝中的跨国疫苗调度，人类以极低成本完成了历史上最伟大的公共卫生工程。",
+        "scene": "alchemist:hourglass:stars",
+        "alt": "钢笔水彩插画：一位身穿白袍的炼金术士正透过巨大的玻璃沙漏，凝视着夜空中呈环形排列的耀眼星群。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-08",
+        "year": "2000",
+        "title": "纯粹觉察断裂",
+        "description": "当癫痫发作导致自我叙事彻底瓦解，心智哲学家重新审视极简意识状态下孤立存在的纯粹觉察。",
+        "scene": "reader:mirror:birds",
+        "alt": "钢笔水彩插画：一位孤独的阅读者坐在破裂的镜子前，头顶盘旋着一群由抽象文字化作的纸折飞鸟。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-09",
+        "year": "2010",
+        "title": "资本纪律终章",
+        "description": "去中心化治理结构与长期资本配置铸就伯克希尔的传奇，向短期股价涨跌的投机热潮宣告告别。",
+        "scene": "bureaucrat:typewriter:paper-planes",
+        "alt": "钢笔水彩插画：一位老成持重的官员正在敲击复古打字机，四周无数纸飞机正从文件柜顶端滑翔而出。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2020",
+        "title": "凝固的文化史诗",
+        "description": "人工智能代理超越了随机鹦鹉的狭隘定义，成为人类宏大文化记忆与语料库的自我演绎载体。",
+        "scene": "robot:arch-library:floating-hand",
+        "alt": "钢笔水彩插画：一个温和的机械人正置身于无垠的巨型圆拱图书馆中，一只悬浮的手掌为其翻开泛黄卷轴。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-11",
+        "year": "2024",
+        "title": "跨学科的边界",
+        "description": "发育生物学与物理学前沿交汇，在柏拉图形态空间的论战中重新描绘生命与智能的行为因果链条。",
+        "scene": "historian:typewriter:stairs",
+        "alt": "钢笔水彩插画：一位侦探手持放大镜检查地球仪，周围飘浮着许多映射出奇异细胞分裂图案的彩色肥皂泡。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代档案凝视",
+        "description": "站在过去与未来的交汇点上，我们以严整的学术长时段视角，为数字化时代的思想漂流锚定历史坐标。",
+        "scene": "historian:satellite:clouds",
+        "alt": "钢笔水彩插画：一位身披斗篷的历史学家正盘腿坐在卫星精选接收盘上，淡定地向翻滚的云层记录史料。",
+        "relatedDomain": "consciousness",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "500 BC",
+        "title": "古典比较实验",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊城邦的石头殿堂与制度萌芽，构成了人类理解社会组织最初的前现代思想实验室。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严谨的学者站在大理石台阶旁，审视一座漂浮在云梯之上的微型古典神庙。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "1200",
+        "title": "形态空间之谜",
+        "caption": "1200 · 形态空间之谜",
+        "description": "中世纪经院哲学家在羊皮纸上辨析普遍与殊相，直面生物形态与物理因果深处的形而上学边界。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：一位中世纪哲学家手持三棱镜，凝视着一块在复杂迷宫中折射出奇异星光的柏拉图多面体。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1650",
+        "title": "浮存金与资本",
+        "caption": "1650 · 浮存金与资本",
+        "description": "早期大西洋航路与海上保险萌芽，奠定了日后跨越世纪的长期资本配置纪律与商业机器。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：一位一丝不苟的银行家正在精密的黄铜齿轮天平上称量一堆发光的航海契约文件。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1854",
+        "title": "砖石间的争辩",
+        "caption": "1854 · 砖石间的争辩",
+        "description": "近代雅典的纸面上演着新旧建筑的激烈对白，折射出拜占庭传统与新古典国族想象的深层焦虑。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：一位建筑师坐在垂下重重帷幕的桌前，看着两尊正在争吵的粗陶茶壶喷出建筑图纸。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1905",
+        "title": "国家发展主义",
+        "caption": "1905 · 国家发展主义",
+        "description": "新澳大利亚学派在南半球重构劳工主义与保护主义，探索工业化浪潮中的宏观经济统筹路径。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：一位神情坚定的船长撑着黑色雨伞，立于一艘满载图纸的帆船模型甲板上抵御风雨。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1940",
+        "title": "抗生素的悖论",
+        "caption": "1940 · 抗生素的悖论",
+        "description": "现代药理学攻坚杀菌利器，却在商业模式与公共卫生准则的结构性死结中面临最后防线的考验。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：一位物理学家推着装满发光试剂的手推车，孤零零地站在聚光灯照射的精密铁轨尽头。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1977",
+        "title": "环形免疫战役",
+        "caption": "1977 · 环形免疫战役",
+        "description": "凭借分叉针发明与冷战夹缝中的跨国疫苗调度，人类以极低成本完成了历史上最伟大的公共卫生工程。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一位身穿白袍的炼金术士正透过巨大的玻璃沙漏，凝视着夜空中呈环形排列的耀眼星群。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2000",
+        "title": "纯粹觉察断裂",
+        "caption": "2000 · 纯粹觉察断裂",
+        "description": "当癫痫发作导致自我叙事彻底瓦解，心智哲学家重新审视极简意识状态下孤立存在的纯粹觉察。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：一位孤独的阅读者坐在破裂的镜子前，头顶盘旋着一群由抽象文字化作的纸折飞鸟。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2010",
+        "title": "资本纪律终章",
+        "caption": "2010 · 资本纪律终章",
+        "description": "去中心化治理结构与长期资本配置铸就伯克希尔的传奇，向短期股价涨跌的投机热潮宣告告别。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：一位老成持重的官员正在敲击复古打字机，四周无数纸飞机正从文件柜顶端滑翔而出。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2020",
+        "title": "凝固的文化史诗",
+        "caption": "2020 · 凝固的文化史诗",
+        "description": "人工智能代理超越了随机鹦鹉的狭隘定义，成为人类宏大文化记忆与语料库的自我演绎载体。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：一个温和的机械人正置身于无垠的巨型圆拱图书馆中，一只悬浮的手掌为其翻开泛黄卷轴。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2024",
+        "title": "跨学科的边界",
+        "caption": "2024 · 跨学科的边界",
+        "description": "发育生物学与物理学前沿交汇，在柏拉图形态空间的论战中重新描绘生命与智能的行为因果链条。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：一位侦探手持放大镜检查地球仪，周围飘浮着许多映射出奇异细胞分裂图案的彩色肥皂泡。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-25T12:00:43.003Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "当代档案凝视",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在过去与未来的交汇点上，我们以严整的学术长时段视角，为数字化时代的思想漂流锚定历史坐标。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：一位身披斗篷的历史学家正盘腿坐在卫星精选接收盘上，淡定地向翻滚的云层记录史料。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-25-c1-worksinprogress-news",
+      "title": "Why does England have green belts?",
+      "author": "Samuel Hughes",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/why-does-england-have-green-belts",
+      "publishedAt": "2026-12-23",
+      "domain": "science",
+      "score": 9.22,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.1,
+        "interdisciplinary": 9,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Although other countries practice some urban containment, the green belts of England are unique in their constrictiveness.",
+        "evidence": "Paris, Rome, Warsaw, and Madrid are all several times larger in surface area than they were in 1945; even Cardiff, Dublin, Edinburgh and Glasgow have grown quite a lot.",
+        "precision": "There is no evidence that English people care more about the countryside than other Europeans except the fact of green belting, which this putatively exceptional love is invoked to explain.",
+        "interdisciplinary": "In the nineteenth century, Britain developed huge rings of railway suburbs around its major cities , giving its cities a ‘starfish’ shape as the suburbs grew out around railway stations.",
+        "longevity": "Due to its green belt, London’s urban area still stops today roughly where it stopped in 1939."
+      },
+      "curatorNote": "这是一篇杰出的历史地理学与城市经济学交叉研究。作者针对英国独特且极为严苛的“绿带（Green Belts）”政策展开追问，破除了“英国人更爱乡村”或“人口密度过高”的常规迷思，提出了基于19世纪铁路郊区化发展与社会阶层隔离的原创历史解释。论文推论严密、一手比较证据丰富、耐读度极高，符合智站自动收录标准。",
+      "excerpt": "One of England’s strangest features is its ‘green belts’. Surrounding sixteen of the country’s major cities, these are large areas in which development is banned.",
+      "satireScene": "historian:blueprint:stairs",
+      "readingMinutes": 6
+    },
+    {
+      "id": "2026-12-25-c2-crookedtimber-org",
+      "title": "The neo-Australian school of economics",
+      "author": "John Q",
+      "sourceName": "Crooked Timber",
+      "sourceDomain": "crookedtimber.org",
+      "tier": "indie",
+      "url": "https://crookedtimber.org/2026/12/21/the-neo-australian-school-of-economics",
+      "publishedAt": "2026-12-21",
+      "domain": "politics",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "The distinctive elements in Australian economic thought and policy before about 1950 were labourist in industrial relations, statist and developmentalist in microeconomic policy, Keynesian or proto-Keynesian in macroeconomic policy and protectionist in trade policy.",
+        "evidence": "Most notably, the Brigden Commission defended tariff protection for labour-intensive industries, arguing that it would raise the equilibrium wage and therefore encourage population growth .",
+        "precision": "Extensive public ownership of enterprise also attracted attention from American observers who contrasted Australia, where the government owned the railways, with America “where the railways own the government”.",
+        "interdisciplinary": "This “Australian case for protection” was later formalised as the Stolper-Samuelson theorem .",
+        "longevity": "But Australian policy was mostly, as French writer Albert Metin described it, Socialism without Doctrines ."
+      },
+      "curatorNote": "知名经济学家 John Quiggin 响应学术挑战所作的深厚思想史论述。文章重新梳理了20世纪中叶前“新澳大利亚学派”的核心理论框架：包含劳工主义、国家发展主义、早期的凯恩斯主义及保护主义，并将其与经典的斯托尔珀-萨缪尔森定理及当下美国对人口增长与再工业化的讨论相勾连。文章一手文献引证扎实，历史洞察深刻，是一幅重估历史政策遗产的学术杰作。",
+      "excerpt": "First, “neo-Australian” implies a revival of earlier Australian thought, displaced by the currently dominant mainstream consensus.",
+      "satireScene": "historian:typewriter:lightning",
+      "readingMinutes": 4
+    },
+    {
+      "id": "2026-12-25-c1-johncarlosbaez-wordpress-com",
+      "title": "Shelves and the Infinite",
+      "author": "John Baez",
+      "sourceName": "Azimuth",
+      "sourceDomain": "johncarlosbaez.wordpress.com",
+      "tier": "indie",
+      "url": "https://johncarlosbaez.wordpress.com/2026/12/20/shelves-and-the-infinite-2",
+      "publishedAt": "2026-12-20",
+      "domain": "science",
+      "score": 9.21,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.2,
+        "precision": 9.3,
+        "interdisciplinary": 8.8,
+        "longevity": 9.2
+      },
+      "quotes": {
+        "originality": "Here’s an example. A shelf is a set with a binary operation that distributes over itself: There are many examples, the simplest being any group, where we define Shelves have a nice connection to knot theory [C]",
+        "evidence": "It was first noticed by the logician Richard Laver [L92,L95], and then developed further by Dougherty and others [D93,D96].",
+        "precision": "It may not look like it, but the numbers in this sequence approach infinity… if we assume an extra axiom, which goes beyond the usual axioms of set theory.",
+        "interdisciplinary": "This is a great example of how large cardinals can have consequences for finitary mathematics.",
+        "longevity": "Infinity is a very strange concept. Like alien spores floating down from the sky, large infinities can come down and contaminate the study of questions about ordinary finite numbers!"
+      },
+      "curatorNote": "John Baez再次展现了其将高深数学与集合论奇观娓娓道来的大师级功底。本文从代数结构“架（Shelves）”出发，惊险地连结了纽结理论、大基数公理与超乎想象的巨大有限数，是兼具严谨性与美感的数学科普典范。",
+      "excerpt": "Infinity is a very strange concept. Like alien spores floating down from the sky, large infinities can come down and contaminate the study of questions about ordinary finite numbers!",
+      "satireScene": "philosopher:scales:lightning",
+      "readingMinutes": 6
+    }
+  ]
+}
