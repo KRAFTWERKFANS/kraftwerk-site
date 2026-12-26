@@ -1,10 +1,11 @@
 {
   "schemaVersion": "9.0",
-  "latestDate": "2026-12-25",
-  "latestCoverDate": "2026-12-25",
-  "latestEditionNumber": "NO. 021",
-  "updatedAt": "2026-12-25T12:00:43.003Z",
+  "latestDate": "2026-12-26",
+  "latestCoverDate": "2026-12-26",
+  "latestEditionNumber": "NO. 022",
+  "updatedAt": "2026-12-26T12:00:43.234Z",
   "editions": [
+    "2026-12-26",
     "2026-12-25",
     "2026-12-24",
     "2026-12-23",
@@ -27,17 +28,17 @@
     "2026-12-06",
     "2026-12-05"
   ],
-  "totalPicks": 74,
+  "totalPicks": 77,
   "recentCoverIds": [
+    "joni-mitchell",
     "paris-texas",
     "solvay-conference-1927",
     "kraftwerk",
     "in-the-mood-for-love",
     "apollo-11-earthrise",
-    "aphex-twin",
-    "the-seventh-seal"
+    "aphex-twin"
   ],
-  "lastCoverKind": "film",
+  "lastCoverKind": "music",
   "historicalUrls": [
     "https://worksinprogress.co/issue/how-the-world-wiped-out-smallpox",
     "https://publicdomainreview.org/essay/bickering-buildings",
@@ -112,7 +113,10 @@
     "https://asteriskmag.com/issues/16/christianity-as-an-alignment-technology",
     "https://www.worksinprogress.news/p/why-does-england-have-green-belts",
     "https://crookedtimber.org/2026/12/21/the-neo-australian-school-of-economics",
-    "https://johncarlosbaez.wordpress.com/2026/12/20/shelves-and-the-infinite-2"
+    "https://johncarlosbaez.wordpress.com/2026/12/20/shelves-and-the-infinite-2",
+    "https://plato.stanford.edu/entries/love",
+    "https://www.worksinprogress.news/p/the-fall-and-rise-of-the-american",
+    "https://sententiaeantiquae.com/2026/10/23/heroic-actions-divine-choices-on-double-motivation-in-homer"
   ],
   "picks": [
     {
@@ -511,6 +515,36 @@
       "readingMinutes": 6
     },
     {
+      "id": "2026-12-26-c1-plato-stanford-edu",
+      "title": "Love",
+      "author": "Bennett Helm",
+      "sourceName": "Stanford Encyclopedia of Philosophy",
+      "sourceDomain": "plato.stanford.edu",
+      "tier": "mainstream",
+      "url": "https://plato.stanford.edu/entries/love",
+      "publishedAt": "2026-12-25",
+      "domain": "consciousness",
+      "score": 9.42,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.6,
+        "interdisciplinary": 8.8,
+        "longevity": 9.7
+      },
+      "quotes": {
+        "originality": "Part of the philosophical task in understanding personal love is to distinguish the various kinds of personal love.",
+        "evidence": "This essay focuses on personal love, or the love of particular persons as such.",
+        "precision": "By contrast, (3) and (4) seem to indicate a mode of concern that cannot be neatly assimilated to anything else.",
+        "interdisciplinary": "Thus, we might understand the sort of love at issue in (4) to be, roughly, a matter of caring about another person as the person she is, for her own sake.",
+        "longevity": "Can love be justified? If so, how? What is the value of personal love? What impact does love have on the autonomy of both the lover and the beloved?"
+      },
+      "curatorNote": "作为斯坦福哲学百科全书（SEP）中关于“爱（Love）”的旗舰辞条，本篇经由班尼特·赫尔姆（Bennett Helm）长期精心修订，构筑了当代心灵哲学与主体性研究的权威基石。辞条以严密的现象学与分析哲学框架，剖析了情感、自我意识与关切价值的本体论交织。",
+      "excerpt": "Can love be justified? If so, how? What is the value of personal love? What impact does love have on the autonomy of both the lover and the beloved?",
+      "satireScene": "philosopher:mirror:orbit",
+      "readingMinutes": 71
+    },
+    {
       "id": "2026-12-11-c1-acoup-blog",
       "title": "Collections: On the ‘Sullan Republic’",
       "author": "Bret Devereaux",
@@ -705,6 +739,36 @@
       "excerpt": "This single gene encodes the CFTR protein, an anion channel that lets negatively charged ions, including chloride, in and out of cells.",
       "satireScene": "scientist:telescope:lightning",
       "readingMinutes": 20
+    },
+    {
+      "id": "2026-12-26-c1-worksinprogress-news",
+      "title": "Bring back the boarding house",
+      "author": "Virginia Postrel",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/the-fall-and-rise-of-the-american",
+      "publishedAt": "2026-12-22",
+      "domain": "history",
+      "score": 9.37,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Running a boarding house required hard work, attention to detail, and careful financial management, ‘the same sort of single-minded and enthusiastic application that is demanded by permanent success in any business’.",
+        "evidence": "The 1920 census shows that residents included Mary, her four unmarried children, her eldest daughter and son-in-law, and four households of boarders: two widows, each with a working adult daughter; a married couple and their little girl; and a pair of sisters.",
+        "precision": "For a mother, keeping boarders offered a promising path forward.",
+        "interdisciplinary": "With ten rooms and two baths, the house offered enough space both for her family and paying boarders.",
+        "longevity": "Whatever life insurance or savings Burke may have left, the family needed an eventual source of steady income."
+      },
+      "curatorNote": "这是一篇融合了家族史微观档案与社会经济史宏观视角的高水准长文。作者通过追溯其曾祖母在20世纪初通过经营寄宿公寓（Boarding House）支撑家庭的真实历史，生动揭示了寄宿制经济作为早期的城市住宅缓冲带与女性经济自主手段的制度价值。文章证据扎实、推理严密，为当下的住房危机讨论提供了极为深刻的历史参照。",
+      "excerpt": "With ten rooms and two baths, the house offered enough space both for her family and paying boarders.",
+      "satireScene": "historian:blueprint:rain",
+      "readingMinutes": 19
     },
     {
       "id": "2026-12-14-c1-thepsmiths-com",
@@ -1741,6 +1805,36 @@
       "excerpt": "Today, a company where 10,000 people each have a powerful AI simply has 10,000 private AI accounts. There is no organizational advantage.",
       "satireScene": "bureaucrat:blueprint:lightning",
       "readingMinutes": 15
+    },
+    {
+      "id": "2026-12-26-c1-sententiaeantiquae-com",
+      "title": "Heroic Actions, Divine Choices? On Double Motivation in Homer",
+      "author": "Joel",
+      "sourceName": "Sententiae Antiquae",
+      "sourceDomain": "sententiaeantiquae.com",
+      "tier": "indie",
+      "url": "https://sententiaeantiquae.com/2026/10/23/heroic-actions-divine-choices-on-double-motivation-in-homer",
+      "publishedAt": "2026-10-23",
+      "domain": "history",
+      "score": 9.26,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The distinction between the two may be a false binary and even asking the questions itself may in fact be a particular concern of a culture steeped in individualism and garnished with heroic narratives of individual (men) making the world safe and glorious through their own effort.",
+        "evidence": "Near the beginning of the epic as he looks down on the mortal Aigisthos, who, despite divine advice to the contrary, has shacked up with Klytemnestra and helped murder Agamemnon, Zeus opines ( Od. 1.32-34): “Mortals! They are always blaming the gods and saying that evil comes from us when they themselves suffer pain be",
+        "precision": "Homeric epic is far from disinterested in similar questions, but as Hayden Pelliccia (2011) has warned, our willingness to read such questions into Homer may be as much (if not more) a product of our culture than epic’s.",
+        "interdisciplinary": "Do we want steak for dinner because of its social and cultural value or because of the evolutionary advantage of high protein diets or because of our body’s need for iron or because we just like the taste?",
+        "longevity": "And I don’t think this is all negative: if we can make our lives worse through our foolishness, certainly the opposite should be true, that we can ameliorate our fates through prudence."
+      },
+      "curatorNote": "该文探讨了荷马史诗中的“双重动机论”（人类意志与神明决定论），深入破解了现代人将“自由意志 vs 宿命论”二元对立强加于古希腊文本的现代性偏见。文章引经据典（古希腊语原文与最新学术文献），跨越古典学与心理学，具有高度的耐读性与原创思考。",
+      "excerpt": "The distinction between the two may be a false binary and even asking the questions itself may in fact be a particular concern of a culture steeped in individualism and garnished with heroic narratives of individual (men) making the world s",
+      "satireScene": "philosopher:scales:orbit",
+      "readingMinutes": 8
     },
     {
       "id": "2026-12-11-c1-ageofinvention-xyz",

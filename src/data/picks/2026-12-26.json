@@ -1,0 +1,384 @@
+{
+  "date": "2026-12-26",
+  "mode": "daily",
+  "issueNumber": "NO. 022",
+  "editionTitle": "NO. 022 · 2026-12-26 精选新刊（3 篇）",
+  "editorialNote": "每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。",
+  "editorialIntro": "全站实测 159 个信源 · 本期共收录 3 篇（新篇 2 篇 · 经典重读 1 篇，深度媒体 2 篇 / 独立博客 1 篇，覆盖 2 大板块，加权总分严格 >9.2/10）。每日北京时间 20:00 准时定稿发刊：本刊由后台自动策展引擎全天 12/12 轮分片静默巡检（汇集暂存池 3 篇 + 终轮新增 0 篇），经跨期主题去重、同站限流与 5 维加权 Rubric 评分定稿。本站绝不搬运原文全文，仅提供中文导读、5 维评分与原文直链。",
+  "generatedAt": "2026-12-26T12:00:43.234Z",
+  "scannedSources": 159,
+  "evaluatedCandidates": 115,
+  "shardIndex": 6,
+  "shardCount": 12,
+  "stagedMergedCount": 3,
+  "liveAddedCount": 0,
+  "addedCount": 3,
+  "replacedCount": 0,
+  "tierDistribution": {
+    "mainstream": 2,
+    "indie": 1
+  },
+  "domainDistribution": {
+    "consciousness": 1,
+    "history": 2
+  },
+  "historyRail": {
+    "issueNumber": "NO. 022",
+    "date": "2026-12-26",
+    "themeTitle": "人类制度与觉察之历史长廊",
+    "subtitle": "自古典实验室与瘟疫根除至智能演进的长时段编年档案",
+    "generatedBy": "gemini:gemini-3.5-flash-lite",
+    "eras": [
+      {
+        "id": "era-01",
+        "year": "公元前5世纪",
+        "title": "古典比较实验室",
+        "description": "古希腊城邦的制度演化与建筑争鸣，奠定了人类早期文明在物质与空间记忆中的长时段对照基础。",
+        "scene": "philosopher:pedestal:spotlight",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家站在高台之上，头顶有一束荒诞的聚光灯照射着他。",
+        "relatedDomain": "science",
+        "image": "/daily/2026-12-07/mural-panel-01.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png"
+      },
+      {
+        "id": "era-02",
+        "year": "公元2世纪",
+        "title": "柏拉图形态空间",
+        "description": "古代先哲对数学结构与生物形态之间内在秩序的直觉洞察，开启了关于生命本质的超验哲学思辨。",
+        "scene": "alchemist:prism:clouds",
+        "alt": "钢笔水彩插画：中世纪炼金术士正透过三棱镜观察一团漂浮在空中的彩色云朵。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-03",
+        "year": "1854年",
+        "title": "雅典建筑争鸣",
+        "description": "雅典新旧教堂在报端展开的匿名讽刺对话，折射出近代国家转型期在古典传统与现代想象间的深刻撕裂。",
+        "scene": "historian:arch-library:birds",
+        "alt": "钢笔水彩插画：历史学家坐在一座由旧书堆成的高耸图书馆内，几只怪异的飞鸟正盘旋在书架顶端。",
+        "relatedDomain": "history"
+      },
+      {
+        "id": "era-04",
+        "year": "1910年代",
+        "title": "资本浮存与治理",
+        "description": "伯克希尔式资本配置与长期契约纪律的建立，标志着现代金融制度摆脱短期投机走向结构性治理的新阶段。",
+        "scene": "banker:scales:clockwork",
+        "alt": "钢笔水彩插画：银行家模样的木偶正用精密的黄铜天平称量着一堆复杂的发条齿轮装置。",
+        "relatedDomain": "tech"
+      },
+      {
+        "id": "era-05",
+        "year": "1960年代",
+        "title": "环形免疫战术",
+        "description": "冷战夹缝中分叉针与冻干疫苗的全球调度，开启了人类凭借跨国协作精准围剿致命传染病的伟大先河。",
+        "scene": "captain:clipper:rain-umbrella",
+        "alt": "钢笔水彩插画：一艘复古的远洋帆船正行驶在暴风雨中，船长打着一把完全漏水的雨伞。",
+        "relatedDomain": "politics"
+      },
+      {
+        "id": "era-06",
+        "year": "1979年",
+        "title": "天花的彻底根除",
+        "description": "人类历史上首次以不到二十亿美元的代价彻底消除自然界传染病，树立了公共卫生工程的巅峰里程碑。",
+        "scene": "scholar:gramophone:stars",
+        "alt": "钢笔水彩插画：孤单的火星探测车正对着夜空中闪烁的星群发射一颗微小的卫星模型。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-07",
+        "year": "1990年代",
+        "title": "抗生素产业悖论",
+        "description": "由于按量计费商业模式与耐药防线药物的结构性死结，大型制药企业在微生物危机加剧之际黯然撤出研发。",
+        "scene": "physicist:trolley:paper-planes",
+        "alt": "钢笔水彩插画：一位物理学家推着装满试管的手推车，车上不断有纸飞机随风飘向空中。",
+        "relatedDomain": "film"
+      },
+      {
+        "id": "era-08",
+        "year": "2010年代",
+        "title": "纯粹觉察与自我断裂",
+        "description": "神经现象学与心智哲学对极简意识状态的解剖，精确标定出自我叙事剥落后纯粹觉察依然存在的颤栗边界。",
+        "scene": "reader:mirror:bubbles",
+        "alt": "钢笔水彩插画：阅读者正对着一面破碎的镜子发呆，镜面中反射出的却是一连串五颜六色的肥皂泡。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-09",
+        "year": "2022年",
+        "title": "发育生物学反思",
+        "description": "关于生物行为是否超越局部物理因果的激烈辩论，促使当代科学重新审视形而上学数学结构在生命中的投影。",
+        "scene": "scholar:labyrinth:stairs",
+        "alt": "钢笔水彩插画：学者手持一卷羊皮纸，正站在一座错综复杂且毫无出口的莫比乌斯楼梯迷宫前。",
+        "relatedDomain": "science"
+      },
+      {
+        "id": "era-10",
+        "year": "2024年",
+        "title": "文化凝固智能时代",
+        "description": "现代 AI 代理打破神化与平庸的二元对立，正式转型为人类数千年历史与文化遗产的自我演绎诗篇。",
+        "scene": "director:typewriter:floating-hand",
+        "alt": "钢笔水彩插画：电影导演坐在导演椅上，一台老式打字机正被一只凌空悬浮的手盲目地敲击着。",
+        "relatedDomain": "art-music"
+      },
+      {
+        "id": "era-11",
+        "year": "2025年",
+        "title": "公共卫生的长时段回望",
+        "description": "在回顾人类历次重大瘟疫攻坚战时，制度弹性与跨国科学信任被确认为了防范下一次文明危机的核心防线。",
+        "scene": "rover:miniature:bubbles",
+        "alt": "钢笔水彩插画：头戴鹿皮帽的侦探正用放大镜仔细检查一只倒置过来却流不出沙子的巨大漏斗。",
+        "relatedDomain": "consciousness"
+      },
+      {
+        "id": "era-12",
+        "year": "NOW",
+        "title": "数字文明自我演绎",
+        "description": "站在物理因果与数学形态交汇的当下，人类觉察与智能代理共同编织出永无止境的文明历史卷轴。",
+        "scene": "musician:gramophone:curtain",
+        "alt": "钢笔水彩插画：音乐家正在弹奏一台巨大的留声机，身后厚重的剧院丝绒幕布正缓缓向两侧拉开。",
+        "relatedDomain": "psychology",
+        "image": "/daily/2026-12-07/mural-panel-12-now.png",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png"
+      }
+    ],
+    "panels": [
+      {
+        "panel": 1,
+        "id": "era-01",
+        "year": "公元前5世纪",
+        "title": "古典比较实验室",
+        "caption": "3000 BC · 青金石与光学之蓝",
+        "description": "古希腊城邦的制度演化与建筑争鸣，奠定了人类早期文明在物质与空间记忆中的长时段对照基础。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-01.png",
+        "alt": "钢笔水彩插画：一位严肃的古希腊哲学家站在高台之上，头顶有一束荒诞的聚光灯照射着他。",
+        "seed": 20260001,
+        "updatedAt": "2026-12-08"
+      },
+      {
+        "panel": 2,
+        "id": "era-02",
+        "year": "公元2世纪",
+        "title": "柏拉图形态空间",
+        "caption": "公元2世纪 · 柏拉图形态空间",
+        "description": "古代先哲对数学结构与生物形态之间内在秩序的直觉洞察，开启了关于生命本质的超验哲学思辨。",
+        "imageUrl": "/data/mural-panel-02.svg",
+        "alt": "钢笔水彩插画：中世纪炼金术士正透过三棱镜观察一团漂浮在空中的彩色云朵。",
+        "seed": 20260002,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 3,
+        "id": "era-03",
+        "year": "1854年",
+        "title": "雅典建筑争鸣",
+        "caption": "1854年 · 雅典建筑争鸣",
+        "description": "雅典新旧教堂在报端展开的匿名讽刺对话，折射出近代国家转型期在古典传统与现代想象间的深刻撕裂。",
+        "imageUrl": "/data/mural-panel-03.svg",
+        "alt": "钢笔水彩插画：历史学家坐在一座由旧书堆成的高耸图书馆内，几只怪异的飞鸟正盘旋在书架顶端。",
+        "seed": 20260003,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 4,
+        "id": "era-04",
+        "year": "1910年代",
+        "title": "资本浮存与治理",
+        "caption": "1910年代 · 资本浮存与治理",
+        "description": "伯克希尔式资本配置与长期契约纪律的建立，标志着现代金融制度摆脱短期投机走向结构性治理的新阶段。",
+        "imageUrl": "/data/mural-panel-04.svg",
+        "alt": "钢笔水彩插画：银行家模样的木偶正用精密的黄铜天平称量着一堆复杂的发条齿轮装置。",
+        "seed": 20260004,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 5,
+        "id": "era-05",
+        "year": "1960年代",
+        "title": "环形免疫战术",
+        "caption": "1960年代 · 环形免疫战术",
+        "description": "冷战夹缝中分叉针与冻干疫苗的全球调度，开启了人类凭借跨国协作精准围剿致命传染病的伟大先河。",
+        "imageUrl": "/data/mural-panel-05.svg",
+        "alt": "钢笔水彩插画：一艘复古的远洋帆船正行驶在暴风雨中，船长打着一把完全漏水的雨伞。",
+        "seed": 20260005,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 6,
+        "id": "era-06",
+        "year": "1979年",
+        "title": "天花的彻底根除",
+        "caption": "1979年 · 天花的彻底根除",
+        "description": "人类历史上首次以不到二十亿美元的代价彻底消除自然界传染病，树立了公共卫生工程的巅峰里程碑。",
+        "imageUrl": "/data/mural-panel-06.svg",
+        "alt": "钢笔水彩插画：孤单的火星探测车正对着夜空中闪烁的星群发射一颗微小的卫星模型。",
+        "seed": 20260006,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 7,
+        "id": "era-07",
+        "year": "1990年代",
+        "title": "抗生素产业悖论",
+        "caption": "1990年代 · 抗生素产业悖论",
+        "description": "由于按量计费商业模式与耐药防线药物的结构性死结，大型制药企业在微生物危机加剧之际黯然撤出研发。",
+        "imageUrl": "/data/mural-panel-07.svg",
+        "alt": "钢笔水彩插画：一位物理学家推着装满试管的手推车，车上不断有纸飞机随风飘向空中。",
+        "seed": 20260007,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 8,
+        "id": "era-08",
+        "year": "2010年代",
+        "title": "纯粹觉察与自我断裂",
+        "caption": "2010年代 · 纯粹觉察与自我断裂",
+        "description": "神经现象学与心智哲学对极简意识状态的解剖，精确标定出自我叙事剥落后纯粹觉察依然存在的颤栗边界。",
+        "imageUrl": "/data/mural-panel-08.svg",
+        "alt": "钢笔水彩插画：阅读者正对着一面破碎的镜子发呆，镜面中反射出的却是一连串五颜六色的肥皂泡。",
+        "seed": 20260008,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 9,
+        "id": "era-09",
+        "year": "2022年",
+        "title": "发育生物学反思",
+        "caption": "2022年 · 发育生物学反思",
+        "description": "关于生物行为是否超越局部物理因果的激烈辩论，促使当代科学重新审视形而上学数学结构在生命中的投影。",
+        "imageUrl": "/data/mural-panel-09.svg",
+        "alt": "钢笔水彩插画：学者手持一卷羊皮纸，正站在一座错综复杂且毫无出口的莫比乌斯楼梯迷宫前。",
+        "seed": 20260009,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 10,
+        "id": "era-10",
+        "year": "2024年",
+        "title": "文化凝固智能时代",
+        "caption": "2024年 · 文化凝固智能时代",
+        "description": "现代 AI 代理打破神化与平庸的二元对立，正式转型为人类数千年历史与文化遗产的自我演绎诗篇。",
+        "imageUrl": "/data/mural-panel-10.svg",
+        "alt": "钢笔水彩插画：电影导演坐在导演椅上，一台老式打字机正被一只凌空悬浮的手盲目地敲击着。",
+        "seed": 20260010,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 11,
+        "id": "era-11",
+        "year": "2025年",
+        "title": "公共卫生的长时段回望",
+        "caption": "2025年 · 公共卫生的长时段回望",
+        "description": "在回顾人类历次重大瘟疫攻坚战时，制度弹性与跨国科学信任被确认为了防范下一次文明危机的核心防线。",
+        "imageUrl": "/data/mural-panel-11.svg",
+        "alt": "钢笔水彩插画：头戴鹿皮帽的侦探正用放大镜仔细检查一只倒置过来却流不出沙子的巨大漏斗。",
+        "seed": 20260011,
+        "updatedAt": "2026-12-26T12:00:43.234Z"
+      },
+      {
+        "panel": 12,
+        "id": "era-12",
+        "year": "NOW",
+        "title": "数字文明自我演绎",
+        "caption": "NOW · 无聊彼岸、公域与图书馆",
+        "description": "站在物理因果与数学形态交汇的当下，人类觉察与智能代理共同编织出永无止境的文明历史卷轴。",
+        "imageUrl": "/daily/2026-12-07/mural-panel-12-now.png",
+        "alt": "钢笔水彩插画：音乐家正在弹奏一台巨大的留声机，身后厚重的剧院丝绒幕布正缓缓向两侧拉开。",
+        "seed": 20261208,
+        "updatedAt": "2026-12-08"
+      }
+    ]
+  },
+  "picks": [
+    {
+      "id": "2026-12-26-c1-plato-stanford-edu",
+      "title": "Love",
+      "author": "Bennett Helm",
+      "sourceName": "Stanford Encyclopedia of Philosophy",
+      "sourceDomain": "plato.stanford.edu",
+      "tier": "mainstream",
+      "url": "https://plato.stanford.edu/entries/love",
+      "publishedAt": "2026-12-25",
+      "domain": "consciousness",
+      "score": 9.42,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.5,
+        "precision": 9.6,
+        "interdisciplinary": 8.8,
+        "longevity": 9.7
+      },
+      "quotes": {
+        "originality": "Part of the philosophical task in understanding personal love is to distinguish the various kinds of personal love.",
+        "evidence": "This essay focuses on personal love, or the love of particular persons as such.",
+        "precision": "By contrast, (3) and (4) seem to indicate a mode of concern that cannot be neatly assimilated to anything else.",
+        "interdisciplinary": "Thus, we might understand the sort of love at issue in (4) to be, roughly, a matter of caring about another person as the person she is, for her own sake.",
+        "longevity": "Can love be justified? If so, how? What is the value of personal love? What impact does love have on the autonomy of both the lover and the beloved?"
+      },
+      "curatorNote": "作为斯坦福哲学百科全书（SEP）中关于“爱（Love）”的旗舰辞条，本篇经由班尼特·赫尔姆（Bennett Helm）长期精心修订，构筑了当代心灵哲学与主体性研究的权威基石。辞条以严密的现象学与分析哲学框架，剖析了情感、自我意识与关切价值的本体论交织。",
+      "excerpt": "Can love be justified? If so, how? What is the value of personal love? What impact does love have on the autonomy of both the lover and the beloved?",
+      "satireScene": "philosopher:mirror:orbit",
+      "readingMinutes": 71
+    },
+    {
+      "id": "2026-12-26-c1-worksinprogress-news",
+      "title": "Bring back the boarding house",
+      "author": "Virginia Postrel",
+      "sourceName": "Works in Progress",
+      "sourceDomain": "worksinprogress.news",
+      "tier": "mainstream",
+      "url": "https://www.worksinprogress.news/p/the-fall-and-rise-of-the-american",
+      "publishedAt": "2026-12-22",
+      "domain": "history",
+      "score": 9.37,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.6,
+        "precision": 9.3,
+        "interdisciplinary": 9.1,
+        "longevity": 9.3
+      },
+      "quotes": {
+        "originality": "Running a boarding house required hard work, attention to detail, and careful financial management, ‘the same sort of single-minded and enthusiastic application that is demanded by permanent success in any business’.",
+        "evidence": "The 1920 census shows that residents included Mary, her four unmarried children, her eldest daughter and son-in-law, and four households of boarders: two widows, each with a working adult daughter; a married couple and their little girl; and a pair of sisters.",
+        "precision": "For a mother, keeping boarders offered a promising path forward.",
+        "interdisciplinary": "With ten rooms and two baths, the house offered enough space both for her family and paying boarders.",
+        "longevity": "Whatever life insurance or savings Burke may have left, the family needed an eventual source of steady income."
+      },
+      "curatorNote": "这是一篇融合了家族史微观档案与社会经济史宏观视角的高水准长文。作者通过追溯其曾祖母在20世纪初通过经营寄宿公寓（Boarding House）支撑家庭的真实历史，生动揭示了寄宿制经济作为早期的城市住宅缓冲带与女性经济自主手段的制度价值。文章证据扎实、推理严密，为当下的住房危机讨论提供了极为深刻的历史参照。",
+      "excerpt": "With ten rooms and two baths, the house offered enough space both for her family and paying boarders.",
+      "satireScene": "historian:blueprint:rain",
+      "readingMinutes": 19
+    },
+    {
+      "id": "2026-12-26-c1-sententiaeantiquae-com",
+      "title": "Heroic Actions, Divine Choices? On Double Motivation in Homer",
+      "author": "Joel",
+      "sourceName": "Sententiae Antiquae",
+      "sourceDomain": "sententiaeantiquae.com",
+      "tier": "indie",
+      "url": "https://sententiaeantiquae.com/2026/10/23/heroic-actions-divine-choices-on-double-motivation-in-homer",
+      "publishedAt": "2026-10-23",
+      "domain": "history",
+      "score": 9.26,
+      "breakdown": {
+        "originality": 9.4,
+        "evidence": 9.3,
+        "precision": 9.1,
+        "interdisciplinary": 8.9,
+        "longevity": 9.5
+      },
+      "quotes": {
+        "originality": "The distinction between the two may be a false binary and even asking the questions itself may in fact be a particular concern of a culture steeped in individualism and garnished with heroic narratives of individual (men) making the world safe and glorious through their own effort.",
+        "evidence": "Near the beginning of the epic as he looks down on the mortal Aigisthos, who, despite divine advice to the contrary, has shacked up with Klytemnestra and helped murder Agamemnon, Zeus opines ( Od. 1.32-34): “Mortals! They are always blaming the gods and saying that evil comes from us when they themselves suffer pain be",
+        "precision": "Homeric epic is far from disinterested in similar questions, but as Hayden Pelliccia (2011) has warned, our willingness to read such questions into Homer may be as much (if not more) a product of our culture than epic’s.",
+        "interdisciplinary": "Do we want steak for dinner because of its social and cultural value or because of the evolutionary advantage of high protein diets or because of our body’s need for iron or because we just like the taste?",
+        "longevity": "And I don’t think this is all negative: if we can make our lives worse through our foolishness, certainly the opposite should be true, that we can ameliorate our fates through prudence."
+      },
+      "curatorNote": "该文探讨了荷马史诗中的“双重动机论”（人类意志与神明决定论），深入破解了现代人将“自由意志 vs 宿命论”二元对立强加于古希腊文本的现代性偏见。文章引经据典（古希腊语原文与最新学术文献），跨越古典学与心理学，具有高度的耐读性与原创思考。",
+      "excerpt": "The distinction between the two may be a false binary and even asking the questions itself may in fact be a particular concern of a culture steeped in individualism and garnished with heroic narratives of individual (men) making the world s",
+      "satireScene": "philosopher:scales:orbit",
+      "readingMinutes": 8
+    }
+  ]
+}
